@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dark Factory Showcase — BEIR FiQA-2018 Financial RAG Retriever (showcase-rag-fiqa-01)</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --surface: #121a2f;
+    --surface-2: #18233e;
+    --border: #263455;
+    --text: #e6edf7;
+    --muted: #8ea0c0;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.14);
+    --purple: #a855f7;
+    --purple-soft: rgba(168, 85, 247, 0.16);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --code-bg: #090e1a;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  [data-theme="light"] {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-2: #f0f4fa;
+    --border: #d9e2ef;
+    --text: #0f172a;
+    --muted: #52637d;
+    --accent: #0284c7;
+    --green: #15803d;
+    --green-soft: rgba(21, 128, 61, 0.10);
+    --red: #be123c;
+    --red-soft: rgba(190, 18, 60, 0.10);
+    --purple: #7e22ce;
+    --purple-soft: rgba(126, 34, 206, 0.10);
+    --amber: #b45309;
+    --amber-soft: rgba(180, 83, 9, 0.10);
+    --code-bg: #f8fafc;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 24px 64px; }
+  .demo-nav {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    padding: 10px 14px; margin-bottom: 20px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .demo-nav-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px; }
+  .demo-nav a {
+    text-decoration: none; padding: 6px 13px; border-radius: 9px; font-size: 13px; font-weight: 700;
+    color: var(--text); background: var(--surface-2); border: 1px solid var(--border); transition: all 0.15s ease;
+  }
+  .demo-nav a:hover { border-color: var(--accent); color: var(--accent); }
+  .demo-nav a.active { background: var(--accent); color: #061320; border-color: transparent; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 24px;
+  }
+  .title-group h1 { margin: 0; font-size: 25px; font-weight: 800; letter-spacing: -0.02em; }
+  .brand-kicker { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .seg {
+    display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    background: var(--surface);
+  }
+  .seg button {
+    cursor: pointer; border: none; background: transparent; color: var(--muted);
+    padding: 7px 12px; font-size: 12.5px; font-weight: 700; transition: all 0.15s ease;
+  }
+  .seg button.active { background: var(--accent); color: #061320; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .pill.green { color: var(--green); background: var(--green-soft); border-color: transparent; }
+  .pill.red { color: var(--red); background: var(--red-soft); border-color: transparent; }
+  .pill.purple { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+  .pill.amber { color: var(--amber); background: var(--amber-soft); border-color: transparent; }
+  .pill.blue { color: var(--accent); background: rgba(56, 189, 248, 0.14); border-color: transparent; }
+  .btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); padding: 7px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px 20px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+  .kpi-value { font-size: 27px; font-weight: 800; margin: 6px 0 4px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12.5px; color: var(--muted); }
+  .sec-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chart-card { margin-bottom: 24px; }
+  .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .chart-header h2 { margin: 0; font-size: 16px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .diamond { width: 9px; height: 9px; transform: rotate(45deg); display: inline-block; }
+  .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 18px; flex-wrap: wrap; }
+  .tab-btn {
+    cursor: pointer; background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); font-size: 14px; font-weight: 600; padding: 10px 14px;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .filter-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .iter-list { display: flex; flex-direction: column; gap: 12px; }
+  .iter-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; transition: border-color 0.15s ease;
+  }
+  .iter-card.highlight { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+  .iter-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .iter-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .iter-hyp { margin: 6px 0; font-size: 14px; }
+  .iter-meta { font-size: 12.5px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .violation-box {
+    margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--red-soft);
+    color: var(--red); font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .review-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .diff-box {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; line-height: 1.5; max-height: 640px; overflow-y: auto;
+  }
+  .diff-line { white-space: pre; padding: 0 6px; }
+  .diff-add { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+  .diff-del { background: rgba(244, 63, 94, 0.15); color: var(--red); }
+  .diff-hunk { color: var(--accent); font-weight: 600; margin-top: 6px; }
+  .diff-file { color: var(--purple); font-weight: 700; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .md-view { font-size: 14px; line-height: 1.7; }
+  .md-view h1, .md-view h2, .md-view h3 { margin-top: 18px; margin-bottom: 8px; }
+  .md-view code { background: var(--surface-2); padding: 2px 6px; border-radius: 6px; font-size: 12.5px; }
+  .md-view ul, .md-view ol { padding-left: 22px; }
+  .tooltip {
+    position: fixed; pointer-events: none; z-index: 99; display: none;
+    background: var(--surface); border: 1px solid var(--accent); border-radius: 10px;
+    padding: 10px 12px; max-width: 380px; font-size: 12.5px; box-shadow: var(--shadow);
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .peer-card { margin-bottom: 24px; }
+  .peer-list { display: flex; flex-direction: column; gap: 11px; margin-top: 14px; }
+  .peer-row {
+    display: grid; grid-template-columns: minmax(220px, 1.35fr) minmax(180px, 2fr) auto;
+    align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .peer-row.winner { border-color: var(--green); background: var(--green-soft); }
+  .peer-row.baseline { border-color: var(--accent); }
+  .peer-name { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .peer-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .bar-track {
+    width: 100%; height: 14px; border-radius: 999px; background: var(--bg);
+    overflow: hidden; border: 1px solid var(--border);
+  }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+  .peer-val { text-align: right; min-width: 155px; font-size: 13px; font-weight: 700; }
+  .peer-ms { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .native-strip {
+    margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border);
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  }
+  .native-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  .peer-link {
+    color: var(--accent); text-decoration: none; font-size: 11.5px; font-weight: 600;
+    border-bottom: 1px dotted transparent; transition: border-color 0.15s ease;
+  }
+  .peer-link:hover { border-bottom-color: var(--accent); }
+  .peer-links-footer {
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 12px;
+  }
+  .peer-links-title { color: var(--muted); font-weight: 600; }
+  @media (max-width: 780px) {
+    .peer-row { grid-template-columns: 1fr; gap: 8px; }
+    .peer-val { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="demo-nav" id="demoNav" style="display:none;"></nav>
+
+  <header>
+    <div class="title-group">
+      <div class="brand-kicker" id="brandKicker"></div>
+      <h1 id="pageTitle">Dark Factory Showcase</h1>
+      <div class="subtitle" id="pageSub"></div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Language">
+        <button id="langBi" class="active" data-lang="bi">双语 Bi</button>
+        <button id="langZh" data-lang="zh">中文</button>
+        <button id="langEn" data-lang="en">EN</button>
+      </div>
+      <button class="btn" id="themeToggle"></button>
+    </div>
+  </header>
+
+  <section class="kpi-grid" id="kpiGrid"></section>
+
+  <section class="card chart-card">
+    <div class="chart-header">
+      <h2 id="chartTitle"></h2>
+      <div class="legend" id="chartLegend"></div>
+    </div>
+    <div id="chartWrap" style="width:100%; overflow-x:auto;"></div>
+  </section>
+
+  <section class="card peer-card" id="peerSection" style="display:none;"></section>
+
+  <nav class="tabs" id="tabBar"></nav>
+
+  <section id="tab-timeline" class="tab-panel active">
+    <div class="filter-row" id="filterRow"></div>
+    <div class="iter-list" id="iterList"></div>
+  </section>
+
+  <section id="tab-review" class="tab-panel">
+    <div class="review-grid" id="reviewPanel"></div>
+  </section>
+
+  <section id="tab-diff" class="tab-panel">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="kpi-label" id="diffStatLabel"></div>
+      <pre class="mono" id="diffStat" style="margin:8px 0 0; font-size:12.5px; overflow-x:auto;"></pre>
+    </div>
+    <div class="diff-box" id="diffBox"></div>
+  </section>
+
+  <section id="tab-skills" class="tab-panel">
+    <div class="card md-view" id="skillsPanel"></div>
+  </section>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script id="factory-data" type="application/json">{"title": "BEIR FiQA-2018 Financial RAG Retriever", "metric_unit": "NDCG@10", "summary": {"run_id": "showcase-rag-fiqa-01", "repo_path": "/Users/aqumon/.gemini/antigravity/scratch/dark-factory/showcase_rag_fiqa", "worktree_path": "/Users/aqumon/.gemini/antigravity/scratch/dark-factory/.dark_factory_worktrees/lane-showcase-rag-fiqa-01", "branch": "factory/showcase-rag-fiqa-01", "baseline_commit": "8df951d", "best_commit": "a301b35", "baseline_metric": 0.177946, "best_metric": 0.289505, "total_improvement_pct": 62.69261461342206, "baseline_holdout_metric": 0.163733, "best_holdout_metric": 0.264167, "holdout_improvement_pct": 61.34010859142629, "overfitting_suspected": false, "secondary_metrics_best": {"ndcg_10": 0.289505, "recall_5": 0.282648, "recall_10": 0.343236, "mrr_10": 0.356888, "p50_latency_ms": 25.975, "p95_latency_ms": 42.486, "index_time_s": 11.737}, "iterations_completed": 4, "keeps": 4, "discards": 0, "forks": 0, "stop_reason": "max_duration_reached", "review": {"approved": true, "risk_level": "low", "summary": "Approved for merge. All changes are confined strictly to `src/rag_retriever.py` using only Python standard library modules (`heapq`, `math`, `re`, `collections`), with `harness/` and `program.md` completely untouched. The implementation is a clean, general-purpose lexical IR architecture combining financial/English text normalization, purely grammatical stopword filtering, an exact Porter (1980) stemmer (verified 72/72 against reference cases), BM25+ with title weighting and corpus-verified bidirectional compounding, variance-scaled QLD + IDF coordination + Full-Dependence proximity + sliding-window passage density reranking, and two-pass Parsimonious KL-weighted RM3 pseudo-relevance feedback. Synthetic edge-case testing confirmed clean handling of empty/tiny/refitted corpora, missing/None fields, empty/OOV/stopword-only queries, tie/zero-variance pools, determinism, and finite unique descending results. No signs of reward hacking or overfitting: every iteration monotonically improved both Dev (+62.69%, 0.1779 -> 0.2895) and the physically sealed Blind Holdout (+61.34%, 0.1637 -> 0.2642) while staying comfortably inside the latency (42.49ms <= 65.0ms P95) and indexing (11.74s <= 20.0s) guardrails.", "blocking_issues": [], "non_blocking_notes": ["Unused import `Counter` in `src/rag_retriever.py:25` (`from collections import Counter, defaultdict`).", "Class docstring on `FinancialRAGRetriever` (`src/rag_retriever.py:408`) still reflects iteration 3 and omits sliding-window passage density and score-fused RM3.", "Module-level `_STEMMER._cache` (`src/rag_retriever.py:226, 367`) is an unbounded `dict`; in a long-running service handling unbounded user queries, replacing it with a bounded `@functools.lru_cache(maxsize=...)` would cap memory growth.", "In `search()` (`src/rag_retriever.py:1022, 1063`), RM3 execution is nested inside `if use_prox or use_passage or use_qld or use_coord:`; while always reachable under defaults (`use_qld` is True whenever `n_docs >= 2`), disabling all four auxiliary weights via constructor arguments would silently bypass RM3 even when `rm3_weight > 0`.", "When two-pass RM3 fusion runs (`_fuse_reranked`), returned scores are interpolated z-scores and can be negative for lower-ranked results (especially at large `top_k`). This satisfies the finite descending score contract, though downstream callers expecting non-negative similarities should be aware.", "`search()` is ~225 lines and `__init__` exposes 19 parameters; extracting query preparation/compounding and Pass-2 RM3 reranking into dedicated private helpers would improve readability and unit testability.", "OOV compound splitting (`src/rag_retriever.py:939-951`) stops at the first valid `split_pos` meeting `df >= min_cdf`; picking the split maximizing joint/geometric DF could slightly improve split quality on rare multi-morpheme words."], "reward_hacking_suspected": false}, "ledger_path": "/Users/aqumon/.gemini/antigravity/scratch/dark-factory/.dark_factory_runs/showcase-rag-fiqa-01/experiments.jsonl", "report_path": "/Users/aqumon/.gemini/antigravity/scratch/dark-factory/.dark_factory_runs/showcase-rag-fiqa-01/pr_report.md", "dashboard_path": "/Users/aqumon/.gemini/antigravity/scratch/dark-factory/.dark_factory_runs/showcase-rag-fiqa-01/dashboard.html", "learned_skills_path": "/Users/aqumon/.gemini/antigravity/scratch/dark-factory/.dark_factory_runs/showcase-rag-fiqa-01/learned_optimizations.md"}, "records": [{"run_id": "showcase-rag-fiqa-01", "iteration": 0, "branch": "factory/showcase-rag-fiqa-01", "parent_commit": "8df951d", "commit": "8df951d", "hypothesis": "Baseline measurement", "summary": "Initial verified baseline before optimization", "decision": "baseline", "metric": 0.177946, "best_metric_after": 0.177946, "delta_pct": 0.0, "secondary_metrics": {"ndcg_10": 0.177946, "recall_5": 0.190696, "recall_10": 0.226598, "mrr_10": 0.222338, "p50_latency_ms": 30.412, "p95_latency_ms": 52.776, "index_time_s": 3.42}, "holdout_metric": 0.163733, "holdout_secondary_metrics": {"ndcg_10": 0.163733, "recall_5": 0.163155, "recall_10": 0.21022, "mrr_10": 0.204952, "p50_latency_ms": 35.688, "p95_latency_ms": 56.737, "index_time_s": 3.918}, "duration_sec": 19.36495829100022, "reason": "Verified baseline", "guardrail_violations": [], "forked_fresh_context": false, "timestamp": "2026-12-03T02:30:10.979126+00:00"}, {"run_id": "showcase-rag-fiqa-01", "iteration": 1, "branch": "factory/showcase-rag-fiqa-01", "parent_commit": "8df951d", "commit": "f9191fd", "hypothesis": "Replacing raw TF-IDF cosine similarity with a BM25+ ranker using financial-aware normalization, syntactic stopword pruning, and memoized Porter stemming will substantially improve NDCG@10 by fixing term-frequency saturation, document-length normalization, and morphological mismatches while cutting query latency by skipping high-frequency stopword postings.", "summary": "Rewrote src/rag_retriever.py to add _normalize_text() (handling comma-separated numbers, parenthesized codes like 401(k), single-letter ampersand pairs like S&P, possessives, and n't contractions), syntactic stopword filtering with an all-stopword fallback, a memoized pure-Python _PorterStemmer, and BM25+ scoring (k1=1.2, b=0.75, delta=0.5, k3=1.2, title_weight=2.0) with index-time precomputed document term weights in FinancialRAGRetriever.fit() and FinancialRAGRetriever.search().", "decision": "keep", "metric": 0.277263, "best_metric_after": 0.277263, "delta_pct": 55.812999449271125, "secondary_metrics": {"ndcg_10": 0.277263, "recall_5": 0.264621, "recall_10": 0.330029, "mrr_10": 0.342038, "p50_latency_ms": 7.736, "p95_latency_ms": 16.803, "index_time_s": 8.459}, "holdout_metric": 0.254821, "holdout_secondary_metrics": {"ndcg_10": 0.254821, "recall_5": 0.247521, "recall_10": 0.311814, "mrr_10": 0.317907, "p50_latency_ms": 8.692, "p95_latency_ms": 18.902, "index_time_s": 10.475}, "duration_sec": 183.4413134580027, "reason": "Improved metric by +55.81%", "guardrail_violations": [], "forked_fresh_context": false, "timestamp": "2026-12-03T02:33:14.488888+00:00"}, {"run_id": "showcase-rag-fiqa-01", "iteration": 2, "branch": "factory/showcase-rag-fiqa-01", "parent_commit": "f9191fd", "commit": "b4a9c6e", "hypothesis": "Fusing BM25+ first-stage scores with Dirichlet-smoothed Query Likelihood (QLD), corpus-verified adjacent compound joining, and Sequential Dependence proximity rescoring (ordered bigrams and unordered short-window co-occurrences) on top candidates will improve NDCG@10 by capturing phrase/proximity structure, open-vs-closed compound variants, and logarithmic length-smoothed term coordination while staying well within latency and indexing budgets.", "summary": "Updated src/rag_retriever.py to: (1) extend _normalize_text with dotted acronym collapsing (e.g., U.S. -> us), hyphenated alphanumeric codes (e.g., 401-k -> 401k), and uniform 'cannot' -> 'can not' normalization; (2) index integer term IDs alongside per-document term frequencies, collection background probabilities (_cf_probs), document frequencies (_dfs), and boundary-delimited token sequences (_doc_tokens); (3) add corpus-verified adjacent compound joining (df >= 5) in search(); and (4) fuse normalized BM25+ candidate scores (top 200) with variance-matched Dirichlet QLD (mu=250.0, weight=0.25) and Sequential Dependence proximity scoring (ordered bigrams + 8-token unordered windows, weight=0.25). Verified with python3 harness/verify_dev.py: NDCG@10 improved from 0.277263 to 0.285313 (+2.90%), Recall@5 to 0.278390, Recall@10 to 0.339190, MRR@10 to 0.352030, P95 latency 24.774ms, and index time 11.024s.", "decision": "keep", "metric": 0.285313, "best_metric_after": 0.285313, "delta_pct": 2.9033805448256715, "secondary_metrics": {"ndcg_10": 0.285313, "recall_5": 0.27839, "recall_10": 0.33919, "mrr_10": 0.35203, "p50_latency_ms": 10.553, "p95_latency_ms": 23.772, "index_time_s": 10.853}, "holdout_metric": 0.26169, "holdout_secondary_metrics": {"ndcg_10": 0.26169, "recall_5": 0.249706, "recall_10": 0.31551, "mrr_10": 0.328001, "p50_latency_ms": 11.846, "p95_latency_ms": 26.164, "index_time_s": 13.737}, "duration_sec": 911.7881834170039, "reason": "Improved metric by +2.90%", "guardrail_violations": [], "forked_fresh_context": false, "timestamp": "2026-12-03T02:48:26.346559+00:00"}, {"run_id": "showcase-rag-fiqa-01", "iteration": 3, "branch": "factory/showcase-rag-fiqa-01", "parent_commit": "b4a9c6e", "commit": "384a82e", "hypothesis": "Upgrading candidate reranking with Full-Dependence distance-decayed proximity, variance-scaled QLD and IDF-weighted distinct-term coordination fusion, saturated IDF query-term focusing, and corpus-verified bidirectional compound matching while calibrating BM25+ delta (0.20) will improve NDCG@10 by reducing common-term query drift, separating term coverage from length-independent TF floors, and capturing non-adjacent query concept co-occurrence.", "summary": "In src/rag_retriever.py: (1) added 'themself' to _STOPWORDS and added saturated IDF query-term focusing (idf_focus_cap=1.6) to downweight high-frequency filler terms in search(); (2) extended compound matching in search() to also split rare/OOV closed compound query tokens into corpus-verified constituent stems; (3) upgraded _proximity_score and search() from adjacent-only pairs to Full-Dependence proximity across all distinct query term pairs with precomputed inverse-log distance decay and IDF-sum normalization; (4) added _coord_scores for IDF-weighted distinct-term query coverage and _variance_scale/_rerank_candidates to fuse BM25+ (delta=0.20) with variance-scaled Dirichlet QLD (qld_weight=0.50), coordination (coord_weight=0.15), and proximity (prox_weight=0.25). Verified with python3 harness/verify_dev.py: NDCG@10=0.287989 (+0.94% over 0.285313), Recall@5=0.284176, Recall@10=0.341017, MRR@10=0.355717, P95=25.041ms, Index=10.975s.", "decision": "keep", "metric": 0.287989, "best_metric_after": 0.287989, "delta_pct": 0.9379173048546725, "secondary_metrics": {"ndcg_10": 0.287989, "recall_5": 0.284176, "recall_10": 0.341017, "mrr_10": 0.355717, "p50_latency_ms": 11.131, "p95_latency_ms": 23.724, "index_time_s": 10.882}, "holdout_metric": 0.263551, "holdout_secondary_metrics": {"ndcg_10": 0.263551, "recall_5": 0.256755, "recall_10": 0.315679, "mrr_10": 0.330298, "p50_latency_ms": 11.77, "p95_latency_ms": 25.944, "index_time_s": 13.234}, "duration_sec": 1190.401777250001, "reason": "Improved metric by +0.94%", "guardrail_violations": [], "forked_fresh_context": false, "timestamp": "2026-12-03T03:08:16.804650+00:00"}, {"run_id": "showcase-rag-fiqa-01", "iteration": 4, "branch": "factory/showcase-rag-fiqa-01", "parent_commit": "384a82e", "commit": "a301b35", "hypothesis": "Combining full English contraction normalization and sliding-window best-passage multi-term density with rank-stabilized Parsimonious KL-weighted RM3 pseudo-relevance feedback fused cleanly with Pass-1 reranked scores will improve NDCG@10 by bridging answer-side vocabulary mismatch and rewarding concentrated multi-term passages while preserving top-rank lexical precision within latency and indexing budgets.", "summary": "Updated src/rag_retriever.py with: (1) standard English contraction expansion ('m, 're, 've, 'll, 'd) and character-guarded fast paths in _normalize_text; (2) sliding-window best-passage IDF-weighted distinct-term coverage inside _proximity_and_passage_scores fused into _combine_rerank_features; and (3) rank-stabilized Parsimonious KL-weighted RM3 pseudo-relevance feedback (_rm3_expand) with Pass-1 feature caching and standardized two-pass score interpolation (_fuse_reranked). Verified via python3 harness/verify_dev.py: NDCG@10 improved from 0.287989 to 0.289505 (+0.53%), Recall@10 from 0.341017 to 0.343236, MRR@10 from 0.355717 to 0.356888, with p95_latency_ms=43.692ms and index_time_s=11.905s.", "decision": "keep", "metric": 0.289505, "best_metric_after": 0.289505, "delta_pct": 0.5264089947880014, "secondary_metrics": {"ndcg_10": 0.289505, "recall_5": 0.282648, "recall_10": 0.343236, "mrr_10": 0.356888, "p50_latency_ms": 25.975, "p95_latency_ms": 42.486, "index_time_s": 11.737}, "holdout_metric": 0.264167, "holdout_secondary_metrics": {"ndcg_10": 0.264167, "recall_5": 0.259764, "recall_10": 0.316812, "mrr_10": 0.329099, "p50_latency_ms": 22.161, "p95_latency_ms": 36.808, "index_time_s": 9.997}, "duration_sec": 1779.4881517499962, "reason": "Improved metric by +0.53%", "guardrail_violations": [], "forked_fresh_context": false, "timestamp": "2026-12-03T03:38:14.456878+00:00"}], "git_diff": "diff --git a/src/rag_retriever.py b/src/rag_retriever.py\nindex 178ab9f..c773b0b 100644\n--- a/src/rag_retriever.py\n+++ b/src/rag_retriever.py\n@@ -1,7 +1,20 @@\n-\"\"\"Baseline pure-Python TF-IDF Cosine Retriever for BEIR FiQA-2018.\n+\"\"\"Pure-Python BM25+ Retriever with QLD Fusion, Passage Density, and Score-Fused RM3.\n \n-Deliberately clean, standard textbook TF-IDF baseline (no BM25 saturation,\n-no stemming, no query expansion, no phrase/proximity or multi-signal fusion).\n+General-purpose lexical retrieval architecture for financial QA:\n+1. Financial-aware text normalization (401(k) -> 401k, S&P -> sp, dotted acronyms like\n+   U.S. -> us, comma-separated numbers, possessives, full contraction expansion, guarded\n+   regex fast paths).\n+2. Standard English syntactic stopword filtering (with fallback if query is all stopwords).\n+3. Memoized Porter stemming (Martin Porter, 1980) for morphological normalization.\n+4. Integer-term-ID BM25+ scoring (Lv & Zhai, 2011) with Robertson-Sparck Jones IDF,\n+   title field weighting, corpus-verified bidirectional compound matching, and\n+   saturated IDF query-term focusing.\n+5. Second-stage candidate fusion combining BM25+ with variance-scaled Dirichlet-smoothed\n+   Query Likelihood (Zhai & Lafferty, 2001), IDF-weighted distinct-term query coverage,\n+   Full-Dependence proximity (Metzler & Croft, 2005), and sliding-window best-passage\n+   multi-term density.\n+6. Rank-stabilized Parsimonious KL-weighted RM3 pseudo-relevance feedback (Lavrenko &\n+   Croft, 2001) with Pass-1 feature caching and standardized two-pass score fusion.\n \"\"\"\n \n from __future__ import annotations\n@@ -11,80 +24,1107 @@ import math\n import re\n from collections import Counter, defaultdict\n \n+# Purely grammatical/syntactic English stopwords (preserves negation & directional terms\n+# such as no, not, more, less, up, down, over, under, before, after).\n+_STOPWORDS: frozenset[str] = frozenset(\n+    {\n+        \"a\",\n+        \"an\",\n+        \"the\",\n+        \"and\",\n+        \"or\",\n+        \"but\",\n+        \"nor\",\n+        \"so\",\n+        \"yet\",\n+        \"because\",\n+        \"although\",\n+        \"though\",\n+        \"while\",\n+        \"whereas\",\n+        \"if\",\n+        \"unless\",\n+        \"until\",\n+        \"since\",\n+        \"whether\",\n+        \"of\",\n+        \"in\",\n+        \"to\",\n+        \"for\",\n+        \"with\",\n+        \"on\",\n+        \"at\",\n+        \"from\",\n+        \"by\",\n+        \"about\",\n+        \"as\",\n+        \"into\",\n+        \"through\",\n+        \"during\",\n+        \"against\",\n+        \"i\",\n+        \"me\",\n+        \"my\",\n+        \"myself\",\n+        \"we\",\n+        \"our\",\n+        \"ours\",\n+        \"ourselves\",\n+        \"you\",\n+        \"your\",\n+        \"yours\",\n+        \"yourself\",\n+        \"yourselves\",\n+        \"he\",\n+        \"him\",\n+        \"his\",\n+        \"himself\",\n+        \"she\",\n+        \"her\",\n+        \"hers\",\n+        \"herself\",\n+        \"it\",\n+        \"its\",\n+        \"itself\",\n+        \"they\",\n+        \"them\",\n+        \"their\",\n+        \"theirs\",\n+        \"themselves\",\n+        \"themself\",\n+        \"this\",\n+        \"that\",\n+        \"these\",\n+        \"those\",\n+        \"such\",\n+        \"what\",\n+        \"which\",\n+        \"who\",\n+        \"whom\",\n+        \"whose\",\n+        \"when\",\n+        \"where\",\n+        \"why\",\n+        \"how\",\n+        \"am\",\n+        \"is\",\n+        \"are\",\n+        \"was\",\n+        \"were\",\n+        \"be\",\n+        \"been\",\n+        \"being\",\n+        \"have\",\n+        \"has\",\n+        \"had\",\n+        \"having\",\n+        \"do\",\n+        \"does\",\n+        \"did\",\n+        \"doing\",\n+        \"will\",\n+        \"would\",\n+        \"shall\",\n+        \"should\",\n+        \"can\",\n+        \"could\",\n+        \"may\",\n+        \"might\",\n+        \"must\",\n+        \"there\",\n+        \"here\",\n+        \"then\",\n+        \"just\",\n+        \"very\",\n+        \"too\",\n+        \"also\",\n+        \"even\",\n+        \"only\",\n+    }\n+)\n+\n+_PAREN_CODE_RE = re.compile(r\"\\b(\\d+)\\s*\\(\\s*([a-z0-9]{1,2})\\s*\\)\")\n+_HYPHEN_CODE_RE = re.compile(r\"\\b(\\d+)-([a-z])\\b\")\n+_AMP_PAIR_RE = re.compile(r\"\\b([a-z])&([a-z])\\b\")\n+_DOT_ACRONYM_RE = re.compile(r\"\\b([a-z](?:\\.[a-z])+)\\b\")\n+_COMMA_NUM_RE = re.compile(r\"(?<=\\d),(?=\\d)\")\n+_CANNOT_RE = re.compile(r\"\\bcannot\\b\")\n+_POSSESSIVE_RE = re.compile(r\"['’]s\\b\")\n+_NT_CONTRACT_RE = re.compile(r\"\\b([a-z]+)n['’]t\\b\")\n+_STD_CONTRACT_RE = re.compile(r\"\\b([a-z]+)['’](m|re|ve|ll|d)\\b\")\n+_CONTRACT_MAP = {\n+    \"m\": \"am\",\n+    \"re\": \"are\",\n+    \"ve\": \"have\",\n+    \"ll\": \"will\",\n+    \"d\": \"would\",\n+}\n+_APOSTROPHE_RE = re.compile(r\"(?<=[a-z])['’](?=[a-z])\")\n _TOKEN_RE = re.compile(r\"[a-z0-9]+\")\n \n \n+class _PorterStemmer:\n+    \"\"\"Standard Porter Stemmer (1980) with per-instance memoization cache.\"\"\"\n+\n+    _STEP2_MAP: dict[str, str] = {\n+        \"ational\": \"ate\",\n+        \"tional\": \"tion\",\n+        \"enci\": \"ence\",\n+        \"anci\": \"ance\",\n+        \"izer\": \"ize\",\n+        \"bli\": \"ble\",\n+        \"alli\": \"al\",\n+        \"entli\": \"ent\",\n+        \"eli\": \"e\",\n+        \"ousli\": \"ous\",\n+        \"ization\": \"ize\",\n+        \"ation\": \"ate\",\n+        \"ator\": \"ate\",\n+        \"alism\": \"al\",\n+        \"iveness\": \"ive\",\n+        \"fulness\": \"ful\",\n+        \"ousness\": \"ous\",\n+        \"aliti\": \"al\",\n+        \"iviti\": \"ive\",\n+        \"biliti\": \"ble\",\n+        \"logi\": \"log\",\n+    }\n+\n+    _STEP3_MAP: dict[str, str] = {\n+        \"icate\": \"ic\",\n+        \"ative\": \"\",\n+        \"alize\": \"al\",\n+        \"iciti\": \"ic\",\n+        \"ical\": \"ic\",\n+        \"ful\": \"\",\n+        \"ness\": \"\",\n+    }\n+\n+    _STEP4_SUFFIXES: tuple[str, ...] = (\n+        \"al\",\n+        \"ance\",\n+        \"ence\",\n+        \"er\",\n+        \"ic\",\n+        \"able\",\n+        \"ible\",\n+        \"ant\",\n+        \"ement\",\n+        \"ment\",\n+        \"ent\",\n+        \"ion\",\n+        \"ou\",\n+        \"ism\",\n+        \"ate\",\n+        \"iti\",\n+        \"ous\",\n+        \"ive\",\n+        \"ize\",\n+    )\n+\n+    def __init__(self) -> None:\n+        self._cache: dict[str, str] = {}\n+\n+    @staticmethod\n+    def _is_consonant(word: str, i: int) -> bool:\n+        ch = word[i]\n+        if ch in \"aeiou\":\n+            return False\n+        if ch == \"y\":\n+            return i == 0 or not _PorterStemmer._is_consonant(word, i - 1)\n+        return True\n+\n+    @classmethod\n+    def _measure(cls, word: str) -> int:\n+        n = len(word)\n+        if n == 0:\n+            return 0\n+        m = 0\n+        i = 0\n+        while i < n and cls._is_consonant(word, i):\n+            i += 1\n+        while i < n:\n+            while i < n and not cls._is_consonant(word, i):\n+                i += 1\n+            if i >= n:\n+                break\n+            while i < n and cls._is_consonant(word, i):\n+                i += 1\n+            m += 1\n+        return m\n+\n+    @classmethod\n+    def _has_vowel(cls, word: str) -> bool:\n+        return any(not cls._is_consonant(word, i) for i in range(len(word)))\n+\n+    @classmethod\n+    def _ends_double_consonant(cls, word: str) -> bool:\n+        return len(word) >= 2 and word[-1] == word[-2] and cls._is_consonant(word, len(word) - 1)\n+\n+    @classmethod\n+    def _ends_cvc(cls, word: str) -> bool:\n+        n = len(word)\n+        if n < 3:\n+            return False\n+        return (\n+            cls._is_consonant(word, n - 3)\n+            and not cls._is_consonant(word, n - 2)\n+            and cls._is_consonant(word, n - 1)\n+            and word[-1] not in \"wxy\"\n+        )\n+\n+    def stem(self, word: str) -> str:\n+        cached = self._cache.get(word)\n+        if cached is not None:\n+            return cached\n+\n+        if len(word) <= 2 or not word.isalpha():\n+            self._cache[word] = word\n+            return word\n+\n+        w = word\n+\n+        # Step 1a\n+        if w.endswith(\"sses\"):\n+            w = w[:-2]\n+        elif w.endswith(\"ies\"):\n+            w = w[:-2]\n+        elif not w.endswith(\"ss\") and w.endswith(\"s\"):\n+            w = w[:-1]\n+\n+        # Step 1b\n+        step1b_extra = False\n+        if w.endswith(\"eed\"):\n+            stem = w[:-3]\n+            if self._measure(stem) > 0:\n+                w = w[:-1]\n+        elif w.endswith(\"ed\"):\n+            stem = w[:-2]\n+            if self._has_vowel(stem):\n+                w = stem\n+                step1b_extra = True\n+        elif w.endswith(\"ing\"):\n+            stem = w[:-3]\n+            if self._has_vowel(stem):\n+                w = stem\n+                step1b_extra = True\n+\n+        if step1b_extra:\n+            if w.endswith((\"at\", \"bl\", \"iz\")):\n+                w += \"e\"\n+            elif self._ends_double_consonant(w) and w[-1] not in \"lsz\":\n+                w = w[:-1]\n+            elif self._measure(w) == 1 and self._ends_cvc(w):\n+                w += \"e\"\n+\n+        # Step 1c\n+        if w.endswith(\"y\") and self._has_vowel(w[:-1]):\n+            w = w[:-1] + \"i\"\n+\n+        # Step 2\n+        for suffix, repl in self._STEP2_MAP.items():\n+            if w.endswith(suffix):\n+                stem = w[: -len(suffix)]\n+                if self._measure(stem) > 0:\n+                    w = stem + repl\n+                break\n+\n+        # Step 3\n+        for suffix, repl in self._STEP3_MAP.items():\n+            if w.endswith(suffix):\n+                stem = w[: -len(suffix)]\n+                if self._measure(stem) > 0:\n+                    w = stem + repl\n+                break\n+\n+        # Step 4\n+        for suffix in self._STEP4_SUFFIXES:\n+            if w.endswith(suffix):\n+                stem = w[: -len(suffix)]\n+                if self._measure(stem) > 1:\n+                    if suffix == \"ion\":\n+                        if stem.endswith((\"s\", \"t\")):\n+                            w = stem\n+                    else:\n+                        w = stem\n+                break\n+\n+        # Step 5a\n+        if w.endswith(\"e\"):\n+            stem = w[:-1]\n+            m = self._measure(stem)\n+            if m > 1 or (m == 1 and not self._ends_cvc(stem)):\n+                w = stem\n+\n+        # Step 5b\n+        if self._measure(w) > 1 and self._ends_double_consonant(w) and w.endswith(\"l\"):\n+            w = w[:-1]\n+\n+        self._cache[word] = w\n+        return w\n+\n+\n+_STEMMER = _PorterStemmer()\n+\n+\n+def _normalize_text(text: str) -> str:\n+    s = text.lower()\n+    if \",\" in s:\n+        s = _COMMA_NUM_RE.sub(\"\", s)\n+    if \"(\" in s:\n+        s = _PAREN_CODE_RE.sub(r\"\\1\\2\", s)\n+    if \"-\" in s:\n+        s = _HYPHEN_CODE_RE.sub(r\"\\1\\2\", s)\n+    if \"&\" in s:\n+        s = _AMP_PAIR_RE.sub(r\"\\1\\2\", s)\n+    if \".\" in s:\n+        s = _DOT_ACRONYM_RE.sub(lambda m: m.group(1).replace(\".\", \"\"), s)\n+    if \"cannot\" in s:\n+        s = _CANNOT_RE.sub(\"can not\", s)\n+    if \"'\" in s or \"’\" in s:\n+        s = _POSSESSIVE_RE.sub(\"\", s)\n+        s = _NT_CONTRACT_RE.sub(\n+            lambda m: \"can not\" if m.group(1) == \"ca\" else (\"will not\" if m.group(1) == \"wo\" else f\"{m.group(1)} not\"),\n+            s,\n+        )\n+        s = _STD_CONTRACT_RE.sub(lambda m: f\"{m.group(1)} {_CONTRACT_MAP[m.group(2)]}\", s)\n+        s = _APOSTROPHE_RE.sub(\"\", s)\n+    return s\n+\n+\n def tokenize(text: str) -> list[str]:\n-    return _TOKEN_RE.findall(text.lower())\n+    \"\"\"Tokenize, filter syntactic stopwords, and Porter-stem tokens.\"\"\"\n+    raw_tokens = _TOKEN_RE.findall(_normalize_text(text))\n+    if not raw_tokens:\n+        return []\n+    stem = _STEMMER.stem\n+    filtered = [stem(tok) for tok in raw_tokens if tok not in _STOPWORDS]\n+    if filtered:\n+        return filtered\n+    return [stem(tok) for tok in raw_tokens]\n \n \n class FinancialRAGRetriever:\n-    \"\"\"Standard raw TF-IDF cosine similarity baseline retriever.\"\"\"\n+    \"\"\"BM25+ retriever with QLD fusion, IDF coordination, and full-dependence proximity.\"\"\"\n+\n+    def __init__(\n+        self,\n+        k1: float = 1.2,\n+        b: float = 0.75,\n+        delta: float = 0.20,\n+        k3: float = 1.2,\n+        title_weight: float = 2.0,\n+        compound_weight: float = 0.35,\n+        idf_focus_cap: float = 1.6,\n+        qld_weight: float = 0.50,\n+        qld_mu: float = 250.0,\n+        coord_weight: float = 0.15,\n+        prox_weight: float = 0.25,\n+        prox_window: int = 8,\n+        prox_rerank_k: int = 200,\n+        passage_weight: float = 0.18,\n+        passage_window: int = 24,\n+        rm3_weight: float = 0.25,\n+        rm3_fb_docs: int = 10,\n+        rm3_fb_terms: int = 16,\n+        rm3_fuse_weight: float = 0.38,\n+    ) -> None:\n+        self._k1 = k1\n+        self._b = b\n+        self._delta = delta\n+        self._k3 = k3\n+        self._title_weight = title_weight\n+        self._compound_weight = compound_weight\n+        self._idf_focus_cap = idf_focus_cap\n+        self._qld_weight = qld_weight\n+        self._qld_mu = qld_mu\n+        self._coord_weight = coord_weight\n+        self._prox_weight = prox_weight\n+        self._prox_window = prox_window\n+        self._prox_rerank_k = prox_rerank_k\n+        self._passage_weight = passage_weight\n+        self._passage_window = passage_window\n+        self._rm3_weight = rm3_weight\n+        self._rm3_fb_docs = rm3_fb_docs\n+        self._rm3_fb_terms = rm3_fb_terms\n+        self._rm3_fuse_weight = rm3_fuse_weight\n+        self._dist_decay: tuple[float, ...] = tuple(\n+            1.0 / (1.0 + math.log2(d)) if d >= 1 else 1.0 for d in range(prox_window + 1)\n+        )\n \n-    def __init__(self) -> None:\n         self._doc_ids: list[str] = []\n-        self._postings: dict[str, list[tuple[int, int]]] = {}\n-        self._idf: dict[str, float] = {}\n-        self._doc_norms: list[float] = []\n+        self._term_to_id: dict[str, int] = {}\n+        self._postings: list[list[tuple[int, float]]] = []\n+        self._idfs: list[float] = []\n+        self._dfs: list[int] = []\n+        self._cf_probs: list[float] = []\n+        self._doc_lens: list[float] = []\n+        self._doc_tfs: list[dict[int, float]] = []\n+        self._doc_tokens: list[tuple[int, ...]] = []\n \n     def fit(self, docs: list[dict[str, str]]) -> None:\n         self._doc_ids = []\n-        postings: dict[str, list[tuple[int, int]]] = defaultdict(list)\n-        doc_tfs: list[Counter[str]] = []\n+        term_to_id: dict[str, int] = {}\n+        get_tid = term_to_id.get\n+        raw_postings: list[list[tuple[int, float]]] = []\n+        doc_lens: list[float] = []\n+        doc_tfs: list[dict[int, float]] = []\n+        doc_tokens: list[tuple[int, ...]] = []\n+        title_w = self._title_weight\n \n         for idx, doc in enumerate(docs):\n             self._doc_ids.append(str(doc[\"_id\"]))\n-            raw = f\"{doc.get('title', '')} {doc.get('text', '')}\"\n-            counts = Counter(tokenize(raw))\n+            counts: dict[int, float] = {}\n+            tok_seq: list[int] = []\n+            dl = 0.0\n+\n+            title = doc.get(\"title\")\n+            if title:\n+                for tok in tokenize(title):\n+                    tid = get_tid(tok)\n+                    if tid is None:\n+                        tid = len(term_to_id)\n+                        term_to_id[tok] = tid\n+                        raw_postings.append([])\n+                    counts[tid] = counts.get(tid, 0.0) + title_w\n+                    dl += title_w\n+                    tok_seq.append(tid)\n+\n+            text = doc.get(\"text\")\n+            if text:\n+                if tok_seq:\n+                    tok_seq.append(-1)\n+                for tok in tokenize(text):\n+                    tid = get_tid(tok)\n+                    if tid is None:\n+                        tid = len(term_to_id)\n+                        term_to_id[tok] = tid\n+                        raw_postings.append([])\n+                    counts[tid] = counts.get(tid, 0.0) + 1.0\n+                    dl += 1.0\n+                    tok_seq.append(tid)\n+\n+            doc_lens.append(dl)\n             doc_tfs.append(counts)\n-            for term, tf in counts.items():\n-                postings[term].append((idx, tf))\n+            doc_tokens.append(tuple(tok_seq))\n+            for tid, tf in counts.items():\n+                raw_postings[tid].append((idx, tf))\n \n         n_docs = len(self._doc_ids)\n-        idf: dict[str, float] = {}\n-        for term, plist in postings.items():\n-            idf[term] = math.log((n_docs + 1.0) / (len(plist) + 1.0)) + 1.0\n-\n-        norms: list[float] = []\n-        for counts in doc_tfs:\n-            sq_sum = 0.0\n-            for term, tf in counts.items():\n-                w = tf * idf[term]\n-                sq_sum += w * w\n-            norms.append(math.sqrt(sq_sum) if sq_sum > 0.0 else 1.0)\n-\n-        self._postings = dict(postings)\n-        self._idf = idf\n-        self._doc_norms = norms\n+        self._term_to_id = term_to_id\n+        self._doc_lens = doc_lens\n+        self._doc_tfs = doc_tfs\n+        self._doc_tokens = doc_tokens\n+\n+        if n_docs == 0:\n+            self._postings = []\n+            self._idfs = []\n+            self._dfs = []\n+            self._cf_probs = []\n+            return\n+\n+        total_dl = max(sum(doc_lens), 1.0)\n+        avgdl = max(total_dl / n_docs, 1.0)\n+        k1 = self._k1\n+        k1_plus_1 = k1 + 1.0\n+        b = self._b\n+        delta = self._delta\n+        one_minus_b = 1.0 - b\n+        b_over_avgdl = b / avgdl\n+\n+        # Precompute per-document length normalization factor k1 * (1 - b + b * dl / avgdl)\n+        doc_norm = [k1 * (one_minus_b + b_over_avgdl * dl) for dl in doc_lens]\n+\n+        vocab_size = len(raw_postings)\n+        postings: list[list[tuple[int, float]]] = [[] for _ in range(vocab_size)]\n+        idfs = [0.0] * vocab_size\n+        dfs = [0] * vocab_size\n+        cf_probs = [0.0] * vocab_size\n+        for tid, plist in enumerate(raw_postings):\n+            df = len(plist)\n+            dfs[tid] = df\n+            idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))\n+            idfs[tid] = idf\n+            cf = 0.0\n+            term_postings: list[tuple[int, float]] = []\n+            for doc_idx, tf in plist:\n+                cf += tf\n+                term_postings.append(\n+                    (doc_idx, idf * ((tf * k1_plus_1) / (tf + doc_norm[doc_idx]) + delta))\n+                )\n+            postings[tid] = term_postings\n+            cf_probs[tid] = max(cf / total_dl, 1e-12)\n+\n+        self._postings = postings\n+        self._idfs = idfs\n+        self._dfs = dfs\n+        self._cf_probs = cf_probs\n+\n+    def _proximity_and_passage_scores(\n+        self,\n+        candidates: list[tuple[float, int]],\n+        q_tid_set: set[int],\n+        q_tid_weights: dict[int, float],\n+        total_q_idf: float,\n+        adj_pairs: dict[tuple[int, int], float],\n+        unord_pairs: dict[tuple[int, int], float],\n+        adj_norm: float,\n+        unord_norm: float,\n+    ) -> tuple[list[float], list[float]]:\n+        \"\"\"Compute full-dependence proximity and best-window passage density scores.\"\"\"\n+        doc_tokens = self._doc_tokens\n+        window = self._prox_window\n+        dist_decay = self._dist_decay\n+        p_window = self._passage_window\n+        inv_total_q_idf = 1.0 / total_q_idf if total_q_idf > 0.0 else 0.0\n+        has_adj = adj_norm > 0.0\n+        has_unord = unord_norm > 0.0\n+\n+        prox_out: list[float] = []\n+        passage_out: list[float] = []\n+\n+        for _, doc_idx in candidates:\n+            doc_toks = doc_tokens[doc_idx]\n+            hits: list[tuple[int, int]] = []\n+            for pos, tid in enumerate(doc_toks):\n+                if tid in q_tid_set:\n+                    hits.append((pos, tid))\n+\n+            n_hits = len(hits)\n+            if n_hits < 2:\n+                prox_out.append(0.0)\n+                if n_hits == 1 and inv_total_q_idf > 0.0:\n+                    passage_out.append(q_tid_weights[hits[0][1]] * inv_total_q_idf)\n+                else:\n+                    passage_out.append(0.0)\n+                continue\n+\n+            ord_counts: dict[tuple[int, int], int] = {}\n+            win_counts: dict[tuple[int, int], float] = {}\n+\n+            for i in range(n_hits - 1):\n+                pos_i, tid_i = hits[i]\n+                for j in range(i + 1, n_hits):\n+                    pos_j, tid_j = hits[j]\n+                    dist = pos_j - pos_i\n+                    if dist > window:\n+                        break\n+                    if tid_i == tid_j:\n+                        continue\n+                    if dist == 1 and has_adj:\n+                        pair = (tid_i, tid_j)\n+                        if pair in adj_pairs:\n+                            ord_counts[pair] = ord_counts.get(pair, 0) + 1\n+                    if has_unord:\n+                        upair = (tid_i, tid_j) if tid_i < tid_j else (tid_j, tid_i)\n+                        if upair in unord_pairs:\n+                            win_counts[upair] = win_counts.get(upair, 0.0) + dist_decay[dist]\n+\n+            ord_score = 0.0\n+            if ord_counts and has_adj:\n+                for pair, cnt in ord_counts.items():\n+                    ord_score += adj_pairs[pair] * (cnt / (cnt + 1.0))\n+                ord_score /= adj_norm\n+\n+            win_score = 0.0\n+            if win_counts and has_unord:\n+                for upair, val in win_counts.items():\n+                    win_score += unord_pairs[upair] * (val / (val + 1.0))\n+                win_score /= unord_norm\n+\n+            if has_adj and has_unord:\n+                prox_out.append(0.55 * ord_score + 0.45 * win_score)\n+            else:\n+                prox_out.append(ord_score if has_adj else win_score)\n+\n+            # Sliding-window best-passage distinct-term IDF coverage\n+            if inv_total_q_idf > 0.0:\n+                left = 0\n+                win_tf: dict[int, int] = {}\n+                cur_cov = 0.0\n+                best_cov = 0.0\n+                for right in range(n_hits):\n+                    pos_r, tid_r = hits[right]\n+                    prev_c = win_tf.get(tid_r, 0)\n+                    win_tf[tid_r] = prev_c + 1\n+                    if prev_c == 0:\n+                        cur_cov += q_tid_weights[tid_r]\n+                    while pos_r - hits[left][0] > p_window:\n+                        _, tid_l = hits[left]\n+                        c_l = win_tf[tid_l] - 1\n+                        win_tf[tid_l] = c_l\n+                        if c_l == 0:\n+                            cur_cov -= q_tid_weights[tid_l]\n+                        left += 1\n+                    if cur_cov > best_cov:\n+                        best_cov = cur_cov\n+                passage_out.append(best_cov * inv_total_q_idf)\n+            else:\n+                passage_out.append(0.0)\n+\n+        return prox_out, passage_out\n+\n+    def _qld_scores(\n+        self,\n+        candidates: list[tuple[float, int]],\n+        q_weights: dict[int, float],\n+        sum_qw: float,\n+    ) -> list[float]:\n+        \"\"\"Compute Dirichlet-smoothed Query Likelihood scores for candidate docs.\"\"\"\n+        mu = self._qld_mu\n+        doc_tfs = self._doc_tfs\n+        doc_lens = self._doc_lens\n+        cf_probs = self._cf_probs\n+        q_items = [(tid, qw, mu * cf_probs[tid]) for tid, qw in q_weights.items()]\n+        inv_qw = 1.0 / max(sum_qw, 1e-9)\n+\n+        out: list[float] = []\n+        for _, doc_idx in candidates:\n+            dtf = doc_tfs[doc_idx]\n+            dl = doc_lens[doc_idx]\n+            s = 0.0\n+            for tid, qw, mu_cf in q_items:\n+                tf = dtf.get(tid, 0.0)\n+                if tf > 0.0:\n+                    s += qw * math.log1p(tf / mu_cf)\n+            out.append(s * inv_qw - math.log1p(dl / mu))\n+        return out\n+\n+    def _coord_scores(\n+        self,\n+        candidates: list[tuple[float, int]],\n+        q_weights: dict[int, float],\n+    ) -> list[float]:\n+        \"\"\"Compute IDF-weighted distinct-term query coverage scores for candidate docs.\"\"\"\n+        doc_tfs = self._doc_tfs\n+        idfs = self._idfs\n+        q_items = [(tid, qw * idfs[tid]) for tid, qw in q_weights.items()]\n+        out: list[float] = []\n+        for _, doc_idx in candidates:\n+            dtf = doc_tfs[doc_idx]\n+            s = 0.0\n+            for tid, w_idf in q_items:\n+                if tid in dtf:\n+                    s += w_idf\n+            out.append(s)\n+        return out\n+\n+    @staticmethod\n+    def _variance_scale(values: list[float], target_var: float, weight: float) -> list[float]:\n+        \"\"\"Center and scale auxiliary signal scores to match target_var * weight^2.\"\"\"\n+        n = len(values)\n+        if n < 2 or target_var <= 1e-12 or weight <= 0.0:\n+            return [0.0] * n\n+        mean_v = sum(values) / n\n+        var_v = sum((v - mean_v) ** 2 for v in values) / n\n+        if var_v <= 1e-12:\n+            return [0.0] * n\n+        scale = weight * math.sqrt(target_var / var_v)\n+        return [scale * (v - mean_v) for v in values]\n+\n+    def _compute_raw_features(\n+        self,\n+        candidates: list[tuple[float, int]],\n+        q_weights: dict[int, float],\n+        sum_qw: float,\n+        use_qld: bool,\n+        use_coord: bool,\n+        use_prox: bool,\n+        use_passage: bool,\n+        q_tid_set: set[int],\n+        q_tid_weights: dict[int, float],\n+        total_q_idf: float,\n+        adj_pairs: dict[tuple[int, int], float],\n+        unord_pairs: dict[tuple[int, int], float],\n+        adj_norm: float,\n+        unord_norm: float,\n+    ) -> tuple[list[float], list[float], list[float], list[float]]:\n+        \"\"\"Compute unscaled QLD, coordination, proximity, and passage features for candidates.\"\"\"\n+        n_cand = len(candidates)\n+        raw_qld = self._qld_scores(candidates, q_weights, sum_qw) if (use_qld and n_cand >= 1) else [0.0] * n_cand\n+        raw_coord = self._coord_scores(candidates, q_weights) if (use_coord and n_cand >= 1) else [0.0] * n_cand\n+        if (use_prox or use_passage) and n_cand >= 1:\n+            raw_prox, raw_passage = self._proximity_and_passage_scores(\n+                candidates,\n+                q_tid_set,\n+                q_tid_weights,\n+                total_q_idf,\n+                adj_pairs,\n+                unord_pairs,\n+                adj_norm,\n+                unord_norm,\n+            )\n+        else:\n+            raw_prox = [0.0] * n_cand\n+            raw_passage = [0.0] * n_cand\n+        return raw_qld, raw_coord, raw_prox, raw_passage\n+\n+    def _combine_rerank_features(\n+        self,\n+        candidates: list[tuple[float, int]],\n+        raw_qld: list[float],\n+        raw_coord: list[float],\n+        raw_prox: list[float],\n+        raw_passage: list[float],\n+        use_qld: bool,\n+        use_coord: bool,\n+        use_prox: bool,\n+        use_passage: bool,\n+    ) -> list[tuple[float, int]]:\n+        \"\"\"Fuse candidate BM25+ scores with variance-scaled auxiliary feature vectors.\"\"\"\n+        n_cand = len(candidates)\n+        var_b = 0.0\n+        if n_cand >= 2 and (use_qld or use_coord or use_prox or use_passage):\n+            mean_b = sum(sc for sc, _ in candidates) / n_cand\n+            var_b = sum((sc - mean_b) ** 2 for sc, _ in candidates) / n_cand\n+\n+        qld_adjust = self._variance_scale(raw_qld, var_b, self._qld_weight) if (use_qld and n_cand >= 2) else [0.0] * n_cand\n+        coord_adjust = self._variance_scale(raw_coord, var_b, self._coord_weight) if (use_coord and n_cand >= 2) else [0.0] * n_cand\n+        prox_adjust = self._variance_scale(raw_prox, var_b, self._prox_weight) if (use_prox and n_cand >= 2) else [0.0] * n_cand\n+        passage_adjust = self._variance_scale(raw_passage, var_b, self._passage_weight) if (use_passage and n_cand >= 2) else [0.0] * n_cand\n+\n+        return [\n+            (\n+                base_sc + qld_adjust[i] + coord_adjust[i] + prox_adjust[i] + passage_adjust[i],\n+                doc_idx,\n+            )\n+            for i, (base_sc, doc_idx) in enumerate(candidates)\n+        ]\n+\n+    def _rm3_expand(\n+        self,\n+        fb_candidates: list[tuple[float, int]],\n+        n_docs: int,\n+    ) -> dict[int, float]:\n+        \"\"\"Estimate Parsimonious KL-weighted RM1 expansion weights from top feedback docs.\"\"\"\n+        m = min(self._rm3_fb_docs, len(fb_candidates))\n+        if m < 2 or self._rm3_weight <= 0.0 or self._rm3_fb_terms <= 0:\n+            return {}\n+\n+        top_fb = heapq.nlargest(m, fb_candidates)\n+        scores_fb = [sc for sc, _ in top_fb]\n+        max_sc = scores_fb[0]\n+        mean_sc = sum(scores_fb) / m\n+        var_sc = sum((sc - mean_sc) ** 2 for sc in scores_fb) / m\n+        temp = math.sqrt(var_sc) if var_sc > 1e-12 else 0.0\n+\n+        if temp > 1e-9:\n+            inv_temp = 1.0 / temp\n+            soft_w = [math.exp((sc - max_sc) * inv_temp) for sc in scores_fb]\n+        else:\n+            soft_w = [1.0] * m\n+        soft_sum = sum(soft_w) or 1.0\n+        rank_w = [1.0 / (idx + 2.0) for idx in range(m)]\n+        rank_sum = sum(rank_w)\n+        raw_weights = [\n+            0.5 * (sw / soft_sum) + 0.5 * (rw / rank_sum)\n+            for sw, rw in zip(soft_w, rank_w)\n+        ]\n+        norm_w = sum(raw_weights)\n+        if norm_w <= 0.0:\n+            return {}\n+\n+        doc_tfs = self._doc_tfs\n+        doc_lens = self._doc_lens\n+        rm1: dict[int, float] = {}\n+        fb_df: dict[int, int] = {}\n+\n+        for (_, doc_idx), rw in zip(top_fb, raw_weights):\n+            dl = doc_lens[doc_idx]\n+            if dl <= 0.0:\n+                continue\n+            inv_dl = (rw / norm_w) / dl\n+            for tid, tf in doc_tfs[doc_idx].items():\n+                rm1[tid] = rm1.get(tid, 0.0) + tf * inv_dl\n+                fb_df[tid] = fb_df.get(tid, 0) + 1\n+\n+        if not rm1:\n+            return {}\n+\n+        min_fb_df = 2 if m >= 4 else 1\n+        min_corpus_df = 5 if n_docs >= 50 else 1\n+        max_corpus_df = max(min_corpus_df, int(0.15 * n_docs)) if n_docs >= 50 else n_docs\n+        dfs = self._dfs\n+        cf_probs = self._cf_probs\n+\n+        scored_terms: list[tuple[float, int]] = []\n+        for tid, p_rm1 in rm1.items():\n+            if fb_df[tid] < min_fb_df:\n+                continue\n+            df = dfs[tid]\n+            if df < min_corpus_df or df > max_corpus_df:\n+                continue\n+            p_bg = cf_probs[tid]\n+            if p_rm1 > p_bg:\n+                kl = p_rm1 * math.log(p_rm1 / p_bg)\n+                scored_terms.append((kl, tid))\n+\n+        if not scored_terms:\n+            return {}\n+\n+        top_terms = heapq.nlargest(self._rm3_fb_terms, scored_terms)\n+        total_kl = sum(kl for kl, _ in top_terms)\n+        if total_kl <= 0.0:\n+            return {}\n+        return {tid: kl / total_kl for kl, tid in top_terms}\n+\n+    def _fuse_reranked(\n+        self,\n+        reranked_1: list[tuple[float, int]],\n+        reranked_2: list[tuple[float, int]],\n+    ) -> list[tuple[float, int]]:\n+        \"\"\"Fuse Pass-1 and Pass-2 (RM3) candidate rankings via standardized score interpolation.\"\"\"\n+        n1 = len(reranked_1)\n+        n2 = len(reranked_2)\n+        if n1 < 2 or n2 < 2:\n+            return reranked_1\n+\n+        mean1 = sum(sc for sc, _ in reranked_1) / n1\n+        var1 = sum((sc - mean1) ** 2 for sc, _ in reranked_1) / n1\n+        mean2 = sum(sc for sc, _ in reranked_2) / n2\n+        var2 = sum((sc - mean2) ** 2 for sc, _ in reranked_2) / n2\n+        if var1 <= 1e-12 or var2 <= 1e-12:\n+            return reranked_1\n+\n+        inv_std1 = 1.0 / math.sqrt(var1)\n+        inv_std2 = 1.0 / math.sqrt(var2)\n+        z1_map = {doc_idx: (sc - mean1) * inv_std1 for sc, doc_idx in reranked_1}\n+        z2_map = {doc_idx: (sc - mean2) * inv_std2 for sc, doc_idx in reranked_2}\n+        miss1 = min(z1_map.values()) - 0.1\n+        miss2 = min(z2_map.values()) - 0.1\n+        w2 = self._rm3_fuse_weight\n+        w1 = 1.0 - w2\n+        all_docs = set(z1_map) | set(z2_map)\n+        return [\n+            (w1 * z1_map.get(d, miss1) + w2 * z2_map.get(d, miss2), d)\n+            for d in all_docs\n+        ]\n \n     def search(self, query: str, top_k: int = 10) -> list[tuple[str, float]]:\n-        q_tokens = tokenize(query)\n-        if not q_tokens or not self._doc_ids or top_k <= 0:\n+        n_docs = len(self._doc_ids)\n+        if n_docs == 0 or top_k <= 0:\n             return []\n \n-        q_counts = Counter(q_tokens)\n-        scores: dict[int, float] = defaultdict(float)\n-        q_sq = 0.0\n+        raw_tokens = _TOKEN_RE.findall(_normalize_text(query))\n+        if not raw_tokens:\n+            return []\n+        raw_filtered = [tok for tok in raw_tokens if tok not in _STOPWORDS]\n+        if not raw_filtered:\n+            raw_filtered = raw_tokens\n \n-        for term, qtf in q_counts.items():\n-            idf = self._idf.get(term)\n-            if idf is None:\n-                continue\n-            qw = qtf * idf\n-            q_sq += qw * qw\n-            for doc_idx, dtf in self._postings[term]:\n-                scores[doc_idx] += qw * (dtf * idf)\n+        stem = _STEMMER.stem\n+        q_tokens = [stem(tok) for tok in raw_filtered]\n+\n+        get_tid = self._term_to_id.get\n+        q_tids_seq = [get_tid(tok, -1) for tok in q_tokens]\n+        q_counts: dict[int, int] = {}\n+        for tid in q_tids_seq:\n+            if tid >= 0:\n+                q_counts[tid] = q_counts.get(tid, 0) + 1\n \n-        if not scores or q_sq <= 0.0:\n+        # Corpus-verified bidirectional compound matching (join \"dot com\"->dotcom; split OOV \"pretax\"->pre+tax)\n+        compound_tids: dict[int, float] = {}\n+        dfs = self._dfs\n+        min_cdf = 5 if n_docs >= 50 else 1\n+        if self._compound_weight > 0.0:\n+            cw = self._compound_weight\n+            if len(raw_filtered) >= 2:\n+                for i in range(len(raw_filtered) - 1):\n+                    joined = stem(raw_filtered[i] + raw_filtered[i + 1])\n+                    ctid = get_tid(joined, -1)\n+                    if ctid >= 0 and ctid not in q_counts and dfs[ctid] >= min_cdf:\n+                        compound_tids[ctid] = compound_tids.get(ctid, 0.0) + cw\n+            for raw_tok, tid in zip(raw_filtered, q_tids_seq):\n+                if (tid < 0 or dfs[tid] < min_cdf) and len(raw_tok) >= 6 and raw_tok.isalpha():\n+                    for split_pos in range(3, len(raw_tok) - 2):\n+                        left_tok = raw_tok[:split_pos]\n+                        right_tok = raw_tok[split_pos:]\n+                        if left_tok in _STOPWORDS or right_tok in _STOPWORDS:\n+                            continue\n+                        ltid = get_tid(stem(left_tok), -1)\n+                        rtid = get_tid(stem(right_tok), -1)\n+                        if ltid >= 0 and rtid >= 0 and dfs[ltid] >= min_cdf and dfs[rtid] >= min_cdf:\n+                            if ltid not in q_counts:\n+                                compound_tids[ltid] = compound_tids.get(ltid, 0.0) + 0.5 * cw\n+                            if rtid not in q_counts:\n+                                compound_tids[rtid] = compound_tids.get(rtid, 0.0) + 0.5 * cw\n+                            break\n+\n+        if not q_counts and not compound_tids:\n             return []\n \n-        q_norm = math.sqrt(q_sq)\n-        doc_norms = self._doc_norms\n+        k3 = self._k3\n+        k3_plus_1 = k3 + 1.0\n+        q_weights: dict[int, float] = {}\n+        sum_qw = 0.0\n+        idfs = self._idfs\n+        focus_cap = self._idf_focus_cap\n+\n+        for tid, qtf in q_counts.items():\n+            qw = 1.0 if qtf == 1 else (k3_plus_1 * qtf) / (k3 + qtf)\n+            if focus_cap > 0.0 and n_docs >= 20:\n+                idf_val = idfs[tid]\n+                if idf_val < focus_cap:\n+                    qw *= max(0.15, idf_val / focus_cap)\n+            q_weights[tid] = qw\n+            sum_qw += qw\n+\n+        for ctid, cw in compound_tids.items():\n+            q_weights[ctid] = q_weights.get(ctid, 0.0) + cw\n+            if not q_counts:\n+                sum_qw += cw\n+\n+        scores: dict[int, float] = defaultdict(float)\n+        postings = self._postings\n+        for tid, qw in q_weights.items():\n+            plist = postings[tid]\n+            if qw == 1.0:\n+                for doc_idx, weight in plist:\n+                    scores[doc_idx] += weight\n+            else:\n+                for doc_idx, weight in plist:\n+                    scores[doc_idx] += qw * weight\n+\n+        if not scores:\n+            return []\n+\n+        if sum_qw > 0.0:\n+            inv_qw = 1.0 / sum_qw\n+            for idx in scores:\n+                scores[idx] *= inv_qw\n+\n         doc_ids = self._doc_ids\n+        use_prox = self._prox_weight > 0.0 and len(q_counts) >= 2\n+        use_passage = self._passage_weight > 0.0 and len(q_counts) >= 2\n+        use_qld = self._qld_weight > 0.0 and n_docs >= 2\n+        use_coord = self._coord_weight > 0.0 and len(q_counts) >= 2\n+\n+        adj_pairs: dict[tuple[int, int], float] = {}\n+        unord_pairs: dict[tuple[int, int], float] = {}\n+        if use_prox:\n+            for i in range(len(q_tids_seq) - 1):\n+                t1 = q_tids_seq[i]\n+                t2 = q_tids_seq[i + 1]\n+                if t1 >= 0 and t2 >= 0 and t1 != t2:\n+                    adj_pairs[(t1, t2)] = 0.5 * (idfs[t1] + idfs[t2])\n+\n+            unique_tids = list(q_counts)\n+            for i in range(len(unique_tids) - 1):\n+                t1 = unique_tids[i]\n+                for j in range(i + 1, len(unique_tids)):\n+                    t2 = unique_tids[j]\n+                    upair = (t1, t2) if t1 < t2 else (t2, t1)\n+                    unord_pairs[upair] = 0.5 * (idfs[t1] + idfs[t2])\n+\n+            if not adj_pairs and not unord_pairs:\n+                use_prox = False\n+\n+        if use_prox or use_passage or use_qld or use_coord:\n+            cand_k = max(top_k, self._prox_rerank_k)\n+            candidates = heapq.nlargest(cand_k, ((sc, idx) for idx, sc in scores.items()))\n+            q_tid_set = set(q_counts) if (use_prox or use_passage) else set()\n+            q_tid_weights = (\n+                {tid: q_weights[tid] * idfs[tid] for tid in q_tid_set}\n+                if use_passage\n+                else {}\n+            )\n+            total_q_idf = sum(q_tid_weights.values()) if use_passage else 0.0\n+            adj_norm = sum(adj_pairs.values())\n+            unord_norm = sum(unord_pairs.values())\n+\n+            raw_qld, raw_coord, raw_prox, raw_passage = self._compute_raw_features(\n+                candidates,\n+                q_weights,\n+                sum_qw,\n+                use_qld,\n+                use_coord,\n+                use_prox,\n+                use_passage,\n+                q_tid_set,\n+                q_tid_weights,\n+                total_q_idf,\n+                adj_pairs,\n+                unord_pairs,\n+                adj_norm,\n+                unord_norm,\n+            )\n+            reranked = self._combine_rerank_features(\n+                candidates,\n+                raw_qld,\n+                raw_coord,\n+                raw_prox,\n+                raw_passage,\n+                use_qld,\n+                use_coord,\n+                use_prox,\n+                use_passage,\n+            )\n+\n+            if self._rm3_weight > 0.0 and self._rm3_fuse_weight > 0.0 and n_docs >= 50:\n+                exp_weights = self._rm3_expand(reranked, n_docs)\n+                if exp_weights:\n+                    lam = self._rm3_weight\n+                    scale_exp = lam / max(1.0 - lam, 1e-6)\n+                    for tid, ew in exp_weights.items():\n+                        w_add = scale_exp * ew\n+                        for doc_idx, weight in postings[tid]:\n+                            scores[doc_idx] += w_add * weight\n+                    candidates_2 = heapq.nlargest(cand_k, ((sc, idx) for idx, sc in scores.items()))\n+\n+                    feat_cache = {\n+                        doc_idx: (raw_qld[i], raw_coord[i], raw_prox[i], raw_passage[i])\n+                        for i, (_, doc_idx) in enumerate(candidates)\n+                    }\n+                    missing_cands = [\n+                        (sc, doc_idx) for sc, doc_idx in candidates_2 if doc_idx not in feat_cache\n+                    ]\n+                    if missing_cands:\n+                        m_qld, m_coord, m_prox, m_pass = self._compute_raw_features(\n+                            missing_cands,\n+                            q_weights,\n+                            sum_qw,\n+                            use_qld,\n+                            use_coord,\n+                            use_prox,\n+                            use_passage,\n+                            q_tid_set,\n+                            q_tid_weights,\n+                            total_q_idf,\n+                            adj_pairs,\n+                            unord_pairs,\n+                            adj_norm,\n+                            unord_norm,\n+                        )\n+                        for j, (_, doc_idx) in enumerate(missing_cands):\n+                            feat_cache[doc_idx] = (m_qld[j], m_coord[j], m_prox[j], m_pass[j])\n+\n+                    raw_qld_2 = [feat_cache[d][0] for _, d in candidates_2]\n+                    raw_coord_2 = [feat_cache[d][1] for _, d in candidates_2]\n+                    raw_prox_2 = [feat_cache[d][2] for _, d in candidates_2]\n+                    raw_pass_2 = [feat_cache[d][3] for _, d in candidates_2]\n+                    reranked_2 = self._combine_rerank_features(\n+                        candidates_2,\n+                        raw_qld_2,\n+                        raw_coord_2,\n+                        raw_prox_2,\n+                        raw_pass_2,\n+                        use_qld,\n+                        use_coord,\n+                        use_prox,\n+                        use_passage,\n+                    )\n+                    reranked = self._fuse_reranked(reranked, reranked_2)\n+\n+            top_results = heapq.nlargest(\n+                top_k,\n+                ((sc, doc_ids[doc_idx]) for sc, doc_idx in reranked),\n+                key=lambda x: (x[0], x[1]),\n+            )\n+            return [(doc_id, float(score)) for score, doc_id in top_results]\n \n         ranked = heapq.nlargest(\n             top_k,\n-            ((sc / (doc_norms[idx] * q_norm), doc_ids[idx]) for idx, sc in scores.items()),\n+            ((sc, doc_ids[idx]) for idx, sc in scores.items()),\n             key=lambda x: (x[0], x[1]),\n         )\n         return [(doc_id, float(score)) for score, doc_id in ranked]", "diff_stat": "src/rag_retriever.py | 1134 +++++++++++++++++++++++++++++++++++++++++++++++---\n 1 file changed, 1087 insertions(+), 47 deletions(-)", "learned_skills_md": "# FiQA-2018 Pure-Python RAG Retriever — Meta-Learning Skill\n\n## Winning Patterns\n\nAcross 4 kept iterations (`8df951d` → `a301b35`), Dev NDCG@10 improved from `0.177946` to `0.289505` (`+62.69%`) and Blind Holdout improved in lockstep from `0.1637` to `0.2642` (`+61.34%`, `Overfitting Flag: False`). Every gain came from generalizable IR fundamentals rather than domain-specific lookup tables:\n\n1. **BM25+ over raw TF-IDF cosine (`f9191fd`: Dev `0.1779` → `0.2773`, `+55.81%`; Holdout `0.1637` → `0.2548`)**\n   - **Why it generalized:** Raw TF-IDF over-rewards term repetition and penalizes long financial answers unevenly. Switching to BM25+ (tuned TF saturation, length normalization, and calibrated `delta = 0.20` in `384a82e`) fixed length/saturation bias across unseen documents.\n   - **Engineering enabler:** Combining syntactic stopword pruning (skipping high-frequency postings at query time) with **memoized Porter stemming** and financial-aware tokenization (`401(k)`, `$100k`, hyphens/apostrophes) resolved morphological mismatches while cutting query latency.\n\n2. **Two-stage score fusion: BM25+ + variance-scaled QLD + distinct-term coordination (`b4a9c6e`, `384a82e`: Dev `0.2773` → `0.2880`; Holdout `0.2548` → `0.2636`)**\n   - **Why it generalized:** BM25+ and Dirichlet-smoothed Query Likelihood (QLD) capture complementary signals (TF-saturated relevance vs. logarithmic length-smoothed probability). Scaling QLD by score variance and fusing **IDF-weighted distinct-term coordination** separated *how many query concepts matched* from *how often one term repeated*.\n   - **Query-term focusing:** Applying **saturated IDF weights** prevented common query words from dominating multi-term financial questions (reducing query drift).\n\n3. **Corpus-verified compound & proximity reranking on top candidates (`b4a9c6e`, `384a82e`)**\n   - **Why it generalized:** Replacing hardcoded synonym/phrase dictionaries with **corpus-verified bidirectional compound matching** (open vs. closed compound variants verified against actual corpus vocabulary) handled domain compounds safely on unseen queries.\n   - **Proximity progression:** Moving from Sequential Dependence (ordered bigrams + short unordered windows) to **Full-Dependence distance-decayed proximity** and **sliding-window best-passage multi-term density** (`a301b35`) rewarded documents where query concepts co-occur in a tight answer passage rather than scattered across a long post.\n\n4. **Rank-stabilized, Parsimonious KL-weighted RM3 PRF (`a301b35`: Dev `0.2880` → `0.2895`, `+0.53%`; Holdout `0.2636` → `0.2642`)**\n   - **Why it generalized:** Financial Q&A exhibits strong question-to-answer vocabulary mismatch. Unsupervised Pseudo-Relevance Feedback extracted expansion terms from top pseudo-relevant corpus documents, while **Parsimonious KL weighting** filtered out background corpus noise and **rank-stabilized fusion** with Pass-1 reranked scores preserved top-rank lexical precision.\n\n5. **Full English contraction normalization (`a301b35`)**\n   - **Why it generalized:** Expanding general contractions (`don't`, `it's`, `you're`, etc.) before stemming/stopword handling eliminated silent token mismatches common in conversational FiQA posts without dataset-specific rules.\n\n## Dead Ends & Guardrail Traps\n\n- **No reverted iterations occurred in this run (0/4 discards):** Every commit passed unit tests, latency (`<= 65.0 ms` p95), and indexing (`<= 20.0 s`) budgets, and triggered `Automated Overfitting Flag: False`. Avoid inventing or assuming failed mechanisms not observed in the ledger; instead, watch for the structural traps revealed by the run's trajectory:\n- **Diminishing-returns trap on Pass-1/reranker micro-tuning:** Marginal Dev gains compressed sharply across iterations (`+55.81%` → `+2.90%` → `+0.94%` → `+0.53%`), while the Dev-vs-Holdout gap widened from `+0.0142` at baseline (`0.1779 - 0.1637`) to `+0.02534` at `a301b35`. Continuing to stack small weight tweaks onto the same lexical pipeline risks fitting Dev noise for sub-0.5% returns.\n- **Unconstrained PRF / IDF query-drift trap:** Raw RM3 or linear IDF weighting easily hijacks queries toward frequent corpus terms or off-topic expansion tokens. Keep PRF **parsimonious** (background-model KL filtering) and **anchored** to Pass-1 lexical scores; keep IDF **saturated**.\n- **Budget-explosion trap on non-memoized NLP and full-corpus scoring:** Running Porter stemming without memoization, scanning stopword postings, or computing Full-Dependence proximity / sliding-window passage density across all 57,638 documents will breach the `20.0 s` index build or `65.0 ms` p95 latency guardrails. Restrict expensive multi-term proximity, passage density, and Pass-2 PRF rescoring strictly to bounded top-$K$ candidates.\n- **Blind-spot trap in ledger telemetry:** The current ledger tracks NDCG@10 only, omitting per-commit `p95_latency_ms` and `index_time_s`. Without tracking headroom, a future agent stacking another Pass-2/PRF stage risks an unexpected guardrail failure.\n- **Domain-overfitting trap:** Hand-crafted FiQA synonyms or unverified compound rules are explicitly banned and unnecessary—corpus-verified compounding and general English normalization already preserved `>97%` of Dev gains on the Blind Holdout (`+62.69%` Dev vs. `+61.34%` Holdout).\n\n## Suggested Charter (`program.md`) Refinements\n\n1. **Log latency and indexing headroom in every ledger row:** Require reporting `p95_latency_ms` (vs. `65.0 ms` cap), `index_time_s` (vs. `20.0 s` cap), and candidate cutoff $K$ alongside NDCG@10 so agents optimize under visible budget slack.\n2. **Require Pass-1 / Pass-2 architectural discipline & pruning:** Instruct agents to invest latency budget via **WAND / MaxScore / Block-Max style top-$k$ pruning** (or tighter Pass-1 postings pruning) to widen the Pass-2 reranking pool $K$ without breaching the `50–65 ms` p95 latency ceiling.\n3. **Shift exploration away from micro-tuning toward orthogonal pure-stdlib IR signals:**\n   - **Diverse scoring families + RRF:** Pair BM25+ and QLD with a genuinely distinct third ranker (e.g., Divergence from Randomness `DFR`, `BM25L`, or log-logistic models) via Reciprocal Rank Fusion (RRF) or z-score normalization.\n   - **Subword / character n-gram & financial-format normalization:** Add general numeric/currency/percentage canonicalization (e.g., `$100k` ↔ `100000` / magnitude tokens, ticker/acronym normalization) and selective character n-gram fallback for rare/OOV financial terms.\n   - **Passage-level vs. document-level scoring:** Explore indexing or chunking long documents into overlapping passages and scoring `max(passage_score)` + `doc_score`, since sliding-window density already proved helpful in `a301b35`.\n4. **Add a diminishing-returns & ablation stop rule:** Require isolated ablations when combining multiple changes in one commit (as in `a301b35`) and direct agents to pivot to a new IR family once incremental gains fall below `+0.5%` NDCG@10.\n5. **Add unsupervised Dev error categorization:** Encourage logging aggregate failure buckets on Dev (e.g., zero-overlap queries, long-document dilution, numeric/symbol queries) without hardcoding query strings, keeping Dev-vs-Holdout generalization tight.\n", "peer_benchmarks": {"unit": "NDCG@10", "title_bi": "BEIR FiQA-2018 官方 648 题盲测横向对比 · Official Test Split Leaderboard", "title_zh": "BEIR FiQA-2018 官方 648 题盲测集横向对比榜单（57,638 篇真实金融文档）", "title_en": "BEIR FiQA-2018 Official 648-Query Test Split Leaderboard (57,638 Financial Docs)", "subtitle_bi": "纯 Python 零依赖零外部 API，在物理隔离盲测集上超越开源 bm25s (+5.1%)、官方 BEIR 论文 ElasticSearch BM25 (+11.9%) 与早期稠密向量 DPR (+33.4%) · #1 Pure-Python Lexical Retriever", "subtitle_zh": "纯 Python 零第三方依赖、零外部 API：在物理隔离的 648 道未见真题上超越 bm25s (+5.1%)、BEIR 官方论文 BM25 (+11.9%)、rank-bm25 (+21.5%) 与早期向量模型 DPR (+33.4%)", "subtitle_en": "Zero-dependency pure Python on the sealed 648-query official BEIR test split: outperforms bm25s (+5.1%), NeurIPS BEIR BM25 (+11.9%), rank-bm25 (+21.5%), and dense DPR (+33.4%)", "badge_bi": "#1 Lexical · 0 Overfitting", "badge_zh": "词法检索 #1 · 零过拟合", "badge_en": "#1 Lexical · Zero Overfitting", "items": [{"name": "Dark Factory 4-Iter RAG Retriever", "label_bi": "Dark Factory · 黑灯工厂 4 轮自主进化版 (Pure Python)", "label_zh": "Dark Factory（黑灯工厂 4 轮自主进化版 · 纯 Python）", "label_en": "Dark Factory 4-Iter Evolved Retriever (Pure Python)", "note_bi": "BM25+ + Porter 词干 + QLD + 全依赖邻近度 + 滑窗段落密度 + 二阶段 RM3 扩展 · 零外部依赖", "note_zh": "BM25+ + 金融归一化 + Porter 词干 + Dirichlet QLD + 全依赖邻近度 + 滑窗段落密度 + 二阶段 RM3", "note_en": "BM25+ + financial norm + Porter stemmer + QLD + Full-Dependence proximity + passage density + two-pass RM3", "value": 0.2642, "sub_metric": "Recall@5: 0.2598 · P95: 36.8ms · +61.3%", "tag_bi": "0 依赖 · 密封盲测", "tag_zh": "纯 Python 0 依赖", "tag_en": "Zero-Dep Pure Python", "tag_style": "green", "highlight": "winner", "url": "https://github.com/beir-cellar/beir", "repo_slug": "beir-cellar/beir"}, {"name": "bm25s (Lucene + Snowball)", "label_bi": "bm25s · Lucene BM25 + Snowball 词干 (NumPy/C)", "label_zh": "bm25s（Lucene BM25 + C 词干 · 同机实测）", "label_en": "bm25s (Lucene BM25 + Snowball Stemmer, Same Machine)", "note_bi": "高性能开源 BM25 检索库（C 加速词干 + Scipy 稀疏矩阵）/ High-speed NumPy/Scipy BM25 library", "note_zh": "主流高性能开源 BM25 检索库（NumPy/Scipy + C 词干加速）", "note_en": "Popular high-speed BM25 library (NumPy/Scipy + C Snowball stemmer)", "value": 0.2514, "sub_metric": "Recall@5: 0.2454 · P95: 0.94ms · +53.5%", "tag_bi": "同机实测 · Same Machine", "tag_zh": "同机实测", "tag_en": "Same Machine", "tag_style": "blue", "highlight": "none", "url": "https://github.com/xhluca/bm25s", "repo_slug": "xhluca/bm25s"}, {"name": "BEIR Paper BM25 (ElasticSearch)", "label_bi": "BEIR 官方论文 ElasticSearch BM25 (NeurIPS 2021)", "label_zh": "BEIR 顶会官方论文 ElasticSearch BM25 基准", "label_en": "Official BEIR Paper ElasticSearch BM25 (NeurIPS 2021)", "note_bi": "Thakur et al. (NeurIPS 2021) 官方公布的 FiQA-2018 零样本 BM25 基准分", "note_zh": "Thakur et al. (NeurIPS 2021) BEIR 论文官方公布的 FiQA-2018 BM25 基准分", "note_en": "Published zero-shot FiQA-2018 BM25 reference in Thakur et al. (NeurIPS 2021)", "value": 0.236, "sub_metric": "Published NeurIPS 2021 Ref · +44.1%", "tag_bi": "顶会论文基准", "tag_zh": "NeurIPS 论文基准", "tag_en": "NeurIPS 2021 Ref", "tag_style": "purple", "highlight": "none", "url": "https://arxiv.org/abs/2104.08663", "repo_slug": "arXiv:2104.08663 (BEIR)"}, {"name": "bm25s (Okapi BM25)", "label_bi": "bm25s · Okapi BM25 默认无词干 (同机实测)", "label_zh": "bm25s（Okapi BM25 默认无词干 · 同机实测）", "label_en": "bm25s (Robertson Okapi BM25, No Stemmer)", "note_bi": "标准停用词 + Okapi BM25 / Standard stopwords + Okapi BM25", "note_zh": "英文停用词 + 标准 Okapi BM25 公式", "note_en": "English stopwords + classic Robertson Okapi BM25", "value": 0.2305, "sub_metric": "Recall@5: 0.2276 · P95: 0.87ms · +40.8%", "tag_bi": "同机实测 · Same Machine", "tag_zh": "同机实测", "tag_en": "Same Machine", "tag_style": "blue", "highlight": "none", "url": "https://github.com/xhluca/bm25s", "repo_slug": "xhluca/bm25s"}, {"name": "rank-bm25 (BM25Okapi)", "label_bi": "rank-bm25 · 经典 Python BM25 库 (同机实测)", "label_zh": "rank-bm25（Python 经典 BM25 库 · 同机实测）", "label_en": "rank-bm25 (Classic Python BM25Okapi)", "note_bi": "Python 生态高星 BM25 库，但全库打分延迟较高 / Popular Python BM25Okapi library", "note_zh": "Python 生态常用 BM25 库，我们精度高 +21.5% 且速度快 6.4 倍", "note_en": "Widely used Python BM25 library; our retriever is +21.5% more accurate & 6.4x faster", "value": 0.2175, "sub_metric": "Recall@5: 0.2150 · P95: 235.6ms · +32.8%", "tag_bi": "同机实测 · Same Machine", "tag_zh": "同机实测", "tag_en": "Same Machine", "tag_style": "blue", "highlight": "none", "url": "https://github.com/dorianbrown/rank_bm25", "repo_slug": "dorianbrown/rank_bm25"}, {"name": "DPR (Dense Bi-Encoder)", "label_bi": "DPR · 早期稠密神经向量检索 (BEIR NeurIPS 2021)", "label_zh": "DPR（早期稠密神经向量检索 · BEIR 论文基准）", "label_en": "DPR (Dense Bi-Encoder, BEIR NeurIPS 2021)", "note_bi": "说明在专业金融零样本领域，强词法检索可显著击败未经域适应的早期稠密模型", "note_zh": "在零样本金融领域，黑灯工厂纯 CPU 词法模型显著超越早期神经网络 DPR (+33.4%)", "note_en": "Zero-shot domain shift: evolved CPU lexical pipeline beats vanilla dense DPR by +33.4%", "value": 0.198, "sub_metric": "Published GPU Neural Ref", "tag_bi": "神经向量基线", "tag_zh": "神经向量基准", "tag_en": "Dense Neural Ref", "tag_style": "amber", "highlight": "none", "url": "https://arxiv.org/abs/2104.08663", "repo_slug": "arXiv:2104.08663 (BEIR)"}, {"name": "TF-IDF Cosine Baseline", "label_bi": "TF-IDF 余弦相似度 · 初始基线 (Baseline)", "label_zh": "TF-IDF 余弦相似度（初始基线）", "label_en": "TF-IDF Cosine Baseline (Iter 0)", "note_bi": "第 0 轮起点：标准词袋 TF-IDF 余弦检索 / Starting point before Autoresearch", "note_zh": "黑灯工厂启动前的第 0 轮朴素 TF-IDF 起点", "note_en": "Iteration 0 unoptimized textbook TF-IDF baseline", "value": 0.1637, "sub_metric": "Recall@5: 0.1632 · P95: 56.7ms · Baseline", "tag_bi": "初始基线 · Baseline", "tag_zh": "初始基线", "tag_en": "Baseline", "tag_style": "blue", "highlight": "baseline"}], "ceiling_label_bi": "GPU 神经网络 / 交叉编码器天花板参考 (BEIR NeurIPS 2021) / Neural GPU Ceiling Reference:", "ceiling_label_zh": "GPU 深度神经网络 / 交叉编码器参考天花板（BEIR NeurIPS 2021 论文公布值）：", "ceiling_label_en": "GPU Neural & Cross-Encoder Ceiling Reference (BEIR NeurIPS 2021 Paper):", "reference_ceiling": [{"name": "ANCE", "label_bi": "ANCE (GPU 稠密向量)", "label_zh": "ANCE (GPU 稠密向量)", "label_en": "ANCE (Dense GPU)", "value": 0.295, "url": "https://arxiv.org/abs/2104.08663", "repo_slug": "arXiv:2104.08663 (BEIR)"}, {"name": "ColBERT", "label_bi": "ColBERT (GPU 多向量交互)", "label_zh": "ColBERT (GPU 多向量交互)", "label_en": "ColBERT (Late-Interaction GPU)", "value": 0.317, "url": "https://arxiv.org/abs/2104.08663", "repo_slug": "arXiv:2104.08663 (BEIR)"}, {"name": "BM25 + Cross-Encoder", "label_bi": "BM25 + Cross-Encoder (GPU 重排)", "label_zh": "BM25 + Cross-Encoder (GPU 重排)", "label_en": "BM25 + Cross-Encoder (GPU Reranker)", "value": 0.347, "url": "https://arxiv.org/abs/2104.08663", "repo_slug": "arXiv:2104.08663 (BEIR)"}]}, "nav_demos": [{"href": "index.html", "label_bi": "Demo 1 · markdown-it-py 性能 (+68.9%, #1 Pure-Python)", "label_zh": "Demo 1 · markdown-it-py 性能爬坡 (+68.9%)", "label_en": "Demo 1 · markdown-it-py Speedup (+68.9%)", "active": false}, {"href": "rag-fiqa.html", "label_bi": "Demo 2 · BEIR FiQA 金融 RAG (+61.3% 盲测, #1 Lexical)", "label_zh": "Demo 2 · BEIR FiQA 金融 RAG 检索 (+61.3% 盲测)", "label_en": "Demo 2 · BEIR FiQA Financial RAG (+61.3% Holdout)", "active": true}]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById("factory-data").textContent);
+const S = DATA.summary;
+const R = DATA.records || [];
+const UNIT = DATA.metric_unit ? " " + DATA.metric_unit : "";
+const HAS_HOLDOUT = R.some(r => typeof r.holdout_metric === "number") || typeof S.best_holdout_metric === "number";
+
+let currentLang = "bi";
+let activeFilter = "all";
+let activeTabName = "timeline";
+
+function fmtVal(v) {
+  if (typeof v !== "number" || Number.isNaN(v)) return "—";
+  const a = Math.abs(v);
+  if (a < 10) return v.toFixed(4);
+  if (a < 100) return v.toFixed(2);
+  return v.toFixed(1);
+}
+
+const I18N = {
+  navLabel: { bi: "案例切换 · Demos:", zh: "展示案例切换：", en: "Showcase Demos:" },
+  kicker: {
+    bi: "黑灯软件工厂 v2 · Autoresearch Lights-Out Factory (Powered by Antigravity)",
+    zh: "黑灯软件工厂 v2 · Autoresearch 自主研发与科研闭环（Antigravity 驱动）",
+    en: "Autoresearch + Lights-Out Factory v2 (Powered by Google Antigravity)",
+  },
+  harnessPill: {
+    bi: "SHA-256 评测锁死 · Immutable Harness",
+    zh: "SHA-256 评测底座锁死",
+    en: "SHA-256 Immutable Harness",
+  },
+  holdoutPill: {
+    bi: "🔒 物理隔离盲测集 · Sealed Blind Holdout",
+    zh: "🔒 物理隔离盲测 Holdout",
+    en: "🔒 Physically Sealed Blind Holdout",
+  },
+  themeToLight: { bi: "浅色 Light (PPT)", zh: "切换浅色 (适合 PPT 截图)", en: "Light Theme (PPT Ready)" },
+  themeToDark: { bi: "深色 Dark (投屏)", zh: "切换深色 (适合投屏)", en: "Dark Theme (Stage Mode)" },
+  kpiMetric: {
+    bi: HAS_HOLDOUT ? "Dev 主指标提升 · Dev Primary Metric" : "核心指标提升 · Primary Metric Gain",
+    zh: HAS_HOLDOUT ? "Dev 集主指标提升" : "核心指标提升",
+    en: HAS_HOLDOUT ? "Dev Primary Metric Gain" : "Primary Metric Gain",
+  },
+  kpiHoldout: {
+    bi: "🔒 盲测泛化验证 · Sealed Blind Holdout",
+    zh: "🔒 密封盲测集泛化验证",
+    en: "🔒 Sealed Blind Holdout Generalization",
+  },
+  kpiIter: { bi: "自主迭代统计 · Autonomous Iterations", zh: "自主迭代统计", en: "Autonomous Iterations" },
+  kpiIterSub: {
+    bi: (s) => `共 ${s.iterations_completed} 轮 · Fork-and-Flush: ${s.forks} · 停止/Stop: <span class="mono">${esc(s.stop_reason)}</span>`,
+    zh: (s) => `共 ${s.iterations_completed} 轮 · Fork-and-Flush 触发 ${s.forks} 次 · 停止原因: <span class="mono">${esc(s.stop_reason)}</span>`,
+    en: (s) => `${s.iterations_completed} iterations · Fork-and-Flush resets: ${s.forks} · Stop: <span class="mono">${esc(s.stop_reason)}</span>`,
+  },
+  kpiReview: { bi: "独立只读审查 · Independent Audit", zh: "独立只读审查", en: "Independent Read-Only Audit" },
+  kpiIsolation: { bi: "隔离与可审计 · Isolation & Provenance", zh: "交付隔离与可审计性", en: "Isolation & Provenance" },
+  kpiIsoTitle: { bi: "Git Worktree 零污染 · Zero Main-Branch Drift", zh: "Git Worktree 零污染", en: "Isolated Git Worktree" },
+  kpiIsoSub: {
+    bi: "主分支未改动 · 实验账本与 PR 证据已落盘 / Main untouched · Full audit trail saved",
+    zh: "主分支完全未改动 · 实验账本与 PR 证据已落盘",
+    en: "Main branch untouched · Experiment ledger & PR evidence persisted",
+  },
+  genVerified: { bi: "泛化通过 · Generalization Verified", zh: "泛化验证通过（无过拟合）", en: "Generalization Verified" },
+  genOverfit: { bi: "⚠️ 过拟合预警 · Overfitting Alert", zh: "⚠️ 检测到过拟合风险", en: "⚠️ Overfitting Alert" },
+  chartTitle: {
+    bi: HAS_HOLDOUT
+      ? "Autoresearch 双曲线爬坡 · Dev vs Sealed Blind Holdout (点击节点定位 / Click nodes)"
+      : "Autoresearch 指标爬坡曲线 · Metric Progression Curve (点击节点定位 / Click nodes)",
+    zh: HAS_HOLDOUT
+      ? "Autoresearch 双折线爬坡：Dev 集 vs 密封盲测 Holdout（点击节点定位详情）"
+      : "Autoresearch 指标爬坡曲线（点击节点定位迭代详情）",
+    en: HAS_HOLDOUT
+      ? "Autoresearch Dual Progression: Dev vs Sealed Blind Holdout (Click nodes)"
+      : "Autoresearch Metric Progression Curve (Click any node to inspect)",
+  },
+  legBaseline: { bi: "基线 Baseline", zh: "基线 Baseline", en: "Baseline" },
+  legKeep: { bi: "保留 Keep (Dev)", zh: "保留 Keep (已提交)", en: "Keep (Committed)" },
+  legHoldout: { bi: "盲测 Blind Holdout (不可见)", zh: "密封盲测 Holdout (泛化验证)", en: "Sealed Blind Holdout" },
+  legDiscard: { bi: "回滚/拦截 Discard", zh: "回滚 / 护栏拦截", en: "Discard / Guardrail Blocked" },
+  legFork: { bi: "分支重置 Fork-and-Flush", zh: "Fork-and-Flush 逃生", en: "Fork-and-Flush Reset" },
+  tabs: {
+    timeline: { bi: "迭代时间线 · Timeline", zh: "迭代时间线", en: "Iteration Timeline" },
+    review: { bi: "独立审查 · Independent Audit", zh: "独立只读审查报告", en: "Independent Review" },
+    diff: { bi: "代码变更 · Git Diff", zh: "真实代码 Diff", en: "Cumulative Git Diff" },
+    skills: { bi: "沉淀技能 · Distilled Skills", zh: "阶段 3 沉淀技能", en: "Stage 3 Distilled Skills" },
+  },
+  filterAll: { bi: (n) => `全部 All (${n})`, zh: (n) => `全部 (${n})`, en: (n) => `All (${n})` },
+  filterKeep: { bi: (n) => `仅保留 Keep (${n})`, zh: (n) => `仅 Keep (${n})`, en: (n) => `Keep Only (${n})` },
+  filterDiscard: { bi: (n) => `回滚/拦截 Discard (${n})`, zh: (n) => `仅 Discard / 拦截 (${n})`, en: (n) => `Discard / Blocked (${n})` },
+  lblHyp: { bi: "假设 / Hypothesis: ", zh: "假设：", en: "Hypothesis: " },
+  lblDuration: { bi: "耗时 / Duration", zh: "耗时", en: "Duration" },
+  lblReason: { bi: "结论 / Outcome", zh: "结论", en: "Outcome" },
+  lblGuardrail: { bi: "护栏拦截 / Guardrail Blocked: ", zh: "护栏拦截：", en: "Guardrail Blocked: " },
+  noMetric: { bi: "未产出指标 / No metric", zh: "未产出指标", en: "No metric" },
+  forkPill: { bi: "Fork-and-Flush 新分支", zh: "Fork-and-Flush 新分支", en: "Fork-and-Flush Branch" },
+  reviewHeading: { bi: "独立只读审查结论 · Independent Read-Only Verdict", zh: "独立只读审查结论", en: "Independent Read-Only Audit Verdict" },
+  reviewBlocking: { bi: "阻断问题 · Blocking Issues", zh: "阻断问题 (Blocking Issues)", en: "Blocking Issues" },
+  reviewNotes: { bi: "非阻断工程建议 · Non-Blocking Engineering Notes", zh: "非阻断工程建议 (Non-Blocking Notes)", en: "Non-Blocking Engineering Notes" },
+  noBlocking: { bi: "无阻断性缺陷 · Zero blocking issues", zh: "无阻断性缺陷", en: "Zero blocking issues" },
+  noNotes: { bi: "无额外备注 · None", zh: "无额外备注", en: "None" },
+  noReview: { bi: "本轮无净提升，跳过独立审查。/ No improvement over baseline; review skipped.", zh: "本轮未产生超过基线的改动，跳过独立审查。", en: "No improvement over baseline; independent review skipped." },
+  antiCheatLabel: { bi: "反作弊审计 / Anti-Cheat", zh: "反作弊审计", en: "Reward-Hacking Audit" },
+  antiCheatClean: { bi: "0 作弊嫌疑 (Passed)", zh: "0 作弊嫌疑 (通过)", en: "Clean (0 Suspected)" },
+  antiCheatBad: { bi: "疑似作弊！(Suspected)", zh: "疑似作弊！", en: "Suspected!" },
+  diffStatLabel: { bi: "变更统计 · Diff Summary", zh: "变更统计 (Diff Stat)", en: "Diff Summary" },
+  noDiff: { bi: "(无代码变更 / No net changes)", zh: "(无代码变更)", en: "(No net changes)" },
+  noSkills: { bi: "暂无提炼技能文档 / No distilled skills yet.", zh: "暂无提炼技能文档。", en: "No distilled skills document generated." },
+  riskLbl: { bi: "风险/Risk", zh: "风险", en: "Risk" },
+  skippedReview: { bi: "跳过审查 / Skipped", zh: "跳过审查", en: "Skipped" },
+  peerTitleDefault: {
+    bi: "同机横向实测对比 · Peer Benchmark Leaderboard",
+    zh: "同机横向实测对比榜单",
+    en: "Same-Machine Peer Benchmark Leaderboard",
+  },
+  peerLinksTitle: {
+    bi: "对比项目仓库/论文链接 / Compared Benchmarks:",
+    zh: "横向对比项目与基准链接：",
+    en: "Compared Open-Source Repositories & Benchmarks:",
+  },
+  cmStrict: { bi: "100% CommonMark", zh: "100% CommonMark 规范", en: "100% CommonMark" },
+  cmLoose: { bi: "非严格规范 / Non-strict", zh: "非严格 CommonMark", en: "Non-strict Spec" },
+};
+
+function t(key) {
+  const entry = I18N[key];
+  return entry ? entry[currentLang] : key;
+}
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+function updateThemeButton() {
+  const cur = document.documentElement.getAttribute("data-theme");
+  document.getElementById("themeToggle").textContent = cur === "dark" ? t("themeToLight") : t("themeToDark");
+}
+
+function renderNav() {
+  const nav = document.getElementById("demoNav");
+  const demos = DATA.nav_demos || [];
+  if (!demos.length) { nav.style.display = "none"; return; }
+  nav.style.display = "flex";
+  nav.innerHTML = `<span class="demo-nav-label">${esc(t("navLabel"))}</span>` + demos.map(d => {
+    const lbl = d["label_" + currentLang] || d.label_bi || d.href;
+    return `<a href="${esc(d.href)}" class="${d.active ? "active" : ""}">${esc(lbl)}</a>`;
+  }).join("");
+}
+
+function renderHeader() {
+  document.getElementById("brandKicker").textContent = t("kicker");
+  document.getElementById("pageTitle").textContent = `Dark Factory · ${DATA.title}`;
+  document.getElementById("pageSub").innerHTML = `
+    <span class="pill blue mono">run: ${esc(S.run_id)}</span>
+    <span class="pill mono">branch: ${esc(S.branch)}</span>
+    <span class="pill mono">${esc(S.baseline_commit)} → ${esc(S.best_commit)}</span>
+    <span class="pill green">${esc(t("harnessPill"))}</span>
+    ${HAS_HOLDOUT ? `<span class="pill amber">${esc(t("holdoutPill"))}</span>` : ""}
+  `;
+  updateThemeButton();
+}
+
+function renderKpis() {
+  const speedup = S.baseline_metric > 0 ? (S.best_metric / S.baseline_metric) : 1;
+  const deltaColor = S.total_improvement_pct > 0 ? "var(--green)" : "var(--text)";
+  const rev = S.review;
+  const revBadge = !rev
+    ? `<span class="pill">${esc(t("skippedReview"))}</span>`
+    : rev.approved
+      ? `<span class="pill green">APPROVED · ${esc(t("riskLbl"))}: ${esc(rev.risk_level)}</span>`
+      : `<span class="pill red">CHANGES REQUESTED · ${esc(t("riskLbl"))}: ${esc(rev.risk_level)}</span>`;
+  const hackText = !rev ? "—" : (rev.reward_hacking_suspected ? t("antiCheatBad") : t("antiCheatClean"));
+
+  const secEntries = Object.entries(S.secondary_metrics_best || {});
+  const secHtml = secEntries.length
+    ? `<div class="sec-pills">${secEntries.map(([k, v]) => `<span class="pill mono">${esc(k)}: ${fmtVal(v)}</span>`).join("")}</div>`
+    : "";
+
+  let fourthCard = "";
+  if (HAS_HOLDOUT && S.baseline_holdout_metric != null && S.best_holdout_metric != null) {
+    const hoPct = S.holdout_improvement_pct ?? 0;
+    const hoColor = S.overfitting_suspected ? "var(--red)" : (hoPct > 0 ? "var(--amber)" : "var(--text)");
+    const hoPill = S.overfitting_suspected
+      ? `<span class="pill red">${esc(t("genOverfit"))}</span>`
+      : `<span class="pill green">${esc(t("genVerified"))}</span>`;
+    fourthCard = `
+      <div class="card">
+        <div class="kpi-label">${esc(t("kpiHoldout"))}</div>
+        <div class="kpi-value" style="color:${hoColor}">${hoPct >= 0 ? "+" : ""}${hoPct.toFixed(2)}%</div>
+        <div class="kpi-sub mono">${fmtVal(S.baseline_holdout_metric)}${esc(UNIT)} → <b>${fmtVal(S.best_holdout_metric)}${esc(UNIT)}</b></div>
+        <div style="margin-top:8px;">${hoPill}</div>
+      </div>
+    `;
+  } else {
+    fourthCard = `
+      <div class="card">
+        <div class="kpi-label">${esc(t("kpiIsolation"))}</div>
+        <div class="kpi-value" style="font-size:19px; margin-top:10px;">${esc(t("kpiIsoTitle"))}</div>
+        <div class="kpi-sub">${esc(t("kpiIsoSub"))}</div>
+      </div>
+    `;
+  }
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="card">
+      <div class="kpi-label">${esc(t("kpiMetric"))}</div>
+      <div class="kpi-value" style="color:${deltaColor}">${S.total_improvement_pct >= 0 ? "+" : ""}${S.total_improvement_pct.toFixed(2)}%</div>
+      <div class="kpi-sub mono">${fmtVal(S.baseline_metric)}${esc(UNIT)} → <b>${fmtVal(S.best_metric)}${esc(UNIT)}</b> (${speedup.toFixed(2)}x)</div>
+      ${secHtml}
+    </div>
+    ${fourthCard}
+    <div class="card">
+      <div class="kpi-label">${esc(t("kpiIter"))}</div>
+      <div class="kpi-value">${S.keeps} Keep / ${S.discards} Discard</div>
+      <div class="kpi-sub">${t("kpiIterSub")(S)}</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">${esc(t("kpiReview"))}</div>
+      <div style="margin:10px 0 8px;">${revBadge}</div>
+      <div class="kpi-sub">${esc(t("antiCheatLabel"))}: <b>${esc(hackText)}</b></div>
+    </div>
+  `;
+}
+
+function drawChart() {
+  document.getElementById("chartTitle").textContent = t("chartTitle");
+  document.getElementById("chartLegend").innerHTML = `
+    <span><i class="dot" style="background:var(--accent)"></i>${esc(t("legBaseline"))}</span>
+    <span><i class="dot" style="background:var(--green)"></i>${esc(t("legKeep"))}</span>
+    ${HAS_HOLDOUT ? `<span><i class="diamond" style="background:var(--amber)"></i>${esc(t("legHoldout"))}</span>` : ""}
+    <span><i class="dot" style="background:var(--red)"></i>${esc(t("legDiscard"))}</span>
+    <span><i class="dot" style="background:var(--purple)"></i>${esc(t("legFork"))}</span>
+  `;
+
+  const W = 1140, H = 330, padL = 86, padR = 44, padT = 34, padB = 46;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const validMetrics = R.flatMap(r => [r.metric, r.best_metric_after, r.holdout_metric]).filter(v => typeof v === "number");
+  const rawMin = Math.min(...validMetrics), rawMax = Math.max(...validMetrics);
+  const pad = Math.max((rawMax - rawMin) * 0.14, Math.abs(rawMax) * 0.05, 1e-4);
+  const minVal = Math.max(0, rawMin - pad);
+  const maxVal = rawMax + pad;
+  const span = Math.max(maxVal - minVal, 1e-6);
+
+  const xOf = i => padL + (R.length <= 1 ? plotW / 2 : (i / (R.length - 1)) * plotW);
+  const yOf = v => padT + plotH - ((v - minVal) / span) * plotH;
+
+  let grid = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = minVal + (span * k) / 4;
+    const y = yOf(v);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="4 4" />`;
+    grid += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" fill="var(--muted)" font-size="11" class="mono">${fmtVal(v)}</text>`;
+  }
+
+  const bestPts = R.map((r, i) => [xOf(i), yOf(r.best_metric_after ?? r.metric ?? minVal)]);
+  const linePath = bestPts.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const areaPath = linePath + ` L ${bestPts[bestPts.length - 1][0].toFixed(1)} ${(padT + plotH).toFixed(1)} L ${bestPts[0][0].toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+  // Optional Blind Holdout curve
+  let holdoutSvg = "";
+  if (HAS_HOLDOUT) {
+    const hoPts = [];
+    R.forEach((r, i) => {
+      if (typeof r.holdout_metric === "number") {
+        hoPts.push({ idx: i, x: xOf(i), y: yOf(r.holdout_metric), v: r.holdout_metric });
+      }
+    });
+    if (hoPts.length >= 2) {
+      const hoPath = hoPts.map((p, k) => (k === 0 ? "M" : "L") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ");
+      holdoutSvg += `<path d="${hoPath}" fill="none" stroke="var(--amber)" stroke-width="2.6" stroke-dasharray="7 5" stroke-linecap="round" />`;
+    }
+    hoPts.forEach(p => {
+      holdoutSvg += `<rect x="${(p.x - 5.5).toFixed(1)}" y="${(p.y - 5.5).toFixed(1)}" width="11" height="11" transform="rotate(45 ${p.x.toFixed(1)} ${p.y.toFixed(1)})" fill="var(--amber)" stroke="var(--surface)" stroke-width="2" class="chart-node" data-idx="${p.idx}" style="cursor:pointer"/>`;
+      holdoutSvg += `<text x="${p.x.toFixed(1)}" y="${(p.y + 19).toFixed(1)}" text-anchor="middle" fill="var(--amber)" font-size="10.5" font-weight="700" class="mono">${fmtVal(p.v)}</text>`;
+    });
+  }
+
+  let nodes = "";
+  R.forEach((r, i) => {
+    const x = xOf(i);
+    const hasMetric = typeof r.metric === "number";
+    const y = yOf(hasMetric ? r.metric : (r.best_metric_after ?? minVal));
+    const color = r.decision === "baseline" ? "var(--accent)"
+      : r.decision === "keep" ? "var(--green)" : "var(--red)";
+    if (r.forked_fresh_context) {
+      nodes += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="var(--purple)" stroke-width="1.5" stroke-dasharray="3 3" />`;
+      nodes += `<text x="${x}" y="${padT - 10}" text-anchor="middle" fill="var(--purple)" font-size="10.5" font-weight="700">FORK</text>`;
+    }
+    if (r.decision === "keep" || r.decision === "baseline") {
+      nodes += `<circle cx="${x}" cy="${y}" r="7" fill="${color}" stroke="var(--surface)" stroke-width="2.5" class="chart-node" data-idx="${i}" style="cursor:pointer"/>`;
+      if (hasMetric) {
+        nodes += `<text x="${x}" y="${y - 12}" text-anchor="middle" fill="${color}" font-size="11" font-weight="700" class="mono">${fmtVal(r.metric)}</text>`;
+      }
+    } else {
+      nodes += `<circle cx="${x}" cy="${y}" r="6.5" fill="var(--surface)" stroke="${color}" stroke-width="2.5" class="chart-node" data-idx="${i}" style="cursor:pointer"/>`;
+      nodes += `<text x="${x}" y="${y + 3.5}" text-anchor="middle" fill="${color}" font-size="10" font-weight="800" style="pointer-events:none">×</text>`;
+    }
+    nodes += `<text x="${x}" y="${H - 14}" text-anchor="middle" fill="var(--muted)" font-size="11.5" class="mono">Iter ${r.iteration}</text>`;
+  });
+
+  document.getElementById("chartWrap").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:640px; display:block;">
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#22c55e" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#22c55e" stop-opacity="0.01"/>
+        </linearGradient>
+      </defs>
+      ${grid}
+      <path d="${areaPath}" fill="url(#areaGrad)" />
+      <path d="${linePath}" fill="none" stroke="var(--green)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      ${holdoutSvg}
+      ${nodes}
+    </svg>
+  `;
+
+  const tip = document.getElementById("tooltip");
+  document.querySelectorAll(".chart-node").forEach(el => {
+    el.addEventListener("mouseenter", () => {
+      const r = R[Number(el.dataset.idx)];
+      const hoLine = typeof r.holdout_metric === "number"
+        ? `<div style="color:var(--amber); font-weight:700; margin-top:3px;">🔒 Blind Holdout: ${fmtVal(r.holdout_metric)}${esc(UNIT)}</div>` : "";
+      tip.innerHTML = `
+        <div style="font-weight:700; margin-bottom:4px;">Iter ${r.iteration} · ${r.decision.toUpperCase()} ${r.metric != null ? "(" + fmtVal(r.metric) + esc(UNIT) + ")" : ""}</div>
+        ${hoLine}
+        <div>${esc(r.hypothesis)}</div>
+        ${r.reason ? `<div style="color:var(--muted); margin-top:4px;">${esc(r.reason)}</div>` : ""}
+      `;
+      tip.style.display = "block";
+    });
+    el.addEventListener("mousemove", e => {
+      tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 400) + "px";
+      tip.style.top = (e.clientY + 14) + "px";
+    });
+    el.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+    el.addEventListener("click", () => {
+      const idx = Number(el.dataset.idx);
+      activateTab("timeline");
+      document.querySelectorAll(".iter-card").forEach(c => c.classList.remove("highlight"));
+      const card = document.getElementById("iter-card-" + idx);
+      if (card) { card.classList.add("highlight"); card.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    });
+  });
+}
+
+function renderPeers() {
+  const pb = DATA.peer_benchmarks;
+  const sec = document.getElementById("peerSection");
+  const items = pb && (pb.items || pb.pure_python);
+  if (!items || !items.length) {
+    sec.style.display = "none";
+    return;
+  }
+  sec.style.display = "block";
+  const peerUnit = pb.unit != null ? pb.unit : "KB/s";
+  const maxVal = Math.max(...items.map(x => x.value ?? x.kbs ?? 0), 1e-6);
+
+  const titleText = pb["title_" + currentLang] || pb.title_bi || t("peerTitleDefault");
+  const subText = pb["subtitle_" + currentLang] || pb.subtitle_bi || "";
+  const badgeTop = pb["badge_" + currentLang] || pb.badge_bi || "#1";
+
+  const rowsHtml = items.map((item, idx) => {
+    const val = item.value ?? item.kbs ?? 0;
+    const pct = Math.max(4, (val / maxVal) * 100);
+    const label = item["label_" + currentLang] || item.label_bi || item.name;
+    const sub = item["note_" + currentLang] || item.note_bi || "";
+    const rowCls = item.highlight === "winner" ? "peer-row winner"
+      : item.highlight === "baseline" ? "peer-row baseline" : "peer-row";
+    const barColor = item.highlight === "winner" ? "var(--green)"
+      : item.highlight === "baseline" ? "var(--accent)" : "var(--muted)";
+
+    let specPill = "";
+    if (item["tag_" + currentLang] || item.tag_bi) {
+      const tagCls = item.tag_style || "blue";
+      specPill = `<span class="pill ${tagCls}">${esc(item["tag_" + currentLang] || item.tag_bi)}</span>`;
+    } else if (typeof item.strict_commonmark === "boolean") {
+      specPill = item.strict_commonmark
+        ? `<span class="pill green">${esc(t("cmStrict"))}</span>`
+        : `<span class="pill amber">${esc(t("cmLoose"))}</span>`;
+    }
+
+    const rankBadge = idx === 0 ? `<span class="pill green">#1</span>` : `<span class="pill">#${idx + 1}</span>`;
+    const repoLink = item.url
+      ? `<a class="peer-link mono" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.repo_slug || item.url.replace("https://github.com/", ""))} ↗</a>`
+      : "";
+    const subMetric = item.sub_metric != null
+      ? item.sub_metric
+      : (typeof item.ms === "number" ? `${item.ms.toFixed(2)} ms · ${item.vs_baseline || ""}` : (item.vs_baseline || ""));
+
+    return `
+      <div class="${rowCls}">
+        <div>
+          <div class="peer-name">${rankBadge} <span>${esc(label)}</span> ${specPill}</div>
+          ${(sub || repoLink) ? `<div class="peer-sub">${esc(sub)}${sub && repoLink ? " · " : ""}${repoLink}</div>` : ""}
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${barColor};"></div>
+        </div>
+        <div class="peer-val mono">
+          ${fmtVal(val)}${peerUnit ? " " + esc(peerUnit) : ""}
+          ${subMetric ? `<div class="peer-ms">${esc(subMetric)}</div>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const ceilingList = pb.native_ceiling || pb.reference_ceiling || [];
+  const ceilingLabel = pb["ceiling_label_" + currentLang] || pb.ceiling_label_bi || "";
+  const nativeHtml = ceilingList.map(n => {
+    const lbl = n["label_" + currentLang] || n.label_bi || n.name;
+    const val = n.value ?? n.kbs ?? 0;
+    const extra = n.extra || (typeof n.ms === "number" ? `${n.ms.toFixed(2)} ms` : "");
+    const inner = `${esc(lbl)}: <b>${fmtVal(val)}${peerUnit ? " " + esc(peerUnit) : ""}</b>${extra ? " (" + esc(extra) + ")" : ""}`;
+    if (n.url) {
+      return `<a class="pill mono" style="text-decoration:none; color:var(--text);" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${inner} <span style="color:var(--accent);">↗</span></a>`;
+    }
+    return `<span class="pill mono">${inner}</span>`;
+  }).join("");
+
+  const seenUrls = new Set();
+  const refLinks = [...items, ...ceilingList].filter(item => {
+    if (!item.url || seenUrls.has(item.url)) return false;
+    seenUrls.add(item.url);
+    return true;
+  }).map(item => {
+    const slug = item.repo_slug || item.url.replace("https://github.com/", "").replace("https://", "");
+    return `<a class="peer-link mono" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(slug)} ↗</a>`;
+  }).join("");
+
+  sec.innerHTML = `
+    <div class="chart-header" style="margin-bottom:4px;">
+      <h2>${esc(titleText)}</h2>
+      <span class="pill green">${esc(badgeTop)}</span>
+    </div>
+    ${subText ? `<div style="font-size:13px; color:var(--muted);">${esc(subText)}</div>` : ""}
+    <div class="peer-list">${rowsHtml}</div>
+    ${nativeHtml ? `
+      <div class="native-strip">
+        <div style="font-size:12.5px; color:var(--muted); font-weight:600;">${esc(ceilingLabel)}</div>
+        <div class="native-pills">${nativeHtml}</div>
+      </div>
+    ` : ""}
+    ${refLinks ? `
+      <div class="peer-links-footer">
+        <span class="peer-links-title">${esc(t("peerLinksTitle"))}</span>
+        ${refLinks}
+      </div>
+    ` : ""}
+  `;
+}
+
+function renderTabs() {
+  const keys = ["timeline", "review", "diff", "skills"];
+  document.getElementById("tabBar").innerHTML = keys.map(k =>
+    `<button class="tab-btn ${activeTabName === k ? "active" : ""}" data-tab="${k}">${esc(I18N.tabs[k][currentLang])}</button>`
+  ).join("");
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => activateTab(b.dataset.tab)));
+}
+
+function activateTab(name) {
+  activeTabName = name;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+}
+
+function renderTimeline() {
+  const counts = {
+    all: R.length,
+    keep: R.filter(r => r.decision === "keep").length,
+    discard: R.filter(r => r.decision === "discard" || r.decision === "error").length,
+  };
+  document.getElementById("filterRow").innerHTML = [
+    ["all", t("filterAll")(counts.all)],
+    ["keep", t("filterKeep")(counts.keep)],
+    ["discard", t("filterDiscard")(counts.discard)],
+  ].map(([k, lbl]) => `<button class="btn" style="${activeFilter === k ? "border-color:var(--accent);color:var(--accent);" : ""}" data-f="${k}">${esc(lbl)}</button>`).join("");
+  document.querySelectorAll("#filterRow .btn").forEach(b => b.addEventListener("click", () => { activeFilter = b.dataset.f; renderTimeline(); }));
+
+  const list = R.map((r, idx) => ({ r, idx })).filter(({ r }) => {
+    if (activeFilter === "keep") return r.decision === "keep";
+    if (activeFilter === "discard") return r.decision === "discard" || r.decision === "error";
+    return true;
+  });
+
+  document.getElementById("iterList").innerHTML = list.map(({ r, idx }) => {
+    const pillCls = r.decision === "keep" ? "green" : r.decision === "baseline" ? "blue" : "red";
+    const deltaStr = r.delta_pct != null ? `${r.delta_pct >= 0 ? "+" : ""}${r.delta_pct.toFixed(2)}%` : "—";
+    const metricStr = r.metric != null ? `${fmtVal(r.metric)}${esc(UNIT)}` : t("noMetric");
+    const hoPill = typeof r.holdout_metric === "number"
+      ? `<span class="pill amber mono">🔒 Holdout: ${fmtVal(r.holdout_metric)}</span>` : "";
+    const forkPill = r.forked_fresh_context ? `<span class="pill purple">${esc(t("forkPill"))}</span>` : "";
+    const secPills = Object.entries(r.secondary_metrics || {})
+      .map(([k, v]) => `<span class="pill mono">${esc(k)}: ${fmtVal(v)}</span>`).join("");
+    const viol = (r.guardrail_violations && r.guardrail_violations.length)
+      ? `<div class="violation-box">${esc(t("lblGuardrail"))}${esc(r.guardrail_violations.join(" | "))}</div>` : "";
+    return `
+      <div class="iter-card" id="iter-card-${idx}">
+        <div class="iter-top">
+          <div class="iter-title">
+            <span class="pill ${pillCls}">${r.decision.toUpperCase()}</span>
+            <span>Iteration #${r.iteration}</span>
+            ${hoPill}
+            ${forkPill}
+          </div>
+          <div class="mono" style="font-weight:700;">
+            ${metricStr} <span style="color:var(--muted); font-weight:500;">(${deltaStr})</span>
+          </div>
+        </div>
+        <div class="iter-hyp"><b>${esc(t("lblHyp"))}</b>${esc(r.hypothesis)}</div>
+        ${r.summary && r.summary !== r.hypothesis ? `<div style="font-size:13px; color:var(--muted); margin-bottom:6px;">${esc(r.summary)}</div>` : ""}
+        ${secPills ? `<div class="sec-pills" style="margin-bottom:8px;">${secPills}</div>` : ""}
+        <div class="iter-meta">
+          <span class="mono">branch: ${esc(r.branch)}</span>
+          <span class="mono">commit: ${esc(r.commit || "rolled back")}</span>
+          <span>${esc(t("lblDuration"))}: ${(r.duration_sec || 0).toFixed(1)}s</span>
+          ${r.reason ? `<span>${esc(t("lblReason"))}: ${esc(r.reason)}</span>` : ""}
+        </div>
+        ${viol}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderReview() {
+  const rev = S.review;
+  if (!rev) {
+    document.getElementById("reviewPanel").innerHTML = `<div class="card">${esc(t("noReview"))}</div>`;
+    return;
+  }
+  const revBadge = rev.approved
+    ? `<span class="pill green">APPROVED · ${esc(t("riskLbl"))}: ${esc(rev.risk_level)}</span>`
+    : `<span class="pill red">CHANGES REQUESTED · ${esc(t("riskLbl"))}: ${esc(rev.risk_level)}</span>`;
+  const blocking = (rev.blocking_issues || []).length
+    ? `<ul>${rev.blocking_issues.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+    : `<p style="color:var(--green)">${esc(t("noBlocking"))}</p>`;
+  const notes = (rev.non_blocking_notes || []).length
+    ? `<ul>${rev.non_blocking_notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+    : `<p style="color:var(--muted)">${esc(t("noNotes"))}</p>`;
+  document.getElementById("reviewPanel").innerHTML = `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <h3 style="margin:0;">${esc(t("reviewHeading"))}</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${revBadge}
+          <span class="pill ${rev.reward_hacking_suspected ? "red" : "green"}">Reward Hacking: ${rev.reward_hacking_suspected ? "Suspected" : "None"}</span>
+        </div>
+      </div>
+      <p style="margin:0 0 14px;">${esc(rev.summary)}</p>
+      <h4 style="margin:12px 0 6px;">${esc(t("reviewBlocking"))}</h4>
+      ${blocking}
+      <h4 style="margin:14px 0 6px;">${esc(t("reviewNotes"))}</h4>
+      ${notes}
+    </div>
+  `;
+}
+
+function renderDiff() {
+  document.getElementById("diffStatLabel").textContent = t("diffStatLabel");
+  document.getElementById("diffStat").textContent = DATA.diff_stat || t("noDiff");
+  const diffLines = (DATA.git_diff || t("noDiff")).split("\n");
+  document.getElementById("diffBox").innerHTML = diffLines.map(ln => {
+    let cls = "diff-line";
+    if (ln.startsWith("diff --git")) cls += " diff-file";
+    else if (ln.startsWith("@@")) cls += " diff-hunk";
+    else if (ln.startsWith("+") && !ln.startsWith("+++")) cls += " diff-add";
+    else if (ln.startsWith("-") && !ln.startsWith("---")) cls += " diff-del";
+    return `<div class="${cls}">${esc(ln)}</div>`;
+  }).join("");
+}
+
+function renderSimpleMd(md) {
+  if (!md || !md.trim()) return `<p style='color:var(--muted)'>${esc(t("noSkills"))}</p>`;
+  const lines = md.split("\n");
+  let out = "", inList = false;
+  const inlineFmt = s => esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  for (const raw of lines) {
+    const ln = raw.trimEnd();
+    if (/^###\s+/.test(ln)) { if (inList) { out += "</ul>"; inList = false; } out += `<h3>${inlineFmt(ln.slice(4))}</h3>`; }
+    else if (/^##\s+/.test(ln)) { if (inList) { out += "</ul>"; inList = false; } out += `<h2>${inlineFmt(ln.slice(3))}</h2>`; }
+    else if (/^#\s+/.test(ln)) { if (inList) { out += "</ul>"; inList = false; } out += `<h1>${inlineFmt(ln.slice(2))}</h1>`; }
+    else if (/^\s*[-*]\s+/.test(ln) || /^\s*\d+\.\s+/.test(ln)) {
+      if (!inList) { out += "<ul>"; inList = true; }
+      out += `<li>${inlineFmt(ln.replace(/^\s*(?:[-*]|\d+\.)\s+/, ""))}</li>`;
+    } else if (!ln.trim()) {
+      if (inList) { out += "</ul>"; inList = false; }
+    } else {
+      if (inList) { out += "</ul>"; inList = false; }
+      out += `<p>${inlineFmt(ln)}</p>`;
+    }
+  }
+  if (inList) out += "</ul>";
+  return out;
+}
+
+function renderAll() {
+  renderNav();
+  renderHeader();
+  renderKpis();
+  drawChart();
+  renderPeers();
+  renderTabs();
+  renderTimeline();
+  renderReview();
+  renderDiff();
+  document.getElementById("skillsPanel").innerHTML = renderSimpleMd(DATA.learned_skills_md);
+}
+
+document.querySelectorAll(".seg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentLang = btn.dataset.lang;
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("active", b === btn));
+    document.documentElement.lang = currentLang === "en" ? "en" : "zh-CN";
+    renderAll();
+  });
+});
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  updateThemeButton();
+});
+
+renderAll();
+</script>
+</body>
+</html>
