@@ -5,6 +5,8 @@
 > - **Demo 2 · Pure-Lexical RAG Research (`BEIR FiQA-2018`, 0M Neural)**: https://chengtang1205.github.io/dark-factory-showcase/rag-fiqa.html
 > - **Demo 3 · Hybrid Neural+Lexical RAG (`BEIR FiQA-2018`, 33M `bge-small` beats 335M `e5-large-v2`)**: https://chengtang1205.github.io/dark-factory-showcase/hybrid-rag-fiqa.html
 > - **Demo 4 · AI Privacy Guard (`PII Redactor` vs Microsoft Presidio, Live Visual Showcase)**: https://chengtang1205.github.io/dark-factory-showcase/pii-redactor.html
+> - **🛡️ Ready-to-Use Local Redaction Tool (100% In-Browser Offline + Reversible LLM Restore)**: https://chengtang1205.github.io/dark-factory-showcase/redact.html
+> - **🐍 Single-File Zero-Dependency Python CLI (`pii_guard_standalone.py`)**: https://chengtang1205.github.io/dark-factory-showcase/pii_guard_standalone.py
 
 Powered by **Google Antigravity** + our Python **Dark Factory v2** orchestration shell (isolated `git worktree`, SHA-256 immutable harness, multi-metric Pareto guardrails, physically sealed Blind Holdout generalization gate, independent read-only cross-tier audit, and Stage-3 skill distillation).
 

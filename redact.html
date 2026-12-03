@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Privacy Guard — 纯本地一键隐私脱敏工具 (发给大模型前打码)</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --surface: #121a2f;
+    --surface-2: #18233e;
+    --border: #263455;
+    --text: #e6edf7;
+    --muted: #8ea0c0;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.14);
+    --purple: #a855f7;
+    --purple-soft: rgba(168, 85, 247, 0.16);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --code-bg: #090e1a;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  [data-theme="light"] {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-2: #f0f4fa;
+    --border: #d9e2ef;
+    --text: #0f172a;
+    --muted: #52637d;
+    --accent: #0284c7;
+    --green: #15803d;
+    --green-soft: rgba(21, 128, 61, 0.10);
+    --red: #be123c;
+    --red-soft: rgba(190, 18, 60, 0.10);
+    --purple: #7e22ce;
+    --purple-soft: rgba(126, 34, 206, 0.10);
+    --amber: #b45309;
+    --amber-soft: rgba(180, 83, 9, 0.10);
+    --code-bg: #f8fafc;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 20px 24px 64px; }
+  .demo-nav {
+    display: flex; gap: 9px; flex-wrap: wrap; align-items: center;
+    padding: 10px 14px; margin-bottom: 18px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .demo-nav-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px; }
+  .demo-nav a {
+    text-decoration: none; padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+    color: var(--text); background: var(--surface-2); border: 1px solid var(--border); transition: all 0.15s ease;
+  }
+  .demo-nav a:hover { border-color: var(--accent); color: var(--accent); }
+  .demo-nav a.active { background: var(--green); color: #052010; border-color: transparent; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+    gap: 14px; margin-bottom: 18px;
+  }
+  .brand-kicker { font-size: 12px; font-weight: 700; color: var(--green); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 4px; }
+  h1 { margin: 0; font-size: 25px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .seg {
+    display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    background: var(--surface);
+  }
+  .seg button {
+    cursor: pointer; border: none; background: transparent; color: var(--muted);
+    padding: 7px 12px; font-size: 12.5px; font-weight: 700; transition: all 0.15s ease;
+  }
+  .seg button.active { background: var(--accent); color: #061320; }
+  .btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); padding: 7px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+    transition: all 0.15s ease; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--green); color: #041d0f; border-color: transparent; font-weight: 800; }
+  .btn.primary:hover { filter: brightness(1.08); color: #041d0f; }
+  .btn.accent { background: var(--accent); color: #061320; border-color: transparent; font-weight: 700; }
+  .btn.accent:hover { filter: brightness(1.08); color: #061320; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .pill.green { color: var(--green); background: var(--green-soft); border-color: transparent; }
+  .pill.blue { color: var(--accent); background: rgba(56, 189, 248, 0.14); border-color: transparent; }
+  .pill.amber { color: var(--amber); background: var(--amber-soft); border-color: transparent; }
+  .pill.purple { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  }
+  .entity-bar {
+    display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid var(--border); align-items: center;
+  }
+  .chk {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; font-weight: 600;
+    cursor: pointer; user-select: none;
+  }
+  .chk input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+  .workspace {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px;
+  }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 8px; margin-bottom: 10px;
+  }
+  .pane-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  textarea {
+    width: 100%; min-height: 280px; resize: vertical;
+    background: var(--code-bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC", monospace;
+    font-size: 13px; line-height: 1.65; outline: none;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+  .drop-active { border-color: var(--green) !important; box-shadow: 0 0 0 2px var(--green-soft) !important; }
+  .preview-box {
+    width: 100%; min-height: 280px; max-height: 520px; overflow-y: auto;
+    background: var(--code-bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC", monospace;
+    font-size: 13px; line-height: 1.72; white-space: pre-wrap; word-break: break-word;
+  }
+  .tok-mask {
+    display: inline-block; background: var(--green-soft); color: var(--green);
+    border: 1px solid var(--green); border-radius: 6px; padding: 0 6px;
+    font-size: 12px; font-weight: 700; cursor: help;
+  }
+  .tok-rev {
+    display: inline-block; background: var(--purple-soft); color: var(--purple);
+    border: 1px solid var(--purple); border-radius: 6px; padding: 0 6px;
+    font-size: 12px; font-weight: 700; cursor: help;
+  }
+  .stats-row {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    margin-top: 10px; font-size: 12.5px; color: var(--muted);
+  }
+  .stats-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .restore-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+  .restore-grid textarea { min-height: 150px; }
+  .vault-table {
+    display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px;
+    max-height: 110px; overflow-y: auto;
+  }
+  .vault-item {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    padding: 3px 9px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .vault-item b { color: var(--purple); }
+  .toast {
+    position: fixed; bottom: 22px; right: 22px; z-index: 999;
+    background: var(--green); color: #052010; font-weight: 800; font-size: 13px;
+    padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(10px); transition: all 0.2s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (max-width: 900px) {
+    .workspace, .restore-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="demo-nav" id="demoNav"></nav>
+
+  <header>
+    <div>
+      <div class="brand-kicker" id="kicker"></div>
+      <h1 id="pageTitle"></h1>
+      <div class="subtitle" id="pageSub"></div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Language">
+        <button id="langBi" class="active" data-lang="bi">双语 Bi</button>
+        <button id="langZh" data-lang="zh">中文</button>
+        <button id="langEn" data-lang="en">EN</button>
+      </div>
+      <button class="btn" id="themeToggle"></button>
+      <a class="btn" href="pii_guard_standalone.py" download="pii_guard.py" id="dlCliBtn"></a>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="toolbar">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <span style="font-size:12.5px; font-weight:700; color:var(--muted);" id="modeLabel"></span>
+        <div class="seg" id="styleSeg">
+          <button class="active" data-style="reversible" id="styleRev"></button>
+          <button data-style="tag" id="styleTag"></button>
+          <button data-style="partial" id="stylePart"></button>
+        </div>
+      </div>
+      <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+        <span style="font-size:12px; color:var(--muted); font-weight:600;" id="sampleLabel"></span>
+        <button class="btn" data-sample="finance" id="smpFinance"></button>
+        <button class="btn" data-sample="ops" id="smpOps"></button>
+        <button class="btn" data-sample="hr" id="smpHr"></button>
+        <button class="btn" id="clearBtn"></button>
+      </div>
+    </div>
+    <div class="entity-bar" id="entityBar"></div>
+  </section>
+
+  <section class="workspace">
+    <div class="card" style="margin-bottom:0;">
+      <div class="pane-head">
+        <div class="pane-title" id="inTitle"></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <label class="btn" style="cursor:pointer;">
+            <span id="uploadLbl"></span>
+            <input type="file" id="fileInput" accept=".txt,.md,.log,.csv,.json,.yaml,.yml" style="display:none;" />
+          </label>
+          <button class="btn" id="pasteBtn"></button>
+        </div>
+      </div>
+      <textarea id="inputText" spellcheck="false"></textarea>
+      <div class="stats-row">
+        <span id="inHint"></span>
+        <span class="mono" id="inChars">0 chars</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <div class="pane-head">
+        <div class="pane-title" id="outTitle"></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <div class="seg" id="viewSeg">
+            <button class="active" data-view="highlight" id="viewHi"></button>
+            <button data-view="plain" id="viewPlain"></button>
+          </div>
+          <button class="btn primary" id="copyBtn"></button>
+          <button class="btn" id="downloadBtn"></button>
+        </div>
+      </div>
+      <div class="preview-box" id="outHighlight"></div>
+      <textarea id="outPlain" readonly style="display:none;"></textarea>
+      <div class="stats-row">
+        <div class="stats-pills" id="statPills"></div>
+        <span class="mono" id="latencyBadge">0.00 ms</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="restoreCard">
+    <div class="pane-head" style="margin-bottom:4px;">
+      <div class="pane-title" id="restoreTitle"></div>
+      <div style="display:flex; gap:7px; flex-wrap:wrap;">
+        <button class="btn" id="exportVaultBtn"></button>
+        <label class="btn" style="cursor:pointer;">
+          <span id="importVaultLbl"></span>
+          <input type="file" id="vaultFileInput" accept=".json" style="display:none;" />
+        </label>
+        <button class="btn accent" id="copyRestoredBtn"></button>
+      </div>
+    </div>
+    <div style="font-size:12.5px; color:var(--muted);" id="restoreSub"></div>
+    <div class="vault-table" id="vaultTable"></div>
+    <div class="restore-grid">
+      <div>
+        <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;" id="llmReplyLbl"></div>
+        <textarea id="llmReplyInput" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <div style="font-size:12px; font-weight:700; color:var(--green); margin-bottom:6px;" id="restoredOutLbl"></div>
+        <textarea id="restoredOutput" readonly></textarea>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===========================================================================
+// AI Privacy Guard — Pure-JS Zero-Dependency Hardened PII Engine (v1.0)
+// Faithfully mirrors `ai_privacy_guard/engine.py` (9 PII classes, ReDoS-safe)
+// ===========================================================================
+const SUPPORTED_LABELS = [
+  "EMAIL", "PHONE", "CREDIT_CARD", "SSN", "IBAN",
+  "BANK_ACCOUNT", "IP_ADDRESS", "MAC_ADDRESS", "URL"
+];
+
+const CONF = {
+  URL: 0.96, IBAN: 0.95, EMAIL: 0.94, IPV6: 0.93, IPV4: 0.92,
+  MAC: 0.90, CREDIT_CARD: 0.88, SSN: 0.86, PHONE: 0.82, BANK_ACCOUNT: 0.75
+};
+
+const IBAN_LENGTHS = {
+  AD:24, AE:23, AL:28, AO:25, AT:20, AZ:28, BA:20, BE:16, BF:28, BG:22,
+  BH:22, BI:27, BJ:28, BR:29, BY:28, CF:27, CG:27, CH:21, CI:28, CM:27,
+  CR:22, CV:25, CY:28, CZ:24, DE:22, DJ:27, DK:18, DO:28, DZ:26, EE:20,
+  EG:29, ES:24, FI:18, FK:18, FO:18, FR:27, GA:27, GB:22, GE:22, GI:23,
+  GL:18, GQ:27, GR:27, GT:28, GW:25, HN:28, HR:21, HU:28, IE:22, IL:23,
+  IQ:23, IR:26, IS:26, IT:27, JO:30, KM:27, KW:30, KZ:20, LB:28, LC:32,
+  LI:21, LT:20, LU:20, LV:21, LY:25, MA:28, MC:27, MD:24, ME:22, MG:27,
+  MK:19, ML:28, MN:20, MR:27, MT:31, MU:30, MZ:25, NE:28, NI:28, NL:18,
+  NO:15, OM:23, PK:24, PL:28, PS:29, PT:25, QA:29, RO:24, RS:22, RU:33,
+  SA:24, SC:31, SD:18, SE:24, SI:19, SK:24, SM:27, SN:28, SO:23, ST:25,
+  SV:28, TD:27, TG:28, TL:23, TN:24, TR:26, UA:29, VA:22, VG:24, XK:20, YE:30
+};
+
+const URL_RE = /https?:\/\/[^\s<>"'`\x00-\x1f]+/gi;
+const URL_STRIP_PUNCT = new Set([".", ",", ";", ":", "'", '"', "!", "?"]);
+const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9_%+-]+(?:\.[A-Za-z0-9_%+-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}(?![A-Za-z0-9_-])/g;
+const IBAN_HEAD_RE = /(?<![A-Za-z0-9])[A-Z]{2}\d{2}/g;
+const OCTET = "(?:25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]\\d|\\d)";
+const IPV4_RE = new RegExp(`(?<![A-Za-z0-9_])${OCTET}\\.${OCTET}\\.${OCTET}\\.${OCTET}(?![A-Za-z0-9_])`, "g");
+const IPV4_UA_PREFIX_RE = /\b(?:chrome|chromium|crios|edge|edg|firefox|fxios|safari|opera|opr|webkit|applewebkit|gecko|trident|mozilla|version|android|dalvik|okhttp|curl|python)\/$/i;
+const IPV6_CAND_RE = /(?:[0-9a-fA-F]*:){2,}[0-9a-fA-F]*(?:\.(?:\d{1,3}\.){2}\d{1,3})?/g;
+const IPV6_GLUED_PREFIX_RE = /(?<![A-Za-z0-9_])(?:ip|ipv6|ipaddress)$/i;
+const MAC_COLON_RE = /(?<![A-Za-z0-9_:])(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}(?![A-Za-z0-9_]|:[0-9a-fA-F])/g;
+const MAC_HYPHEN_RE = /(?<![A-Za-z0-9_-])(?:[0-9a-fA-F]{2}-){5}[0-9a-fA-F]{2}(?![A-Za-z0-9_]|-[0-9a-fA-F]{2}(?![A-Za-z0-9]))/g;
+const MAC_DOT_RE = /(?<![A-Za-z0-9_.])(?:[0-9a-fA-F]{4}\.){2}[0-9a-fA-F]{4}(?![A-Za-z0-9_])/g;
+const CC_CAND_RE = /(?<![\dA-Za-z-])(?:\d{4}([- ])\d{4}\1\d{4}\1\d{4}|\d{4}([- ])\d{6}\2\d{5}|\d{4}([- ])\d{6}\3\d{4}|\d{4}([- ])\d{4}\4\d{4}\4\d{4}\4\d{1,3}|\d{13,19})(?![\dA-Za-z-])/g;
+const SSN_RE = /(?<![\d-])(\d{3})-(\d{2})-(\d{4})(?![A-Za-z0-9-])/g;
+const SSN_GLUED_LABEL_RE = /\b(?:ssn|social[ \t]+security(?:[ \t]+number)?|tin|tax[ \t]*id|number)[ \t]*$/i;
+
+const PHONE_EXT = "(?:[ \\t,]*(?:ext\\.?|x|extension)[ \\t]*\\d{1,6})?";
+const PHONE_INTL_RE = new RegExp(`(?<![\\d+A-Za-z_])(?:\\(\\+[1-9]\\d{0,2}\\)|\\+[1-9]\\d{0,2})(?:[ \\t.-]?\\(?\\d{1,5}\\)?){1,5}${PHONE_EXT}(?![\\dA-Za-z_%])`, "gi");
+const PHONE_PAREN_RE = new RegExp(`(?<![\\dA-Za-z_-])(?:1[ \\t.-]?)?\\(\\d{2,5}\\)[ \\t.-]?(?:\\d{2,5}(?:[ \\t.-]\\d{2,5}){1,2}|\\d{6,9})${PHONE_EXT}(?![\\dA-Za-z_%])`, "gi");
+const PHONE_GROUPED_RE = new RegExp(
+  `(?<![\\dA-Za-z_-])(?:1[- .]\\d{3}[- .](?:\\d{3}[- .]\\d{4}|\\d{7})|\\d{3}[- .]\\d{3}[- .]\\d{4}|\\d{2,4}[-.]\\d{2,4}[- .]\\d{3,5}|\\d{2,4} \\d{2,4}[-.]\\d{3,5}|0\\d{1,3} \\d{3,4} \\d{4}|0\\d(?:[- .]\\d{2}){4}|0\\d{2,4}[- .]\\d{5,8}|\\d{3,5}-\\d{5,8})${PHONE_EXT}(?![\\dA-Za-z_%-])`,
+  "gi"
+);
+const PHONE_CUE_RE = /\b(?:phone|tel(?:ephone)?|mobile|cell|fax|hotline|call|reach(?:ed)?|contact|dial)\b/i;
+const PHONE_LABELED_COMPACT_RE = /\b(?:phone|tel(?:ephone)?|mobile|cell|fax|hotline)(?:[ \t]+(?:#|no\.?|number))?[ \t]*[:\-][ \t]*(\d{10,12})(?![\dA-Za-z_])/gi;
+const PHONE_EXT_STRIP_RE = /[ \t,]*(?:ext\.?|x|extension)[ \t]*\d{1,6}$/i;
+const IMEI_HYPHEN_RE = /^\d{2}-\d{6}-\d{6}-\d$/;
+const ZIP_PLUS4_RE = /^\d{5}-\d{4}$/;
+const DATE_LIKE_RE = /^(?:\d{4}[-.]\d{2}[-.]\d{2}|\d{2}[-.]\d{2}[-.]\d{4})$/;
+const YEAR_RANGE_RE = /(?:^(?:19|20)\d{2}[- ](?:19|20)\d{2}\b|\b(?:19|20)\d{2}-(?:19|20)\d{2}$)/;
+const YEAR_BUILD_RE = /^(?:19|20)\d{2}\.(?:0?[1-9]|1[0-2])\.\d{3,5}$/;
+const PHONE_NEG_LABEL_RE = /\b(?:order|invoice|ref(?:erence)?|ticket|zip|postal|tracking|serial|imei|id|build|version|release|fy|revenue|values|compare)(?:[ \t]+(?:#|no\.?))?[ \t]*[:\-]?[ \t]*$/i;
+const SPACE_ONLY_4DIGIT_COL_RE = /^\d{4}(?: \d{4})+$/;
+
+const BANK_CAND_RE = /(?<![\dA-Za-z])\d{8,17}(?![\dA-Za-z-])/g;
+const BANK_NON_BANK_ACCOUNT_RE = /\b(?:user|employee|member|patient|student|tutor|customer|client|admin|guest|service|staff|vendor|partner|aws|gcp|azure|github|gitlab|slack|jira|zoom|cloud|login|support|email|test|demo)(?:'s|’s)?[ \t]+accounts?\b/gi;
+const BANK_CHECKING_VERB_RE = /\bchecking[ \t]+(?:the[ \t]+|a[ \t]+|an[ \t]+|our[ \t]+|your[ \t]+|my[ \t]+)?(?:order|ticket|ref|reference|record|server|code|id|status|balance|\d)/gi;
+const BANK_EXPLICIT_PHRASE_RE = /\b(?:(?:bank|checking|savings|loan|investment|brokerage|escrow|payroll|merchant)[ \t]+accounts?|account[ \t]+(?:number|no\.?|#)|accts?\b|iban|routing(?:[ \t]*(?:number|no\.?|#))?|sort[ \t]+codes?)\b/i;
+const BANK_STRONG_CUE_RE = /\b(?:accounts?|accts?|iban|routing|savings|brokerage|investments?|wires?|ach|swift|bic|sort[ \t]+codes?|beneficiar(?:y|ies)|credit[ \t]+unions?|banks?|banking|deposits?|loans?|mortgages?|payroll)\b/i;
+const BANK_MOD_CUE_RE = /\b(?:transfers?|payments?|billing|statements?|balances?|remittances?|payouts?|escrow|overdrafts?|ledgers?|treasury|direct[ \t]+debits?|standing[ \t]+orders?)\b/i;
+const BANK_TRANSFER_PREP_RE = /\b(?:payments?|transfers?|wires?|deposits?|payouts?|remittances?|funds?)\b[^.!?\n;]{0,45}\b(?:from|(?<!up )to|into|via|through)[ \t]*$/i;
+const BANK_ENDING_PREFIX_RE = /\bending[ \t]+(?:with|in|on)[ \t]*[:\-]?[ \t]*$/i;
+const BANK_CRYPTO_NEG_RE = /\b(?:bitcoin|litecoin|ethereum|btc|eth|crypto(?:currency)?|wallet)\b/i;
+const BANK_TXN_CUE_RE = /\btransactions?\b/i;
+const BANK_IMMEDIATE_NEG_COLLAPSED_RE = /(?:\b(?:user(?: id)?|employee(?: id)?|member(?: id)?|patient(?: id)?|student(?: id)?|tutor(?: id)?|ref(?:erence)?(?: id)?|orders?|tickets?|servers?|records?|medical cases?|using the code|tracking|serial|zip(?: code)?|postal|imei|confirmation|booking|reservation|session|invoice(?: id)?|case(?: id)?|po|sku|pid|uid|gid|version|build|flight|gate|room|customer(?: id)?|client(?: id)?|id|code|pin|badge|policy|claim|contract|project|asset|device|license|receipt|batch|lot|voucher|merchant|vendor|partner|document|doc|file|masked(?: number)?|(?:(?:credit|debit) )?card(?: number)?|last (?:four|4) digits)(?: (?:#|no\.?|number|num|id))?(?: (?:is|was|are|as))?(?: ?[:\-])?(?: ?#)?(?: ?['"(\[])?$|(?:'s|’s)(?: ['"(\[])?$)/i;
+const BANK_SUFFIX_NEG_RE = /^[ \t]*['")\]]?[ \t]*(?:\(|-[ \t]*)?(?:user(?:[ \t]+id)?|employee|member|patient|student|tutor|ref(?:erence)?|order|ticket|server|record|case|code|id)\b/i;
+const BANK_CLAUSE_NEG_RE = /\b(?:user|employee|member|patient|student|tutor|ref[ \t]*id|reference|order|ticket|server|record|medical[ \t]+case|using[ \t]+the[ \t]+code|tracking|serial|imei|zip|postal|invoice|sku)\b/i;
+const CURRENCY_SUFFIX_RE = /^[ \t]*(?:USD|EUR|GBP|CAD|AUD|JPY|CHF|CNY|RMB|INR|HKD|SGD|NZD|SEK|NOK|DKK|%)\b/;
+const UNIT_SUFFIX_RE = /^[ \t]*(?:px|ms|kb|mb|gb|tb|kg|km|cm|mm|million|billion|thousand|units|employees)\b/i;
+const CURRENCY_WORD_PREFIX_RE = /\b(?:USD|EUR|GBP|CHF|CAD|AUD|JPY|INR|HKD|SGD|KM)[ \t]*$/i;
+const DATE_CUE_PREFIX_RE = /\b(?:date|dob|born|birth|expires?|exp)[ \t]*[:\-]?[ \t]*$/i;
+const COMPACT_YYYYMMDD_RE = /^(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/;
+const BANK_DIRECT_ACCOUNT_PREFIX_RE = /\b(?:accounts?|accts?)(?: (?:#|no\.?|number|num))?(?: ?[:\-])?(?: ?\()?$/i;
+const ABBREV_DOT_RE = /\b(?:no|nos|acct|ref|mr|mrs|ms|dr|prof|inc|ltd|corp|dept|vs|fig|approx|est|tel|ext)\.$/i;
+const CURRENCY_CHAR_RE = /^[\p{Sc}\u0192]$/u;
+const ALNUM_RE = /^[\p{L}\p{N}]$/u;
+const ALPHA_RE = /^\p{L}$/u;
+const DIGIT_RE = /^[0-9]$/;
+
+function isAlnum(ch) { return !!ch && ALNUM_RE.test(ch); }
+function isAlpha(ch) { return !!ch && ALPHA_RE.test(ch); }
+function isDigit(ch) { return !!ch && DIGIT_RE.test(ch); }
+function isCurrencyChar(ch) { return !!ch && CURRENCY_CHAR_RE.test(ch); }
+function collapseWs(s) { return s.replace(/[ \t]+/g, " ").trim(); }
+
+function hasCurrencyPrefix(text, s) {
+  let i = s - 1;
+  while (i >= 0 && (text[i] === " " || text[i] === "\t")) i--;
+  if (i >= 0 && isCurrencyChar(text[i])) return true;
+  return CURRENCY_WORD_PREFIX_RE.test(text.slice(Math.max(0, s - 8), s));
+}
+
+function luhnValid(digits) {
+  let total = 0, alt = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = digits.charCodeAt(i) - 48;
+    if (alt) { d *= 2; if (d > 9) d -= 9; }
+    total += d;
+    alt = !alt;
+  }
+  return total % 10 === 0;
+}
+
+function validCardIIN(digits) {
+  const n = digits.length;
+  if (n < 13 || n > 19) return false;
+  if (n === 15) return digits.startsWith("34") || digits.startsWith("37");
+  if (n === 14) {
+    const p3 = parseInt(digits.slice(0, 3), 10), p2 = parseInt(digits.slice(0, 2), 10);
+    return (p3 >= 300 && p3 <= 305) || p2 === 36 || p2 === 38 || p2 === 39;
+  }
+  if (n === 13) return digits.startsWith("4");
+  if (digits.startsWith("4")) return true;
+  const p2 = parseInt(digits.slice(0, 2), 10), p4 = parseInt(digits.slice(0, 4), 10);
+  if ((p2 >= 51 && p2 <= 55) || (p4 >= 2221 && p4 <= 2720)) return true;
+  if (p2 === 50 || p2 === 56 || p2 === 57 || p2 === 58 || digits.startsWith("6")) return true;
+  if (p2 >= 30 && p2 <= 39) return true;
+  return false;
+}
+
+function ibanMod97Valid(compact) {
+  const rearr = compact.slice(4) + compact.slice(0, 4);
+  let numStr = "";
+  for (let i = 0; i < rearr.length; i++) {
+    const c = rearr.charCodeAt(i);
+    numStr += (c >= 48 && c <= 57) ? rearr[i] : String(c - 55);
+  }
+  // Iterative mod 97 (works without BigInt precision limits)
+  let rem = 0;
+  for (let i = 0; i < numStr.length; i++) {
+    rem = (rem * 10 + (numStr.charCodeAt(i) - 48)) % 97;
+  }
+  return rem === 1;
+}
+
+function stripUrlTrailing(url) {
+  let openP = 0, closeP = 0, openB = 0, closeB = 0;
+  for (let i = 0; i < url.length; i++) {
+    const c = url[i];
+    if (c === "(") openP++; else if (c === ")") closeP++;
+    else if (c === "[") openB++; else if (c === "]") closeB++;
+  }
+  let end = url.length;
+  while (end > 0) {
+    const last = url[end - 1];
+    if (URL_STRIP_PUNCT.has(last)) { end--; }
+    else if (last === ")" && closeP > openP) { closeP--; end--; }
+    else if (last === "]" && closeB > openB) { closeB--; end--; }
+    else break;
+  }
+  return url.slice(0, end);
+}
+
+function isDotBoundaryOk(text, start, end) {
+  if (start >= 2 && text[start - 1] === "." && (isAlnum(text[start - 2]) || text[start - 2] === ".")) return false;
+  if (end + 1 < text.length && text[end] === "." && (isAlnum(text[end + 1]) || text[end + 1] === ".")) return false;
+  return true;
+}
+
+function isValidIPv6(cand) {
+  if (!cand || cand === "::") return false;
+  let colons = 0;
+  for (let i = 0; i < cand.length; i++) if (cand[i] === ":") colons++;
+  if (colons < 3 && !/[0-9]/.test(cand)) return false;
+  const dblIdx = cand.indexOf("::");
+  if (dblIdx !== -1 && cand.indexOf("::", dblIdx + 1) !== -1) return false;
+  let work = cand;
+  let hasV4 = false;
+  if (work.includes(".")) {
+    const lastColon = work.lastIndexOf(":");
+    const v4 = work.slice(lastColon + 1);
+    const parts = v4.split(".");
+    if (parts.length !== 4) return false;
+    for (const p of parts) {
+      if (!/^(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)$/.test(p)) return false;
+    }
+    work = work.slice(0, lastColon + 1) + "0:0";
+    hasV4 = true;
+  }
+  const halves = work.split("::");
+  if (halves.length === 1) {
+    const groups = work.split(":");
+    if (groups.length !== 8) return false;
+    return groups.every(g => /^[0-9a-fA-F]{1,4}$/.test(g));
+  }
+  const left = halves[0] === "" ? [] : halves[0].split(":");
+  const right = halves[1] === "" ? [] : halves[1].split(":");
+  const total = left.length + right.length;
+  if (total >= 8) return false;
+  return left.every(g => /^[0-9a-fA-F]{1,4}$/.test(g)) && right.every(g => /^[0-9a-fA-F]{1,4}$/.test(g));
+}
+
+function detectAllPII(text, enabledSet) {
+  if (!text) return [];
+  const n = text.length;
+  const cands = [];
+  let m;
+
+  // 1. URLs
+  if (text.toLowerCase().includes("http")) {
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(text)) !== null) {
+      const cleaned = stripUrlTrailing(m[0]);
+      if (cleaned.length > 8) {
+        cands.push({ start: m.index, end: m.index + cleaned.length, label: "URL", text: cleaned, confidence: CONF.URL });
+      }
+    }
+  }
+
+  // 2. Emails
+  if (text.includes("@")) {
+    EMAIL_RE.lastIndex = 0;
+    while ((m = EMAIL_RE.exec(text)) !== null) {
+      const s = m.index, e = s + m[0].length;
+      if (e < n && text[e] === ".") {
+        if (e + 1 < n && isAlnum(text[e + 1])) continue;
+        if (e + 2 < n && text[e + 1] === "." && isAlnum(text[e + 2])) continue;
+      }
+      cands.push({ start: s, end: e, label: "EMAIL", text: m[0], confidence: CONF.EMAIL });
+    }
+  }
+
+  const hasDigit = /\d/.test(text);
+  const ibanSpans = [];
+
+  if (hasDigit) {
+    // 3. IBAN
+    IBAN_HEAD_RE.lastIndex = 0;
+    while ((m = IBAN_HEAD_RE.exec(text)) !== null) {
+      const s = m.index;
+      const cc = text.slice(s, s + 2);
+      const targetLen = IBAN_LENGTHS[cc];
+      if (!targetLen) continue;
+      let compact = text.slice(s, s + 4);
+      let pos = s + 4;
+      while (pos < n && compact.length < targetLen) {
+        const ch = text[pos];
+        if ((ch >= "A" && ch <= "Z") || (ch >= "0" && ch <= "9")) {
+          compact += ch; pos++;
+        } else if ((ch === " " || ch === "-") && pos + 1 < n) {
+          const nxt = text[pos + 1];
+          if ((nxt >= "A" && nxt <= "Z") || (nxt >= "0" && nxt <= "9")) pos++;
+          else break;
+        } else break;
+      }
+      if (compact.length !== targetLen) continue;
+      if (pos < n && isAlnum(text[pos])) continue;
+      if (ibanMod97Valid(compact)) {
+        const sp = { start: s, end: pos, label: "IBAN", text: text.slice(s, pos), confidence: CONF.IBAN };
+        cands.push(sp);
+        ibanSpans.push(sp);
+      }
+    }
+  }
+
+  // 4. IPs (IPv4 + IPv6)
+  if (hasDigit && text.includes(".")) {
+    IPV4_RE.lastIndex = 0;
+    while ((m = IPV4_RE.exec(text)) !== null) {
+      const s = m.index, e = s + m[0].length;
+      if (!isDotBoundaryOk(text, s, e)) continue;
+      if (s > 0 && text[s - 1] === "/" && IPV4_UA_PREFIX_RE.test(text.slice(Math.max(0, s - 20), s))) continue;
+      cands.push({ start: s, end: e, label: "IP_ADDRESS", text: m[0], confidence: CONF.IPV4 });
+    }
+  }
+  if (text.indexOf(":") !== -1 && text.indexOf(":", text.indexOf(":") + 1) !== -1) {
+    IPV6_CAND_RE.lastIndex = 0;
+    while ((m = IPV6_CAND_RE.exec(text)) !== null) {
+      let s = m.index, e = s + m[0].length, cand = m[0];
+      if (cand.endsWith(":") && !cand.endsWith("::")) { cand = cand.slice(0, -1); e--; }
+      let gluedOk = false;
+      if (cand.startsWith(":") && !cand.startsWith("::")) {
+        cand = cand.slice(1); s++;
+      } else if (s > 0 && (isAlnum(text[s - 1]) || text[s - 1] === "_") && !cand.startsWith("::")) {
+        const fc = cand.indexOf(":");
+        const stripped = (fc > 0 && !cand.slice(fc).startsWith("::")) ? cand.slice(fc + 1) : "";
+        if (stripped && isValidIPv6(stripped)) {
+          cand = stripped; s += fc + 1;
+        } else if (
+          isAlpha(text[s - 1]) &&
+          IPV6_GLUED_PREFIX_RE.test(text.slice(Math.max(0, s - 12), s)) &&
+          (cand.split(":").length - 1) >= 3 &&
+          isValidIPv6(cand)
+        ) {
+          gluedOk = true;
+        }
+      }
+      if (!isValidIPv6(cand)) continue;
+      if (s > 0 && !gluedOk) {
+        const prev = text[s - 1];
+        if (isAlnum(prev) || prev === "_") continue;
+        if (prev === ":" && cand.startsWith("::")) continue;
+        if (prev === ":" && s >= 2 && text[s - 2] === ":") continue;
+      }
+      if (e < n) {
+        const nxt = text[e];
+        if (isAlnum(nxt) || nxt === "_" || nxt === ":") continue;
+        if (nxt === "." && e + 1 < n && (isAlnum(text[e + 1]) || text[e + 1] === ".")) continue;
+      }
+      cands.push({ start: s, end: e, label: "IP_ADDRESS", text: cand, confidence: CONF.IPV6 });
+    }
+  }
+
+  // 5. MAC Addresses (runs even when no digits exist!)
+  if (text.includes(":")) {
+    MAC_COLON_RE.lastIndex = 0;
+    while ((m = MAC_COLON_RE.exec(text)) !== null)
+      cands.push({ start: m.index, end: m.index + m[0].length, label: "MAC_ADDRESS", text: m[0], confidence: CONF.MAC });
+  }
+  if (text.includes("-")) {
+    MAC_HYPHEN_RE.lastIndex = 0;
+    while ((m = MAC_HYPHEN_RE.exec(text)) !== null)
+      cands.push({ start: m.index, end: m.index + m[0].length, label: "MAC_ADDRESS", text: m[0], confidence: CONF.MAC });
+  }
+  if (text.includes(".")) {
+    MAC_DOT_RE.lastIndex = 0;
+    while ((m = MAC_DOT_RE.exec(text)) !== null) {
+      const s = m.index, e = s + m[0].length;
+      if (isDotBoundaryOk(text, s, e))
+        cands.push({ start: s, end: e, label: "MAC_ADDRESS", text: m[0], confidence: CONF.MAC });
+    }
+  }
+
+  if (hasDigit) {
+    // 6. Credit Cards
+    CC_CAND_RE.lastIndex = 0;
+    while ((m = CC_CAND_RE.exec(text)) !== null) {
+      const s = m.index, e = s + m[0].length;
+      if (!isDotBoundaryOk(text, s, e)) continue;
+      if (s > 0 && isCurrencyChar(text[s - 1])) continue;
+      const digits = m[0].replace(/[- ]/g, "");
+      if (validCardIIN(digits) && luhnValid(digits)) {
+        cands.push({ start: s, end: e, label: "CREDIT_CARD", text: m[0], confidence: CONF.CREDIT_CARD });
+      }
+    }
+
+    // 7. SSN
+    if (text.includes("-")) {
+      SSN_RE.lastIndex = 0;
+      while ((m = SSN_RE.exec(text)) !== null) {
+        const s = m.index, e = s + m[0].length;
+        if (s > 0 && isAlpha(text[s - 1])) {
+          if (!SSN_GLUED_LABEL_RE.test(text.slice(Math.max(0, s - 40), s))) continue;
+        }
+        const aaa = parseInt(m[1], 10), gg = parseInt(m[2], 10), ssss = parseInt(m[3], 10);
+        if (aaa === 0 || aaa === 666 || aaa >= 900 || gg === 0 || ssss === 0) continue;
+        cands.push({ start: s, end: e, label: "SSN", text: m[0], confidence: CONF.SSN });
+      }
+    }
+
+    // 8. Phones
+    const validPhone = (s, e, raw, hasPlus, hasParen) => {
+      if (!isDotBoundaryOk(text, s, e)) return false;
+      if (hasCurrencyPrefix(text, s)) return false;
+      const suffix = text.slice(e, e + 14);
+      if (CURRENCY_SUFFIX_RE.test(suffix) || UNIT_SUFFIX_RE.test(suffix)) return false;
+      const core = raw.replace(PHONE_EXT_STRIP_RE, "");
+      if (IMEI_HYPHEN_RE.test(core) || ZIP_PLUS4_RE.test(core) || DATE_LIKE_RE.test(core)) return false;
+      const digits = core.replace(/\D/g, "");
+      const nd = digits.length;
+      if (hasPlus) {
+        const minD = /[ \t\-().]/.test(core) ? 7 : 8;
+        return nd >= minD && nd <= 15;
+      }
+      if (hasParen) return nd >= 7 && nd <= 13;
+      if (nd < 9 || nd > 13) return false;
+      if (SPACE_ONLY_4DIGIT_COL_RE.test(core)) return false;
+      if (core.includes(" ")) {
+        if (s >= 2 && text[s - 1] === " " && isDigit(text[s - 2])) return false;
+        if (e + 1 < n && text[e] === " " && isDigit(text[e + 1])) return false;
+      }
+      if (PHONE_NEG_LABEL_RE.test(text.slice(Math.max(0, s - 30), s))) return false;
+      const hasCue = PHONE_CUE_RE.test(text.slice(Math.max(0, s - 35), s));
+      if (!hasCue) {
+        if (YEAR_RANGE_RE.test(core) || YEAR_BUILD_RE.test(core)) return false;
+        if (core.includes(" ") && core.includes(".") && !core.startsWith("0")) return false;
+      }
+      if (/[- .]/.test(core)) {
+        const parts = core.split(/[- .]/).map(p => p.length);
+        if (parts.length === 3) {
+          const k = parts.join(",");
+          if (k === "3,2,4" || k === "4,2,2" || k === "2,2,4") return false;
+        }
+      }
+      if (nd === 9 && !hasCue) return false;
+      return true;
+    };
+
+    if (text.includes("+")) {
+      PHONE_INTL_RE.lastIndex = 0;
+      while ((m = PHONE_INTL_RE.exec(text)) !== null) {
+        const s = m.index, e = s + m[0].length;
+        if (validPhone(s, e, m[0], true, false))
+          cands.push({ start: s, end: e, label: "PHONE", text: m[0], confidence: CONF.PHONE });
+      }
+    }
+    if (text.includes("(")) {
+      PHONE_PAREN_RE.lastIndex = 0;
+      while ((m = PHONE_PAREN_RE.exec(text)) !== null) {
+        const s = m.index, e = s + m[0].length;
+        if (validPhone(s, e, m[0], false, true))
+          cands.push({ start: s, end: e, label: "PHONE", text: m[0], confidence: CONF.PHONE });
+      }
+    }
+    if (text.includes("-") || text.includes(".") || text.includes(" ")) {
+      PHONE_GROUPED_RE.lastIndex = 0;
+      while ((m = PHONE_GROUPED_RE.exec(text)) !== null) {
+        const s = m.index, e = s + m[0].length;
+        if (validPhone(s, e, m[0], false, false))
+          cands.push({ start: s, end: e, label: "PHONE", text: m[0], confidence: CONF.PHONE });
+      }
+    }
+    if (text.includes(":") || text.includes("-")) {
+      PHONE_LABELED_COMPACT_RE.lastIndex = 0;
+      while ((m = PHONE_LABELED_COMPACT_RE.exec(text)) !== null) {
+        const s = m.index + m[0].lastIndexOf(m[1]), e = s + m[1].length;
+        cands.push({ start: s, end: e, label: "PHONE", text: m[1], confidence: CONF.PHONE - 0.01 });
+      }
+    }
+
+    // 9. Bank Accounts (financial context scoring, ReDoS-safe)
+    const sentSplit = new Set([".", "!", "?", "\n", ";"]);
+    const sentBounds = (s, e) => {
+      let left = s, limL = Math.max(0, s - 160);
+      while (left > limL) {
+        const ch = text[left - 1];
+        if (sentSplit.has(ch)) {
+          if (ch === "." && ABBREV_DOT_RE.test(text.slice(Math.max(0, left - 12), left))) { left--; continue; }
+          break;
+        }
+        left--;
+      }
+      let right = e, limR = Math.min(n, e + 160);
+      while (right < limR) {
+        const ch = text[right];
+        if (sentSplit.has(ch)) {
+          if (ch === "." && ABBREV_DOT_RE.test(text.slice(Math.max(0, right - 12), right + 1))) { right++; continue; }
+          break;
+        }
+        right++;
+      }
+      return [left, right];
+    };
+
+    BANK_CAND_RE.lastIndex = 0;
+    while ((m = BANK_CAND_RE.exec(text)) !== null) {
+      const s = m.index, e = s + m[0].length, raw = m[0];
+      if (!isDotBoundaryOk(text, s, e)) continue;
+      if (s > 0 && isAlpha(text[s - 1])) continue;
+      if (e < n && isAlpha(text[e])) continue;
+      const prefImm = text.slice(Math.max(0, s - 16), s);
+      const suffImm = text.slice(e, Math.min(n, e + 28));
+      if (hasCurrencyPrefix(text, s)) continue;
+      if (CURRENCY_SUFFIX_RE.test(suffImm) || UNIT_SUFFIX_RE.test(suffImm)) continue;
+      if (raw.length === 8 && COMPACT_YYYYMMDD_RE.test(raw)) continue;
+      if (DATE_CUE_PREFIX_RE.test(prefImm)) continue;
+
+      const prefLbl = text.slice(Math.max(0, s - 45), s);
+      if (BANK_IMMEDIATE_NEG_COLLAPSED_RE.test(collapseWs(prefLbl))) continue;
+      if (raw.length >= 13 && BANK_ENDING_PREFIX_RE.test(prefLbl)) continue;
+      if (BANK_SUFFIX_NEG_RE.test(suffImm)) continue;
+
+      const [sentL, sentR] = sentBounds(s, e);
+      const sentCtx = text.slice(sentL, sentR);
+      const nearCtx = text.slice(Math.max(sentL, s - 50), Math.min(sentR, e + 45));
+      const cleanCtx = str => str.replace(BANK_NON_BANK_ACCOUNT_RE, " ").replace(BANK_CHECKING_VERB_RE, " ");
+      const sentClean = cleanCtx(sentCtx);
+      const nearClean = cleanCtx(nearCtx);
+      const prefClean = cleanCtx(prefLbl);
+      const prefCleanCol = collapseWs(prefClean);
+
+      if (s > 0 && text[s - 1] === "-" && !BANK_DIRECT_ACCOUNT_PREFIX_RE.test(prefCleanCol)) continue;
+
+      let score = 0, hasStrong = false;
+      if (BANK_EXPLICIT_PHRASE_RE.test(nearClean)) { score += 3.5; hasStrong = true; }
+      else if (BANK_STRONG_CUE_RE.test(nearClean)) { score += 2.5; hasStrong = true; }
+      else if (BANK_EXPLICIT_PHRASE_RE.test(sentClean)) { score += 2.5; hasStrong = true; }
+      else if (BANK_STRONG_CUE_RE.test(sentClean)) { score += 1.5; hasStrong = true; }
+
+      if (!hasStrong && BANK_TRANSFER_PREP_RE.test(prefClean) && !BANK_CRYPTO_NEG_RE.test(nearClean)) {
+        score += 3.0; hasStrong = true;
+      }
+      if (!hasStrong && ibanSpans.length) {
+        const hasSentIban = ibanSpans.some(ib => ib.start >= sentL && ib.end <= sentR && (ib.end <= s || ib.start >= e));
+        if (hasSentIban && (BANK_MOD_CUE_RE.test(nearClean) || BANK_TXN_CUE_RE.test(nearClean))) {
+          score += 3.0; hasStrong = true;
+        }
+      }
+      if (BANK_MOD_CUE_RE.test(nearClean)) score += 1.5;
+      else if (BANK_MOD_CUE_RE.test(sentClean)) score += 1.0;
+
+      if (!hasStrong) continue;
+      if (!BANK_DIRECT_ACCOUNT_PREFIX_RE.test(prefCleanCol)) {
+        if (BANK_CLAUSE_NEG_RE.test(prefClean) && !BANK_EXPLICIT_PHRASE_RE.test(prefClean)) score -= 3.5;
+        else if (BANK_CLAUSE_NEG_RE.test(nearClean) && !BANK_EXPLICIT_PHRASE_RE.test(prefClean)) score -= 2.0;
+      }
+      if (score >= 2.5) {
+        cands.push({ start: s, end: e, label: "BANK_ACCOUNT", text: raw, confidence: CONF.BANK_ACCOUNT + Math.min(0.04, score * 0.005) });
+      }
+    }
+  }
+
+  if (!cands.length) return [];
+  cands.sort((a, b) => (b.confidence - a.confidence) || ((b.end - b.start) - (a.end - a.start)) || (a.start - b.start));
+  const kept = [];
+  for (const sp of cands) {
+    if (kept.some(k => !(sp.end <= k.start || sp.start >= k.end))) continue;
+    kept.push(sp);
+  }
+  const filtered = enabledSet ? kept.filter(sp => enabledSet.has(sp.label)) : kept;
+  filtered.sort((a, b) => (a.start - b.start) || (a.end - b.end));
+  return filtered;
+}
+
+function partialMask(label, raw) {
+  if (label === "EMAIL" && raw.includes("@")) {
+    const [loc, dom] = raw.split("@");
+    const head = loc.length > 2 ? loc.slice(0, 2) : loc.slice(0, 1);
+    return `${head}***@${dom}`;
+  }
+  if (label === "CREDIT_CARD") {
+    const d = raw.replace(/\D/g, "");
+    return `****-****-****-${d.slice(-4)}`;
+  }
+  if (label === "SSN" && raw.length >= 4) return `***-**-${raw.slice(-4)}`;
+  if (label === "IBAN" && raw.length >= 8) return `${raw.slice(0, 4)}****${raw.slice(-4)}`;
+  if (label === "PHONE") {
+    const d = raw.replace(/\D/g, "");
+    return d.length >= 4 ? `***-***-${d.slice(-4)}` : "***";
+  }
+  if (label === "BANK_ACCOUNT" && raw.length >= 4) return "*".repeat(raw.length - 4) + raw.slice(-4);
+  if (label === "IP_ADDRESS") return "[IP_MASKED]";
+  if (label === "MAC_ADDRESS") return raw.includes(":") ? `${raw.slice(0, 5)}:**:**:**` : "[MAC_MASKED]";
+  if (label === "URL") return `${raw.split("://")[0]}://[REDACTED_URL]`;
+  return `[${label}]`;
+}
+
+function redactText(text, style, enabledSet) {
+  const t0 = performance.now();
+  const spans = detectAllPII(text, enabledSet);
+  const vault = {};
+  const revMap = new Map();
+  const counters = {};
+  let plain = "";
+  let htmlOut = "";
+  let cursor = 0;
+
+  for (const sp of spans) {
+    const seg = text.slice(cursor, sp.start);
+    plain += seg;
+    htmlOut += esc(seg);
+    let rep = `[${sp.label}]`;
+    let cls = "tok-mask";
+    if (style === "reversible") {
+      const key = sp.label + "\0" + sp.text;
+      let tok = revMap.get(key);
+      if (!tok) {
+        const nxt = (counters[sp.label] || 0) + 1;
+        counters[sp.label] = nxt;
+        tok = `<${sp.label}_${nxt}>`;
+        revMap.set(key, tok);
+        vault[tok] = sp.text;
+      }
+      rep = tok;
+      cls = "tok-rev";
+    } else if (style === "partial") {
+      rep = partialMask(sp.label, sp.text);
+    }
+    plain += rep;
+    htmlOut += `<span class="${cls}" title="${esc(sp.label + ": " + sp.text)}">${esc(rep)}</span>`;
+    cursor = sp.end;
+  }
+  const tail = text.slice(cursor);
+  plain += tail;
+  htmlOut += esc(tail);
+  const dt = performance.now() - t0;
+  return { plain, htmlOut, spans, vault, latencyMs: dt };
+}
+
+function restoreText(text, vault) {
+  if (!text || !vault) return text || "";
+  let out = text;
+  const keys = Object.keys(vault).sort((a, b) => b.length - a.length);
+  for (const k of keys) out = out.split(k).join(vault[k]);
+  return out;
+}
+
+// ===========================================================================
+// Interactive Bilingual UI State & Event Wiring
+// ===========================================================================
+let currentLang = "bi";
+let currentStyle = "reversible";
+let currentView = "highlight";
+let enabledLabels = new Set(SUPPORTED_LABELS);
+let currentVault = {};
+let lastPlainOutput = "";
+
+const SAMPLES = {
+  finance:
+`Hi Finance Team,
+
+Please review Q4 budget ($14,850,000.00 on 2026-12-03, Order #98765432) and process the vendor settlement:
+- Contact: alice.chen@acme-corp.com (cc: alice.chen@acme-corp.com) or +1 (415) 555-0192 ext. 402
+- Wire IBAN: DE89370400440532013000 EUR to Savings Account 02361385
+- Backup corporate card: 4111-1111-1111-1111 exp 12/28
+- Billing portal: https://portal.acme-corp.com/invoice?email=alice.chen@acme-corp.com`,
+
+  ops:
+`2026-01-15 14:30:00 INFO [gateway] Mozilla/5.0 Chrome/120.0.123.45 Safari/537.36
+ERROR: Auth timeout from Client IP:2001:db8::1 (backup 192.168.42.19) on NIC 57:c3:ed:8d:ca:bc.
+Device IMEI 356938035643809 reported C++ crash in std::vector<int> (Ref ID 12345678).
+Alert notified on-call engineer at ops-lead@infra.io / +49 30 12345678.
+Runbook: https://intranet.internal/incidents/8821 (see also host1:2001:db8:85a3:0:0:8a2e:370:7334).`,
+
+  hr:
+`Confidential Background Check — Employee 12345678 (Ref ID 88991122):
+- Applicant SSN: 312-49-8539 (DOB: 11th March, Budget 12345678 EUR)
+- Payroll Direct Deposit: Checking Account number 63652332 (IBAN GB29 NWBK 6016 1331 9268 19 ASAP)
+- Emergency contact: +44 20 7946 0958 or hr.intake@company.org...`
+};
+
+const NAV_ITEMS = [
+  { href: "index.html", bi: "Demo 1: markdown-it-py (+68.9%)", zh: "Demo 1：Markdown 提速", en: "Demo 1: markdown-it-py" },
+  { href: "rag-fiqa.html", bi: "Demo 2: 金融 RAG (0.2642)", zh: "Demo 2：金融词法 RAG", en: "Demo 2: FiQA Lexical RAG" },
+  { href: "hybrid-rag-fiqa.html", bi: "Demo 3: Hybrid RAG (0.4190)", zh: "Demo 3：混合检索 RAG", en: "Demo 3: FiQA Hybrid RAG" },
+  { href: "pii-redactor.html", bi: "Demo 4: 脱敏评测榜 (胜 Presidio)", zh: "Demo 4：脱敏评测报告", en: "Demo 4: PII Benchmark" },
+  { href: "redact.html", bi: "🛡️ 在线脱敏工具 · Use Tool", zh: "🛡️ 在线脱敏小工具", en: "🛡️ Use Redact Tool", active: true }
+];
+
+const I18N = {
+  navLbl: { bi: "导航 · Nav:", zh: "展示与工具导航：", en: "Hub & Tool:" },
+  kicker: {
+    bi: "🔒 100% 纯本地浏览器内存运行 · 零数据上传 · 断网可用 / 100% Local Offline Tool",
+    zh: "🔒 100% 纯本地浏览器内存运行 · 零数据上传 · 拔网线照样可用",
+    en: "🔒 100% Local In-Browser Execution · Zero Server Upload · Works Offline"
+  },
+  title: {
+    bi: "AI 隐私脱敏卫士 · AI Privacy Guard",
+    zh: "AI 隐私脱敏卫士（发给 ChatGPT / Gemini 前一键本地打码）",
+    en: "AI Privacy Guard — Local PII Scrubber for ChatGPT / Gemini / Claude"
+  },
+  sub: {
+    bi: '<span class="pill green">9 类核心企业 PII</span><span class="pill blue">盲测 0.9794 F1 (胜微软 Presidio)</span><span class="pill purple">支持可逆占位符还原</span><span class="pill amber">纯本地零上传</span>',
+    zh: '<span class="pill green">覆盖 9 类高危敏感字段</span><span class="pill blue">盲测超越微软 Presidio (+5.25 pts)</span><span class="pill purple">支持 AI 回复一键还原真实信息</span>',
+    en: '<span class="pill green">9 Enterprise PII Classes</span><span class="pill blue">0.9794 Holdout F1 (Beats Presidio)</span><span class="pill purple">Reversible LLM Restore</span>'
+  },
+  themeLight: { bi: "浅色 Light", zh: "浅色模式", en: "Light Mode" },
+  themeDark: { bi: "深色 Dark", zh: "深色模式", en: "Dark Mode" },
+  dlCli: { bi: "⬇️ 下载单文件 Python CLI", zh: "⬇️ 下载命令行版 (pii_guard.py)", en: "⬇️ Download Python CLI" },
+  modeLbl: { bi: "脱敏模式 / Mode:", zh: "脱敏模式：", en: "Mask Style:" },
+  styleRev: { bi: "🔐 可逆占位符 (<EMAIL_1>)", zh: "🔐 可逆占位符 (推荐发 AI)", en: "🔐 Reversible (<EMAIL_1>)" },
+  styleTag: { bi: "🏷️ 标签 ([EMAIL])", zh: "🏷️ 标准标签 ([EMAIL])", en: "🏷️ Tag ([EMAIL])" },
+  stylePart: { bi: "🔒 星号 (al***@...)", zh: "🔒 星号遮蔽 (al***@...)", en: "🔒 Partial (al***@...)" },
+  sampleLbl: { bi: "填入样例 / Try:", zh: "一键测试样例：", en: "Presets:" },
+  smpFinance: { bi: "💳 金融转账", zh: "💳 金融转账邮件", en: "💳 Finance Wire" },
+  smpOps: { bi: "🖥️ 运维日志", zh: "🖥️ 运维报错日志", en: "🖥️ Ops Log" },
+  smpHr: { bi: "🩺 员工档案", zh: "🩺 员工社保档案", en: "🩺 HR Record" },
+  clear: { bi: "清空 / Clear", zh: "清空", en: "Clear" },
+  entLbl: { bi: "勾选要打码的类型 / PII Types:", zh: "启用的脱敏类型：", en: "Enabled PII Types:" },
+  inTitle: { bi: "📥 原始敏感文本 · Raw Input", zh: "📥 粘贴原始敏感文本（或拖入文件）", en: "📥 Raw Input (Paste or Drop File)" },
+  upload: { bi: "📂 打开文件", zh: "📂 导入文本/日志", en: "📂 Open File" },
+  paste: { bi: "📋 粘贴", zh: "📋 读取剪贴板", en: "📋 Paste" },
+  inHint: { bi: "支持拖入 .txt / .md / .log / .csv / .json 文件，实时本地脱敏", zh: "支持直接拖拽 .txt / .md / .log / .csv / .json 到输入框", en: "Drag & drop .txt / .md / .log / .csv / .json — instant local processing" },
+  inPlaceholder: { bi: "在此粘贴合同、客户邮件、银行流水或报错日志……（纯本地计算，绝不上传服务器）", zh: "在此粘贴包含邮箱、电话、卡号、IBAN、IP 的文本，右侧立即生成可安全发给 AI 的脱敏版本……", en: "Paste emails, contracts, logs, or financial notes here — redacted locally in <1ms..." },
+  outTitle: { bi: "🛡️ 安全脱敏结果 · Safe for LLM", zh: "🛡️ 安全脱敏结果（可直接发给大模型）", en: "🛡️ Safe Output (Ready for LLM)" },
+  viewHi: { bi: "高亮视图", zh: "高亮标注", en: "Highlight" },
+  viewPlain: { bi: "纯文本", zh: "纯文本", en: "Plain" },
+  copy: { bi: "📋 一键复制安全文本", zh: "📋 复制脱敏结果", en: "📋 Copy Safe Text" },
+  download: { bi: "💾 下载", zh: "💾 导出文件", en: "💾 Save" },
+  zeroPii: { bi: "✅ 未检测到敏感 PII（内容安全）", zh: "✅ 未检测到需脱敏的敏感字段", en: "✅ 0 sensitive PII detected" },
+  restoreTitle: { bi: "🔁 可逆还原工作台 · Reversible Restore Vault (AI 回复自动还原)", zh: "🔁 AI 回复一键还原工作台（把含 <EMAIL_1> 的回复还原成真实信息）", en: "🔁 Reversible Restore Vault (Restore LLM Reply Back to Real Values)" },
+  restoreSub: {
+    bi: "工作流：① 复制上方含 <EMAIL_1> 的脱敏文本发给 ChatGPT/Gemini → ② 把 AI 写的回复粘贴到左侧 → ③ 右侧瞬间本地还原真实邮箱/账号！映射表仅存在当前浏览器内存。",
+    zh: "用法：把上方带 <EMAIL_1> 占位符的文本发给 ChatGPT/Gemini，把 AI 生成的回复粘进左框，右框立刻本地还原真实信息（映射表绝不离开本机）。",
+    en: "Workflow: Paste the <EMAIL_1>-redacted text into ChatGPT/Gemini, paste the AI's reply on the left, and get the restored real-data version instantly on the right."
+  },
+  exportVault: { bi: "💾 导出映射 JSON", zh: "💾 导出映射表", en: "💾 Export Vault" },
+  importVault: { bi: "📂 导入映射 JSON", zh: "📂 导入映射表", en: "📂 Import Vault" },
+  copyRestored: { bi: "📋 复制还原结果", zh: "📋 复制还原文本", en: "📋 Copy Restored" },
+  llmReplyLbl: { bi: "粘贴大模型回复（含 <EMAIL_1> 等占位符）· Paste LLM Reply", zh: "粘贴含占位符的 AI 回复：", en: "Paste LLM Reply (with <EMAIL_1> tokens):" },
+  restoredOutLbl: { bi: "✅ 本地还原后的真实文本 · Restored Final Text", zh: "✅ 本地还原后的最终文本：", en: "✅ Restored Output:" },
+  llmPlaceholder: {
+    bi: "例如：已确认将款项汇至 <BANK_ACCOUNT_1>（IBAN: <IBAN_1>），并抄送通知 <EMAIL_1>。",
+    zh: "把 ChatGPT / Gemini 的回复粘贴到这里，例如：已确认向 <BANK_ACCOUNT_1> 转账并邮件通知 <EMAIL_1>……",
+    en: "Paste ChatGPT/Gemini's reply here, e.g.: Confirmed wire to <BANK_ACCOUNT_1> and emailed <EMAIL_1>..."
+  },
+  copiedToast: { bi: "✅ 已复制到剪贴板，可安全粘贴给大模型！", zh: "✅ 已复制脱敏文本，可安全粘贴给 AI！", en: "✅ Copied safe redacted text!" },
+  copiedRestoredToast: { bi: "✅ 已复制还原后的完整文本！", zh: "✅ 已复制还原后的完整文本！", en: "✅ Copied restored text!" },
+  noVault: { bi: "（在「可逆占位符」模式下输入敏感文本后，此处自动显示本地映射表）", zh: "（当前暂无占位符映射；切换到「可逆占位符」模式并输入敏感内容即可生成）", en: "(Enter sensitive text in Reversible mode to populate the local token vault)" }
+};
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
+}
+function t(key) { return (I18N[key] && I18N[key][currentLang]) || key; }
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function renderChrome() {
+  document.getElementById("demoNav").innerHTML =
+    `<span class="demo-nav-label">${esc(t("navLbl"))}</span>` +
+    NAV_ITEMS.map(d => `<a href="${esc(d.href)}" class="${d.active ? "active" : ""}">${esc(d[currentLang])}</a>`).join("");
+  document.getElementById("kicker").textContent = t("kicker");
+  document.getElementById("pageTitle").textContent = t("title");
+  document.getElementById("pageSub").innerHTML = t("sub");
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.getElementById("themeToggle").textContent = isDark ? t("themeLight") : t("themeDark");
+  document.getElementById("dlCliBtn").textContent = t("dlCli");
+  document.getElementById("modeLabel").textContent = t("modeLbl");
+  document.getElementById("styleRev").textContent = t("styleRev");
+  document.getElementById("styleTag").textContent = t("styleTag");
+  document.getElementById("stylePart").textContent = t("stylePart");
+  document.getElementById("sampleLabel").textContent = t("sampleLbl");
+  document.getElementById("smpFinance").textContent = t("smpFinance");
+  document.getElementById("smpOps").textContent = t("smpOps");
+  document.getElementById("smpHr").textContent = t("smpHr");
+  document.getElementById("clearBtn").textContent = t("clear");
+  document.getElementById("inTitle").textContent = t("inTitle");
+  document.getElementById("uploadLbl").textContent = t("upload");
+  document.getElementById("pasteBtn").textContent = t("paste");
+  document.getElementById("inHint").textContent = t("inHint");
+  document.getElementById("inputText").placeholder = t("inPlaceholder");
+  document.getElementById("outTitle").textContent = t("outTitle");
+  document.getElementById("viewHi").textContent = t("viewHi");
+  document.getElementById("viewPlain").textContent = t("viewPlain");
+  document.getElementById("copyBtn").textContent = t("copy");
+  document.getElementById("downloadBtn").textContent = t("download");
+  document.getElementById("restoreTitle").textContent = t("restoreTitle");
+  document.getElementById("restoreSub").textContent = t("restoreSub");
+  document.getElementById("exportVaultBtn").textContent = t("exportVault");
+  document.getElementById("importVaultLbl").textContent = t("importVault");
+  document.getElementById("copyRestoredBtn").textContent = t("copyRestored");
+  document.getElementById("llmReplyLbl").textContent = t("llmReplyLbl");
+  document.getElementById("restoredOutLbl").textContent = t("restoredOutLbl");
+  document.getElementById("llmReplyInput").placeholder = t("llmPlaceholder");
+
+  const entBar = document.getElementById("entityBar");
+  entBar.innerHTML = `<span style="font-size:12px; font-weight:700; color:var(--muted);">${esc(t("entLbl"))}</span>` +
+    SUPPORTED_LABELS.map(lbl => `
+      <label class="chk">
+        <input type="checkbox" data-lbl="${lbl}" ${enabledLabels.has(lbl) ? "checked" : ""} />
+        <span class="mono">${lbl}</span>
+      </label>
+    `).join("");
+  entBar.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      if (cb.checked) enabledLabels.add(cb.dataset.lbl);
+      else enabledLabels.delete(cb.dataset.lbl);
+      runRedaction();
+    });
+  });
+}
+
+function runRedaction() {
+  const raw = document.getElementById("inputText").value;
+  document.getElementById("inChars").textContent = `${raw.length} chars`;
+  const res = redactText(raw, currentStyle, enabledLabels);
+  lastPlainOutput = res.plain;
+  if (currentStyle === "reversible") currentVault = res.vault;
+
+  document.getElementById("outHighlight").innerHTML = res.htmlOut || `<span style="color:var(--muted)">—</span>`;
+  document.getElementById("outPlain").value = res.plain;
+  document.getElementById("latencyBadge").textContent = `${res.latencyMs.toFixed(2)} ms`;
+
+  const counts = {};
+  for (const sp of res.spans) counts[sp.label] = (counts[sp.label] || 0) + 1;
+  const pillsEl = document.getElementById("statPills");
+  if (!res.spans.length) {
+    pillsEl.innerHTML = `<span class="pill green">${esc(t("zeroPii"))}</span>`;
+  } else {
+    pillsEl.innerHTML = Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => `<span class="pill ${currentStyle === "reversible" ? "purple" : "green"} mono">${k} ×${v}</span>`)
+      .join("");
+  }
+  renderVaultAndRestore();
+}
+
+function renderVaultAndRestore() {
+  const keys = Object.keys(currentVault);
+  const vt = document.getElementById("vaultTable");
+  if (!keys.length) {
+    vt.innerHTML = `<span style="font-size:12px; color:var(--muted);">${esc(t("noVault"))}</span>`;
+  } else {
+    vt.innerHTML = keys.map(k => `<span class="vault-item"><b>${esc(k)}</b> → ${esc(currentVault[k])}</span>`).join("");
+  }
+  const reply = document.getElementById("llmReplyInput").value;
+  document.getElementById("restoredOutput").value = restoreText(reply, currentVault);
+}
+
+// Event listeners
+document.querySelectorAll("[data-lang]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentLang = btn.dataset.lang;
+    document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("active", b === btn));
+    renderChrome();
+    runRedaction();
+  });
+});
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  renderChrome();
+});
+
+document.querySelectorAll("#styleSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentStyle = btn.dataset.style;
+    document.querySelectorAll("#styleSeg button").forEach(b => b.classList.toggle("active", b === btn));
+    runRedaction();
+  });
+});
+
+document.querySelectorAll("#viewSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentView = btn.dataset.view;
+    document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("outHighlight").style.display = currentView === "highlight" ? "block" : "none";
+    document.getElementById("outPlain").style.display = currentView === "plain" ? "block" : "none";
+  });
+});
+
+document.querySelectorAll("[data-sample]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const k = btn.dataset.sample;
+    document.getElementById("inputText").value = SAMPLES[k] || "";
+    runRedaction();
+    if (k === "finance" && currentStyle === "reversible") {
+      document.getElementById("llmReplyInput").value =
+        "Draft confirmation: Wire of $14,850,000.00 to <BANK_ACCOUNT_1> (IBAN: <IBAN_1>) is approved. Confirmation sent to <EMAIL_1> and backup card <CREDIT_CARD_1> verified.";
+      renderVaultAndRestore();
+    }
+  });
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  document.getElementById("inputText").value = "";
+  document.getElementById("llmReplyInput").value = "";
+  currentVault = {};
+  runRedaction();
+});
+
+document.getElementById("inputText").addEventListener("input", runRedaction);
+document.getElementById("llmReplyInput").addEventListener("input", renderVaultAndRestore);
+
+document.getElementById("pasteBtn").addEventListener("click", async () => {
+  try {
+    const txt = await navigator.clipboard.readText();
+    document.getElementById("inputText").value = txt;
+    runRedaction();
+  } catch (e) {
+    showToast("请使用 Cmd/Ctrl+V 直接粘贴");
+  }
+});
+
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(lastPlainOutput);
+    showToast(t("copiedToast"));
+  } catch (e) {
+    const ta = document.getElementById("outPlain");
+    ta.style.display = "block"; ta.select(); document.execCommand("copy");
+    if (currentView === "highlight") ta.style.display = "none";
+    showToast(t("copiedToast"));
+  }
+});
+
+document.getElementById("copyRestoredBtn").addEventListener("click", async () => {
+  const val = document.getElementById("restoredOutput").value;
+  try { await navigator.clipboard.writeText(val); showToast(t("copiedRestoredToast")); } catch (e) {}
+});
+
+document.getElementById("downloadBtn").addEventListener("click", () => {
+  const blob = new Blob([lastPlainOutput], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "redacted_safe.txt";
+  a.click();
+});
+
+document.getElementById("exportVaultBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(currentVault, null, 2)], { type: "application/json;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "privacy_vault.json";
+  a.click();
+});
+
+document.getElementById("vaultFileInput").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try { currentVault = JSON.parse(rd.result); renderVaultAndRestore(); showToast("✅ Vault imported"); } catch (_) {}
+  };
+  rd.readAsText(f);
+});
+
+const inArea = document.getElementById("inputText");
+document.getElementById("fileInput").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { inArea.value = rd.result; runRedaction(); };
+  rd.readAsText(f);
+});
+inArea.addEventListener("dragover", e => { e.preventDefault(); inArea.classList.add("drop-active"); });
+inArea.addEventListener("dragleave", () => inArea.classList.remove("drop-active"));
+inArea.addEventListener("drop", e => {
+  e.preventDefault(); inArea.classList.remove("drop-active");
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { inArea.value = rd.result; runRedaction(); };
+  rd.readAsText(f);
+});
+
+// Initialize with finance preset so first-time users immediately see Reversible Redaction + Restore in action!
+renderChrome();
+document.getElementById("inputText").value = SAMPLES.finance;
+document.getElementById("llmReplyInput").value =
+  "AI 回复示例：已审核通过 $14,850,000.00 预算。请安排向 <BANK_ACCOUNT_1>（IBAN: <IBAN_1>）汇款，并抄送邮件至 <EMAIL_1> 或致电 <PHONE_1> 确认。";
+runRedaction();
+</script>
+</body>
+</html>
