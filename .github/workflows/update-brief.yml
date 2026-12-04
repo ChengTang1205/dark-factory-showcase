@@ -27,12 +27,23 @@ jobs:
       - name: Checkout showcase site
         uses: actions/checkout@v4
 
-      - name: Setup Python 3.12 (stdlib only, 0 pip installs)
+      - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Fetch live RSS feeds & deduplicate (0 Token)
+      - name: Cache local open-source EN->ZH CTranslate2 model (~79 MB)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/daily_brief_nmt
+            ~/.cache/pip
+          key: daily-brief-ct2-en-zh-v1
+
+      - name: Install lightweight CPU NMT runtime (3 MB, 0 PyTorch, 0 Token)
+        run: python3 -m pip install --quiet ctranslate2 sentencepiece
+
+      - name: Fetch 34 live RSS feeds, deduplicate & local EN->ZH translate (0 Token)
         env:
           TZ: Asia/Shanghai
         run: |
