@@ -27,6 +27,7 @@ import sys
 import time
 import webbrowser
 import xml.etree.ElementTree as ET
+import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -118,8 +119,142 @@ def _translate_chunk_zh(indexed_items: list[tuple[int, str]], timeout: int = 12)
     return out
 
 
-def _translate_texts_zh(texts: list[str], max_chars: int = 1750, max_items: int = 14) -> dict[int, str]:
-    """Translate a list of short English texts into Simplified Chinese in parallel batches."""
+_CT2_MODEL_URL = "https://argos-net.com/v1/translate-en_zh-1_9.argosmodel"
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'“‘(])")
+_PRESERVE_CASE = {
+    "openai", "nvidia", "anthropic", "deepseek", "google", "apple", "microsoft", "meta", "tesla", "amazon",
+    "bitcoin", "ethereum", "solana", "nasdaq", "fed", "china", "chinese", "america", "american", "russia",
+    "russian", "ukraine", "ukrainian", "israel", "gaza", "iran", "europe", "european", "japan", "japanese",
+    "korea", "korean", "india", "indian", "taiwan", "trump", "biden", "powell", "musk", "huang", "jensen",
+    "modi", "altman", "claude", "gemini", "chatgpt", "starkware", "lockheed", "martin", "senate", "congress",
+    "white", "house", "wall", "street", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+    "sunday", "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+}
+
+
+def _normalize_title_case(text: str) -> str:
+    """Convert English Title-Cased headlines to natural sentence case for cleaner NMT output."""
+    words = text.split()
+    alpha_words = [w for w in words if len(w) >= 4 and w[0].isalpha()]
+    if len(alpha_words) < 4:
+        return text
+    cap_ratio = sum(1 for w in alpha_words if w[0].isupper() and not w.isupper()) / len(alpha_words)
+    if cap_ratio < 0.62:
+        return text
+    out = []
+    for i, w in enumerate(words):
+        core = re.sub(r"^[^A-Za-z0-9]+|[^A-Za-z0-9]+$", "", w)
+        low = core.lower()
+        # Keep first word, acronyms (NSA/AI/FDA/GDP/S&P), CamelCase (OpenAI/DeepSeek), or known proper nouns
+        if (
+            i == 0
+            or (len(core) >= 2 and core.isupper())
+            or any(c.isupper() for c in core[1:])
+            or low in _PRESERVE_CASE
+            or (i > 0 and words[i - 1].endswith((":", "—", "-", "?", "!")))
+        ):
+            out.append(w)
+        else:
+            out.append(w.lower())
+    return " ".join(out)
+
+
+def _clean_sp_zh(raw: str) -> str:
+    s = re.sub(r"([A-Za-z0-9])▁([A-Za-z0-9])", r"\1 \2", raw)
+    s = s.replace("▁", "")
+    s = re.sub(r"\s*,\s*", "，", s)
+    s = re.sub(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", "", s)
+    return _WS_RE.sub(" ", s).strip()
+
+
+def _ensure_ct2_en_zh_model() -> Path | None:
+    """Locate or download the open-source Argos CTranslate2 EN->ZH int8 model (~79 MB)."""
+    candidates = [
+        Path.home() / ".cache" / "daily_brief_nmt" / "translate-en_zh-1_9",
+        Path.home() / ".local" / "share" / "argos-translate" / "packages" / "translate-en_zh-1_9",
+    ]
+    for p in candidates:
+        if (p / "model" / "model.bin").exists() and (p / "sentencepiece.model").exists():
+            return p
+
+    target_root = Path.home() / ".cache" / "daily_brief_nmt"
+    target_root.mkdir(parents=True, exist_ok=True)
+    archive = target_root / "translate-en_zh-1_9.argosmodel"
+    try:
+        subprocess.check_call(
+            ["curl", "-fsSL", "--max-time", "90", "-o", str(archive), _CT2_MODEL_URL],
+            stderr=subprocess.DEVNULL,
+        )
+        with zipfile.ZipFile(archive, "r") as zf:
+            for info in zf.infolist():
+                # Only extract model & sentencepiece files (skip stanza)
+                if "/stanza/" in info.filename:
+                    continue
+                zf.extract(info, target_root)
+        archive.unlink(missing_ok=True)
+        model_dir = target_root / "translate-en_zh-1_9"
+        if (model_dir / "model" / "model.bin").exists() and (model_dir / "sentencepiece.model").exists():
+            return model_dir
+    except Exception:
+        archive.unlink(missing_ok=True)
+    return None
+
+
+def _translate_texts_ct2_zh(texts: list[str]) -> dict[int, str] | None:
+    """100% local CPU batch EN->ZH neural translation via CTranslate2 int8 (0 API, 0 Token)."""
+    try:
+        import ctranslate2  # type: ignore
+        import sentencepiece as spm  # type: ignore
+    except ImportError:
+        return None
+
+    model_dir = _ensure_ct2_en_zh_model()
+    if model_dir is None:
+        return None
+
+    sp = spm.SentencePieceProcessor(model_file=str(model_dir / "sentencepiece.model"))
+    tr = ctranslate2.Translator(
+        str(model_dir / "model"),
+        device="cpu",
+        compute_type="int8",
+        inter_threads=4,
+        intra_threads=1,
+    )
+
+    # Split multi-sentence texts cleanly so NMT never truncates long snippets
+    sent_tokens: list[list[str]] = []
+    sent_owners: list[int] = []
+    for idx, txt in enumerate(texts):
+        t = _WS_RE.sub(" ", txt).strip()
+        if not t or _is_mostly_chinese(t):
+            continue
+        sents = _SENT_SPLIT_RE.split(t) if len(t) > 110 else [t]
+        for s in sents[:3]:
+            s_norm = _normalize_title_case(s.strip())
+            if s_norm:
+                sent_tokens.append(sp.encode(s_norm, out_type=str))
+                sent_owners.append(idx)
+
+    if not sent_tokens:
+        return {}
+
+    translated = tr.translate_batch(sent_tokens, max_batch_size=64, beam_size=2, max_decoding_length=128)
+    grouped: dict[int, list[str]] = {}
+    for owner, res in zip(sent_owners, translated):
+        if res.hypotheses:
+            piece = _clean_sp_zh(sp.decode(res.hypotheses[0]))
+            if piece:
+                grouped.setdefault(owner, []).append(piece)
+
+    return {idx: "".join(parts) for idx, parts in grouped.items()}
+
+
+def _translate_texts_zh(texts: list[str], max_chars: int = 1750, max_items: int = 14) -> tuple[dict[int, str], str]:
+    """Translate short English texts into Simplified Chinese (local CTranslate2 primary, online fallback)."""
+    ct2_res = _translate_texts_ct2_zh(texts)
+    if ct2_res is not None:
+        return ct2_res, "local-ct2"
+
     chunks: list[list[tuple[int, str]]] = []
     cur: list[tuple[int, str]] = []
     cur_len = 0
@@ -137,7 +272,7 @@ def _translate_texts_zh(texts: list[str], max_chars: int = 1750, max_items: int 
         chunks.append(cur)
 
     if not chunks:
-        return {}
+        return {}, "none"
 
     results: dict[int, str] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
@@ -147,7 +282,7 @@ def _translate_texts_zh(texts: list[str], max_chars: int = 1750, max_items: int 
                 results.update(fut.result())
             except Exception:
                 pass
-    return results
+    return results, "online-gtx"
 
 
 def _clean_html(raw: str | None) -> str:
@@ -1703,9 +1838,10 @@ def run_brief(
 
     final_events = events[: max(top_n, 450)]
 
-    # Zero-token batch EN->ZH translation for Chinese reader experience
+    # Zero-token batch EN->ZH translation for Chinese reader experience (local CTranslate2 primary)
     translate_ms = 0.0
     translated_count = 0
+    translate_engine = "none"
     if translate and final_events:
         t_tr = time.perf_counter()
         to_trans: list[str] = []
@@ -1721,7 +1857,7 @@ def run_brief(
                 if not _is_mostly_chinese(o["title"]):
                     to_trans.append(o["title"])
                     slots.append((o, "title_zh"))
-        tr_map = _translate_texts_zh(to_trans)
+        tr_map, translate_engine = _translate_texts_zh(to_trans)
         for idx, zh_txt in tr_map.items():
             obj, field = slots[idx]
             obj[field] = zh_txt
@@ -1741,6 +1877,7 @@ def run_brief(
         "dedup_ms": round(dedup_ms, 2),
         "translate_ms": round(translate_ms, 1),
         "translated_count": translated_count,
+        "translate_engine": translate_engine,
         "stats": {
             "raw_fetched": raw_total,
             "ads_filtered": ads_filtered,
@@ -1807,7 +1944,7 @@ def main() -> int:
         f"{st['raw_fetched']} raw -> {st['unique_events']} unique events "
         f"(-{st['reduction_pct']:.1f}%, {st['multi_source_events']} multi-source hot stories, "
         f"ads={st['ads_filtered']}, dedup={payload['dedup_ms']:.1f} ms, "
-        f"translated={payload['translated_count']} in {payload['translate_ms']:.0f} ms)"
+        f"translated={payload['translated_count']} via {payload.get('translate_engine')} in {payload['translate_ms']:.0f} ms)"
     )
     print(f"HTML Brief: {out_html}")
     if out_md:
