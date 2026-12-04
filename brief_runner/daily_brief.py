@@ -27,7 +27,7 @@ import sys
 import time
 import webbrowser
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -57,26 +57,27 @@ def _clean_html(raw: str | None) -> str:
     return _WS_RE.sub(" ", txt).strip()
 
 
-def _parse_date(raw: str | None) -> float:
+def _parse_date(raw: str | None, force_tz_offset: float | None = None) -> float:
     if not raw:
         return 0.0
     s = raw.strip()
+    dt = None
     try:
         dt = email.utils.parsedate_to_datetime(s)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.timestamp()
     except Exception:
         pass
-    # ISO 8601 fallback (Atom feeds)
-    try:
-        iso = s.replace("Z", "+00:00")
-        dt = datetime.fromisoformat(iso)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.timestamp()
-    except Exception:
-        return 0.0
+    if dt is None:
+        # ISO 8601 fallback (Atom feeds)
+        try:
+            iso = s.replace("Z", "+00:00")
+            dt = datetime.fromisoformat(iso)
+        except Exception:
+            return 0.0
+    if force_tz_offset is not None:
+        dt = dt.replace(tzinfo=timezone(timedelta(hours=float(force_tz_offset))))
+    elif dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.timestamp()
 
 
 def _local_tag(tag: str) -> str:
@@ -88,6 +89,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
     url = feed_cfg["url"]
     cat = feed_cfg.get("category", "general")
     weight = float(feed_cfg.get("weight", 1.0))
+    force_tz_offset = feed_cfg.get("force_tz_offset")
     try:
         raw = subprocess.check_output(
             ["curl", "-fsSL", "--max-time", str(timeout), "-A", "Mozilla/5.0 DailySignalBrief/1.0", url],
@@ -103,7 +105,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
         title = ""
         desc = ""
         link = ""
-        pub_raw = ""
+        ts = 0.0
         for ch in el:
             lt = _local_tag(ch.tag)
             if lt == "title" and ch.text and not title:
@@ -118,12 +120,13 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
                     link = href.strip()
                 elif ch.text and not link:
                     link = ch.text.strip()
-            elif lt in ("pubdate", "published", "updated", "date") and ch.text and not pub_raw:
-                pub_raw = ch.text.strip()
+            elif lt in ("pubdate", "published", "updated", "date") and ch.text:
+                cand_ts = _parse_date(ch.text.strip(), force_tz_offset=force_tz_offset)
+                if cand_ts > ts:
+                    ts = cand_ts
 
         if not title:
             continue
-        ts = _parse_date(pub_raw)
         snippet = desc[:550] if desc else title
         combined = f"{title}. {snippet}" if snippet and snippet != title else title
         uid = hashlib.sha256(f"{name}|{link}|{title}".encode("utf-8")).hexdigest()[:12]
@@ -140,6 +143,18 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
                 "published_ts": ts,
             }
         )
+
+    # Safeguard: detect Chinese feeds emitting UTC+8 mislabeled as GMT/UTC and clamp minor future clock skew
+    now = time.time()
+    if force_tz_offset is None and cat == "cn" and out:
+        max_ts = max((a["published_ts"] for a in out), default=0.0)
+        if max_ts > now + 1800 and (max_ts - 28800) <= now + 600:
+            for a in out:
+                if a["published_ts"] > 0:
+                    a["published_ts"] -= 28800
+    for a in out:
+        if a["published_ts"] > now:
+            a["published_ts"] = now
     return name, out, None
 
 
@@ -241,6 +256,20 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
     padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
   }}
   .tab.active {{ background: var(--accent); color: #061320; border-color: transparent; }}
+  .sort-group {{
+    display: inline-flex; padding: 3px; border-radius: 10px;
+    background: var(--code-bg); border: 1px solid var(--border); gap: 3px;
+  }}
+  .sort-btn {{
+    cursor: pointer; border: none; background: transparent; color: var(--muted);
+    padding: 5px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 700; transition: all 0.15s ease;
+  }}
+  .sort-btn:hover {{ color: var(--text); }}
+  .sort-btn.active {{ background: var(--accent); color: #061320; }}
+  .pill.time-fresh {{ color: var(--green); background: var(--green-soft); border-color: rgba(34,197,94,0.32); }}
+  .pill.time-recent {{ color: var(--accent); background: var(--accent-soft); border-color: transparent; }}
+  .pill.time-older {{ color: var(--muted); background: var(--surface-2); border-color: var(--border); }}
+  .dup-time {{ font-size: 11.5px; color: var(--muted); margin-right: 4px; }}
   .search {{
     background: var(--code-bg); color: var(--text); border: 1px solid var(--border);
     border-radius: 9px; padding: 7px 12px; font-size: 13px; min-width: 220px; outline: none;
@@ -361,7 +390,11 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
 
   <section class="toolbar">
     <div class="tabs" id="catTabs"></div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <div class="sort-group" id="sortGroup" role="group" aria-label="排序方式">
+        <button class="sort-btn" data-sort="time">🕒 最新时间优先</button>
+        <button class="sort-btn" data-sort="signal">🔥 热度信号优先</button>
+      </div>
       <label style="font-size:12.5px; color:var(--muted); display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
         <input type="checkbox" id="multiOnly" /> 仅看多源共振热点 (≥2 报道)
       </label>
@@ -379,12 +412,73 @@ const D = JSON.parse(document.getElementById("brief-data").textContent);
 let activeCat = "all";
 let query = "";
 let multiOnly = false;
+const SORT_KEY = "daily_brief_sort_v1";
+let sortMode = localStorage.getItem(SORT_KEY) === "signal" ? "signal" : "time";
 const readIds = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
 
 function esc(s) {{ return String(s ?? "").replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}})[c]); }}
 function toast(msg) {{
   const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show");
   clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 2200);
+}}
+
+function pad2(n) {{ return String(n).padStart(2, "0"); }}
+function fmtExactTime(ts) {{
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  return `${{pad2(d.getMonth() + 1)}}-${{pad2(d.getDate())}} ${{pad2(d.getHours())}}:${{pad2(d.getMinutes())}}`;
+}}
+function fmtRelTime(ts) {{
+  if (!ts) return "时间未知";
+  const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
+  const diff = Math.max(0, Math.floor(nowSec - ts));
+  if (diff < 60) return "刚刚";
+  if (diff < 3600) return `${{Math.floor(diff / 60)}} 分钟前`;
+  if (diff < 86400) return `${{Math.floor(diff / 3600)}} 小时前`;
+  return `${{Math.floor(diff / 86400)}} 天前`;
+}}
+function fmtTimePill(ts) {{
+  if (!ts) return "🕒 时间未知";
+  return `🕒 ${{fmtRelTime(ts)}} · ${{fmtExactTime(ts)}}`;
+}}
+function timePillClass(ts) {{
+  if (!ts) return "time-older";
+  const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
+  const ageMin = Math.max(0, (nowSec - ts) / 60);
+  if (ageMin <= 60) return "time-fresh";
+  if (ageMin <= 360) return "time-recent";
+  return "time-older";
+}}
+
+function syncSortButtons() {{
+  document.querySelectorAll("#sortGroup .sort-btn").forEach(b => {{
+    b.classList.toggle("active", b.dataset.sort === sortMode);
+  }});
+}}
+
+function getVisibleEvents() {{
+  const q = query.trim().toLowerCase();
+  const filtered = D.events.filter(ev => {{
+    if (activeCat !== "all" && ev.category !== activeCat) return false;
+    if (multiOnly && ev.count < 2) return false;
+    if (q) {{
+      const hay = (ev.title + " " + ev.snippet + " " + ev.sources.join(" ")).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }}
+    return true;
+  }});
+  filtered.sort((a, b) => {{
+    if (sortMode === "time") {{
+      const ta = a.published_ts || 0;
+      const tb = b.published_ts || 0;
+      if (tb !== ta) return tb - ta;
+      return (b.signal_score - a.signal_score) || (b.count - a.count);
+    }}
+    if (b.signal_score !== a.signal_score) return b.signal_score - a.signal_score;
+    if (b.count !== a.count) return b.count - a.count;
+    return (b.published_ts || 0) - (a.published_ts || 0);
+  }});
+  return filtered;
 }}
 
 const CAT_NAMES = {{
@@ -437,16 +531,8 @@ function renderTabs() {{
 }}
 
 function renderList() {{
-  const q = query.trim().toLowerCase();
-  const filtered = D.events.filter(ev => {{
-    if (activeCat !== "all" && ev.category !== activeCat) return false;
-    if (multiOnly && ev.count < 2) return false;
-    if (q) {{
-      const hay = (ev.title + " " + ev.snippet + " " + ev.sources.join(" ")).toLowerCase();
-      if (!hay.includes(q)) return false;
-    }}
-    return true;
-  }});
+  syncSortButtons();
+  const filtered = getVisibleEvents();
 
   if (!filtered.length) {{
     document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">当前筛选条件下暂无事件。</div>`;
@@ -457,11 +543,12 @@ function renderList() {{
     const isHot = ev.count >= 2;
     const isRead = readIds.has(ev.id);
     const catPillCls = ev.category === "finance" ? "green" : ev.category === "ai_tech" ? "blue" : "purple";
+    const tCls = timePillClass(ev.published_ts);
     const dupHtml = ev.others.length ? `
       <details class="ev-more">
         <summary>展开被自动折叠的其余 ${{ev.others.length}} 篇同事件报道（${{esc(ev.sources.join(" · "))}}）</summary>
         <ul class="dup-list">
-          ${{ev.others.map(o => `<li><span class="pill mono">${{esc(o.source)}}</span> <a href="${{esc(o.url)}}" target="_blank" rel="noopener noreferrer">${{esc(o.title)}} ↗</a></li>`).join("")}}
+          ${{ev.others.map(o => `<li>${{o.published_ts ? `<span class="dup-time mono">${{fmtExactTime(o.published_ts)}}</span>` : ""}}<span class="pill mono">${{esc(o.source)}}</span> <a href="${{esc(o.url)}}" target="_blank" rel="noopener noreferrer">${{esc(o.title)}} ↗</a></li>`).join("")}}
         </ul>
       </details>
     ` : "";
@@ -470,6 +557,7 @@ function renderList() {{
         <div class="ev-top">
           <div class="ev-pills">
             <span class="pill mono">#${{idx + 1}}</span>
+            <span class="pill ${{tCls}} mono js-time" data-ts="${{ev.published_ts || 0}}" title="新闻最新更新时间">${{fmtTimePill(ev.published_ts)}}</span>
             <span class="pill ${{catPillCls}}">${{CAT_NAMES[ev.category] || ev.category}}</span>
             <span class="pill mono">${{esc(ev.source)}}</span>
             ${{isHot ? `<span class="pill amber">🔥 ${{ev.count}} 篇同事件折叠 (${{ev.unique_sources}} 源)</span>` : ""}}
@@ -495,6 +583,20 @@ function renderList() {{
   }});
 }}
 
+document.querySelectorAll("#sortGroup .sort-btn").forEach(btn => {{
+  btn.addEventListener("click", () => {{
+    sortMode = btn.dataset.sort;
+    localStorage.setItem(SORT_KEY, sortMode);
+    renderList();
+  }});
+}});
+setInterval(() => {{
+  document.querySelectorAll(".js-time").forEach(el => {{
+    const ts = Number(el.dataset.ts || 0);
+    if (ts) el.textContent = fmtTimePill(ts);
+  }});
+}}, 60000);
+
 document.getElementById("searchBox").addEventListener("input", e => {{ query = e.target.value; renderList(); }});
 document.getElementById("multiOnly").addEventListener("change", e => {{ multiOnly = e.target.checked; renderList(); }});
 document.getElementById("themeBtn").addEventListener("click", () => {{
@@ -504,11 +606,13 @@ document.getElementById("themeBtn").addEventListener("click", () => {{
   document.getElementById("themeBtn").textContent = nxt === "dark" ? "浅色 Light" : "深色 Dark";
 }});
 document.getElementById("copyLlmBtn").addEventListener("click", async () => {{
-  const top15 = D.events.slice(0, 15).map((e, i) =>
-    `${{i+1}}. [${{e.category}} | ${{e.count}} 篇报道 | ${{e.source}}] ${{e.title}}\\n   摘要: ${{e.snippet.slice(0, 180)}}`
-  ).join("\\n");
-  const prompt = `请根据以下已由本地引擎去重浓缩的今日 Top 15 高信号金融与科技事件，用中文为我生成一份 300 字以内的核心要点晨报（按宏观/美股/AI 分组）：\\n\\n` + top15;
-  try {{ await navigator.clipboard.writeText(prompt); toast("✅ 已复制压缩版 Top 15 提示词，直接发给 AI 省 95% Token！"); }} catch (_) {{}}
+  const top15 = getVisibleEvents().slice(0, 15).map((e, i) => {{
+    const tsStr = e.published_ts ? ` | ${{fmtExactTime(e.published_ts)}}` : "";
+    return `${{i+1}}. [${{e.category}} | ${{e.count}} 篇报道 | ${{e.source}}${{tsStr}}] ${{e.title}}\\n   摘要: ${{e.snippet.slice(0, 180)}}`;
+  }}).join("\\n");
+  const modeLabel = sortMode === "time" ? "按最新时间排序" : "按热度信号排序";
+  const prompt = `请根据以下已由本地引擎去重浓缩的今日 Top 15 金融与科技事件（${{modeLabel}}），用中文为我生成一份 300 字以内的核心要点晨报（按宏观/美股/AI 分组）：\\n\\n` + top15;
+  try {{ await navigator.clipboard.writeText(prompt); toast("✅ 已复制当前排序 Top 15 提示词，直接发给 AI 省 95% Token！"); }} catch (_) {{}}
 }});
 
 // ---- On-Demand Cloud Refresh (GitHub Actions workflow_dispatch + Live Polling) ----
@@ -753,6 +857,8 @@ def run_brief(
         if seen_before and len(members) < 3:
             sig *= 0.45
 
+        others.sort(key=lambda o: (-o["published_ts"], o["source"]))
+
         events.append(
             {
                 "id": cl.cluster_id,
@@ -761,20 +867,26 @@ def run_brief(
                 "source": rep["source"],
                 "category": rep["category"],
                 "url": rep["url"],
+                "published_ts": round(newest_ts, 1),
                 "count": len(members),
                 "unique_sources": len(unique_sources),
                 "sources": unique_sources,
                 "signal_score": round(sig, 2),
                 "seen_before": seen_before,
                 "others": [
-                    {"title": o["title"], "source": o["source"], "url": o["url"]}
+                    {
+                        "title": o["title"],
+                        "source": o["source"],
+                        "url": o["url"],
+                        "published_ts": round(o["published_ts"], 1),
+                    }
                     for o in others
                 ],
                 "_fp": fp,
             }
         )
 
-    events.sort(key=lambda e: (-e["signal_score"], -e["count"], e["title"]))
+    events.sort(key=lambda e: (-e["signal_score"], -e["count"], -e["published_ts"], e["title"]))
     top_n = int(cfg.get("top_events_default", 40))
 
     if use_seen:
@@ -791,6 +903,7 @@ def run_brief(
     payload = {
         "title": cfg.get("title", "Daily Signal Brief"),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "generated_ts": round(now, 1),
         "feeds_ok": feeds_ok,
         "feeds_total": len(feeds),
         "dedup_ms": round(dedup_ms, 2),
@@ -804,7 +917,7 @@ def run_brief(
             "multi_source_events": sum(1 for e in events if e["count"] >= 2),
             "reduction_pct": round(reduction_pct, 1),
         },
-        "events": events[: max(top_n, 60)],
+        "events": events[: max(top_n, 250)],
     }
 
     out_html.write_text(render_brief_html(payload, show_hub_nav=show_hub_nav), encoding="utf-8")
@@ -818,7 +931,12 @@ def run_brief(
         ]
         for idx, ev in enumerate(events[:20], 1):
             hot = f" 🔥×{ev['count']}" if ev["count"] >= 2 else ""
-            md_lines.append(f"{idx}. **[{ev['source']}] [{ev['title']}]({ev['url']})**{hot}")
+            ts_str = (
+                f" ({datetime.fromtimestamp(ev['published_ts']).strftime('%m-%d %H:%M')})"
+                if ev["published_ts"] > 0
+                else ""
+            )
+            md_lines.append(f"{idx}. **[{ev['source']}] [{ev['title']}]({ev['url']})**{ts_str}{hot}")
             if ev["snippet"] and ev["snippet"] != ev["title"]:
                 md_lines.append(f"   - {ev['snippet'][:180]}")
         out_md.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
