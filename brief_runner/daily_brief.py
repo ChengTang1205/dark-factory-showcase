@@ -44,9 +44,110 @@ except ImportError:
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_BAD_XML_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_STRAY_AMP_RE = re.compile(r"&(?!#(?:\d+|x[0-9a-fA-F]+);|[a-zA-Z][a-zA-Z0-9]+;)")
+_TRANS_MARKER_RE = re.compile(r"§\s*(\d+)\s*§\s*")
+_TRANS_CLEAN_RE = re.compile(r"§\s*\d*\s*§?")
 _RSS_BOILERPLATE_RE = re.compile(
     r"(?i)(?:Article URL:\s*\S+|Comments URL:\s*\S+|Points:\s*\d+|#\s*Comments:\s*\d+|点击查看原文>?|查看原文>?|Read more\.\.\.?)"
 )
+
+
+def _is_mostly_chinese(text: str) -> bool:
+    if not text:
+        return False
+    cjk = len(_CJK_RE.findall(text))
+    non_ws = len(_WS_RE.sub("", text))
+    return cjk >= 4 and (cjk / max(1, non_ws)) >= 0.16
+
+
+def _parse_xml_tolerant(raw_bytes: bytes) -> ET.Element:
+    try:
+        return ET.fromstring(raw_bytes)
+    except ET.ParseError:
+        txt = raw_bytes.decode("utf-8", errors="ignore")
+        txt = _BAD_XML_CTRL_RE.sub("", txt)
+        txt = _STRAY_AMP_RE.sub("&amp;", txt)
+        return ET.fromstring(txt.encode("utf-8"))
+
+
+def _translate_chunk_zh(indexed_items: list[tuple[int, str]], timeout: int = 12) -> dict[int, str]:
+    """Zero-token batch EN->ZH translator using Google Translate public gtx endpoint."""
+    if not indexed_items:
+        return {}
+    lines = []
+    for pos, (_, txt) in enumerate(indexed_items):
+        clean = _WS_RE.sub(" ", txt).replace("§", " ").strip()
+        lines.append(f"§{pos}§ {clean}")
+    joined = "\n".join(lines)
+    try:
+        raw = subprocess.check_output(
+            [
+                "curl",
+                "-fsSL",
+                "--max-time",
+                str(timeout),
+                "-X",
+                "POST",
+                "-A",
+                "Mozilla/5.0 DailySignalBrief/1.0",
+                "--data-urlencode",
+                f"q={joined}",
+                "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-CN&dt=t",
+            ],
+            stderr=subprocess.DEVNULL,
+        )
+        parsed = json.loads(raw.decode("utf-8"))
+        full_zh = "".join(seg[0] for seg in parsed[0] if seg and seg[0])
+    except Exception:
+        return {}
+
+    parts = _TRANS_MARKER_RE.split(full_zh)
+    out: dict[int, str] = {}
+    if len(parts) >= 3:
+        for i in range(1, len(parts) - 1, 2):
+            try:
+                pos = int(parts[i])
+            except ValueError:
+                continue
+            if 0 <= pos < len(indexed_items):
+                val = _WS_RE.sub(" ", _TRANS_CLEAN_RE.sub("", parts[i + 1])).strip()
+                if val:
+                    out[indexed_items[pos][0]] = val
+    return out
+
+
+def _translate_texts_zh(texts: list[str], max_chars: int = 1750, max_items: int = 14) -> dict[int, str]:
+    """Translate a list of short English texts into Simplified Chinese in parallel batches."""
+    chunks: list[list[tuple[int, str]]] = []
+    cur: list[tuple[int, str]] = []
+    cur_len = 0
+    for idx, txt in enumerate(texts):
+        t = txt.strip()
+        if not t or _is_mostly_chinese(t):
+            continue
+        if cur and (cur_len + len(t) > max_chars or len(cur) >= max_items):
+            chunks.append(cur)
+            cur = []
+            cur_len = 0
+        cur.append((idx, t))
+        cur_len += len(t) + 8
+    if cur:
+        chunks.append(cur)
+
+    if not chunks:
+        return {}
+
+    results: dict[int, str] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        futs = [ex.submit(_translate_chunk_zh, ch) for ch in chunks]
+        for fut in concurrent.futures.as_completed(futs):
+            try:
+                results.update(fut.result())
+            except Exception:
+                pass
+    return results
 
 
 def _clean_html(raw: str | None) -> str:
@@ -95,7 +196,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
             ["curl", "-fsSL", "--max-time", str(timeout), "-A", "Mozilla/5.0 DailySignalBrief/1.0", url],
             stderr=subprocess.DEVNULL,
         )
-        root = ET.fromstring(raw)
+        root = _parse_xml_tolerant(raw)
     except Exception as exc:
         return name, [], f"{type(exc).__name__}"
 
@@ -397,6 +498,53 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
     padding: 10px 14px; margin-bottom: 16px; font-size: 13px; font-weight: 700; color: var(--accent);
   }}
   .status-bar.show {{ display: flex; }}
+  .top5-panel {{
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+    border: 1px solid var(--accent); border-radius: 15px;
+    padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }}
+  .top5-head {{
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }}
+  .top5-list {{ margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }}
+  .top5-item {{
+    display: flex; align-items: baseline; gap: 9px; padding: 8px 10px; border-radius: 10px;
+    background: var(--code-bg); border: 1px solid var(--border); transition: border-color 0.15s ease;
+  }}
+  .top5-item:hover {{ border-color: var(--accent); }}
+  .top5-rank {{
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 900;
+    color: var(--amber); min-width: 22px; text-align: center;
+  }}
+  .top5-body {{ flex: 1; min-width: 0; }}
+  .top5-link {{ color: var(--text); text-decoration: none; font-size: 14px; font-weight: 800; line-height: 1.4; }}
+  .top5-link:hover {{ color: var(--accent); text-decoration: underline; }}
+  .top5-meta {{ display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; font-size: 11.5px; color: var(--muted); }}
+  .ev-orig {{ font-size: 12.2px; color: var(--muted); margin: -2px 0 6px; line-height: 1.4; font-weight: 500; }}
+  .seg-group {{
+    display: inline-flex; padding: 3px; border-radius: 10px;
+    background: var(--code-bg); border: 1px solid var(--border); gap: 3px;
+  }}
+  .seg-btn {{
+    cursor: pointer; border: none; background: transparent; color: var(--muted);
+    padding: 5px 10px; border-radius: 7px; font-size: 12.2px; font-weight: 700; transition: all 0.15s ease;
+  }}
+  .seg-btn:hover {{ color: var(--text); }}
+  .seg-btn.active {{ background: var(--accent); color: #061320; }}
+  .btn.share {{ background: var(--purple); color: #ffffff; border-color: transparent; font-weight: 800; }}
+  .btn.share:hover {{ filter: brightness(1.1); color: #ffffff; }}
+  @media (max-width: 680px) {{
+    .wrap {{ padding: 14px 12px 52px; }}
+    h1 {{ font-size: 20px; }}
+    .kpi-grid {{ grid-template-columns: repeat(2, 1fr); gap: 8px; }}
+    .kpi {{ padding: 11px 12px; }}
+    .kpi-val {{ font-size: 20px; }}
+    .ev-card {{ padding: 13px 14px; }}
+    .ev-title {{ font-size: 15.5px; }}
+    .search, .kw-input {{ min-width: 100%; width: 100%; }}
+    .demo-nav {{ padding: 8px 10px; gap: 6px; }}
+    .demo-nav a {{ padding: 4px 8px; font-size: 11.5px; }}
+  }}
 </style>
 </head>
 <body>
@@ -414,34 +562,35 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
 
   <header>
     <div>
-      <div class="kicker">⚡ Daily Signal Brief · Dark Factory v2 (0 Token · 纯本地实时去重 · 多主题动态推荐)</div>
+      <div class="kicker">⚡ Daily Signal Brief · 全球多主题实时中文智能早报（自动去重 · 双语翻译 · 0 Token）</div>
       <h1 id="pageTitle"></h1>
       <div class="sub" id="pageSub"></div>
     </div>
     <div class="controls">
-      <button class="btn accent" id="refreshNowBtn">🔄 立即更新</button>
-      <button class="btn" id="refreshCfgBtn" title="配置一键刷新 Token">⚙️</button>
-      <button class="btn" id="signalInfoBtn">ℹ️ Signal 算法说明</button>
-      <button class="btn primary" id="copyLlmBtn">📋 复制 Top 15 喂给 AI 总结</button>
+      <button class="btn accent" id="refreshNowBtn">🔄 刷新最新</button>
+      <button class="btn" id="refreshCfgBtn" title="管理员设置：配置一键即时抓取 Token">⚙️</button>
+      <button class="btn" id="signalInfoBtn">ℹ️ 推荐分算法</button>
+      <button class="btn share" id="copyWechatBtn">📤 复制早报（微信/飞书）</button>
+      <button class="btn primary" id="copyLlmBtn">🤖 复制喂给 AI 总结</button>
       <button class="btn" id="themeBtn">浅色 Light</button>
     </div>
   </header>
 
   <div class="status-bar" id="refreshStatusBar">
-    <span id="refreshStatusText">⏳ 正在云端抓取最新新闻...</span>
-    <span class="mono" id="refreshTimer" style="font-size:12px;">0s</span>
+    <span id="refreshStatusText">⏳ 正在检查最新早报...</span>
+    <span class="mono" id="refreshTimer" style="font-size:12px;"></span>
   </div>
 
   <section class="info-panel" id="signalInfoPanel">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <strong style="font-size:14.5px;">📐 什么是 Signal（信号分）？—— 纯本地实时推荐算法透明拆解（0 Token）</strong>
+      <strong style="font-size:14.5px;">📐 什么是「推荐分（Signal）」？—— 纯本地实时推荐算法透明拆解（0 Token）</strong>
       <button class="btn" id="closeInfoBtn" style="padding:3px 9px; font-size:12px;">✕ 关闭</button>
     </div>
     <div style="font-size:12.8px; color:var(--muted); margin-top:6px;">
-      <code>Signal</code> 衡量<b>「一条事件有多值得你优先阅读」</b>。系统先用 Dark Factory 进化出的去重聚类引擎把跨媒体重复报道合并为单一事件，再按下面 4 项因子实时相乘打分；当你调整下方<b>关注主题</b>或<b>自定义关键词</b>时，浏览器会在 1 毫秒内动态重算全站每一条新闻的 Signal 分并重排推荐：
+      <code>推荐分（Signal）</code>衡量<b>「一条事件有多值得你优先阅读」</b>。系统先用去重聚类引擎把跨媒体重复报道合并为单一事件，再按下面 4 项因子实时相乘打分；当你调整下方<b>关注主题</b>或<b>自定义关键词</b>（支持中英文同义词互通）时，浏览器会在 1 毫秒内动态重算全站每一条新闻的推荐分并重排：
     </div>
     <div class="formula-box">
-      Signal = 多源共振 × 媒体权威权重 × 核心词与个人偏好加权（主题 + 自定义词） × 时间新鲜度
+      推荐分 (Signal) = 多源共振 × 媒体权威权重 × 核心词与个人偏好加权（主题 + 自定义词） × 时间新鲜度
     </div>
     <div class="factor-grid">
       <div class="factor-card">
@@ -450,11 +599,11 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
       </div>
       <div class="factor-card">
         <strong>2. 🏛️ 媒体权威权重</strong>
-        按源头公信力预设基础权重：如美联储 <code>1.40</code>、WSJ / NYT / BBC / OpenAI / 华尔街见闻 <code>1.35</code>、STAT / The Block <code>1.30</code>、社区讨论源 <code>0.90</code>。
+        按源头公信力预设基础权重：如美联储 <code>1.40</code>、WSJ / NYT / BBC / FT中文 / 华尔街见闻 / OpenAI <code>1.35</code>、STAT / The Block / 量子位 <code>1.25–1.30</code>、社区讨论源 <code>0.90</code>。
       </div>
       <div class="factor-card">
-        <strong>3. 🎯 动态主题与关键词偏好（可定制）</strong>
-        勾选你关注的主题后，主频道命中 <b>×2.20 (+120%)</b>，跨频道标题语义命中 <b>×1.60 (+60%)</b>，其余主题柔降至 <code>0.40×</code>；自定义关注词每命中 1 词额外 <b>+80%</b>（上限 +200%）。
+        <strong>3. 🎯 动态主题与关键词偏好（中英互通）</strong>
+        勾选你关注的主题后，主频道命中 <b>×2.20 (+120%)</b>，跨频道标题语义命中 <b>×1.60 (+60%)</b>，其余主题柔降至 <code>0.40×</code>；自定义关注词每命中 1 词额外 <b>+80%</b>（上限 +200%，如输「英伟达」「降息」自动同步命中英文 <code>Nvidia / rate cut</code>）。
       </div>
       <div class="factor-card">
         <strong>4. ⏱️ 时间新鲜度</strong>
@@ -466,26 +615,26 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
       <span class="pill mono">1.0 – 2.2 普通单源快讯</span>
       <span class="pill blue mono">2.3 – 6.0 重点焦点 / 偏好命中</span>
       <span class="pill amber mono">6.0+ 跨源刷屏级大事件</span>
-      <span style="margin-left:auto;">💡 鼠标悬停在任意卡片的 <code>Signal X.X</code> 上，可查看该条新闻的实时逐项拆解公式。</span>
+      <span style="margin-left:auto;">💡 鼠标悬停在任意卡片的 <code>推荐分 X.X</code> 上，可查看该条新闻的实时逐项拆解公式。</span>
     </div>
   </section>
 
   <section class="refresh-panel" id="refreshPanel">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <strong style="font-size:14px;">⚡ 随时一键触发云端抓取最新新闻（0 Token · 约 30 秒自动刷新本页）</strong>
+      <strong style="font-size:14px;">⚙️ 管理员设置：随时一键触发云端抓取最新新闻（0 Token · 约 35 秒自动刷新）</strong>
       <button class="btn" id="closePanelBtn" style="padding:3px 9px; font-size:12px;">✕ 关闭</button>
     </div>
     <div style="font-size:12.5px; color:var(--muted); margin-top:6px;">
-      <b>方式 A（推荐，一次配置以后永久一键原地刷新）：</b>
-      点此 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:700;">新建 Fine-Grained Token ↗</a>（仅勾选仓库 <code>dark-factory-showcase</code> 的 <code>Actions: Read and write</code> 权限），粘贴到下方。Token <b>只存在你当前浏览器本地</b>，绝不上传服务器。
+      <b>说明：</b>普通读者无需任何配置，系统每 30 分钟自动更新全站内容。如果你是站长/管理员，希望不等定时任务随时即时抓取，可配置个人 GitHub Fine-Grained Token（仅勾选仓库 <code>dark-factory-showcase</code> 的 <code>Actions: Read and write</code> 权限；Token <b>仅存于你当前浏览器本地</b>，绝不上传）：
+      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:700;">新建 Token ↗</a>
     </div>
     <div class="refresh-row">
       <input class="tok-input" id="patInput" type="password" placeholder="粘贴 github_pat_...（仅存本地 localStorage）" />
-      <button class="btn accent" id="saveAndRunBtn">💾 保存并立即更新</button>
+      <button class="btn accent" id="saveAndRunBtn">💾 保存并立即抓取</button>
       <button class="btn" id="clearPatBtn">🗑️ 清除本地 Token</button>
     </div>
     <div class="refresh-row" style="padding-top:10px; border-top:1px dashed var(--border);">
-      <span style="font-size:12.5px; color:var(--muted);"><b>方式 B（免配置）：</b></span>
+      <span style="font-size:12.5px; color:var(--muted);"><b>快捷方式：</b></span>
       <a class="btn" id="ghDispatchLink" href="https://github.com/ChengTang1205/dark-factory-showcase/actions/workflows/update-brief.yml" target="_blank" rel="noopener noreferrer">🔗 去 GitHub 点 Run workflow ↗</a>
       <button class="btn" id="watchLatestBtn">👀 监听云端构建完成后自动刷新</button>
       <button class="btn" id="hardReloadBtn">♻️ 强制拉取线上最新缓存</button>
@@ -493,6 +642,20 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
   </section>
 
   <section class="kpi-grid" id="kpiGrid"></section>
+
+  <section class="top5-panel" id="top5Panel">
+    <div class="top5-head">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong style="font-size:14.2px;">📌 30 秒速览 · 当前偏好今日 5 大必看</strong>
+        <span class="pill amber" id="top5ContextPill">综合全景</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+        <button class="btn" id="copyTop5Btn" style="padding:3px 9px; font-size:11.8px;">📤 复制这 5 条</button>
+        <button class="btn" id="toggleTop5Btn" style="padding:3px 9px; font-size:11.8px;">▾ 收起</button>
+      </div>
+    </div>
+    <ol class="top5-list" id="top5List"></ol>
+  </section>
 
   <section class="pref-panel" id="prefPanel">
     <div class="pref-head">
@@ -517,21 +680,31 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
     </div>
     <div class="pref-row">
       <span class="pref-lbl">关注词加权：</span>
-      <input class="kw-input" id="customKwInput" type="text" placeholder="输入你重点关注的公司/话题（逗号分隔，如: Nvidia, 黄金, Claude, 降息, Bitcoin）→ 实时 +80% Signal" />
+      <input class="kw-input" id="customKwInput" type="text" placeholder="输入关注的公司/话题（中英自动互通，逗号分隔，如: 英伟达, 美联储, 降息, 比特币, 黄金）→ 实时 +80% 推荐分" />
     </div>
   </section>
 
   <section class="toolbar">
     <div class="tabs" id="catTabs"></div>
-    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       <div class="sort-group" id="sortGroup" role="group" aria-label="排序方式">
         <button class="sort-btn" data-sort="time">🕒 最新时间优先</button>
-        <button class="sort-btn" data-sort="signal">🔥 推荐信号优先</button>
+        <button class="sort-btn" data-sort="signal">🔥 推荐分优先</button>
+      </div>
+      <div class="seg-group" id="transGroup" role="group" aria-label="译文显示">
+        <button class="seg-btn" data-trans="bi">译 双语</button>
+        <button class="seg-btn" data-trans="zh">中 纯中文</button>
+        <button class="seg-btn" data-trans="orig">EN 原文</button>
+      </div>
+      <div class="seg-group" id="srcLangGroup" role="group" aria-label="来源语言">
+        <button class="seg-btn" data-lang="all">🌐 全部源</button>
+        <button class="seg-btn" data-lang="zh">🇨🇳 仅中文源</button>
+        <button class="seg-btn" data-lang="en">🇺🇸 仅英文源</button>
       </div>
       <label style="font-size:12.5px; color:var(--muted); display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
-        <input type="checkbox" id="multiOnly" /> 仅看多源共振热点 (≥2 报道)
+        <input type="checkbox" id="multiOnly" /> 仅看多源热点 (≥2 报道)
       </label>
-      <input class="search" id="searchBox" type="search" placeholder="搜索关键词（如 Nvidia / Fed / 黄金）..." />
+      <input class="search" id="searchBox" type="search" placeholder="搜索中英文词（如 英伟达 / 降息 / 比特币，中英互通）..." />
     </div>
   </section>
 
@@ -547,7 +720,12 @@ let query = "";
 let multiOnly = false;
 const SORT_KEY = "daily_brief_sort_v1";
 const PREF_KEY = "daily_brief_prefs_v1";
+const TRANS_KEY = "daily_brief_trans_v1";
+const TOP5_FOLD_KEY = "daily_brief_top5_fold_v1";
 let sortMode = localStorage.getItem(SORT_KEY) === "signal" ? "signal" : "time";
+let transMode = ["bi", "zh", "orig"].includes(localStorage.getItem(TRANS_KEY)) ? localStorage.getItem(TRANS_KEY) : "bi";
+let srcLang = "all";
+let top5Collapsed = localStorage.getItem(TOP5_FOLD_KEY) === "1";
 const readIds = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
 
 const TOPIC_ORDER = ["finance", "ai_tech", "world", "science", "crypto", "cn"];
@@ -569,6 +747,79 @@ const PRESETS = [
   {{ id: "science", label: "🧬 科学医药前沿", topics: ["science", "ai_tech"],     kws: "" }},
   {{ id: "cn",      label: "🇨🇳 中文商业焦点", topics: ["cn", "finance", "ai_tech"], kws: "" }},
 ];
+
+// Bilingual Chinese <-> English Synonym Dictionary for seamless search & custom watchlist matching
+const SYNONYM_GROUPS = [
+  ["英伟达", "nvidia", "nvda"],
+  ["黄仁勋", "jensen huang", "jensen"],
+  ["美联储", "fed", "federal reserve", "fomc"],
+  ["鲍威尔", "powell", "jerome powell"],
+  ["降息", "rate cut", "cut rates", "cuts rates", "easing"],
+  ["加息", "rate hike", "hike rates", "tightening"],
+  ["利率", "interest rate", "rates"],
+  ["通胀", "inflation", "cpi", "pce"],
+  ["美股", "wall street", "s&p 500", "s&p", "nasdaq", "dow", "stocks"],
+  ["纳斯达克", "nasdaq"],
+  ["标普", "s&p 500", "s&p"],
+  ["黄金", "gold", "bullion"],
+  ["原油", "石油", "oil", "crude", "opec"],
+  ["美元", "dollar", "usd"],
+  ["美债", "国债", "收益率", "treasury", "bond", "yield"],
+  ["央行", "central bank", "ecb", "boj", "pboc"],
+  ["财报", "业绩", "营收", "earnings", "revenue", "guidance"],
+  ["关税", "贸易战", "tariff", "tariffs", "trade war"],
+  ["比特币", "bitcoin", "btc"],
+  ["以太坊", "ethereum", "eth"],
+  ["加密货币", "加密", "虚拟货币", "crypto", "cryptocurrency"],
+  ["稳定币", "stablecoin", "usdt", "usdc"],
+  ["区块链", "blockchain", "web3", "defi"],
+  ["人工智能", "ai", "artificial intelligence"],
+  ["大模型", "语言模型", "llm", "foundation model", "gpt"],
+  ["智能体", "agent", "agents", "agentic"],
+  ["芯片", "半导体", "算力", "chip", "chips", "semiconductor", "gpu"],
+  ["开源", "open source", "open-source"],
+  ["机器人", "具身智能", "robot", "robotics", "humanoid"],
+  ["苹果", "apple", "aapl", "iphone"],
+  ["微软", "microsoft", "msft"],
+  ["谷歌", "google", "alphabet", "gemini"],
+  ["特斯拉", "tesla", "tsla"],
+  ["马斯克", "musk", "elon musk"],
+  ["亚马逊", "amazon", "amzn", "aws"],
+  ["脸书", "扎克伯格", "meta", "zuckerberg"],
+  ["奥特曼", "sam altman", "altman"],
+  ["特朗普", "川普", "trump"],
+  ["白宫", "white house"],
+  ["参议院", "国会", "senate", "congress"],
+  ["欧盟", "欧洲", "eu", "europe", "european"],
+  ["中国", "china", "chinese"],
+  ["乌克兰", "ukraine", "ukrainian"],
+  ["俄罗斯", "russia", "russian"],
+  ["以色列", "加沙", "中东", "israel", "gaza", "middle east"],
+  ["伊朗", "iran"],
+  ["制裁", "sanctions"],
+  ["量子", "quantum"],
+  ["癌症", "抗癌", "肿瘤", "cancer", "tumor"],
+  ["疫苗", "vaccine"],
+  ["医药", "制药", "生物医药", "pharma", "biotech", "fda", "drug"],
+  ["基因", "gene", "crispr", "dna"],
+  ["气候", "碳中和", "climate", "carbon"],
+  ["核聚变", "核能", "fusion", "nuclear"],
+  ["太空", "航天", "space", "nasa", "spacex"],
+  ["新能源", "电动车", "ev", "electric vehicle"],
+  ["自动驾驶", "autonomous", "self-driving", "robotaxi"],
+];
+
+function expandTerm(rawTerm) {{
+  const t = String(rawTerm || "").trim().toLowerCase();
+  if (!t) return [];
+  const out = new Set([t]);
+  for (const grp of SYNONYM_GROUPS) {{
+    if (grp.some(w => w === t || (t.length >= 2 && w.includes(t)) || (w.length >= 2 && t.includes(w)))) {{
+      for (const w of grp) out.add(w);
+    }}
+  }}
+  return [...out];
+}}
 
 function loadPrefs() {{
   try {{
@@ -600,11 +851,15 @@ function matchKeyword(textLower, kw) {{
   }}
   return textLower.includes(kw);
 }}
+function matchExpandedTerm(textLower, term) {{
+  const variants = expandTerm(term);
+  return variants.some(v => matchKeyword(textLower, v));
+}}
 
 function esc(s) {{ return String(s ?? "").replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}})[c]); }}
 function toast(msg) {{
   const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show");
-  clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 2600);
+  clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 2800);
 }}
 
 function pad2(n) {{ return String(n).padStart(2, "0"); }}
@@ -635,6 +890,31 @@ function timePillClass(ts) {{
   return "time-older";
 }}
 
+function getEventDisplay(ev) {{
+  const hasZh = ev.lang === "en" && !!(ev.title_zh && ev.title_zh.trim());
+  const hasSnipZh = ev.lang === "en" && !!(ev.snippet_zh && ev.snippet_zh.trim());
+  if (transMode === "orig" || !hasZh) {{
+    return {{
+      primaryTitle: ev.title,
+      subTitle: "",
+      snippet: (transMode !== "orig" && hasSnipZh) ? ev.snippet_zh : ev.snippet,
+    }};
+  }}
+  if (transMode === "zh") {{
+    return {{
+      primaryTitle: ev.title_zh,
+      subTitle: "",
+      snippet: hasSnipZh ? ev.snippet_zh : ev.snippet,
+    }};
+  }}
+  // bi (bilingual)
+  return {{
+    primaryTitle: ev.title_zh,
+    subTitle: ev.title,
+    snippet: hasSnipZh ? ev.snippet_zh : ev.snippet,
+  }};
+}}
+
 function computeSignal(ev, customKws) {{
   const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
   const ageH = ev.published_ts > 0 ? Math.max(0, (nowSec - ev.published_ts) / 3600) : 12;
@@ -662,9 +942,9 @@ function computeSignal(ev, customKws) {{
 
   const matchedKws = [];
   if (customKws.length > 0) {{
-    const hay = (ev.title + " " + ev.snippet).toLowerCase();
+    const hay = `${{ev.title}} ${{ev.title_zh || ""}} ${{ev.snippet}} ${{ev.snippet_zh || ""}}`.toLowerCase();
     for (const kw of customKws) {{
-      if (matchKeyword(hay, kw)) matchedKws.push(kw);
+      if (matchExpandedTerm(hay, kw)) matchedKws.push(kw);
     }}
   }}
   const userKwFactor = 1.0 + Math.min(2.0, matchedKws.length * 0.80);
@@ -680,7 +960,7 @@ function computeSignal(ev, customKws) {{
   if (matchedKws.length > 0) parts.push(`关注词 ${{userKwFactor.toFixed(2)}}`);
   parts.push(`新鲜度 ${{freshFactor.toFixed(2)}}`);
   if (seenFactor < 1) parts.push(`昨日降权 0.45`);
-  const breakdown = `Signal ${{score.toFixed(1)}} = ${{parts.join(" × ")}}（点击查看算法说明）`;
+  const breakdown = `推荐分 ${{score.toFixed(1)}} (Signal) = ${{parts.join(" × ")}}（点击查看算法说明）`;
 
   return {{
     score,
@@ -691,31 +971,40 @@ function computeSignal(ev, customKws) {{
   }};
 }}
 
-function syncSortButtons() {{
+function syncToolbarControls() {{
   document.querySelectorAll("#sortGroup .sort-btn").forEach(b => {{
     b.classList.toggle("active", b.dataset.sort === sortMode);
   }});
+  document.querySelectorAll("#transGroup .seg-btn").forEach(b => {{
+    b.classList.toggle("active", b.dataset.trans === transMode);
+  }});
+  document.querySelectorAll("#srcLangGroup .seg-btn").forEach(b => {{
+    b.classList.toggle("active", b.dataset.lang === srcLang);
+  }});
 }}
 
-function getVisibleEvents() {{
+function getVisibleEvents(overrideSort = null) {{
   const q = query.trim().toLowerCase();
+  const qTokens = q ? q.split(/\\s+/).filter(Boolean) : [];
   const customKws = parseCustomKws(prefs.customKwRaw);
   const scored = [];
   for (const ev of D.events) {{
     if (activeCat !== "all" && ev.category !== activeCat) continue;
+    if (srcLang !== "all" && (ev.lang || "en") !== srcLang) continue;
     if (multiOnly && ev.count < 2) continue;
     const sig = computeSignal(ev, customKws);
     if (prefs.onlyFav && prefs.favTopics.length > 0 && sig.topicMatchType === "none" && sig.matchedKws.length === 0) {{
       continue;
     }}
-    if (q) {{
-      const hay = (ev.title + " " + ev.snippet + " " + ev.sources.join(" ")).toLowerCase();
-      if (!hay.includes(q)) continue;
+    if (qTokens.length) {{
+      const hay = `${{ev.title}} ${{ev.title_zh || ""}} ${{ev.snippet}} ${{ev.snippet_zh || ""}} ${{ev.sources.join(" ")}}`.toLowerCase();
+      if (!qTokens.every(tok => matchExpandedTerm(hay, tok))) continue;
     }}
     scored.push({{ ev, sig }});
   }}
+  const mode = overrideSort || sortMode;
   scored.sort((a, b) => {{
-    if (sortMode === "time") {{
+    if (mode === "time") {{
       const ta = a.ev.published_ts || 0;
       const tb = b.ev.published_ts || 0;
       if (tb !== ta) return tb - ta;
@@ -730,10 +1019,12 @@ function getVisibleEvents() {{
 
 function renderHeader() {{
   document.getElementById("pageTitle").textContent = D.title;
+  const cnCount = D.events.filter(e => e.lang === "zh").length;
+  const trCount = D.events.filter(e => e.lang === "en" && e.title_zh).length;
   document.getElementById("pageSub").innerHTML = `
     <span class="pill blue mono">${{esc(D.generated_at)}} (GMT+8)</span>
-    <span class="pill green">${{D.feeds_ok}} / ${{D.feeds_total}} 实时订阅源 · ${{TOPIC_ORDER.length}} 大主题</span>
-    <span class="pill purple mono">纯本地去重耗时: ${{D.dedup_ms.toFixed(1)}} ms (0 Token)</span>
+    <span class="pill green">${{D.feeds_ok}} / ${{D.feeds_total}} 实时源 · ${{TOPIC_ORDER.length}} 大主题</span>
+    <span class="pill purple">🇨🇳 原生中文 ${{cnCount}} 条 · 自动双语翻译 ${{trCount}} 条</span>
     <span class="pill amber">🔄 每 30 分钟云端自动刷新</span>
   `;
   const st = D.stats;
@@ -741,7 +1032,7 @@ function renderHeader() {{
     <div class="kpi">
       <div class="kpi-lbl">原始抓取文章 · Raw Fetched</div>
       <div class="kpi-val mono">${{st.raw_fetched}}</div>
-      <div class="kpi-sub">跨 ${{D.feeds_ok}} 个实时 RSS/Atom 源（6 大主题）</div>
+      <div class="kpi-sub">跨 ${{D.feeds_ok}} 个中英文实时源（6 大主题）</div>
     </div>
     <div class="kpi">
       <div class="kpi-lbl">自动剔除噪音 · Noise Filtered</div>
@@ -751,7 +1042,7 @@ function renderHeader() {{
     <div class="kpi">
       <div class="kpi-lbl">高信号独立事件 · Unique Events</div>
       <div class="kpi-val mono" style="color:var(--green);">${{st.unique_events}}</div>
-      <div class="kpi-sub">信息流体积压缩 <b>-${{st.reduction_pct.toFixed(1)}}%</b></div>
+      <div class="kpi-sub">信息流压缩 <b>-${{st.reduction_pct.toFixed(1)}}%</b> · 去重 ${{D.dedup_ms.toFixed(0)}}ms</div>
     </div>
     <div class="kpi">
       <div class="kpi-lbl">多源共振热点 · Hot Multi-Source</div>
@@ -759,6 +1050,52 @@ function renderHeader() {{
       <div class="kpi-sub">被 ≥2 篇报道同时聚焦的核心大事</div>
     </div>
   `;
+}}
+
+function renderTop5() {{
+  const top5 = getVisibleEvents("signal").slice(0, 5);
+  const listEl = document.getElementById("top5List");
+  const toggleBtn = document.getElementById("toggleTop5Btn");
+  const ctxEl = document.getElementById("top5ContextPill");
+  const activePreset = PRESETS.find(p => p.id === prefs.preset);
+  const ctxBits = [];
+  if (prefs.favTopics.length) {{
+    ctxBits.push(activePreset && activePreset.id !== "all" ? activePreset.label : prefs.favTopics.map(t => CAT_META[t].short).join(" + "));
+  }} else {{
+    ctxBits.push("综合全景");
+  }}
+  if (activeCat !== "all") ctxBits.push(CAT_META[activeCat].short);
+  if (srcLang === "zh") ctxBits.push("仅中文源");
+  if (srcLang === "en") ctxBits.push("仅英文源");
+  ctxEl.textContent = ctxBits.join(" · ");
+
+  listEl.style.display = top5Collapsed ? "none" : "flex";
+  toggleBtn.textContent = top5Collapsed ? "▸ 展开" : "▾ 收起";
+  if (top5Collapsed) return;
+
+  if (!top5.length) {{
+    listEl.innerHTML = `<li class="top5-item" style="color:var(--muted); font-size:12.8px;">当前筛选条件下暂无速览事件。</li>`;
+    return;
+  }}
+  listEl.innerHTML = top5.map(({{ ev, sig }}, idx) => {{
+    const disp = getEventDisplay(ev);
+    const meta = CAT_META[ev.category] || {{ short: ev.category, cls: "blue" }};
+    return `
+      <li class="top5-item">
+        <span class="top5-rank">${{idx + 1}}</span>
+        <div class="top5-body">
+          <a class="top5-link" href="${{esc(ev.url)}}" target="_blank" rel="noopener noreferrer">${{esc(disp.primaryTitle)}} ↗</a>
+          <div class="top5-meta">
+            <span class="pill ${{meta.cls}}" style="padding:1px 7px; font-size:11px;">${{meta.short}}</span>
+            <span>${{esc(ev.source)}}</span>
+            <span>· ${{fmtRelTime(ev.published_ts)}}</span>
+            ${{ev.count >= 2 ? `<span style="color:var(--amber); font-weight:700;">· 🔥 ${{ev.count}} 篇 (${{ev.unique_sources}} 源)</span>` : ""}}
+            <span class="mono" style="color:var(--accent); font-weight:700;">· 推荐分 ${{sig.score.toFixed(1)}}</span>
+          </div>
+        </div>
+      </li>
+    `;
+  }}).join("");
 }}
 
 function renderPrefs() {{
@@ -781,7 +1118,7 @@ function renderPrefs() {{
   }} else {{
     const bits = [];
     if (prefs.favTopics.length) bits.push(`重点加权 ${{prefs.favTopics.length}} 个主题 (×2.2)`);
-    if (customKws.length) bits.push(`${{customKws.length}} 个自定义词 (+80%)`);
+    if (customKws.length) bits.push(`${{customKws.length}} 个关注词 (+80% 中英互通)`);
     if (prefs.onlyFav && prefs.favTopics.length) bits.push("仅看已选");
     statusEl.textContent = bits.join(" · ");
     statusEl.className = "pill green";
@@ -798,7 +1135,7 @@ function renderPrefs() {{
       }} else {{
         sortMode = "signal";
         localStorage.setItem(SORT_KEY, sortMode);
-        toast(`🎯 已切换「${{p.label}}」，动态重算 Signal 并按推荐优先排序`);
+        toast(`🎯 已切换「${{p.label}}」，动态重算推荐分并刷新「30 秒速览」`);
       }}
       savePrefs();
       renderPrefs();
@@ -813,7 +1150,7 @@ function renderPrefs() {{
       if (i >= 0) prefs.favTopics.splice(i, 1); else prefs.favTopics.push(t);
       prefs.preset = prefs.favTopics.length === 0 ? "all" : "custom";
       if (prefs.favTopics.length > 0 && sortMode === "time") {{
-        toast("⭐ 已动态更新 Signal 推荐分（切到「🔥 推荐信号优先」或勾选「仅看我关注的主题」立见重排）");
+        toast("⭐ 已动态更新推荐分与顶部 Top 5（切到「🔥 推荐分优先」或勾选「仅看我关注的主题」立见重排）");
       }}
       savePrefs();
       renderPrefs();
@@ -823,9 +1160,13 @@ function renderPrefs() {{
 }}
 
 function renderTabs() {{
-  const counts = {{ all: D.events.length }};
+  const counts = {{ all: 0 }};
   for (const t of TOPIC_ORDER) counts[t] = 0;
-  for (const ev of D.events) if (counts[ev.category] != null) counts[ev.category]++;
+  for (const ev of D.events) {{
+    if (srcLang !== "all" && (ev.lang || "en") !== srcLang) continue;
+    counts.all++;
+    if (counts[ev.category] != null) counts[ev.category]++;
+  }}
   document.getElementById("catTabs").innerHTML = ["all", ...TOPIC_ORDER].map(k =>
     `<button class="tab ${{activeCat === k ? "active" : ""}}" data-c="${{k}}">${{CAT_META[k].label}} (${{counts[k]}})</button>`
   ).join("");
@@ -833,11 +1174,12 @@ function renderTabs() {{
 }}
 
 function renderList() {{
-  syncSortButtons();
+  syncToolbarControls();
+  renderTop5();
   const visible = getVisibleEvents();
 
   if (!visible.length) {{
-    document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">当前筛选或关注主题条件下暂无匹配事件，可取消勾选「仅看我关注的主题」或切换频道。</div>`;
+    document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">当前筛选或关注主题条件下暂无匹配事件，可取消勾选「仅看我关注的主题」或切换语言/频道。</div>`;
     return;
   }}
 
@@ -847,6 +1189,7 @@ function renderList() {{
     const meta = CAT_META[ev.category] || {{ label: ev.category, cls: "blue" }};
     const tCls = timePillClass(ev.published_ts);
     const sigCls = sig.score >= 6 ? "sig-high" : (sig.score >= 2.3 ? "blue" : "");
+    const disp = getEventDisplay(ev);
     const prefBadges = [];
     if (sig.topicMatchType === "primary") prefBadges.push(`<span class="pill match-pill">⭐ 偏好主题 ×2.2</span>`);
     else if (sig.topicMatchType === "cross") prefBadges.push(`<span class="pill match-pill">⭐ 跨源主题命中 ×1.6</span>`);
@@ -856,7 +1199,10 @@ function renderList() {{
       <details class="ev-more">
         <summary>展开被自动折叠的其余 ${{ev.others.length}} 篇同事件报道（${{esc(ev.sources.join(" · "))}}）</summary>
         <ul class="dup-list">
-          ${{ev.others.map(o => `<li>${{o.published_ts ? `<span class="dup-time mono">${{fmtExactTime(o.published_ts)}}</span>` : ""}}<span class="pill mono">${{esc(o.source)}}</span> <a href="${{esc(o.url)}}" target="_blank" rel="noopener noreferrer">${{esc(o.title)}} ↗</a></li>`).join("")}}
+          ${{ev.others.map(o => {{
+            const oTitle = (transMode !== "orig" && o.title_zh) ? o.title_zh : o.title;
+            return `<li>${{o.published_ts ? `<span class="dup-time mono">${{fmtExactTime(o.published_ts)}}</span>` : ""}}<span class="pill mono">${{esc(o.source)}}</span> <a href="${{esc(o.url)}}" target="_blank" rel="noopener noreferrer">${{esc(oTitle)}} ↗</a></li>`;
+          }}).join("")}}
         </ul>
       </details>
     ` : "";
@@ -868,15 +1214,17 @@ function renderList() {{
             <span class="pill ${{tCls}} mono js-time" data-ts="${{ev.published_ts || 0}}" title="新闻最新更新时间">${{fmtTimePill(ev.published_ts)}}</span>
             <span class="pill ${{meta.cls}}">${{meta.label}}</span>
             <span class="pill mono">${{esc(ev.source)}}</span>
+            ${{ev.lang === "en" && ev.title_zh && transMode !== "orig" ? `<span class="pill" title="已自动翻译为简体中文">译</span>` : ""}}
             ${{isHot ? `<span class="pill amber">🔥 ${{ev.count}} 篇同事件折叠 (${{ev.unique_sources}} 源)</span>` : ""}}
             ${{prefBadges.join("")}}
             ${{ev.seen_before ? `<span class="pill">昨日已推</span>` : ""}}
-            <button type="button" class="pill mono sig-btn ${{sigCls}}" data-sig-help="1" title="${{esc(sig.breakdown)}}">Signal ${{sig.score.toFixed(1)}} ⓘ</button>
+            <button type="button" class="pill mono sig-btn ${{sigCls}}" data-sig-help="1" title="${{esc(sig.breakdown)}}">推荐分 ${{sig.score.toFixed(1)}} ⓘ</button>
           </div>
           <button class="btn" style="padding:3px 9px; font-size:11.5px;" data-read="${{esc(ev.id)}}">${{isRead ? "↺ 标为未读" : "✓ 已读"}}</button>
         </div>
-        <h3 class="ev-title"><a href="${{esc(ev.url)}}" target="_blank" rel="noopener noreferrer">${{esc(ev.title)}} ↗</a></h3>
-        <p class="ev-snip">${{esc(ev.snippet)}}</p>
+        <h3 class="ev-title"><a href="${{esc(ev.url)}}" target="_blank" rel="noopener noreferrer">${{esc(disp.primaryTitle)}} ↗</a></h3>
+        ${{disp.subTitle ? `<div class="ev-orig">${{esc(disp.subTitle)}}</div>` : ""}}
+        <p class="ev-snip">${{esc(disp.snippet)}}</p>
         ${{dupHtml}}
       </article>
     `;
@@ -898,6 +1246,45 @@ function renderList() {{
     }});
   }});
 }}
+
+function buildWechatShareText(items, heading) {{
+  const lines = [
+    `📰 ${{heading}}（${{D.generated_at}}）`,
+    `━━━━━━━━━━━━━━━━`,
+  ];
+  items.forEach(({{ ev, sig }}, idx) => {{
+    const meta = CAT_META[ev.category] || {{ short: ev.category }};
+    const title = (ev.lang === "en" && ev.title_zh) ? ev.title_zh : ev.title;
+    const snip = (ev.lang === "en" && ev.snippet_zh) ? ev.snippet_zh : ev.snippet;
+    const hot = ev.count >= 2 ? ` 🔥${{ev.count}}篇/${{ev.unique_sources}}源` : "";
+    const tm = ev.published_ts ? ` · ${{fmtExactTime(ev.published_ts)}}` : "";
+    lines.push(`${{idx + 1}}. 【${{meta.short}}】${{title}}${{hot}}`);
+    if (snip && snip !== title && snip !== ev.title) {{
+      lines.push(`   要点：${{snip.slice(0, 95)}}${{snip.length > 95 ? "…" : ""}}`);
+    }}
+    lines.push(`   来源：${{ev.source}}${{tm}} | ${{ev.url}}`);
+  }});
+  lines.push(`━━━━━━━━━━━━━━━━`);
+  lines.push(`👉 完整实时双语版：${{location.href.split("?")[0]}}`);
+  return lines.join("\\n");
+}}
+
+document.getElementById("toggleTop5Btn").addEventListener("click", () => {{
+  top5Collapsed = !top5Collapsed;
+  localStorage.setItem(TOP5_FOLD_KEY, top5Collapsed ? "1" : "0");
+  renderTop5();
+}});
+document.getElementById("copyTop5Btn").addEventListener("click", async () => {{
+  const top5 = getVisibleEvents("signal").slice(0, 5);
+  const txt = buildWechatShareText(top5, "今日 5 大必看早报");
+  try {{ await navigator.clipboard.writeText(txt); toast("📤 已复制今日 5 大必看，可直接粘贴到微信 / 飞书群！"); }} catch (_) {{}}
+}});
+document.getElementById("copyWechatBtn").addEventListener("click", async () => {{
+  const items = getVisibleEvents().slice(0, 10);
+  const label = sortMode === "time" ? "最新热点早报 Top 10" : "高信号精选早报 Top 10";
+  const txt = buildWechatShareText(items, label);
+  try {{ await navigator.clipboard.writeText(txt); toast("📤 已复制微信/飞书排版早报 Top 10，直接粘贴即可发送！"); }} catch (_) {{}}
+}});
 
 document.getElementById("signalInfoBtn").addEventListener("click", () => {{
   document.getElementById("signalInfoPanel").classList.toggle("open");
@@ -935,6 +1322,20 @@ document.querySelectorAll("#sortGroup .sort-btn").forEach(btn => {{
     renderList();
   }});
 }});
+document.querySelectorAll("#transGroup .seg-btn").forEach(btn => {{
+  btn.addEventListener("click", () => {{
+    transMode = btn.dataset.trans;
+    localStorage.setItem(TRANS_KEY, transMode);
+    renderList();
+  }});
+}});
+document.querySelectorAll("#srcLangGroup .seg-btn").forEach(btn => {{
+  btn.addEventListener("click", () => {{
+    srcLang = btn.dataset.lang;
+    renderTabs();
+    renderList();
+  }});
+}});
 setInterval(() => {{
   document.querySelectorAll(".js-time").forEach(el => {{
     const ts = Number(el.dataset.ts || 0);
@@ -954,12 +1355,14 @@ document.getElementById("copyLlmBtn").addEventListener("click", async () => {{
   const top15 = getVisibleEvents().slice(0, 15).map(({{ ev, sig }}, i) => {{
     const tsStr = ev.published_ts ? ` | ${{fmtExactTime(ev.published_ts)}}` : "";
     const meta = CAT_META[ev.category] || {{ short: ev.category }};
-    return `${{i+1}}. [${{meta.short}} | Signal ${{sig.score.toFixed(1)}} | ${{ev.count}} 篇报道 | ${{ev.source}}${{tsStr}}] ${{ev.title}}\\n   摘要: ${{ev.snippet.slice(0, 180)}}`;
+    const t = (ev.lang === "en" && ev.title_zh) ? `${{ev.title_zh}} (${{ev.title}})` : ev.title;
+    const s = (ev.lang === "en" && ev.snippet_zh) ? ev.snippet_zh : ev.snippet;
+    return `${{i+1}}. [${{meta.short}} | 推荐分 ${{sig.score.toFixed(1)}} | ${{ev.count}} 篇报道 | ${{ev.source}}${{tsStr}}] ${{t}}\\n   摘要: ${{s.slice(0, 180)}}`;
   }}).join("\\n");
-  const modeLabel = sortMode === "time" ? "按最新时间排序" : "按动态推荐 Signal 排序";
+  const modeLabel = sortMode === "time" ? "按最新时间排序" : "按动态推荐分排序";
   const prefNote = prefs.favTopics.length ? `（用户重点关注：${{prefs.favTopics.map(t => CAT_META[t].short).join("、")}}）` : "";
-  const prompt = `请根据以下已由本地引擎去重浓缩的今日 Top 15 高信号事件（${{modeLabel}}${{prefNote}}），用中文为我生成一份 300 字以内的核心要点晨报（按主题分组）：\\n\\n` + top15;
-  try {{ await navigator.clipboard.writeText(prompt); toast("✅ 已复制当前排序与偏好的 Top 15 提示词，直接发给 AI 省 95% Token！"); }} catch (_) {{}}
+  const prompt = `请根据以下已由本地引擎去重浓缩的今日 Top 15 高信号事件（${{modeLabel}}${{prefNote}}），用中文为我生成一份 300 字以内的核心要点晨报（按主题分组，指出关键影响）：\\n\\n` + top15;
+  try {{ await navigator.clipboard.writeText(prompt); toast("🤖 已复制双语 Top 15 提示词，直接发给 AI 省 95% Token！"); }} catch (_) {{}}
 }});
 
 // ---- On-Demand Cloud Refresh (GitHub Actions workflow_dispatch + Live Polling) ----
@@ -1069,8 +1472,39 @@ async function triggerCloudRefresh(pat) {{
 
 function syncRefreshBtnLabel() {{
   const hasPat = !!localStorage.getItem(PAT_KEY);
-  document.getElementById("refreshNowBtn").textContent = hasPat ? "🔄 立即更新" : "🔄 立即更新";
+  document.getElementById("refreshNowBtn").textContent = hasPat ? "🔄 立即抓取更新" : "🔄 刷新最新";
   document.getElementById("patInput").value = localStorage.getItem(PAT_KEY) || "";
+}}
+
+async function checkVisitorLatest() {{
+  const btn = document.getElementById("refreshNowBtn");
+  btn.disabled = true;
+  document.getElementById("refreshTimer").textContent = "";
+  setRefreshStatus("🔄 正在检查线上是否有更新的早报版本...");
+  try {{
+    const base = location.href.split("?")[0];
+    if (location.protocol.startsWith("http")) {{
+      const resp = await fetch(`${{base}}?_chk=${{Date.now()}}`, {{ cache: "no-store" }});
+      if (resp.ok) {{
+        const txt = await resp.text();
+        const m = txt.match(/"generated_ts"\\s*:\\s*([0-9.]+)/);
+        const remoteTs = m ? Number(m[1]) : 0;
+        if (remoteTs > (D.generated_ts || 0) + 5) {{
+          setRefreshStatus("✅ 发现更新的云端早报，正在为您自动加载...");
+          location.replace(`${{base}}?_r=${{Date.now()}}`);
+          return;
+        }}
+      }}
+    }}
+    const minsSince = Math.max(0, Math.floor((Date.now() / 1000 - (D.generated_ts || 0)) / 60));
+    const nextIn = Math.max(1, 30 - (minsSince % 30));
+    setRefreshStatus(`✅ 当前已是最新云端早报（生成于 ${{D.generated_at}} · 系统每 30 分钟自动更新，距下次预计刷新约 ${{nextIn}} 分钟）`);
+    toast("✅ 已是最新早报内容");
+  }} catch (_) {{
+    setRefreshStatus(`✅ 当前展示早报生成于 ${{D.generated_at}}（系统每 30 分钟自动刷新）`);
+  }} finally {{
+    btn.disabled = false;
+  }}
 }}
 
 document.getElementById("refreshNowBtn").addEventListener("click", () => {{
@@ -1078,7 +1512,7 @@ document.getElementById("refreshNowBtn").addEventListener("click", () => {{
   if (pat) {{
     triggerCloudRefresh(pat);
   }} else {{
-    document.getElementById("refreshPanel").classList.toggle("open");
+    checkVisitorLatest();
   }}
 }});
 document.getElementById("refreshCfgBtn").addEventListener("click", () => {{
@@ -1126,6 +1560,7 @@ def run_brief(
     out_md: Path | None = None,
     use_seen: bool = True,
     show_hub_nav: bool = False,
+    translate: bool = True,
 ) -> dict:
     cfg = json.loads(feeds_path.read_text(encoding="utf-8"))
     feeds = cfg.get("feeds", [])
@@ -1140,7 +1575,7 @@ def run_brief(
 
     raw_articles: list[dict] = []
     feeds_ok = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=14) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         futs = [ex.submit(_fetch_one_feed, f, max_per_feed) for f in feeds]
         for fut in concurrent.futures.as_completed(futs):
             name, items, err = fut.result()
@@ -1219,11 +1654,15 @@ def run_brief(
 
         others.sort(key=lambda o: (-o["published_ts"], o["source"]))
 
+        ev_lang = "zh" if _is_mostly_chinese(rep["title"]) else "en"
         events.append(
             {
                 "id": cl.cluster_id,
                 "title": rep["title"],
+                "title_zh": "",
                 "snippet": rep["snippet"][:260],
+                "snippet_zh": "",
+                "lang": ev_lang,
                 "source": rep["source"],
                 "category": rep["category"],
                 "topics": sorted(matched_topics),
@@ -1240,6 +1679,7 @@ def run_brief(
                 "others": [
                     {
                         "title": o["title"],
+                        "title_zh": "",
                         "source": o["source"],
                         "url": o["url"],
                         "published_ts": round(o["published_ts"], 1),
@@ -1261,6 +1701,34 @@ def run_brief(
     for ev in events:
         ev.pop("_fp", None)
 
+    final_events = events[: max(top_n, 450)]
+
+    # Zero-token batch EN->ZH translation for Chinese reader experience
+    translate_ms = 0.0
+    translated_count = 0
+    if translate and final_events:
+        t_tr = time.perf_counter()
+        to_trans: list[str] = []
+        slots: list[tuple[dict, str]] = []
+        for ev in final_events:
+            if ev["lang"] == "en":
+                to_trans.append(ev["title"])
+                slots.append((ev, "title_zh"))
+                if ev["snippet"] and ev["snippet"] != ev["title"] and not _is_mostly_chinese(ev["snippet"]):
+                    to_trans.append(ev["snippet"][:240])
+                    slots.append((ev, "snippet_zh"))
+            for o in ev["others"]:
+                if not _is_mostly_chinese(o["title"]):
+                    to_trans.append(o["title"])
+                    slots.append((o, "title_zh"))
+        tr_map = _translate_texts_zh(to_trans)
+        for idx, zh_txt in tr_map.items():
+            obj, field = slots[idx]
+            obj[field] = zh_txt
+            if field == "title_zh":
+                translated_count += 1
+        translate_ms = (time.perf_counter() - t_tr) * 1000.0
+
     raw_total = len(raw_articles)
     dups_collapsed = max(0, len(clean_articles) - len(clusters))
     reduction_pct = (1.0 - (len(clusters) / max(1, raw_total))) * 100.0
@@ -1271,6 +1739,8 @@ def run_brief(
         "feeds_ok": feeds_ok,
         "feeds_total": len(feeds),
         "dedup_ms": round(dedup_ms, 2),
+        "translate_ms": round(translate_ms, 1),
+        "translated_count": translated_count,
         "stats": {
             "raw_fetched": raw_total,
             "ads_filtered": ads_filtered,
@@ -1281,7 +1751,7 @@ def run_brief(
             "multi_source_events": sum(1 for e in events if e["count"] >= 2),
             "reduction_pct": round(reduction_pct, 1),
         },
-        "events": events[: max(top_n, 450)],
+        "events": final_events,
     }
 
     out_html.write_text(render_brief_html(payload, show_hub_nav=show_hub_nav), encoding="utf-8")
@@ -1293,16 +1763,18 @@ def run_brief(
             f"> 抓取 `{raw_total}` 篇 → 过滤噪音 `{ads_filtered}` 篇 → 折叠重复 `{dups_collapsed}` 篇 → **`{len(clusters)}` 个独立事件（压缩 -{reduction_pct:.1f}%，纯本地耗时 `{dedup_ms:.1f} ms`）**",
             "",
         ]
-        for idx, ev in enumerate(events[:20], 1):
+        for idx, ev in enumerate(final_events[:20], 1):
             hot = f" 🔥×{ev['count']}" if ev["count"] >= 2 else ""
             ts_str = (
                 f" ({datetime.fromtimestamp(ev['published_ts']).strftime('%m-%d %H:%M')})"
                 if ev["published_ts"] > 0
                 else ""
             )
-            md_lines.append(f"{idx}. **[{ev['source']}] [{ev['title']}]({ev['url']})**{ts_str}{hot}")
-            if ev["snippet"] and ev["snippet"] != ev["title"]:
-                md_lines.append(f"   - {ev['snippet'][:180]}")
+            disp_t = ev["title_zh"] or ev["title"]
+            disp_s = ev["snippet_zh"] or ev["snippet"]
+            md_lines.append(f"{idx}. **[{ev['source']}] [{disp_t}]({ev['url']})**{ts_str}{hot}")
+            if disp_s and disp_s != disp_t and disp_s != ev["title"]:
+                md_lines.append(f"   - {disp_s[:180]}")
         out_md.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
     return payload
@@ -1314,6 +1786,7 @@ def main() -> int:
     p.add_argument("-o", "--output", default=str(HERE / "brief_today.html"), help="Output HTML path")
     p.add_argument("--markdown", help="Optional Markdown output path")
     p.add_argument("--no-seen", action="store_true", help="Do not read/update cross-day seen cache")
+    p.add_argument("--no-translate", action="store_true", help="Skip automatic EN->ZH batch translation")
     p.add_argument("--hub-nav", action="store_true", help="Include Showcase Hub top navigation bar")
     p.add_argument("--open", action="store_true", help="Open generated brief in browser")
     args = p.parse_args()
@@ -1326,13 +1799,15 @@ def main() -> int:
         out_md=out_md,
         use_seen=not args.no_seen,
         show_hub_nav=args.hub_nav,
+        translate=not args.no_translate,
     )
     st = payload["stats"]
     print(
         f"[Daily Signal Brief] {payload['feeds_ok']}/{payload['feeds_total']} feeds | "
         f"{st['raw_fetched']} raw -> {st['unique_events']} unique events "
         f"(-{st['reduction_pct']:.1f}%, {st['multi_source_events']} multi-source hot stories, "
-        f"ads={st['ads_filtered']}, dedup={payload['dedup_ms']:.1f} ms)"
+        f"ads={st['ads_filtered']}, dedup={payload['dedup_ms']:.1f} ms, "
+        f"translated={payload['translated_count']} in {payload['translate_ms']:.0f} ms)"
     )
     print(f"HTML Brief: {out_html}")
     if out_md:

@@ -8,13 +8,13 @@
     "fed", "fomc", "powell", "cpi", "inflation", "rate", "treasury", "yield", "s&p", "nasdaq", "etf", "quant",
     "earnings", "guidance", "ipo", "tariff", "china", "bitcoin", "ethereum", "crypto", "apple", "microsoft", "meta", "tesla",
     "climate", "vaccine", "fda", "cancer", "quantum", "fusion", "ceasefire", "sanctions", "election", "summit",
-    "英伟达", "黄仁勋", "大模型", "人工智能", "算力", "芯片", "美联储", "降息", "加息", "通胀", "美股", "港股", "量化", "财报", "宏观", "央行", "比特币", "以太坊"
+    "英伟达", "黄仁勋", "大模型", "人工智能", "算力", "芯片", "美联储", "降息", "加息", "通胀", "美股", "港股", "A股", "量化", "财报", "宏观", "央行", "比特币", "以太坊", "黄金", "关税"
   ],
   "topic_keywords": {
-    "finance": ["fed", "fomc", "powell", "cpi", "inflation", "interest rate", "treasury", "yield", "s&p", "nasdaq", "dow", "stock", "stocks", "market", "markets", "earnings", "ipo", "tariff", "bank", "etf", "wall street", "recession", "gdp", "bond", "oil", "gold", "美元", "美股", "港股", "a股", "美联储", "降息", "加息", "通胀", "财报", "央行", "宏观", "股市", "债市", "汇率", "黄金", "原油"],
-    "ai_tech": ["ai", "openai", "anthropic", "claude", "gemini", "deepseek", "llm", "gpt", "agent", "nvidia", "gpu", "chip", "chips", "semiconductor", "apple", "microsoft", "google", "meta", "tesla", "robotics", "startup", "software", "cloud", "大模型", "人工智能", "智能体", "算力", "芯片", "英伟达", "黄仁勋", "开源", "编程", "算法"],
-    "world": ["ukraine", "russia", "gaza", "israel", "iran", "china", "taiwan", "trump", "biden", "eu", "europe", "nato", "un ", "sanctions", "ceasefire", "election", "parliament", "diplomat", "military", "geopolitics", "border", "treaty", "地缘", "关税", "外交", "选举", "欧盟", "中东", "峰会"],
-    "science": ["study", "researchers", "scientists", "science", "fda", "clinical trial", "cancer", "vaccine", "gene", "crispr", "biotech", "pharma", "medicine", "brain", "quantum", "physics", "nasa", "space", "climate", "fusion", "biology", "数学", "物理", "医药", "临床", "科研", "基因", "气候", "太空"],
+    "finance": ["fed", "fomc", "powell", "cpi", "inflation", "interest rate", "treasury", "yield", "s&p", "nasdaq", "dow", "stock", "stocks", "market", "markets", "earnings", "ipo", "tariff", "bank", "etf", "wall street", "recession", "gdp", "bond", "oil", "gold", "美元", "美股", "港股", "a股", "美联储", "降息", "加息", "通胀", "财报", "央行", "宏观", "股市", "债市", "汇率", "黄金", "原油", "融资", "上市", "估值", "reits"],
+    "ai_tech": ["ai", "openai", "anthropic", "claude", "gemini", "deepseek", "llm", "gpt", "agent", "nvidia", "gpu", "chip", "chips", "semiconductor", "apple", "microsoft", "google", "meta", "tesla", "robotics", "startup", "software", "cloud", "大模型", "人工智能", "智能体", "算力", "芯片", "英伟达", "黄仁勋", "开源", "编程", "算法", "端侧ai", "具身智能", "机器人"],
+    "world": ["ukraine", "russia", "gaza", "israel", "iran", "china", "taiwan", "trump", "biden", "eu", "europe", "nato", "un ", "sanctions", "ceasefire", "election", "parliament", "diplomat", "military", "geopolitics", "border", "treaty", "地缘", "关税", "外交", "选举", "欧盟", "中东", "峰会", "参议院", "白宫", "制裁"],
+    "science": ["study", "researchers", "scientists", "science", "fda", "clinical trial", "cancer", "vaccine", "gene", "crispr", "biotech", "pharma", "medicine", "brain", "quantum", "physics", "nasa", "space", "climate", "fusion", "biology", "数学", "物理", "医药", "临床", "科研", "基因", "气候", "太空", "量子", "生物", "抗癌"],
     "crypto": ["bitcoin", "btc", "ethereum", "eth", "solana", "crypto", "cryptocurrency", "blockchain", "web3", "defi", "stablecoin", "usdt", "usdc", "binance", "coinbase", "sec", "token", "比特币", "以太坊", "加密", "区块链", "稳定币", "代币"],
     "cn": ["中国", "华为", "腾讯", "阿里", "字节", "小米", "比亚迪", "蔚来", "理想", "宁德时代", "拼多多", "美团", "京东", "百度", "国产", "出海", "人民币", "港股", "a股"]
   },
@@ -28,6 +28,7 @@
     { "name": "MarketWatch Top Stories", "category": "finance", "weight": 1.15, "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
     { "name": "Seeking Alpha Market News", "category": "finance", "weight": 1.15, "url": "https://seekingalpha.com/market_currents.xml" },
     { "name": "Federal Reserve Press", "category": "finance", "weight": 1.40, "url": "https://www.federalreserve.gov/feeds/press_all.xml" },
+    { "name": "FT中文网", "category": "finance", "weight": 1.35, "url": "https://www.ftchinese.com/rss/feed" },
 
     { "name": "Hacker News Frontpage", "category": "ai_tech", "weight": 1.25, "url": "https://hnrss.org/frontpage" },
     { "name": "TechCrunch AI", "category": "ai_tech", "weight": 1.25, "url": "https://techcrunch.com/category/artificial-intelligence/feed/" },
@@ -36,10 +37,14 @@
     { "name": "MIT Tech Review", "category": "ai_tech", "weight": 1.25, "url": "https://www.technologyreview.com/feed/" },
     { "name": "OpenAI News", "category": "ai_tech", "weight": 1.35, "url": "https://openai.com/news/rss.xml" },
     { "name": "arXiv cs.AI", "category": "ai_tech", "weight": 0.95, "url": "https://rss.arxiv.org/rss/cs.AI" },
+    { "name": "量子位", "category": "ai_tech", "weight": 1.25, "url": "https://www.qbitai.com/feed" },
+    { "name": "Solidot", "category": "ai_tech", "weight": 1.15, "url": "https://www.solidot.org/index.rss" },
 
     { "name": "BBC World", "category": "world", "weight": 1.35, "url": "https://feeds.bbci.co.uk/news/world/rss.xml" },
     { "name": "NYT World", "category": "world", "weight": 1.35, "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml" },
     { "name": "NPR News", "category": "world", "weight": 1.25, "url": "https://feeds.npr.org/1001/rss.xml" },
+    { "name": "纽约时报中文", "category": "world", "weight": 1.30, "url": "https://cn.nytimes.com/rss/" },
+    { "name": "BBC中文", "category": "world", "weight": 1.25, "url": "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml" },
 
     { "name": "ScienceDaily Top", "category": "science", "weight": 1.20, "url": "https://www.sciencedaily.com/rss/top.xml" },
     { "name": "STAT News", "category": "science", "weight": 1.30, "url": "https://www.statnews.com/feed/" },
@@ -51,6 +56,7 @@
     { "name": "Decrypt", "category": "crypto", "weight": 1.15, "url": "https://decrypt.co/feed" },
 
     { "name": "华尔街见闻", "category": "cn", "weight": 1.35, "url": "https://dedicated.wallstreetcn.com/rss.xml" },
+    { "name": "钛媒体", "category": "cn", "weight": 1.15, "url": "https://www.tmtpost.com/feed" },
     { "name": "InfoQ 中文", "category": "cn", "weight": 1.15, "force_tz_offset": 8, "url": "https://www.infoq.cn/feed" },
     { "name": "爱范儿 (ifanr)", "category": "cn", "weight": 1.10, "url": "https://www.ifanr.com/feed" },
     { "name": "少数派 (sspai)", "category": "cn", "weight": 1.00, "url": "https://sspai.com/feed" },
