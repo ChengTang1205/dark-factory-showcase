@@ -181,6 +181,13 @@ def _event_fingerprint(title: str) -> str:
     return hashlib.sha256(norm[:80].encode("utf-8")).hexdigest()[:16]
 
 
+def _compile_kw_pattern(kw: str) -> re.Pattern[str]:
+    k = kw.strip()
+    if all(ord(c) < 128 for c in k):
+        return re.compile(rf"(?<![a-z0-9]){re.escape(k)}(?![a-z0-9])", re.I)
+    return re.compile(re.escape(k), re.I)
+
+
 def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     title_esc = html.escape(payload.get("title", "Daily Signal Brief"))
@@ -293,6 +300,66 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
   .pill.green {{ color: var(--green); background: var(--green-soft); border-color: transparent; }}
   .pill.blue {{ color: var(--accent); background: var(--accent-soft); border-color: transparent; }}
   .pill.purple {{ color: var(--purple); background: var(--purple-soft); border-color: transparent; }}
+  .pill.red {{ color: var(--red); background: var(--red-soft); border-color: transparent; }}
+  .pill.teal {{ color: #2dd4bf; background: rgba(45,212,191,0.14); border-color: transparent; }}
+  [data-theme="light"] .pill.teal {{ color: #0f766e; background: rgba(15,118,110,0.10); }}
+  .pill.sig-btn {{ cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease; }}
+  .pill.sig-btn:hover {{ border-color: var(--accent); color: var(--accent); }}
+  .pill.sig-high {{ color: var(--amber); background: var(--amber-soft); border-color: rgba(245,158,11,0.35); }}
+  .pill.match-pill {{ color: var(--green); background: var(--green-soft); border-color: rgba(34,197,94,0.35); }}
+  .ev-card.pref-hit {{ border-color: rgba(56,189,248,0.45); }}
+  .info-panel {{
+    display: none; background: var(--surface); border: 1px solid var(--purple); border-radius: 14px;
+    padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }}
+  .info-panel.open {{ display: block; }}
+  .formula-box {{
+    margin: 10px 0 12px; padding: 10px 14px; border-radius: 10px;
+    background: var(--code-bg); border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700;
+    color: var(--accent); overflow-x: auto;
+  }}
+  .factor-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }}
+  .factor-card {{
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px;
+    font-size: 12.3px; color: var(--muted); line-height: 1.5;
+  }}
+  .factor-card strong {{ display: block; color: var(--text); font-size: 12.8px; margin-bottom: 3px; }}
+  .tier-row {{
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; padding-top: 10px;
+    border-top: 1px dashed var(--border); font-size: 12.2px; color: var(--muted);
+  }}
+  .pref-panel {{
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 15px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }}
+  .pref-head {{
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 10px;
+  }}
+  .pref-row {{ display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 8px; }}
+  .pref-lbl {{ font-size: 12px; font-weight: 700; color: var(--muted); min-width: 66px; }}
+  .preset-btn {{
+    cursor: pointer; border: 1px solid var(--border); background: var(--code-bg); color: var(--text);
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; transition: all 0.15s ease;
+  }}
+  .preset-btn:hover {{ border-color: var(--accent); color: var(--accent); }}
+  .preset-btn.active {{ background: var(--purple-soft); color: var(--purple); border-color: var(--purple); }}
+  .topic-chip {{
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 5px 11px; border-radius: 999px; font-size: 12.2px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s ease;
+  }}
+  .topic-chip:hover {{ border-color: var(--accent); }}
+  .topic-chip.fav {{
+    background: var(--green-soft); color: var(--green); border-color: var(--green);
+    box-shadow: 0 0 0 1px rgba(34,197,94,0.18);
+  }}
+  .kw-input {{
+    flex: 1; min-width: 220px; background: var(--code-bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px; padding: 6px 11px; font-size: 12.5px; outline: none;
+  }}
+  .kw-input:focus {{ border-color: var(--accent); }}
   .ev-title {{ margin: 4px 0 6px; font-size: 16.5px; font-weight: 800; line-height: 1.38; }}
   .ev-title a {{ color: var(--text); text-decoration: none; }}
   .ev-title a:hover {{ color: var(--accent); text-decoration: underline; }}
@@ -347,14 +414,15 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
 
   <header>
     <div>
-      <div class="kicker">⚡ Daily Signal Brief · Dark Factory v2 (0 Token · 纯本地实时去重降噪)</div>
+      <div class="kicker">⚡ Daily Signal Brief · Dark Factory v2 (0 Token · 纯本地实时去重 · 多主题动态推荐)</div>
       <h1 id="pageTitle"></h1>
       <div class="sub" id="pageSub"></div>
     </div>
     <div class="controls">
       <button class="btn accent" id="refreshNowBtn">🔄 立即更新</button>
       <button class="btn" id="refreshCfgBtn" title="配置一键刷新 Token">⚙️</button>
-      <button class="btn primary" id="copyLlmBtn">📋 复制 Top 15 喂给 AI 总结 (省 95% Token)</button>
+      <button class="btn" id="signalInfoBtn">ℹ️ Signal 算法说明</button>
+      <button class="btn primary" id="copyLlmBtn">📋 复制 Top 15 喂给 AI 总结</button>
       <button class="btn" id="themeBtn">浅色 Light</button>
     </div>
   </header>
@@ -364,9 +432,47 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
     <span class="mono" id="refreshTimer" style="font-size:12px;">0s</span>
   </div>
 
+  <section class="info-panel" id="signalInfoPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="font-size:14.5px;">📐 什么是 Signal（信号分）？—— 纯本地实时推荐算法透明拆解（0 Token）</strong>
+      <button class="btn" id="closeInfoBtn" style="padding:3px 9px; font-size:12px;">✕ 关闭</button>
+    </div>
+    <div style="font-size:12.8px; color:var(--muted); margin-top:6px;">
+      <code>Signal</code> 衡量<b>「一条事件有多值得你优先阅读」</b>。系统先用 Dark Factory 进化出的去重聚类引擎把跨媒体重复报道合并为单一事件，再按下面 4 项因子实时相乘打分；当你调整下方<b>关注主题</b>或<b>自定义关键词</b>时，浏览器会在 1 毫秒内动态重算全站每一条新闻的 Signal 分并重排推荐：
+    </div>
+    <div class="formula-box">
+      Signal = 多源共振 × 媒体权威权重 × 核心词与个人偏好加权（主题 + 自定义词） × 时间新鲜度
+    </div>
+    <div class="factor-grid">
+      <div class="factor-card">
+        <strong>1. 🔥 多源共振（核心放大器）</strong>
+        同一件事被越多篇、越多不同媒体同时报道，分值越高：单篇报道 <code>1.0×</code>，3 家媒体 5 篇约 <code>4.8×</code>，6 家媒体 15 篇可达 <code>8.2×</code>。
+      </div>
+      <div class="factor-card">
+        <strong>2. 🏛️ 媒体权威权重</strong>
+        按源头公信力预设基础权重：如美联储 <code>1.40</code>、WSJ / NYT / BBC / OpenAI / 华尔街见闻 <code>1.35</code>、STAT / The Block <code>1.30</code>、社区讨论源 <code>0.90</code>。
+      </div>
+      <div class="factor-card">
+        <strong>3. 🎯 动态主题与关键词偏好（可定制）</strong>
+        勾选你关注的主题后，主频道命中 <b>×2.20 (+120%)</b>，跨频道标题语义命中 <b>×1.60 (+60%)</b>，其余主题柔降至 <code>0.40×</code>；自定义关注词每命中 1 词额外 <b>+80%</b>（上限 +200%）。
+      </div>
+      <div class="factor-card">
+        <strong>4. ⏱️ 时间新鲜度</strong>
+        刚发布的突发拿满分 <code>1.00×</code>，随发布时长平滑衰减（最低保底 <code>0.65×</code>），确保重要深度报道不会过快沉底。
+      </div>
+    </div>
+    <div class="tier-row">
+      <strong style="color:var(--text);">分值速查：</strong>
+      <span class="pill mono">1.0 – 2.2 普通单源快讯</span>
+      <span class="pill blue mono">2.3 – 6.0 重点焦点 / 偏好命中</span>
+      <span class="pill amber mono">6.0+ 跨源刷屏级大事件</span>
+      <span style="margin-left:auto;">💡 鼠标悬停在任意卡片的 <code>Signal X.X</code> 上，可查看该条新闻的实时逐项拆解公式。</span>
+    </div>
+  </section>
+
   <section class="refresh-panel" id="refreshPanel">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <strong style="font-size:14px;">⚡ 随时一键触发云端抓取最新新闻（0 Token · 约 25 秒自动刷新本页）</strong>
+      <strong style="font-size:14px;">⚡ 随时一键触发云端抓取最新新闻（0 Token · 约 30 秒自动刷新本页）</strong>
       <button class="btn" id="closePanelBtn" style="padding:3px 9px; font-size:12px;">✕ 关闭</button>
     </div>
     <div style="font-size:12.5px; color:var(--muted); margin-top:6px;">
@@ -388,17 +494,44 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
 
   <section class="kpi-grid" id="kpiGrid"></section>
 
+  <section class="pref-panel" id="prefPanel">
+    <div class="pref-head">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong style="font-size:13.8px;">🎯 个性化主题与推荐权重</strong>
+        <span class="pill blue" id="prefStatusPill">综合全景（均衡推荐）</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <label style="font-size:12.3px; color:var(--muted); display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
+          <input type="checkbox" id="onlyFavToggle" /> 仅看我关注的主题
+        </label>
+        <button class="btn" id="resetPrefBtn" style="padding:3px 9px; font-size:11.8px;">↺ 重置默认</button>
+      </div>
+    </div>
+    <div class="pref-row">
+      <span class="pref-lbl">场景预设：</span>
+      <div id="presetGroup" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+    </div>
+    <div class="pref-row">
+      <span class="pref-lbl">重点主题：</span>
+      <div id="topicPrefGroup" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+    </div>
+    <div class="pref-row">
+      <span class="pref-lbl">关注词加权：</span>
+      <input class="kw-input" id="customKwInput" type="text" placeholder="输入你重点关注的公司/话题（逗号分隔，如: Nvidia, 黄金, Claude, 降息, Bitcoin）→ 实时 +80% Signal" />
+    </div>
+  </section>
+
   <section class="toolbar">
     <div class="tabs" id="catTabs"></div>
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
       <div class="sort-group" id="sortGroup" role="group" aria-label="排序方式">
         <button class="sort-btn" data-sort="time">🕒 最新时间优先</button>
-        <button class="sort-btn" data-sort="signal">🔥 热度信号优先</button>
+        <button class="sort-btn" data-sort="signal">🔥 推荐信号优先</button>
       </div>
       <label style="font-size:12.5px; color:var(--muted); display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
         <input type="checkbox" id="multiOnly" /> 仅看多源共振热点 (≥2 报道)
       </label>
-      <input class="search" id="searchBox" type="search" placeholder="搜索关键词（如 Nvidia / Fed / 美联储）..." />
+      <input class="search" id="searchBox" type="search" placeholder="搜索关键词（如 Nvidia / Fed / 黄金）..." />
     </div>
   </section>
 
@@ -413,13 +546,65 @@ let activeCat = "all";
 let query = "";
 let multiOnly = false;
 const SORT_KEY = "daily_brief_sort_v1";
+const PREF_KEY = "daily_brief_prefs_v1";
 let sortMode = localStorage.getItem(SORT_KEY) === "signal" ? "signal" : "time";
 const readIds = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
+
+const TOPIC_ORDER = ["finance", "ai_tech", "world", "science", "crypto", "cn"];
+const CAT_META = {{
+  all:     {{ label: "🔥 全部主题", short: "全部", cls: "blue" }},
+  finance: {{ label: "📈 金融 / 宏观", short: "金融宏观", cls: "green" }},
+  ai_tech: {{ label: "🤖 AI / 科技", short: "AI科技", cls: "blue" }},
+  world:   {{ label: "🌍 全球要闻", short: "全球要闻", cls: "red" }},
+  science: {{ label: "🧬 科学 / 医药", short: "科学医药", cls: "teal" }},
+  crypto:  {{ label: "🪙 Web3 / 加密", short: "Web3加密", cls: "amber" }},
+  cn:      {{ label: "🇨🇳 中文商业科技", short: "中文商业", cls: "purple" }},
+}};
+
+const PRESETS = [
+  {{ id: "all",     label: "✨ 综合全景",     topics: [],                         kws: "" }},
+  {{ id: "finance", label: "💼 金融投研",     topics: ["finance", "world", "cn"], kws: "" }},
+  {{ id: "ai",      label: "🤖 AI 与硬科技",  topics: ["ai_tech", "science"],     kws: "" }},
+  {{ id: "crypto",  label: "🪙 Web3 加密",    topics: ["crypto", "finance"],      kws: "" }},
+  {{ id: "science", label: "🧬 科学医药前沿", topics: ["science", "ai_tech"],     kws: "" }},
+  {{ id: "cn",      label: "🇨🇳 中文商业焦点", topics: ["cn", "finance", "ai_tech"], kws: "" }},
+];
+
+function loadPrefs() {{
+  try {{
+    const p = JSON.parse(localStorage.getItem(PREF_KEY) || "{{}}");
+    return {{
+      favTopics: Array.isArray(p.favTopics) ? p.favTopics.filter(t => TOPIC_ORDER.includes(t)) : [],
+      onlyFav: !!p.onlyFav,
+      customKwRaw: typeof p.customKwRaw === "string" ? p.customKwRaw : "",
+      preset: typeof p.preset === "string" ? p.preset : "all",
+    }};
+  }} catch (_) {{
+    return {{ favTopics: [], onlyFav: false, customKwRaw: "", preset: "all" }};
+  }}
+}}
+let prefs = loadPrefs();
+function savePrefs() {{ localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }}
+
+function parseCustomKws(raw) {{
+  return String(raw || "")
+    .split(/[,，、;；\\n]+/)
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 15);
+}}
+function matchKeyword(textLower, kw) {{
+  if (/^[a-z0-9_.\\-&+]+$/i.test(kw) && kw.length <= 4) {{
+    const escaped = kw.replace(/[.*+?^${{}}()|[\\]\\\\]/g, "\\\\$&");
+    return new RegExp(`(?<![a-z0-9])${{escaped}}(?![a-z0-9])`, "i").test(textLower);
+  }}
+  return textLower.includes(kw);
+}}
 
 function esc(s) {{ return String(s ?? "").replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}})[c]); }}
 function toast(msg) {{
   const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show");
-  clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 2200);
+  clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 2600);
 }}
 
 function pad2(n) {{ return String(n).padStart(2, "0"); }}
@@ -450,6 +635,62 @@ function timePillClass(ts) {{
   return "time-older";
 }}
 
+function computeSignal(ev, customKws) {{
+  const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
+  const ageH = ev.published_ts > 0 ? Math.max(0, (nowSec - ev.published_ts) / 3600) : 12;
+  const recency = 1.0 / (1.0 + ageH / 24.0);
+  const freshFactor = 0.65 + 0.35 * recency;
+
+  const resonance = ev.resonance || 1.0;
+  const avgWeight = ev.avg_weight || 1.0;
+  const baseKwFactor = 1.0 + Math.min(0.6, (ev.base_kw_hits || 0) * 0.12);
+
+  const evTopics = (ev.topics && ev.topics.length) ? ev.topics : [ev.category];
+  let topicFactor = 1.0;
+  let topicMatchType = "none";
+  if (prefs.favTopics.length > 0) {{
+    if (prefs.favTopics.includes(ev.category)) {{
+      topicFactor = 2.20;
+      topicMatchType = "primary";
+    }} else if (evTopics.some(t => prefs.favTopics.includes(t))) {{
+      topicFactor = 1.60;
+      topicMatchType = "cross";
+    }} else {{
+      topicFactor = 0.40;
+    }}
+  }}
+
+  const matchedKws = [];
+  if (customKws.length > 0) {{
+    const hay = (ev.title + " " + ev.snippet).toLowerCase();
+    for (const kw of customKws) {{
+      if (matchKeyword(hay, kw)) matchedKws.push(kw);
+    }}
+  }}
+  const userKwFactor = 1.0 + Math.min(2.0, matchedKws.length * 0.80);
+  const seenFactor = (ev.seen_before && ev.count < 3) ? 0.45 : 1.0;
+
+  const score = resonance * avgWeight * baseKwFactor * topicFactor * userKwFactor * freshFactor * seenFactor;
+  const parts = [
+    `共振 ${{resonance.toFixed(2)}}`,
+    `权威 ${{avgWeight.toFixed(2)}}`,
+    `核心词 ${{baseKwFactor.toFixed(2)}}`,
+  ];
+  if (prefs.favTopics.length > 0) parts.push(`主题偏好 ${{topicFactor.toFixed(2)}}`);
+  if (matchedKws.length > 0) parts.push(`关注词 ${{userKwFactor.toFixed(2)}}`);
+  parts.push(`新鲜度 ${{freshFactor.toFixed(2)}}`);
+  if (seenFactor < 1) parts.push(`昨日降权 0.45`);
+  const breakdown = `Signal ${{score.toFixed(1)}} = ${{parts.join(" × ")}}（点击查看算法说明）`;
+
+  return {{
+    score,
+    topicMatchType,
+    matchedKws,
+    breakdown,
+    isPrefHit: topicMatchType !== "none" || matchedKws.length > 0,
+  }};
+}}
+
 function syncSortButtons() {{
   document.querySelectorAll("#sortGroup .sort-btn").forEach(b => {{
     b.classList.toggle("active", b.dataset.sort === sortMode);
@@ -458,41 +699,40 @@ function syncSortButtons() {{
 
 function getVisibleEvents() {{
   const q = query.trim().toLowerCase();
-  const filtered = D.events.filter(ev => {{
-    if (activeCat !== "all" && ev.category !== activeCat) return false;
-    if (multiOnly && ev.count < 2) return false;
+  const customKws = parseCustomKws(prefs.customKwRaw);
+  const scored = [];
+  for (const ev of D.events) {{
+    if (activeCat !== "all" && ev.category !== activeCat) continue;
+    if (multiOnly && ev.count < 2) continue;
+    const sig = computeSignal(ev, customKws);
+    if (prefs.onlyFav && prefs.favTopics.length > 0 && sig.topicMatchType === "none" && sig.matchedKws.length === 0) {{
+      continue;
+    }}
     if (q) {{
       const hay = (ev.title + " " + ev.snippet + " " + ev.sources.join(" ")).toLowerCase();
-      if (!hay.includes(q)) return false;
+      if (!hay.includes(q)) continue;
     }}
-    return true;
-  }});
-  filtered.sort((a, b) => {{
+    scored.push({{ ev, sig }});
+  }}
+  scored.sort((a, b) => {{
     if (sortMode === "time") {{
-      const ta = a.published_ts || 0;
-      const tb = b.published_ts || 0;
+      const ta = a.ev.published_ts || 0;
+      const tb = b.ev.published_ts || 0;
       if (tb !== ta) return tb - ta;
-      return (b.signal_score - a.signal_score) || (b.count - a.count);
+      return (b.sig.score - a.sig.score) || (b.ev.count - a.ev.count);
     }}
-    if (b.signal_score !== a.signal_score) return b.signal_score - a.signal_score;
-    if (b.count !== a.count) return b.count - a.count;
-    return (b.published_ts || 0) - (a.published_ts || 0);
+    if (Math.abs(b.sig.score - a.sig.score) > 1e-6) return b.sig.score - a.sig.score;
+    if (b.ev.count !== a.ev.count) return b.ev.count - a.ev.count;
+    return (b.ev.published_ts || 0) - (a.ev.published_ts || 0);
   }});
-  return filtered;
+  return scored;
 }}
-
-const CAT_NAMES = {{
-  all: "🔥 全部高信号",
-  finance: "📈 金融 / 美股 / 宏观",
-  ai_tech: "🤖 AI / 大模型 / 科技",
-  cn: "🇨🇳 中文商业与科技"
-}};
 
 function renderHeader() {{
   document.getElementById("pageTitle").textContent = D.title;
   document.getElementById("pageSub").innerHTML = `
     <span class="pill blue mono">${{esc(D.generated_at)}} (GMT+8)</span>
-    <span class="pill green">${{D.feeds_ok}} / ${{D.feeds_total}} 实时订阅源</span>
+    <span class="pill green">${{D.feeds_ok}} / ${{D.feeds_total}} 实时订阅源 · ${{TOPIC_ORDER.length}} 大主题</span>
     <span class="pill purple mono">纯本地去重耗时: ${{D.dedup_ms.toFixed(1)}} ms (0 Token)</span>
     <span class="pill amber">🔄 每 30 分钟云端自动刷新</span>
   `;
@@ -501,7 +741,7 @@ function renderHeader() {{
     <div class="kpi">
       <div class="kpi-lbl">原始抓取文章 · Raw Fetched</div>
       <div class="kpi-val mono">${{st.raw_fetched}}</div>
-      <div class="kpi-sub">跨 ${{D.feeds_ok}} 个实时 RSS/Atom 源</div>
+      <div class="kpi-sub">跨 ${{D.feeds_ok}} 个实时 RSS/Atom 源（6 大主题）</div>
     </div>
     <div class="kpi">
       <div class="kpi-lbl">自动剔除噪音 · Noise Filtered</div>
@@ -521,29 +761,97 @@ function renderHeader() {{
   `;
 }}
 
+function renderPrefs() {{
+  document.getElementById("presetGroup").innerHTML = PRESETS.map(p =>
+    `<button class="preset-btn ${{prefs.preset === p.id ? "active" : ""}}" data-preset="${{p.id}}">${{p.label}}</button>`
+  ).join("");
+  document.getElementById("topicPrefGroup").innerHTML = TOPIC_ORDER.map(t => {{
+    const isFav = prefs.favTopics.includes(t);
+    return `<button class="topic-chip ${{isFav ? "fav" : ""}}" data-topic="${{t}}">${{isFav ? "⭐ " : ""}}${{CAT_META[t].label}}</button>`;
+  }}).join("");
+  document.getElementById("onlyFavToggle").checked = prefs.onlyFav;
+  const kwEl = document.getElementById("customKwInput");
+  if (kwEl.value !== prefs.customKwRaw) kwEl.value = prefs.customKwRaw;
+
+  const customKws = parseCustomKws(prefs.customKwRaw);
+  const statusEl = document.getElementById("prefStatusPill");
+  if (!prefs.favTopics.length && !customKws.length) {{
+    statusEl.textContent = "综合全景（6 主题均衡推荐）";
+    statusEl.className = "pill blue";
+  }} else {{
+    const bits = [];
+    if (prefs.favTopics.length) bits.push(`重点加权 ${{prefs.favTopics.length}} 个主题 (×2.2)`);
+    if (customKws.length) bits.push(`${{customKws.length}} 个自定义词 (+80%)`);
+    if (prefs.onlyFav && prefs.favTopics.length) bits.push("仅看已选");
+    statusEl.textContent = bits.join(" · ");
+    statusEl.className = "pill green";
+  }}
+
+  document.querySelectorAll("#presetGroup .preset-btn").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const p = PRESETS.find(x => x.id === btn.dataset.preset);
+      if (!p) return;
+      prefs.preset = p.id;
+      prefs.favTopics = [...p.topics];
+      if (p.id === "all") {{
+        prefs.onlyFav = false;
+      }} else {{
+        sortMode = "signal";
+        localStorage.setItem(SORT_KEY, sortMode);
+        toast(`🎯 已切换「${{p.label}}」，动态重算 Signal 并按推荐优先排序`);
+      }}
+      savePrefs();
+      renderPrefs();
+      renderList();
+    }});
+  }});
+
+  document.querySelectorAll("#topicPrefGroup .topic-chip").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const t = btn.dataset.topic;
+      const i = prefs.favTopics.indexOf(t);
+      if (i >= 0) prefs.favTopics.splice(i, 1); else prefs.favTopics.push(t);
+      prefs.preset = prefs.favTopics.length === 0 ? "all" : "custom";
+      if (prefs.favTopics.length > 0 && sortMode === "time") {{
+        toast("⭐ 已动态更新 Signal 推荐分（切到「🔥 推荐信号优先」或勾选「仅看我关注的主题」立见重排）");
+      }}
+      savePrefs();
+      renderPrefs();
+      renderList();
+    }});
+  }});
+}}
+
 function renderTabs() {{
-  const counts = {{ all: D.events.length, finance: 0, ai_tech: 0, cn: 0 }};
+  const counts = {{ all: D.events.length }};
+  for (const t of TOPIC_ORDER) counts[t] = 0;
   for (const ev of D.events) if (counts[ev.category] != null) counts[ev.category]++;
-  document.getElementById("catTabs").innerHTML = ["all", "finance", "ai_tech", "cn"].map(k =>
-    `<button class="tab ${{activeCat === k ? "active" : ""}}" data-c="${{k}}">${{CAT_NAMES[k]}} (${{counts[k]}})</button>`
+  document.getElementById("catTabs").innerHTML = ["all", ...TOPIC_ORDER].map(k =>
+    `<button class="tab ${{activeCat === k ? "active" : ""}}" data-c="${{k}}">${{CAT_META[k].label}} (${{counts[k]}})</button>`
   ).join("");
   document.querySelectorAll("#catTabs .tab").forEach(b => b.addEventListener("click", () => {{ activeCat = b.dataset.c; renderTabs(); renderList(); }}));
 }}
 
 function renderList() {{
   syncSortButtons();
-  const filtered = getVisibleEvents();
+  const visible = getVisibleEvents();
 
-  if (!filtered.length) {{
-    document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">当前筛选条件下暂无事件。</div>`;
+  if (!visible.length) {{
+    document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">当前筛选或关注主题条件下暂无匹配事件，可取消勾选「仅看我关注的主题」或切换频道。</div>`;
     return;
   }}
 
-  document.getElementById("eventList").innerHTML = filtered.map((ev, idx) => {{
+  document.getElementById("eventList").innerHTML = visible.map(({{ ev, sig }}, idx) => {{
     const isHot = ev.count >= 2;
     const isRead = readIds.has(ev.id);
-    const catPillCls = ev.category === "finance" ? "green" : ev.category === "ai_tech" ? "blue" : "purple";
+    const meta = CAT_META[ev.category] || {{ label: ev.category, cls: "blue" }};
     const tCls = timePillClass(ev.published_ts);
+    const sigCls = sig.score >= 6 ? "sig-high" : (sig.score >= 2.3 ? "blue" : "");
+    const prefBadges = [];
+    if (sig.topicMatchType === "primary") prefBadges.push(`<span class="pill match-pill">⭐ 偏好主题 ×2.2</span>`);
+    else if (sig.topicMatchType === "cross") prefBadges.push(`<span class="pill match-pill">⭐ 跨源主题命中 ×1.6</span>`);
+    if (sig.matchedKws.length) prefBadges.push(`<span class="pill match-pill">🎯 命中: ${{esc(sig.matchedKws.slice(0, 3).join(", "))}}</span>`);
+
     const dupHtml = ev.others.length ? `
       <details class="ev-more">
         <summary>展开被自动折叠的其余 ${{ev.others.length}} 篇同事件报道（${{esc(ev.sources.join(" · "))}}）</summary>
@@ -553,16 +861,17 @@ function renderList() {{
       </details>
     ` : "";
     return `
-      <article class="ev-card ${{isHot ? "hot" : ""}} ${{isRead ? "read" : ""}}">
+      <article class="ev-card ${{isHot ? "hot" : ""}} ${{sig.isPrefHit ? "pref-hit" : ""}} ${{isRead ? "read" : ""}}">
         <div class="ev-top">
           <div class="ev-pills">
             <span class="pill mono">#${{idx + 1}}</span>
             <span class="pill ${{tCls}} mono js-time" data-ts="${{ev.published_ts || 0}}" title="新闻最新更新时间">${{fmtTimePill(ev.published_ts)}}</span>
-            <span class="pill ${{catPillCls}}">${{CAT_NAMES[ev.category] || ev.category}}</span>
+            <span class="pill ${{meta.cls}}">${{meta.label}}</span>
             <span class="pill mono">${{esc(ev.source)}}</span>
             ${{isHot ? `<span class="pill amber">🔥 ${{ev.count}} 篇同事件折叠 (${{ev.unique_sources}} 源)</span>` : ""}}
+            ${{prefBadges.join("")}}
             ${{ev.seen_before ? `<span class="pill">昨日已推</span>` : ""}}
-            <span class="pill mono">Signal ${{ev.signal_score.toFixed(1)}}</span>
+            <button type="button" class="pill mono sig-btn ${{sigCls}}" data-sig-help="1" title="${{esc(sig.breakdown)}}">Signal ${{sig.score.toFixed(1)}} ⓘ</button>
           </div>
           <button class="btn" style="padding:3px 9px; font-size:11.5px;" data-read="${{esc(ev.id)}}">${{isRead ? "↺ 标为未读" : "✓ 已读"}}</button>
         </div>
@@ -581,7 +890,43 @@ function renderList() {{
       renderList();
     }});
   }});
+  document.querySelectorAll("[data-sig-help]").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const panel = document.getElementById("signalInfoPanel");
+      panel.classList.add("open");
+      panel.scrollIntoView({{ behavior: "smooth", block: "nearest" }});
+    }});
+  }});
 }}
+
+document.getElementById("signalInfoBtn").addEventListener("click", () => {{
+  document.getElementById("signalInfoPanel").classList.toggle("open");
+}});
+document.getElementById("closeInfoBtn").addEventListener("click", () => {{
+  document.getElementById("signalInfoPanel").classList.remove("open");
+}});
+document.getElementById("onlyFavToggle").addEventListener("change", e => {{
+  prefs.onlyFav = e.target.checked;
+  if (prefs.onlyFav && prefs.favTopics.length === 0) {{
+    toast("💡 请先在上方点击勾选 1 个或多个「重点主题」");
+  }}
+  savePrefs();
+  renderPrefs();
+  renderList();
+}});
+document.getElementById("customKwInput").addEventListener("input", e => {{
+  prefs.customKwRaw = e.target.value;
+  savePrefs();
+  renderPrefs();
+  renderList();
+}});
+document.getElementById("resetPrefBtn").addEventListener("click", () => {{
+  prefs = {{ favTopics: [], onlyFav: false, customKwRaw: "", preset: "all" }};
+  savePrefs();
+  renderPrefs();
+  renderList();
+  toast("↺ 已恢复综合全景默认推荐");
+}});
 
 document.querySelectorAll("#sortGroup .sort-btn").forEach(btn => {{
   btn.addEventListener("click", () => {{
@@ -606,13 +951,15 @@ document.getElementById("themeBtn").addEventListener("click", () => {{
   document.getElementById("themeBtn").textContent = nxt === "dark" ? "浅色 Light" : "深色 Dark";
 }});
 document.getElementById("copyLlmBtn").addEventListener("click", async () => {{
-  const top15 = getVisibleEvents().slice(0, 15).map((e, i) => {{
-    const tsStr = e.published_ts ? ` | ${{fmtExactTime(e.published_ts)}}` : "";
-    return `${{i+1}}. [${{e.category}} | ${{e.count}} 篇报道 | ${{e.source}}${{tsStr}}] ${{e.title}}\\n   摘要: ${{e.snippet.slice(0, 180)}}`;
+  const top15 = getVisibleEvents().slice(0, 15).map(({{ ev, sig }}, i) => {{
+    const tsStr = ev.published_ts ? ` | ${{fmtExactTime(ev.published_ts)}}` : "";
+    const meta = CAT_META[ev.category] || {{ short: ev.category }};
+    return `${{i+1}}. [${{meta.short}} | Signal ${{sig.score.toFixed(1)}} | ${{ev.count}} 篇报道 | ${{ev.source}}${{tsStr}}] ${{ev.title}}\\n   摘要: ${{ev.snippet.slice(0, 180)}}`;
   }}).join("\\n");
-  const modeLabel = sortMode === "time" ? "按最新时间排序" : "按热度信号排序";
-  const prompt = `请根据以下已由本地引擎去重浓缩的今日 Top 15 金融与科技事件（${{modeLabel}}），用中文为我生成一份 300 字以内的核心要点晨报（按宏观/美股/AI 分组）：\\n\\n` + top15;
-  try {{ await navigator.clipboard.writeText(prompt); toast("✅ 已复制当前排序 Top 15 提示词，直接发给 AI 省 95% Token！"); }} catch (_) {{}}
+  const modeLabel = sortMode === "time" ? "按最新时间排序" : "按动态推荐 Signal 排序";
+  const prefNote = prefs.favTopics.length ? `（用户重点关注：${{prefs.favTopics.map(t => CAT_META[t].short).join("、")}}）` : "";
+  const prompt = `请根据以下已由本地引擎去重浓缩的今日 Top 15 高信号事件（${{modeLabel}}${{prefNote}}），用中文为我生成一份 300 字以内的核心要点晨报（按主题分组）：\\n\\n` + top15;
+  try {{ await navigator.clipboard.writeText(prompt); toast("✅ 已复制当前排序与偏好的 Top 15 提示词，直接发给 AI 省 95% Token！"); }} catch (_) {{}}
 }});
 
 // ---- On-Demand Cloud Refresh (GitHub Actions workflow_dispatch + Live Polling) ----
@@ -668,7 +1015,7 @@ async function pollUntilDeployed(prevRunId, pat) {{
             return;
           }}
         }} else {{
-          setRefreshStatus(`⏳ 云端正在拉取 17 源并去重部署（状态: ${{run.status}}）...`);
+          setRefreshStatus(`⏳ 云端正在拉取 ${{D.feeds_total}} 源并去重部署（状态: ${{run.status}}）...`);
         }}
       }}
     }}
@@ -682,7 +1029,7 @@ async function pollUntilDeployed(prevRunId, pat) {{
 async function triggerCloudRefresh(pat) {{
   const btn = document.getElementById("refreshNowBtn");
   btn.disabled = true;
-  setRefreshStatus("🚀 正在触发 GitHub 云端抓取 17 个实时新闻源...");
+  setRefreshStatus(`🚀 正在触发 GitHub 云端抓取 ${{D.feeds_total}} 个实时新闻源...`);
   try {{
     const prev = await getLatestRun(pat);
     const prevId = prev ? prev.id : null;
@@ -697,8 +1044,8 @@ async function triggerCloudRefresh(pat) {{
     }});
     if (resp.status === 204 || resp.ok) {{
       document.getElementById("refreshPanel").classList.remove("open");
-      toast("🚀 已触发云端刷新，约 25 秒后自动更新页面！");
-      setRefreshStatus("⏳ 已提交云端任务，正在抓取 17 源并去重（约 25 秒）...");
+      toast("🚀 已触发云端刷新，约 30 秒后自动更新页面！");
+      setRefreshStatus(`⏳ 已提交云端任务，正在抓取 ${{D.feeds_total}} 源并去重（约 30 秒）...`);
       await pollUntilDeployed(prevId, pat);
     }} else if (resp.status === 401) {{
       setRefreshStatus("❌ HTTP 401：Token 本身无效或已过期，请检查复制是否完整。");
@@ -765,6 +1112,7 @@ document.getElementById("hardReloadBtn").addEventListener("click", () => {{
 syncRefreshBtnLabel();
 
 renderHeader();
+renderPrefs();
 renderTabs();
 renderList();
 </script>
@@ -781,14 +1129,18 @@ def run_brief(
 ) -> dict:
     cfg = json.loads(feeds_path.read_text(encoding="utf-8"))
     feeds = cfg.get("feeds", [])
-    max_per_feed = int(cfg.get("max_items_per_feed", 25))
+    max_per_feed = int(cfg.get("max_items_per_feed", 20))
     max_age_sec = float(cfg.get("max_age_hours", 48)) * 3600.0
-    boost_kws = [k.lower() for k in cfg.get("boost_keywords", [])]
+    boost_patterns = [_compile_kw_pattern(k) for k in cfg.get("boost_keywords", []) if k.strip()]
+    topic_patterns = {
+        topic: [_compile_kw_pattern(k) for k in kws if k.strip()]
+        for topic, kws in cfg.get("topic_keywords", {}).items()
+    }
     mute_kws = [k.lower() for k in cfg.get("mute_keywords", [])]
 
     raw_articles: list[dict] = []
     feeds_ok = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=14) as ex:
         futs = [ex.submit(_fetch_one_feed, f, max_per_feed) for f in feeds]
         for fut in concurrent.futures.as_completed(futs):
             name, items, err = fut.result()
@@ -842,15 +1194,23 @@ def run_brief(
         others = [m for m in members if m["id"] != rep["id"]]
         unique_sources = sorted({m["source"] for m in members})
 
-        # Personal signal score: multi-source resonance + feed authority + keyword boost + freshness
-        combined_low = " ".join(m["title"].lower() for m in members)
-        kw_hits = sum(1 for kw in boost_kws if kw in combined_low)
+        # Signal score components: multi-source resonance + feed authority + keyword boost + freshness
+        combined_titles = " ".join(m["title"] for m in members)
+        kw_hits = sum(1 for pat in boost_patterns if pat.search(combined_titles))
         avg_weight = sum(m["feed_weight"] for m in members) / len(members)
         newest_ts = max((m["published_ts"] for m in members), default=0.0)
         age_h = max(0.0, (now - newest_ts) / 3600.0) if newest_ts > 0 else 12.0
         recency = 1.0 / (1.0 + age_h / 24.0)
         resonance = 1.0 + 1.15 * math.log2(len(members)) + 0.55 * max(0, len(unique_sources) - 1)
-        sig = resonance * avg_weight * (1.0 + min(0.8, kw_hits * 0.14)) * (0.65 + 0.35 * recency)
+        base_kw_factor = 1.0 + min(0.6, kw_hits * 0.12)
+        sig = resonance * avg_weight * base_kw_factor * (0.65 + 0.35 * recency)
+
+        # Cross-topic semantic tags based on representative headline (avoids tangential noise in large clusters)
+        rep_title = rep["title"]
+        matched_topics = {rep["category"]}
+        for topic_id, pats in topic_patterns.items():
+            if topic_id not in matched_topics and any(p.search(rep_title) for p in pats):
+                matched_topics.add(topic_id)
 
         fp = _event_fingerprint(rep["title"])
         seen_before = fp in seen_map
@@ -866,11 +1226,15 @@ def run_brief(
                 "snippet": rep["snippet"][:260],
                 "source": rep["source"],
                 "category": rep["category"],
+                "topics": sorted(matched_topics),
                 "url": rep["url"],
                 "published_ts": round(newest_ts, 1),
                 "count": len(members),
                 "unique_sources": len(unique_sources),
                 "sources": unique_sources,
+                "resonance": round(resonance, 3),
+                "avg_weight": round(avg_weight, 3),
+                "base_kw_hits": kw_hits,
                 "signal_score": round(sig, 2),
                 "seen_before": seen_before,
                 "others": [
@@ -917,7 +1281,7 @@ def run_brief(
             "multi_source_events": sum(1 for e in events if e["count"] >= 2),
             "reduction_pct": round(reduction_pct, 1),
         },
-        "events": events[: max(top_n, 250)],
+        "events": events[: max(top_n, 450)],
     }
 
     out_html.write_text(render_brief_html(payload, show_hub_nav=show_hub_nav), encoding="utf-8")
