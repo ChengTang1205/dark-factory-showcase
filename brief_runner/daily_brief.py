@@ -280,6 +280,27 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
     opacity: 0; transform: translateY(10px); transition: all 0.2s ease; pointer-events: none;
   }}
   .toast.show {{ opacity: 1; transform: translateY(0); }}
+  .btn.accent {{ background: var(--accent); color: #061320; border-color: transparent; font-weight: 800; }}
+  .btn.accent:hover {{ filter: brightness(1.08); color: #061320; }}
+  .btn:disabled {{ opacity: 0.6; cursor: wait; }}
+  .refresh-panel {{
+    display: none; background: var(--surface); border: 1px solid var(--accent); border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }}
+  .refresh-panel.open {{ display: block; }}
+  .refresh-row {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }}
+  .tok-input {{
+    flex: 1; min-width: 240px; background: var(--code-bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px; padding: 7px 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; outline: none;
+  }}
+  .tok-input:focus {{ border-color: var(--accent); }}
+  .status-bar {{
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 16px; font-size: 13px; font-weight: 700; color: var(--accent);
+  }}
+  .status-bar.show {{ display: flex; }}
 </style>
 </head>
 <body>
@@ -302,10 +323,39 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
       <div class="sub" id="pageSub"></div>
     </div>
     <div class="controls">
+      <button class="btn accent" id="refreshNowBtn">🔄 立即更新</button>
+      <button class="btn" id="refreshCfgBtn" title="配置一键刷新 Token">⚙️</button>
       <button class="btn primary" id="copyLlmBtn">📋 复制 Top 15 喂给 AI 总结 (省 95% Token)</button>
       <button class="btn" id="themeBtn">浅色 Light</button>
     </div>
   </header>
+
+  <div class="status-bar" id="refreshStatusBar">
+    <span id="refreshStatusText">⏳ 正在云端抓取最新新闻...</span>
+    <span class="mono" id="refreshTimer" style="font-size:12px;">0s</span>
+  </div>
+
+  <section class="refresh-panel" id="refreshPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="font-size:14px;">⚡ 随时一键触发云端抓取最新新闻（0 Token · 约 25 秒自动刷新本页）</strong>
+      <button class="btn" id="closePanelBtn" style="padding:3px 9px; font-size:12px;">✕ 关闭</button>
+    </div>
+    <div style="font-size:12.5px; color:var(--muted); margin-top:6px;">
+      <b>方式 A（推荐，一次配置以后永久一键原地刷新）：</b>
+      点此 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:700;">新建 Fine-Grained Token ↗</a>（仅勾选仓库 <code>dark-factory-showcase</code> 的 <code>Actions: Read and write</code> 权限），粘贴到下方。Token <b>只存在你当前浏览器本地</b>，绝不上传服务器。
+    </div>
+    <div class="refresh-row">
+      <input class="tok-input" id="patInput" type="password" placeholder="粘贴 github_pat_...（仅存本地 localStorage）" />
+      <button class="btn accent" id="saveAndRunBtn">💾 保存并立即更新</button>
+      <button class="btn" id="clearPatBtn">🗑️ 清除本地 Token</button>
+    </div>
+    <div class="refresh-row" style="padding-top:10px; border-top:1px dashed var(--border);">
+      <span style="font-size:12.5px; color:var(--muted);"><b>方式 B（免配置）：</b></span>
+      <a class="btn" id="ghDispatchLink" href="https://github.com/ChengTang1205/dark-factory-showcase/actions/workflows/update-brief.yml" target="_blank" rel="noopener noreferrer">🔗 去 GitHub 点 Run workflow ↗</a>
+      <button class="btn" id="watchLatestBtn">👀 监听云端构建完成后自动刷新</button>
+      <button class="btn" id="hardReloadBtn">♻️ 强制拉取线上最新缓存</button>
+    </div>
+  </section>
 
   <section class="kpi-grid" id="kpiGrid"></section>
 
@@ -460,6 +510,149 @@ document.getElementById("copyLlmBtn").addEventListener("click", async () => {{
   const prompt = `请根据以下已由本地引擎去重浓缩的今日 Top 15 高信号金融与科技事件，用中文为我生成一份 300 字以内的核心要点晨报（按宏观/美股/AI 分组）：\\n\\n` + top15;
   try {{ await navigator.clipboard.writeText(prompt); toast("✅ 已复制压缩版 Top 15 提示词，直接发给 AI 省 95% Token！"); }} catch (_) {{}}
 }});
+
+// ---- On-Demand Cloud Refresh (GitHub Actions workflow_dispatch + Live Polling) ----
+const GH_OWNER = "ChengTang1205";
+const GH_REPO = "dark-factory-showcase";
+const GH_WORKFLOW = "update-brief.yml";
+const PAT_KEY = "daily_brief_gh_pat_v1";
+const RUNS_API = `https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/actions/workflows/${{GH_WORKFLOW}}/runs?per_page=1`;
+const DISPATCH_API = `https://api.github.com/repos/${{GH_OWNER}}/${{GH_REPO}}/actions/workflows/${{GH_WORKFLOW}}/dispatches`;
+
+function setRefreshStatus(msg, show = true) {{
+  const bar = document.getElementById("refreshStatusBar");
+  document.getElementById("refreshStatusText").textContent = msg;
+  bar.classList.toggle("show", show);
+}}
+
+async function getLatestRun(pat) {{
+  const headers = {{ "Accept": "application/vnd.github+json" }};
+  if (pat) headers["Authorization"] = `Bearer ${{pat}}`;
+  const resp = await fetch(`${{RUNS_API}}&_t=${{Date.now()}}`, {{ headers, cache: "no-store" }});
+  if (!resp.ok) return null;
+  const data = await resp.json();
+  return (data.workflow_runs && data.workflow_runs[0]) || null;
+}}
+
+async function pollUntilDeployed(prevRunId, pat) {{
+  const btn = document.getElementById("refreshNowBtn");
+  btn.disabled = true;
+  const startMs = Date.now();
+  const timerId = setInterval(() => {{
+    document.getElementById("refreshTimer").textContent = `${{Math.floor((Date.now() - startMs) / 1000)}}s`;
+  }}, 1000);
+
+  let targetId = null;
+  try {{
+    for (let i = 0; i < 45; i++) {{
+      await new Promise(r => setTimeout(r, 3000));
+      const run = await getLatestRun(pat);
+      if (!run) continue;
+      if (!targetId && run.id !== prevRunId) targetId = run.id;
+      if (targetId && run.id === targetId) {{
+        if (run.status === "completed") {{
+          clearInterval(timerId);
+          if (run.conclusion === "success") {{
+            setRefreshStatus("✅ 云端抓取与去重已完成！正在加载最新早报...");
+            await new Promise(r => setTimeout(r, 2000));
+            const base = location.href.split("?")[0];
+            location.replace(`${{base}}?_r=${{Date.now()}}`);
+            return;
+          }} else {{
+            setRefreshStatus(`⚠️ 云端任务结束状态: ${{run.conclusion}}，请查看 GitHub Actions 日志`);
+            btn.disabled = false;
+            return;
+          }}
+        }} else {{
+          setRefreshStatus(`⏳ 云端正在拉取 17 源并去重部署（状态: ${{run.status}}）...`);
+        }}
+      }}
+    }}
+    setRefreshStatus("⚠️ 等待超时，可点击「强制拉取线上最新缓存」查看结果");
+  }} finally {{
+    clearInterval(timerId);
+    btn.disabled = false;
+  }}
+}}
+
+async function triggerCloudRefresh(pat) {{
+  const btn = document.getElementById("refreshNowBtn");
+  btn.disabled = true;
+  setRefreshStatus("🚀 正在触发 GitHub 云端抓取 17 个实时新闻源...");
+  try {{
+    const prev = await getLatestRun(pat);
+    const prevId = prev ? prev.id : null;
+    const resp = await fetch(DISPATCH_API, {{
+      method: "POST",
+      headers: {{
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${{pat}}`,
+        "Content-Type": "application/json",
+      }},
+      body: JSON.stringify({{ ref: "main" }}),
+    }});
+    if (resp.status === 204 || resp.ok) {{
+      document.getElementById("refreshPanel").classList.remove("open");
+      toast("🚀 已触发云端刷新，约 25 秒后自动更新页面！");
+      setRefreshStatus("⏳ 已提交云端任务，正在抓取 17 源并去重（约 25 秒）...");
+      await pollUntilDeployed(prevId, pat);
+    }} else if (resp.status === 401 || resp.status === 403) {{
+      setRefreshStatus("❌ Token 无效或缺少 Actions: Read and write 权限，请重新配置。");
+      document.getElementById("refreshPanel").classList.add("open");
+      btn.disabled = false;
+    }} else {{
+      setRefreshStatus(`⚠️ 触发失败 (HTTP ${{resp.status}})，可改用下方 GitHub 快捷链接。`);
+      btn.disabled = false;
+    }}
+  }} catch (err) {{
+    setRefreshStatus(`⚠️ 网络请求失败: ${{err.message}}`);
+    btn.disabled = false;
+  }}
+}}
+
+function syncRefreshBtnLabel() {{
+  const hasPat = !!localStorage.getItem(PAT_KEY);
+  document.getElementById("refreshNowBtn").textContent = hasPat ? "🔄 立即更新" : "🔄 立即更新";
+  document.getElementById("patInput").value = localStorage.getItem(PAT_KEY) || "";
+}}
+
+document.getElementById("refreshNowBtn").addEventListener("click", () => {{
+  const pat = (localStorage.getItem(PAT_KEY) || "").trim();
+  if (pat) {{
+    triggerCloudRefresh(pat);
+  }} else {{
+    document.getElementById("refreshPanel").classList.toggle("open");
+  }}
+}});
+document.getElementById("refreshCfgBtn").addEventListener("click", () => {{
+  document.getElementById("refreshPanel").classList.toggle("open");
+}});
+document.getElementById("closePanelBtn").addEventListener("click", () => {{
+  document.getElementById("refreshPanel").classList.remove("open");
+}});
+document.getElementById("saveAndRunBtn").addEventListener("click", () => {{
+  const pat = document.getElementById("patInput").value.trim();
+  if (!pat) {{ toast("请先粘贴 GitHub Fine-Grained Token"); return; }}
+  localStorage.setItem(PAT_KEY, pat);
+  syncRefreshBtnLabel();
+  triggerCloudRefresh(pat);
+}});
+document.getElementById("clearPatBtn").addEventListener("click", () => {{
+  localStorage.removeItem(PAT_KEY);
+  syncRefreshBtnLabel();
+  toast("🗑️ 已清除本地保存的 Token");
+}});
+document.getElementById("watchLatestBtn").addEventListener("click", async () => {{
+  document.getElementById("refreshPanel").classList.remove("open");
+  const prev = await getLatestRun(null);
+  setRefreshStatus("👀 正在监听新的云端刷新任务完成（去 GitHub 点 Run workflow 后此处将自动刷新）...");
+  await pollUntilDeployed(prev ? prev.id : null, null);
+}});
+document.getElementById("hardReloadBtn").addEventListener("click", () => {{
+  const base = location.href.split("?")[0];
+  location.replace(`${{base}}?_r=${{Date.now()}}`);
+}});
+syncRefreshBtnLabel();
 
 renderHeader();
 renderTabs();
