@@ -265,8 +265,8 @@
     <p class="hero-sub" id="heroSub"></p>
     <div class="hero-ctas">
       <a class="btn primary" href="redact.html" id="ctaTool"></a>
-      <a class="btn accent" href="#portfolio" id="ctaDemos"></a>
-      <a class="btn" href="pii-redactor.html" id="ctaPresidio"></a>
+      <a class="btn accent" href="brief-sample.html" id="ctaBrief"></a>
+      <a class="btn" href="#portfolio" id="ctaDemos"></a>
     </div>
     <div class="proof-grid" id="proofGrid"></div>
   </section>
@@ -317,12 +317,14 @@
 let currentLang = "bi";
 
 const NAV_ITEMS = [
-  { href: "index.html", bi: "🏠 总览首页 · Overview", zh: "🏠 总览首页", en: "🏠 Overview", active: true },
-  { href: "markdown-it.html", bi: "Demo 1: markdown-it (+68.9%)", zh: "Demo 1：Markdown 提速", en: "Demo 1: markdown-it" },
-  { href: "rag-fiqa.html", bi: "Demo 2: 词法 RAG (0.2642)", zh: "Demo 2：金融词法 RAG", en: "Demo 2: FiQA Lexical" },
-  { href: "hybrid-rag-fiqa.html", bi: "Demo 3: Hybrid RAG (0.4190)", zh: "Demo 3：混合检索 RAG", en: "Demo 3: FiQA Hybrid" },
-  { href: "pii-redactor.html", bi: "Demo 4: 隐私脱敏 (胜 Presidio)", zh: "Demo 4：AI 隐私脱敏", en: "Demo 4: PII Guard" },
-  { href: "redact.html", bi: "🛡️ 在线脱敏工具 · Use Tool", zh: "🛡️ 在线脱敏小工具", en: "🛡️ Use Tool", tool: true }
+  { href: "index.html", bi: "🏠 总览首页", zh: "🏠 总览首页", en: "🏠 Overview", active: true },
+  { href: "markdown-it.html", bi: "Demo 1: markdown-it", zh: "Demo 1：Markdown", en: "Demo 1: markdown-it" },
+  { href: "rag-fiqa.html", bi: "Demo 2: 词法 RAG", zh: "Demo 2：词法 RAG", en: "Demo 2: Lexical RAG" },
+  { href: "hybrid-rag-fiqa.html", bi: "Demo 3: Hybrid RAG", zh: "Demo 3：混合 RAG", en: "Demo 3: Hybrid RAG" },
+  { href: "pii-redactor.html", bi: "Demo 4: 隐私脱敏", zh: "Demo 4：隐私脱敏", en: "Demo 4: PII Guard" },
+  { href: "news-dedup.html", bi: "Demo 5: 资讯去重", zh: "Demo 5：资讯去重", en: "Demo 5: News Dedup" },
+  { href: "redact.html", bi: "🛡️ 脱敏工具", zh: "🛡️ 脱敏工具", en: "🛡️ Redact Tool", tool: true },
+  { href: "brief-sample.html", bi: "📰 今日早报示例", zh: "📰 今日早报示例", en: "📰 Live Brief", tool: true }
 ];
 
 const I18N = {
@@ -344,25 +346,25 @@ const I18N = {
     en: "Dark Factory v2 fuses autonomous hypothesis-driven Autoresearch with 3-layer industrial governance: isolated Git Worktrees, SHA-256 tamper-locked harnesses, physically sealed Blind Holdout verification, and cross-tier read-only independent security review — delivering zero-inference-cost production code with zero main-branch drift."
   },
   ctaTool: {
-    bi: "🛡️ 立即体验：AI 隐私脱敏工具 (纯本地零上传) →",
+    bi: "🛡️ 立即体验：AI 隐私脱敏工具 (零上传) →",
     zh: "🛡️ 立即试用：AI 隐私脱敏小工具（纯本地零上传）→",
-    en: "🛡️ Try Live App: Local AI Privacy Guard →"
+    en: "🛡️ Live Tool 1: Local AI Privacy Guard →"
+  },
+  ctaBrief: {
+    bi: "📰 查看今日 16 源实时早报示例 (0 Token) →",
+    zh: "📰 查看今日 16 源实时去重早报示例 →",
+    en: "📰 Live Tool 2: Today's Signal Brief →"
   },
   ctaDemos: {
-    bi: "📊 查看 4 大跨赛道实证案例 ↓",
-    zh: "📊 查看 4 大跨赛道真实案例 ↓",
-    en: "📊 Explore All 4 Verified Demos ↓"
-  },
-  ctaPresidio: {
-    bi: "🔬 查看同机胜微软 Presidio 评测报告",
-    zh: "🔬 查看同机超越微软 Presidio 完整报告",
-    en: "🔬 View Presidio Benchmark Report"
+    bi: "📊 浏览 5 大跨赛道实证案例 ↓",
+    zh: "📊 查看 5 大跨赛道真实案例 ↓",
+    en: "📊 Explore All 5 Verified Demos ↓"
   },
   proofs: [
     {
-      val: "4 / 4", color: "var(--green)",
-      lbl: { bi: "跨赛道全部跑赢主流对标库", zh: "四大真实赛道全面胜出", en: "Wins Across All 4 Tracks" },
-      sub: { bi: "系统解析 · 词法 RAG · 混合 RAG · 隐私脱敏", zh: "覆盖底层系统、AI 检索与日常应用", en: "Systems · Lexical IR · Hybrid RAG · Privacy App" }
+      val: "5 / 5", color: "var(--green)",
+      lbl: { bi: "五大真实赛道全面胜出主流库", zh: "五大跨赛道真实基准全部胜出", en: "Wins Across All 5 Tracks" },
+      sub: { bi: "解析 · 词法/混合 RAG · 隐私脱敏 · 资讯去重", zh: "覆盖系统、检索、安全与每日信息流产品", en: "Systems · RAG · Privacy · Daily News Brief" }
     },
     {
       val: "77×", color: "var(--accent)",
@@ -412,9 +414,9 @@ const I18N = {
     }
   ],
   portTitle: {
-    bi: "四大跨赛道实证案例 · Verified Showcase Portfolio",
-    zh: "四大跨赛道真实黑灯实验战绩（点击卡片查看完整账本、双曲线与代码 Diff）",
-    en: "Four Cross-Domain Verified Showcases (Click Any Card for Ledger, Charts & Diff)"
+    bi: "五大跨赛道实证案例 · Verified Showcase Portfolio",
+    zh: "五大跨赛道真实黑灯实验战绩（点击卡片查看完整账本、双曲线与代码 Diff）",
+    en: "Five Cross-Domain Verified Showcases (Click Any Card for Ledger, Charts & Diff)"
   },
   portSub: {
     bi: "全部基于真实开源项目与公开权威评测集，同机公平对标业界主流开源库",
@@ -576,6 +578,27 @@ const DEMOS = [
     },
     cta: { bi: "查看对比与脱敏预览 →", zh: "查看评测与效果对比 →", en: "Benchmark & Preview →" },
     toolCta: { bi: "🛡️ 直接使用工具", zh: "🛡️ 立即试用", en: "🛡️ Use Tool" }
+  },
+  {
+    href: "news-dedup.html",
+    toolHref: "brief-sample.html",
+    featured: true,
+    track: { bi: "Demo 5 · 每日资讯去重早报 / Daily Signal Brief", zh: "Demo 5 · 每日资讯去重降噪早报引擎", en: "Demo 5 · Daily News Signal Filter" },
+    trackCls: "green",
+    verdict: "APPROVED · 0 blocking issues",
+    verdictCls: "green",
+    title: { bi: "ACL 2020 WCEP-10 多源事件去重聚类 (中英双语 · 0 依赖)", zh: "多源财经/AI 新闻自动去重降噪引擎（0 Token 本地早报）", en: "ACL 2020 WCEP-10 Multi-Source Event Deduplicator (0 Deps)" },
+    src: { bi: "ACL WCEP-10 · 6 天 Dev (1,094 篇) + 6 天密封盲测 (1,086 篇 / 450 事件)", zh: "ACL 2020 WCEP-10 真实每日新闻流 · 450 不可见盲测事件", en: "Official ACL 2020 WCEP-10 · 1,086 unseen articles across 450 events" },
+    metric: "0.7255 → 0.9290 B-Cubed F1",
+    delta: "+28.04% Holdout Peak (4 Keeps)",
+    note: { bi: "单篇突发保留率 91.1% · P95 76.8 ms · 实时 16 源 302 篇压缩至 172 事件", zh: "单篇保留 91.1% · P95 76.8 ms · 实时抓取 16 个金融/AI 源 105ms 完成降噪", en: "91.1% singleton preservation · 76.8 ms P95 · 0-Token live morning brief" },
+    peer: {
+      bi: "🏆 0 依赖纯 Python 全面胜出 C/SciPy 版 scikit-learn TF-IDF+HAC (0.9249)、DBSCAN (0.9199)、RapidFuzz (0.7871) 与 datasketch MinHash LSH (0.6642)！",
+      zh: "🏆 纯 Python 零依赖击败 scikit-learn HAC/DBSCAN、RapidFuzz 与 datasketch MinHash LSH！",
+      en: "🏆 0-dep Pure Python beats scikit-learn TF-IDF+HAC (0.9249), DBSCAN (0.9199), RapidFuzz & MinHash LSH!"
+    },
+    cta: { bi: "查看盲测与横向榜单 →", zh: "查看评测与榜单 →", en: "Open Benchmark →" },
+    toolCta: { bi: "📰 看今日实时早报", zh: "📰 看今日早报", en: "📰 Live Brief" }
   }
 ];
 
@@ -692,8 +715,8 @@ function render() {
   document.getElementById("heroTitle").textContent = t("heroTitle");
   document.getElementById("heroSub").textContent = t("heroSub");
   document.getElementById("ctaTool").textContent = t("ctaTool");
+  document.getElementById("ctaBrief").textContent = t("ctaBrief");
   document.getElementById("ctaDemos").textContent = t("ctaDemos");
-  document.getElementById("ctaPresidio").textContent = t("ctaPresidio");
 
   document.getElementById("proofGrid").innerHTML = I18N.proofs.map(p => `
     <div class="proof-item">

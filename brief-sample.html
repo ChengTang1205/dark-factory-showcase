@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Daily Signal Brief · 金融 / 宏观 / AI 每日高纯度早报</title>
+<style>
+  :root {
+    --bg: #080d1a; --surface: #11192e; --surface-2: #17223d; --border: #253456;
+    --text: #eaf0fa; --muted: #8fa2c4; --accent: #38bdf8; --accent-soft: rgba(56,189,248,0.14);
+    --green: #22c55e; --green-soft: rgba(34,197,94,0.14);
+    --amber: #f59e0b; --amber-soft: rgba(245,158,11,0.14);
+    --purple: #a855f7; --purple-soft: rgba(168,85,247,0.15);
+    --red: #f43f5e; --red-soft: rgba(244,63,94,0.14);
+    --code-bg: #090f1d; --shadow: 0 12px 32px rgba(0,0,0,0.35);
+  }
+  [data-theme="light"] {
+    --bg: #f4f7fb; --surface: #ffffff; --surface-2: #f0f4fa; --border: #d9e2ef;
+    --text: #0f172a; --muted: #52637d; --accent: #0284c7; --accent-soft: rgba(2,132,199,0.10);
+    --green: #15803d; --green-soft: rgba(21,128,61,0.10);
+    --amber: #b45309; --amber-soft: rgba(180,83,9,0.10);
+    --purple: #7e22ce; --purple-soft: rgba(126,34,206,0.10);
+    --red: #be123c; --red-soft: rgba(190,18,60,0.10);
+    --code-bg: #f8fafc; --shadow: 0 8px 24px rgba(15,23,42,0.07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.58;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 22px 64px; }
+  .demo-nav {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 14px;
+    margin-bottom: 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .demo-nav a {
+    text-decoration: none; padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+    color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .demo-nav a:hover { border-color: var(--accent); color: var(--accent); }
+  .demo-nav a.active { background: var(--accent); color: #061320; border-color: transparent; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+  .kicker { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: 0.05em; text-transform: uppercase; }
+  h1 { margin: 4px 0 6px; font-size: 25px; font-weight: 900; letter-spacing: -0.02em; }
+  .sub { font-size: 13px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 7px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 700; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--green); color: #041d0f; border-color: transparent; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .kpi-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 24px; font-weight: 900; margin: 4px 0 2px; }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  .tabs { display: flex; gap: 7px; flex-wrap: wrap; }
+  .tab {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+  }
+  .tab.active { background: var(--accent); color: #061320; border-color: transparent; }
+  .search {
+    background: var(--code-bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 7px 12px; font-size: 13px; min-width: 220px; outline: none;
+  }
+  .search:focus { border-color: var(--accent); }
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .ev-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+    padding: 16px 18px; box-shadow: var(--shadow); transition: border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .ev-card:hover { border-color: var(--accent); }
+  .ev-card.hot { border-left: 4px solid var(--amber); }
+  .ev-card.read { opacity: 0.52; }
+  .ev-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .ev-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .pill.amber { color: var(--amber); background: var(--amber-soft); border-color: transparent; }
+  .pill.green { color: var(--green); background: var(--green-soft); border-color: transparent; }
+  .pill.blue { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+  .pill.purple { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+  .ev-title { margin: 4px 0 6px; font-size: 16.5px; font-weight: 800; line-height: 1.38; }
+  .ev-title a { color: var(--text); text-decoration: none; }
+  .ev-title a:hover { color: var(--accent); text-decoration: underline; }
+  .ev-snip { font-size: 13.2px; color: var(--muted); margin: 0 0 8px; }
+  .ev-more { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .ev-more summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--accent); user-select: none; }
+  .dup-list { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+  .dup-list a { color: var(--text); text-decoration: none; }
+  .dup-list a:hover { color: var(--accent); text-decoration: underline; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--green); color: #052010;
+    font-weight: 800; padding: 10px 16px; border-radius: 12px; font-size: 13px;
+    opacity: 0; transform: translateY(10px); transition: all 0.2s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="demo-nav" id="hubNav" style="display:flex;">
+    <a href="index.html">🏠 总览首页</a>
+    <a href="markdown-it.html">Demo 1: markdown-it</a>
+    <a href="rag-fiqa.html">Demo 2: 词法 RAG</a>
+    <a href="hybrid-rag-fiqa.html">Demo 3: Hybrid RAG</a>
+    <a href="pii-redactor.html">Demo 4: 隐私脱敏</a>
+    <a href="news-dedup.html">Demo 5: 资讯去重评测</a>
+    <a href="redact.html">🛡️ 脱敏工具</a>
+    <a href="brief-sample.html" class="active">📰 今日早报示例</a>
+  </nav>
+
+  <header>
+    <div>
+      <div class="kicker">⚡ Daily Signal Brief · Dark Factory v2 (0 Token · 纯本地实时去重降噪)</div>
+      <h1 id="pageTitle"></h1>
+      <div class="sub" id="pageSub"></div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="copyLlmBtn">📋 复制 Top 15 喂给 AI 总结 (省 95% Token)</button>
+      <button class="btn" id="themeBtn">浅色 Light</button>
+    </div>
+  </header>
+
+  <section class="kpi-grid" id="kpiGrid"></section>
+
+  <section class="toolbar">
+    <div class="tabs" id="catTabs"></div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <label style="font-size:12.5px; color:var(--muted); display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
+        <input type="checkbox" id="multiOnly" /> 仅看多源共振热点 (≥2 报道)
+      </label>
+      <input class="search" id="searchBox" type="search" placeholder="搜索关键词（如 Nvidia / Fed / 美联储）..." />
+    </div>
+  </section>
+
+  <section class="list" id="eventList"></section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script id="brief-data" type="application/json">{"title": "My Daily Signal Brief · 金融 / 宏观 / AI 每日高纯度早报", "generated_at": "2026-12-04 11:23", "feeds_ok": 16, "feeds_total": 17, "dedup_ms": 105.02, "stats": {"raw_fetched": 302, "ads_filtered": 6, "stale_filtered": 84, "clean_articles": 211, "unique_events": 172, "duplicates_collapsed": 39, "multi_source_events": 15, "reduction_pct": 43.0}, "events": [{"id": "ev_art_b73ba3b1750b", "title": "Nvidia CEO Jensen Huang blamed supply chain ‘leakages’ for chip smuggling", "snippet": "Nvidia CEO Jensen Huang testified in a Senate hearing Thursday that it couldn't reliably track its chips if its customers sold them.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/03/nvidia-ceo-jensen-huang-blamed-supply-chain-leakages-for-chip-smuggling/", "count": 13, "unique_sources": 4, "sources": ["CNBC Markets", "CNBC Top News", "MIT Tech Review", "TechCrunch AI"], "signal_score": 13.24, "seen_before": false, "others": [{"title": "Nvidia CEO Jensen Huang’s credibility takes a beating in the Senate", "source": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/03/nvidia-ceo-jensen-huangs-credibility-takes-a-beating-in-the-senate/"}, {"title": "Jensen Huang lied to Congress and should be prosecuted, Warren says", "source": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/03/jensen-huang-lied-to-congress-and-should-be-prosecuted-warren-says/"}, {"title": "‘The board did not ask me to leave,’ Jensen Huang says", "source": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/03/the-board-did-not-ask-me-to-leave-jensen-huang-says/"}, {"title": "Huang explains why Nvidia banned Megaspeed in June 2025", "source": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/03/huang-explains-why-nvidia-banned-megaspeed-in-june-2025/"}, {"title": "Warren tears into Nvidia’s Huang over China chip sales and Trump ties", "source": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/03/warren-tears-into-nvidias-huang-over-china-chip-sales-and-trump-ties/"}, {"title": "Nvidia CEO Jensen Huang’s hearing in a word: Yikes", "source": "TechCrunch AI", "url": "https://techcrunch.com/2026/12/02/nvidia-ceo-jensen-huangs-hearing-in-a-word-yikes/"}, {"title": "Jensen Huang's Nvidia return shows the U.S.-China AI race is about more than chips", "source": "CNBC Markets", "url": "https://www.cnbc.com/2026/11/25/jensen-huang-nvidia-ai-talent-race.html"}, {"title": "‘You sold out your country’: Six takeaways from the Nvidia CEO’s Senate hearing", "source": "CNBC Top News", "url": "https://www.cnbc.com/2026/12/03/jensen-huang-senate-testimony-takeaways.html"}, {"title": "Jensen Huang testimony shows national security commitment, Nvidia says", "source": "CNBC Top News", "url": "https://www.cnbc.com/2026/12/04/jensen-huang-nvidia-national-security.html"}, {"title": "Jensen Huang Testimony Analysis", "source": "CNBC Top News", "url": "https://www.cnbc.com/jensen-huang-testimony-analysis/"}, {"title": "Top tech investor Dan Ives talks questions Nvidia CEO Jensen Huang still needs to answer", "source": "CNBC Top News", "url": "https://www.cnbc.com/video/2026/12/03/top-tech-investor-dan-ives-talks-questions-nvidia-ceo-jensen-huang-still-needs-to-answer.html"}, {"title": "The Download: Nvidia’s chip smuggling admission and the noise hurting animals", "source": "MIT Tech Review", "url": "https://www.technologyreview.com/2026/12/02/1150424/the-download-nvidia-chip-smuggling-noise-pollution/"}]}, {"id": "ev_art_674f4586227a", "title": "Joint statement on transition to post-quantum cryptography", "snippet": "Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle back the U.S. call for faster adoption of NIST’s post-quantum cryptography standards.", "source": "OpenAI News", "category": "ai_tech", "url": "https://openai.com/index/joint-statement-post-quantum-cryptography", "count": 4, "unique_sources": 3, "sources": ["Ars Technica Tech", "OpenAI News", "The Verge AI"], "signal_score": 8.77, "seen_before": false, "others": [{"title": "Bitcoin prices plunge after warnings of AI cryptography risks", "source": "The Verge AI", "url": "https://www.theverge.com/tech/1049354/bitcoin-prices-sink-ai-cryptography-security"}, {"title": "Anthropic, OpenAI, and others push for urgent upgrade to advanced encryption", "source": "The Verge AI", "url": "https://www.theverge.com/ai-artificial-intelligence/1049263/cisa-anthropic-openai-cryptographic-security-statement"}, {"title": "NSA advises immediate transition to quantum-safe crypto. What you should know.", "source": "Ars Technica Tech", "url": "https://arstechnica.com/security/2026/12/nsa-advises-immediate-transition-to-quantum-safe-crypto-what-you-should-know/"}]}, {"id": "ev_art_6ceaced65c5a", "title": "U.S. Stocks Mixed as Bitcoin Slides on Worries AI Could Crack Crypto", "snippet": "U.S. stocks were mixed amid a selloff in crypto assets after warnings about risks to the encryption technology that secures digital currencies.", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/finance/stocks/stock-futures-mixed-as-investors-await-huang-testimony-86de63a3?mod=rss_markets_main", "count": 3, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 5.56, "seen_before": false, "others": [{"title": "Stock Market News, Dec. 3, 2026: Bitcoin Slides on Worries AI Could Crack Crypto", "source": "WSJ Markets", "url": "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-12-03-2026?mod=rss_markets_main"}, {"title": "U.S. Stocks Mixed After Nvidia CEO’s Senate Testimony", "source": "WSJ Markets", "url": "https://www.wsj.com/finance/stocks/u-s-stocks-mixed-after-nvidia-ceos-senate-testimony-e08c4470?mod=rss_markets_main"}]}, {"id": "ev_art_4efeeb753ba5", "title": "比特币“跌倒”，AI和黄金“吃饱”", "snippet": "周四，受美国国家安全局与多家科技巨头联合呼吁加快向抗量子加密标准迁移影响，比特币遭遇自2022年11月FTX崩盘以来最大单日跌幅，盘中一度重挫约14%至50926美元，触及两年多来最低水平。 Cloudflare首席执行官Matthew Prince称公司已接到相关简报，事态重大但暂不能透露细节。这番表态放大了市场焦虑，加密资产在几个小时内出现大规模强制平仓。 华尔街见闻提及 ，消息称包括RSA-2048以及比特币所依赖的椭圆曲线加密在内，现有加密算法依然稳固、并未被破解，比特币随后从低点反弹。 截至周四纽约尾盘，", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787329", "count": 5, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 5.46, "seen_before": false, "others": [{"title": "伯恩斯坦警示量子威胁：比特币签名机制未来恐遭破解，约600万枚因公钥上链风险最大", "source": "华尔街见闻", "url": "https://wallstreetcn.com/articles/3787334"}, {"title": "“密码安全”惊魂，比特币一度暴跌14%，网安、量子计算与黄金大涨，科技股领涨纳指", "source": "华尔街见闻", "url": "https://wallstreetcn.com/articles/3787263"}, {"title": "消息称AI“尚未攻破”加密标准RSA-2048，网络安全担忧缓解，比特币短线拉升", "source": "华尔街见闻", "url": "https://wallstreetcn.com/articles/3787322"}, {"title": "比特币暴跌14%逼近5万美元，恐慌指标升至FTX崩盘以来最高，交易员警惕跌向4万美元", "source": "华尔街见闻", "url": "https://wallstreetcn.com/articles/3787310"}]}, {"id": "ev_art_31bc3cb03c02", "title": "Financial Services Roundup: Market Talk", "snippet": "Find insight on Bitcoin, Chainlink, Bank of Montreal and more in the latest Market Talks covering financial services.", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/business/financial-services-roundup-market-talk-b21f0709?mod=rss_markets_main", "count": 6, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 5.02, "seen_before": false, "others": [{"title": "Financial Services Roundup: Market Talk", "source": "WSJ Markets", "url": "https://www.wsj.com/business/financial-services-roundup-market-talk-a2cce236?mod=rss_markets_main"}, {"title": "Health Care Roundup: Market Talk", "source": "WSJ Markets", "url": "https://www.wsj.com/business/health-care-roundup-market-talk-23fb50d7?mod=rss_markets_main"}, {"title": "Basic Materials Roundup: Market Talk", "source": "WSJ Markets", "url": "https://www.wsj.com/business/basic-materials-roundup-market-talk-1a98249c?mod=rss_markets_main"}, {"title": "Energy & Utilities Roundup: Market Talk", "source": "WSJ Markets", "url": "https://www.wsj.com/business/energy-utilities-roundup-market-talk-c6a02732?mod=rss_markets_main"}, {"title": "Tech, Media & Telecom Roundup: Market Talk", "source": "WSJ Markets", "url": "https://www.wsj.com/business/tech-media-telecom-roundup-market-talk-e090743b?mod=rss_markets_main"}]}, {"id": "ev_art_f07819fd1972", "title": "黄仁勋国会听证称不知SEC调查细节，否认白宫承诺“保护”英伟达", "snippet": "12月3日周四举行的美国参议院银行委员会听证会上，英伟达CEO黄仁勋被问及美国证券交易委员会（SEC）对英伟达会计处理的调查。 黄仁勋称，他知道公司与SEC这一美国证券监管方存在沟通，但不了解具体细节。同时，他否认美国总统特朗普、副总统万斯或其他白宫人士曾承诺让他或英伟达免受SEC调查。 这场问答将英伟达面临的监管审查与特朗普政府对公司的支持联系起来。黄仁勋的回答并未否认SEC调查正在进行，但明确表示白宫没有向他或英伟达提供免于调查的承诺。 黄仁勋称知晓SEC沟通，但不了解调查细节 民主党参议员奥尔索布鲁克斯（An", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787318", "count": 3, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 4.8, "seen_before": false, "others": [{"title": "首度公开听证！黄仁勋“再战”国会，会后特朗普“态度松动”，Warren提出“拆分英伟达”", "source": "华尔街见闻", "url": "https://wallstreetcn.com/articles/3787316"}, {"title": "华尔街见闻早餐FM-Radio | 2026年12月4日", "source": "华尔街见闻", "url": "https://wallstreetcn.com/articles/3787325"}]}, {"id": "ev_art_e5b54138af0b", "title": "TD Bank Dividend Lifted as Quarterly Earnings Climb", "snippet": "Toronto-Dominion Bank is lifting its dividend payout for a second time this year as the Canadian lender chases greater efficiencies and cost savings and leans into artificial intelligence.", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/finance/banking/td-bank-dividend-lifted-as-quarterly-earnings-climb-c392663b?mod=rss_markets_main", "count": 3, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 4.4, "seen_before": false, "others": [{"title": "Royal Bank of Canada Raises Dividend as Profit Rises, Capital Remains Strong", "source": "WSJ Markets", "url": "https://www.wsj.com/finance/banking/royal-bank-of-canada-raises-dividend-as-profit-rises-capital-remains-strong-2d7bbf3a?mod=rss_markets_main"}, {"title": "Bank of Montreal Boosts Dividend After Rise in Quarterly Profit", "source": "WSJ Markets", "url": "https://www.wsj.com/finance/banking/bank-of-montreal-boosts-dividend-after-rise-in-quarterly-profit-8c881bee?mod=rss_markets_main"}]}, {"id": "ev_art_69c7dc16aa53", "title": "Anthropic is getting fast-tracked into the Nasdaq-100 just weeks after its market debut", "snippet": "Anthropic’s stock has been on a tear, and index inclusion is the latest bit of good news for investors.", "source": "MarketWatch Top Stories", "category": "finance", "url": "https://www.marketwatch.com/story/anthropic-is-getting-fast-tracked-into-the-nasdaq-100-just-weeks-after-its-market-debut-f235a13e?mod=mw_rss_topstories", "count": 2, "unique_sources": 2, "sources": ["CNBC Top News", "MarketWatch Top Stories"], "signal_score": 4.1, "seen_before": false, "others": [{"title": "Anthropic to join Nasdaq-100 Index under fast-entry rules for newly listed companies", "source": "CNBC Top News", "url": "https://www.cnbc.com/2026/12/03/anthropic-will-join-the-nasdaq-100-on-dec-21.html"}]}, {"id": "ev_art_c9a1c32fa576", "title": "特斯拉股东支持马斯克薪酬，董事会主席获连任、称不能保证与SpaceX达成合并", "snippet": "美东时间12月3日周四的年度股东大会上，特斯拉股东批准了2025年高管薪酬方案的咨询性议案，并重选埃隆·马斯克、董事会主席罗宾·登霍尔姆（Robyn Denholm）及JB·斯特劳贝尔（JB Straubel）进入董事会。 与此同时，登霍尔姆就特斯拉与SpaceX潜在合并作出最新表态。她称，双方正在推进谈判，但尚未达成协议，最终能否完成交易仍不确定。 此次股东大会召开之际，市场对两家公司合并的预期持续升温。美媒周四稍早的报道称，特斯拉与SpaceX正加快推进合并谈判，目标是在今年圣诞节前宣布交易。 不过，登霍尔姆的", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787323", "count": 3, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 3.74, "seen_before": false, "others": [{"title": "特斯拉股东大会：从FSD入华、机器人到无人出租车，马斯克说了一切，只有SpaceX除外", "source": "华尔街见闻", "url": "https://wallstreetcn.com/articles/3787335"}, {"title": "SpaceX与特斯拉力争圣诞节前敲定合并，极端估值落差引发“买贵”担忧", "source": "华尔街见闻", "url": "https://wallstreetcn.com/articles/3787317"}]}, {"id": "ev_art_7fa08eae8b23", "title": "Instagram cracks down on undisclosed realistic AI-generated content", "snippet": "AI-generated content that could be mistaken for an authentic photo needs to have an AI disclosure, the company says.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/02/instagram-cracks-down-on-undisclosed-realistic-ai-generated-content/", "count": 2, "unique_sources": 2, "sources": ["TechCrunch AI", "The Verge AI"], "signal_score": 3.72, "seen_before": false, "others": [{"title": "LinkedIn still has a ton of AI posts", "source": "The Verge AI", "url": "https://www.theverge.com/ai-artificial-intelligence/1049640/linkedin-ai-generated-posts-increase"}]}, {"id": "ev_art_6dc9d1092219", "title": "Tesla’s annual meeting covers everything under the sun — except what investors care about most", "snippet": "Elon Musk discusses robot hands, “magic cats” and the Cybercab, but the company doesn’t share much new detail on SpaceX merger prospects.", "source": "MarketWatch Top Stories", "category": "finance", "url": "https://www.marketwatch.com/story/teslas-annual-meeting-covers-everything-under-the-sun-except-what-investors-care-about-most-867e9c4c?mod=mw_rss_topstories", "count": 2, "unique_sources": 2, "sources": ["CNBC Top News", "MarketWatch Top Stories"], "signal_score": 3.56, "seen_before": false, "others": [{"title": "Tesla CEO Elon Musk warns of Cybercab risks: ‘Taxi life is a hard life’", "source": "CNBC Top News", "url": "https://www.cnbc.com/2026/12/03/tesla-ceo-elon-musk-warns-of-cybercab-risk-taxi-life-is-a-hard-life.html"}]}, {"id": "ev_art_264354e1bf83", "title": "Tesla Chair Robyn Denholm says company hasn't reached merger agreement with SpaceX", "snippet": "At Tesla's annual shareholders meeting, Chair Robyn Denholm said the automaker hasn't come to terms with SpaceX on a deal.", "source": "CNBC Top News", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/tesla-sa.html", "count": 2, "unique_sources": 1, "sources": ["CNBC Top News"], "signal_score": 3.21, "seen_before": false, "others": [{"title": "Tesla and SpaceX aiming to announce merger by Christmas, sources tell CNBC", "source": "CNBC Top News", "url": "https://www.cnbc.com/2026/12/03/tesla-spacex-merger-talk.html"}]}, {"id": "ev_art_f4eceaeb9719", "title": "re:Invent 2026 世界开发者说 EP 03 | 海外技术专家看中国 AI：他们关注什么，又有哪些疑问？", "snippet": "re:Invent 2026 世界开发者说 EP 03 | 海外技术专家看中国 AI：他们关注什么，又有哪些疑问？", "source": "InfoQ 中文", "category": "cn", "url": "https://www.infoq.cn/video/iiYfFUQGbbC5XI5LEa2x?utm_source=rss&utm_medium=article", "count": 2, "unique_sources": 1, "sources": ["InfoQ 中文"], "signal_score": 3.16, "seen_before": false, "others": [{"title": "re:Invent 2026 世界开发者说 EP 02 | 从 AI 助手到 Agent“上岗”，全球开发者玩到哪一步了？", "source": "InfoQ 中文", "url": "https://www.infoq.cn/video/11xFfeyoXiirD0D3giCX?utm_source=rss&utm_medium=article"}]}, {"id": "ev_art_6093344804f5", "title": "SentinelOne forecasts FY 2027 revenue of ~$1.209B while raising operating income outlook to ~$132M", "snippet": "SentinelOne forecasts FY 2027 revenue of ~$1.209B while raising operating income outlook to ~$132M", "source": "Seeking Alpha Market News", "category": "finance", "url": "https://seekingalpha.com/news/4679392-sentinelone-forecasts-fy-2027-revenue-of-1_209b-while-raising-operating-income-outlook-to?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news", "count": 2, "unique_sources": 1, "sources": ["Seeking Alpha Market News"], "signal_score": 2.77, "seen_before": false, "others": [{"title": "Guidewire forecasts $1.698B-$1.718B FY 2027 revenue while keeping ARR outlook at $1.45B-$1.46B", "source": "Seeking Alpha Market News", "url": "https://seekingalpha.com/news/4679389-guidewire-forecasts-1_698b-1_718b-fy-2027-revenue-while-keeping-arr-outlook-at-1_45b-1_46b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news"}]}, {"id": "ev_art_f3fa01436bd2", "title": "The Download: A renewables power couple and encryption alarm bells", "snippet": "This is today’s edition of The Download , our weekday newsletter that provides a daily dose of what’s going on in the world of technology. How renewables can work together for cheaper power —Casey Crownhart A partnership can be a beautiful thing, especially wh", "source": "MIT Tech Review", "category": "ai_tech", "url": "https://www.technologyreview.com/2026/12/03/1150629/the-download-wind-solar-renewables-ai-encryption-fears/", "count": 2, "unique_sources": 1, "sources": ["MIT Tech Review"], "signal_score": 2.34, "seen_before": false, "others": [{"title": "How renewables can work together for cheaper power", "source": "MIT Tech Review", "url": "https://www.technologyreview.com/2026/12/02/1150434/wind-and-solar-combo/"}]}, {"id": "ev_art_dfec5625cd02", "title": "Salesforce财报拖累美股软件集体承压，AI变现焦虑加剧", "snippet": "Salesforce疲软的营收展望加剧了市场对软件企业AI投资回报的担忧，美国软件股周四普遍承压。尽管Snowflake上调了业绩预期，但股价仍由涨转跌，显示投资者对软件行业的增长前景保持谨慎。 Salesforce周四一度下跌10.5%，最终收跌4.93%。公司预计第四季度营收低于分析师预期，令市场担心其持续加码AI的努力尚未转化为明显的增长加速。 软件板块被抛售。Snowflake股价下跌5.1%，抹去早盘涨幅；Autodesk跌3.96%、Workday跌3.18%、Intuit跌1.45%，延续了今年以来的", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787324", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.81, "seen_before": false, "others": []}, {"id": "ev_art_73752ca9eb9b", "title": "营收增长失速！OpenAI 11月年化收入500亿美元，比预期少20%", "snippet": "OpenAI的营收增长失去速度， 其11月年化收入维持在500亿美元，较第四季度内部预期低近20% 。这一财务表现使其在筹备潜在上市之际，面临着改善财务状况的巨大压力。 据《华尔街日报》12月3日报道， 导致销售放缓的主要原因是最新模型GPT-6.2的市场反响平淡 。知情人士透露，自第三季度末以来，无论是消费者还是企业用户，其支出增长均未达到公司预期， 导致11月的年化收入与两个月前相比几乎没有增长。 这一意外失速加剧了投资者对OpenAI财务状况的担忧，并可能打乱其明年的上市计划 。在当前公开市场对人工智能交易情", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787342", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.72, "seen_before": false, "others": []}, {"id": "ev_art_2ae27d7eafeb", "title": "AI Is Threatening to Swallow the Crypto Trade", "snippet": "A new warning about cryptography threats marks latest blow for bitcoin, which had already lost luster among traders.", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/finance/currencies/ai-is-threatening-to-swallow-the-crypto-trade-b7b83c8e?mod=rss_markets_main", "count": 1, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 1.62, "seen_before": false, "others": []}, {"id": "ev_art_f085c5c0c244", "title": "美股回购创纪录：科技巨头收缩，银行与能源加码，AI资本开支改变企业现金分配格局", "snippet": "美股企业股票回购今年大幅创下纪录，但这一繁荣正被少数科技巨头在人工智能基础设施上的巨额投入所掩盖。数据显示，标普500成分股公司完成回购的规模已创下历史新高，即便部分科技公司为AI投资而收缩回购。 然而，机构投资者已经注意到，AI资本开支正在重塑企业现金分配结构。资本开支在11月已占企业现金使用总量的约40%，三季度资本开支与股东回报的占比排序也自2021年以来首次反转。这意味着回购对每股收益增长的贡献可能缩小，投资者正把目光转向那些持续通过回购回报股东的“回购贵族”。 高盛策略师Ben Snider在11月底的客", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787320", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.62, "seen_before": false, "others": []}, {"id": "ev_art_74ebe0a1877a", "title": "Nscale据报将IPO推迟至2027年，融资压力加剧：Anthropic合同需筹资300亿美元", "snippet": "英国新型云服务商Nscale Plc已将其首次公开募股（IPO）推迟至明年，该公司正面临更大压力，需要确保融资以履行对Anthropic PBC和微软等数据中心客户的承诺。 据彭博援引知情人士透露， Nscale正考虑在明年第一季度进行IPO，其中3月是最有可能的窗口。 他们表示，谈判仍在进行中，时间安排仍可能改变或提前。 这一推迟凸显出， 在投资者对全球人工智能基础设施建设的信心动摇之际，即便是最受瞩目的新型云服务商也难以按原计划登陆公开市场。 对Nscale而言，IPO不仅是估值问题，更关系到其能否撬动债务融资", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787315", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.58, "seen_before": false, "others": []}, {"id": "ev_art_90a9d611f143", "title": "Treasury Yields Stabilize at High Levels", "snippet": "U.S. Treasury yields were little changed, as investors awaited the November jobs report ahead of next week’s Federal Reserve interest-rate decision.", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/finance/commodities-futures/treasury-eurozone-bond-yields-fall-rally-in-french-bonds-fades-429adfc0?mod=rss_markets_main", "count": 1, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 1.58, "seen_before": false, "others": []}, {"id": "ev_art_377d6e7a2183", "title": "Nvidia’s Jensen Huang is under fire and AI volatility is rising. Here’s how exposed the S&P 500 really is.", "snippet": "Roughly $4 out of every $10 in the S&P 500 is riding directly on the AI buildout, according to one estimate", "source": "MarketWatch Top Stories", "category": "finance", "url": "https://www.marketwatch.com/story/nvidias-jensen-huang-is-battling-to-defend-his-stewardship-over-the-ai-ecosystem-and-heres-how-exposed-the-s-p-500-really-is-d5330984?mod=mw_rss_topstories", "count": 1, "unique_sources": 1, "sources": ["MarketWatch Top Stories"], "signal_score": 1.57, "seen_before": false, "others": []}, {"id": "ev_art_fa1b17bf673b", "title": "S&P 500 futures are flat as traders await big November jobs report: Live updates", "snippet": "Traders looked ahead to November's payrolls report, which is due on Friday morning.", "source": "CNBC Top News", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/stock-market-today-live-updates.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Top News"], "signal_score": 1.57, "seen_before": false, "others": []}, {"id": "ev_art_504b38150e32", "title": "AI is fueling a cyberattack explosion. The cryptography finding is a 'major earthquake'", "snippet": "Cybersecurity teams are facing rising AI-assisted attacks as Anthropic’s research has added urgency to post-quantum migration", "source": "CNBC Top News", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/ai-cybersecurity-post-quantum-encryption.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Top News"], "signal_score": 1.53, "seen_before": false, "others": []}, {"id": "ev_art_d616a6720062", "title": "Intuit and OpenAI build NightFalcon to secure complex workflows", "snippet": "NightFalcon combines Intuit’s business context with OpenAI’s cyber capabilities to automate investigations and guide remediation.", "source": "OpenAI News", "category": "ai_tech", "url": "https://openai.com/business/customer-stories/intuit", "count": 1, "unique_sources": 1, "sources": ["OpenAI News"], "signal_score": 1.51, "seen_before": false, "others": []}, {"id": "ev_art_dccb4d528f12", "title": "Nikkei Rises 0.2%, Led by Chip Stocks", "snippet": "Japan’s Nikkei Stock Average was up 0.2% at 61720.19 as gains in chip-related shares offset losses in auto and financial stocks.", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/finance/stocks/asian-stocks-rally-need-fundamentals-beyond-buybacks-support-measures-ca8bdc4b?mod=rss_markets_main", "count": 1, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 1.48, "seen_before": false, "others": []}, {"id": "ev_art_6cb66442b86d", "title": "特朗普称沃什来电称赞美国经济与就业，频繁沟通引美联储独立性审视", "snippet": "12月3日，据彭博报道，特朗普在华盛顿内政部出席一项法案签署仪式时透露，他 当天早些时候接到了美联储主席沃什的电话，沃什在通话中高度评价了美国经济的强劲表现，盛赞了美国预计将实现的高就业增长以及制造业工厂的快速建设。 特朗普同时 借此机会再次公开施压要求降低借贷成本 ，并 坦言双方在货币政策走向上存在分歧 。 市场普遍预计， 美联储官员在12月8日至9日于华盛顿举行的议息会议上将加息25个基点 ，这将是美联储今年以来的第二次加息。 在周五即将公布11月非农就业报告以及下周美联储议息会议召开的关键节点， 白宫与央行高", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787328", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.47, "seen_before": false, "others": []}, {"id": "ev_art_a757dba858ed", "title": "Bitcoin vs. AI: Inside the high-stakes competition for capital", "snippet": "Bitcoin's latest bear market may reflect a broader dynamic underway on Wall Street.", "source": "CNBC Markets", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/bitcoin-vs-ai-inside-the-high-stakes-competition-for-capital.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Markets"], "signal_score": 1.44, "seen_before": false, "others": []}, {"id": "ev_art_eceec2a08170", "title": "“真希望谷歌把他们碾碎”：Anthropic、OpenAI的AI限速大戏，大家不买账", "snippet": "“真希望谷歌把他们碾碎”：Anthropic、OpenAI的AI限速大戏，大家不买账", "source": "InfoQ 中文", "category": "cn", "url": "https://www.infoq.cn/article/4HGKwHHAyGsSEBNufvqk?utm_source=rss&utm_medium=article", "count": 1, "unique_sources": 1, "sources": ["InfoQ 中文"], "signal_score": 1.44, "seen_before": false, "others": []}, {"id": "ev_art_102948d84902", "title": "量子加密取得突破，Quantum X收涨109%！借助IBM、IonQ技术验证抗量子攻击方案", "snippet": "美股市场又出现量子科技概念股异动。 Quantum X Labs宣布其量子网络安全业务QuantumQ Security在量子原生加密技术上取得里程碑式进展，从数学上确定了单一密钥可加密的相位编码量子消息副本数量上限，为“先存后解”这一长期威胁提供了一条区别于后量子密码算法的技术路径。 该成果已在IBM Heron r2量子处理器上获得实验验证，并借助IonQ Aria-2量子计算机的噪声模型完成最坏情形压力测试。公司同时表示，已就相关技术提交美国专利申请。 此次披露恰逢产业界集体加码量子安全。12月2日，亚马逊、", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787304", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.44, "seen_before": false, "others": []}, {"id": "ev_art_e6caecc33eff", "title": "Wealthfront Aims to Make a Popular Tax-Saving Trade More Mainstream", "snippet": "The tax-aware long-short strategy has grown into a nearly $200 billion industry as investors try to harvest stock-market gains without all the taxes", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/finance/investing/wealthfront-aims-to-make-a-popular-tax-saving-trade-more-mainstream-58b0b4e9?mod=rss_markets_main", "count": 1, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 1.43, "seen_before": false, "others": []}, {"id": "ev_art_0e666792731a", "title": "谷歌向 CNCF 捐赠 Agent Substrate 与 gVisor，为大规模 AI 智能体提供安全保障", "snippet": "谷歌向 CNCF 捐赠 Agent Substrate 与 gVisor，为大规模 AI 智能体提供安全保障", "source": "InfoQ 中文", "category": "cn", "url": "https://www.infoq.cn/article/7KBTOH5BoUymFbTDxA0a?utm_source=rss&utm_medium=article", "count": 1, "unique_sources": 1, "sources": ["InfoQ 中文"], "signal_score": 1.42, "seen_before": false, "others": []}, {"id": "ev_art_5489b740e31e", "title": "Dew’s new web browser is an Arc alternative with AI agents", "snippet": "Dew's new browser, an Arc alternative with AI agents, is available only on Mac with support for Linux and Windows planned.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/03/dews-new-web-browser-is-an-arc-alternative-featuring-ai-agents/", "count": 1, "unique_sources": 1, "sources": ["TechCrunch AI"], "signal_score": 1.41, "seen_before": false, "others": []}, {"id": "ev_art_d927bbd1cbcc", "title": "OpenAI rolls out Dots agent to ChatGPT Plus", "snippet": "OpenAI is also updating ChatGPT mobile app's design with a tab for dots.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/02/openai-rolls-out-dots-agent-to-chatgpt-plus/", "count": 1, "unique_sources": 1, "sources": ["TechCrunch AI"], "signal_score": 1.4, "seen_before": false, "others": []}, {"id": "ev_art_deb02e47b9b2", "title": "Google has a new game-making tool for ‘co-creation’ with AI", "snippet": "Google is announcing a new experimental AI game-making tool called Pillowfort that's designed for \"co-creation with AI,\" according to a blog post . Pillowfort powered by the Gemini 4 model family, and lets people build, iterate on, and publish 2D and 3D games.", "source": "The Verge AI", "category": "ai_tech", "url": "https://www.theverge.com/tech/1049659/google-pillowfort-labs-ai-experiment-gaming", "count": 1, "unique_sources": 1, "sources": ["The Verge AI"], "signal_score": 1.37, "seen_before": false, "others": []}, {"id": "ev_art_c243748a9dbe", "title": "Gold jumps almost 3% as bitcoin slides on latest encryption panic", "snippet": "Gold rallied Thursday as bitcoin slid with investors weighing fresh warnings regarding security risks surrounding encryption systems.", "source": "CNBC Markets", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/gold-jumps-2percent-as-bitcoin-slides-on-latest-encryption-panic-.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Markets"], "signal_score": 1.36, "seen_before": false, "others": []}, {"id": "ev_art_a66eb1a9dbdc", "title": "OpenAI slapped with a human rights complaint over its climate pollution", "snippet": "OpenAI is failing to prevent \"human rights harms\" brought on by the effects of energy-hungry AI data centers on climate change, a new complaint filed with the United Nations Human Rights Council alleges. The complaint makes the case that OpenAI is \"failing to ", "source": "The Verge AI", "category": "ai_tech", "url": "https://www.theverge.com/ai-artificial-intelligence/1049817/openai-chatgpt-human-rights-complaint-climate", "count": 1, "unique_sources": 1, "sources": ["The Verge AI"], "signal_score": 1.36, "seen_before": false, "others": []}, {"id": "ev_art_b81e037281e0", "title": "Trump says he received phone call from Warsh ahead of Fed meeting", "snippet": "Trump said the pair discussed the economy and the labor market.", "source": "CNBC Top News", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/trump-says-he-received-phone-call-from-warsh-ahead-of-fed-meeting.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Top News"], "signal_score": 1.35, "seen_before": false, "others": []}, {"id": "ev_art_c1d66cc8809a", "title": "A股三大股指冲高回落集体转跌，白酒大涨，科技权重走低，恒科指早盘涨2%后回落飘绿，MiniMax暴涨30%", "snippet": "AI大模型股MiniMax延续周四大涨势头，早盘一度飙涨超40%，此前新一代M4模型，并称在编程和智能体任务等领域展现出中国开放权重同类模型中的顶尖能力。 12月5日，A股早盘高开高走，三大股指盘初集体上涨，创业板涨超1%，盘中纷纷回落转跌，AI硬件反弹，光模块、光芯片、存储芯片等集体拉升，量子技术、加密货币概念股再度爆发，油气、银行等陷入调整。 值得注意的是，周五盘中，A股、日韩股市、美股期指同步跳水。韩国综合指数抹平3%涨幅。 港股早盘震荡上涨，恒指低开高走，恒科指拉升涨2%，随后亦纷纷下跌飘绿，权重科网股悉数", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787338", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.34, "seen_before": false, "others": []}, {"id": "ev_art_de5507241c06", "title": "Anthropic rises 8%, closing above $111.50 debut price", "snippet": "The company completed the biggest IPO on record in November, but trading has been off to a volatile start.", "source": "CNBC Top News", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/anthropic-rises-8percent-closing-above-111point50-debut-price-.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Top News"], "signal_score": 1.33, "seen_before": false, "others": []}, {"id": "ev_art_f86e9ae8cf43", "title": "Buffett Kept Activists at Bay. Now Berkshire’s Board Is Bracing for New Threats.", "snippet": "CEO Greg Abel faces investors far less tolerant of what makes Berkshire different—and far more willing to share those views when the stock underperforms", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/articles/warren-buffett-greg-abel-board-activist-investors-d57d937f?mod=rss_markets_main", "count": 1, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 1.33, "seen_before": false, "others": []}, {"id": "ev_art_fd3f65105a4d", "title": "My AI shopping agent failed me on Black Friday", "snippet": "Leading up to the holiday shopping season, tech companies have introduced consumer-facing bots that can read a person's email, browse the web, and supposedly make purchases on their behalf. The promise is that AI could search for items, go through the checkout", "source": "The Verge AI", "category": "ai_tech", "url": "https://www.theverge.com/report/1049633/black-friday-cyber-monday-agentic-ai-shopping-test", "count": 1, "unique_sources": 1, "sources": ["The Verge AI"], "signal_score": 1.33, "seen_before": false, "others": []}, {"id": "ev_art_c467239b5c85", "title": "Major crypto political donors lend Trump Media $450 million to help repay debt", "snippet": "Coinbase and Blockchain.com collectively lent Trump Media $450 million through affiliates to help repay debt tied to its bitcoin bet.", "source": "CNBC Markets", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/trump-media-coinbase-blockchain-crypto-loans.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Markets"], "signal_score": 1.32, "seen_before": false, "others": []}, {"id": "ev_art_46fc22edba7c", "title": "七天反弹20%！韩股进入技术性牛市", "snippet": "12月4日周五，韩国综合指数盘中一度上涨2.6% ，韩国股市自11月低点七个交易日内反弹超20%，进入技术性牛市门槛。 AI硬件板块受网络安全需求预期改善提振走强。 三星电子与SK海力士成为韩股涨势的最大推手，两家公司周五盘中股价均上涨逾4%。 这是韩股过去五个月经历深度熊市下跌后，第二次在短期内实现20%级别的反弹。 快速拉升缓解了此前因高杠杆散户头寸平仓和市场担忧加剧所带来的剧烈震荡。 目前市场焦点集中在反弹能否持续。机构普遍认为11月的下跌存在过度反应成分，但指数整体仍处于今年6月历史高点下方的深度回调区间。", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787336", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.32, "seen_before": false, "others": []}, {"id": "ev_art_32ceb97fcb86", "title": "这一次，币圈为何“这么慌”？1/3的比特币存储在“已公开地址”", "snippet": "人工智能与量子计算的快速发展，正对加密货币的底层密码学构成前所未有的安全挑战，约三分之一的流通比特币面临被盗风险。 美国情报机构以及多家全球顶级科技公司近日罕见发出联合呼吁，敦促各方加速全面升级数字安全系统，以抵御新兴的量子计算与人工智能威胁。 这一警告引发了加密货币市场的剧烈动荡。比特币价格周四重挫逾14%，跌破51000美元大关，创下两年来新低，并连带拖累多只加密货币ETF出现两位数跌幅。 潜在的安全隐患促使加密行业迅速采取防御措施。 从头部交易所将升级抗量子密码学列为最高优先级，到早期投资者紧急转移沉睡多年的", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787337", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.32, "seen_before": false, "others": []}, {"id": "ev_art_7dddc111f934", "title": "Cyber stocks soar on new AI fears. How we view the moves in CrowdStrike and Palo Alto", "snippet": "It's a big, thesis-reaffirming day for cybersecurity stocks.", "source": "CNBC Top News", "category": "finance", "url": "https://www.cnbc.com/investingclub/2026/12/03/cyber-stocks-soar-on-new-ai-fears-how-we-view-crowdstrike-palo-alto.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Top News"], "signal_score": 1.31, "seen_before": false, "others": []}, {"id": "ev_art_ae72f17c7679", "title": "MiniMax发布2.74万亿参数旗舰M4：架构优化降低HBM依赖，昇腾950DT上跑出百Token/秒", "snippet": "12月3日，MiniMax发布新一代旗舰大模型M4。这是一款开放权重的原生多模态MoE模型，总参数2.74万亿、单Token激活660亿参数，支持100万Token上下文，可输入文字、图片和视频。相比上一代M3的4280亿总参数、230亿激活参数，总参数翻了6倍多，MiniMax由此进入3万亿参数俱乐部。 模型最受关注的是国产算力适配。M4已在华为昇腾950DT和阿里平头哥真武M890超节点上完成优化，这里说的是推理部署，训练并未在国产芯片上完成。 公司披露，在昇腾950DT上，M4单用户输出速度达到100 Tok", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787314", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.31, "seen_before": false, "others": []}, {"id": "ev_art_03dfa816a72c", "title": "OpenAI reverses Cursor cutoff after new deal with SpaceX", "snippet": "Despite the long and rocky history of the leaders of these two companies, OpenAI has decided not to ditch Cursor after all.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/02/openai-reverses-cursor-cutoff-after-new-deal-with-spacex/", "count": 1, "unique_sources": 1, "sources": ["TechCrunch AI"], "signal_score": 1.31, "seen_before": false, "others": []}, {"id": "ev_art_bf8384dec900", "title": "StartLux-Decision 背后的后训练工程：RSI 实践｜AICon北京", "snippet": "StartLux-Decision 背后的后训练工程：RSI 实践｜AICon北京", "source": "InfoQ 中文", "category": "cn", "url": "https://www.infoq.cn/article/k3hGq2X5wUd0hSqpXJIR?utm_source=rss&utm_medium=article", "count": 1, "unique_sources": 1, "sources": ["InfoQ 中文"], "signal_score": 1.31, "seen_before": false, "others": []}, {"id": "ev_art_2753a89f4b53", "title": "The most important indicator in AI hasn’t turned red yet", "snippet": "Closely watched GPU rental prices are holding steady as the compute market assesses the state of Nvidia.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/03/the-most-important-indicator-in-ai-hasnt-turned-red-yet/", "count": 1, "unique_sources": 1, "sources": ["TechCrunch AI"], "signal_score": 1.31, "seen_before": false, "others": []}, {"id": "ev_art_182ae34973b1", "title": "早咖啡 Day 4｜直击 re:Invent 2026，AI 正在重塑底层技术", "snippet": "早咖啡 Day 4｜直击 re:Invent 2026，AI 正在重塑底层技术", "source": "InfoQ 中文", "category": "cn", "url": "https://www.infoq.cn/article/JDTj4iFwxifPf4rLXsbG?utm_source=rss&utm_medium=article", "count": 1, "unique_sources": 1, "sources": ["InfoQ 中文"], "signal_score": 1.31, "seen_before": false, "others": []}, {"id": "ev_art_a2f65d233b66", "title": "AICon 北京 2026 开幕在即｜当 AI 开始承担工作，13 大专题、58 场演讲回答 Agent 落地生产的真问题", "snippet": "AICon 北京 2026 开幕在即｜当 AI 开始承担工作，13 大专题、58 场演讲回答 Agent 落地生产的真问题", "source": "InfoQ 中文", "category": "cn", "url": "https://www.infoq.cn/article/yHz3ss5dLFha1uGTHLq8?utm_source=rss&utm_medium=article", "count": 1, "unique_sources": 1, "sources": ["InfoQ 中文"], "signal_score": 1.3, "seen_before": false, "others": []}, {"id": "ev_art_f59c76ec50fb", "title": "Meta TLX：一款支持高级硬件功能的原生 GPU 编译器扩展", "snippet": "Meta TLX：一款支持高级硬件功能的原生 GPU 编译器扩展", "source": "InfoQ 中文", "category": "cn", "url": "https://www.infoq.cn/article/EzVZrSvX1WkIVR2FTIML?utm_source=rss&utm_medium=article", "count": 1, "unique_sources": 1, "sources": ["InfoQ 中文"], "signal_score": 1.29, "seen_before": false, "others": []}, {"id": "ev_art_4079e741feb2", "title": "应对网络安全风险，银行要“砸大钱”", "snippet": "全球银行监管机构正向金融机构施压， 要求其加快升级加密系统 ，以应对人工智能技术快速发展带来的新型网络安全威胁。 据英国《金融时报》12月3日报道，这一紧迫要求源于美英情报机构的最新警告，前沿人工智能实验室的新发现已对现有的密码保护系统构成实质性挑战。 时间表的意外提前，可能迫使全球银行业在短期内承担高达250亿美元的网络安全改造成本 ，远超市场此前的预期。 巨额且前置的资本支出前景，正在改变市场对银行业盈利能力的评估。 投资者警告称，银行原本预期通过部署人工智能技术所获得的运营成本节约，极有可能被这项强制性的网络", "source": "华尔街见闻", "category": "cn", "url": "https://wallstreetcn.com/articles/3787330", "count": 1, "unique_sources": 1, "sources": ["华尔街见闻"], "signal_score": 1.29, "seen_before": false, "others": []}, {"id": "ev_art_3b2829179015", "title": "Robot startup Foundation CEO fires co-founder Mike LeBlanc after dispute over $4.6M loan", "snippet": "Foundation CEO Sankaet Pathak fired co-founder Mike LeBlanc after LeBlanc pressed him to repay a $4.6 million loan the startup made to Pathak, sources told CNBC.", "source": "CNBC Markets", "category": "finance", "url": "https://www.cnbc.com/2026/12/03/foundation-mike-leblanc-loan-dispute.html", "count": 1, "unique_sources": 1, "sources": ["CNBC Markets"], "signal_score": 1.28, "seen_before": false, "others": []}, {"id": "ev_art_641effcc0904", "title": "Aikido quadruples its valuation to $4B, becoming Europe’s most valuable cybersecurity startup", "snippet": "Aikido's revenue has grown 400% in 10 months to about $100 million.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/03/aikido-quadruples-its-valuation-to-4b-becoming-europes-most-valuable-cybersecurity-startup/", "count": 1, "unique_sources": 1, "sources": ["TechCrunch AI"], "signal_score": 1.27, "seen_before": false, "others": []}, {"id": "ev_art_c7dd16d45851", "title": "Ulta Beauty projects fiscal 2026 EPS of $29.05-$29.25 as it raises sales outlook to about $13.4B", "snippet": "Ulta Beauty projects fiscal 2026 EPS of $29.05-$29.25 as it raises sales outlook to about $13.4B", "source": "Seeking Alpha Market News", "category": "finance", "url": "https://seekingalpha.com/news/4679390-ulta-beauty-projects-fiscal-2026-eps-of-29_05-29_25-as-it-raises-sales-outlook-to-about-13_4b?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news", "count": 1, "unique_sources": 1, "sources": ["Seeking Alpha Market News"], "signal_score": 1.27, "seen_before": false, "others": []}, {"id": "ev_art_a9175f80a3cc", "title": "AWS is making Anthropic Claude available on-premises for the first time", "snippet": "By becoming an option in AWS's fully managed AI Factories infrastructure, Anthropic is putting Claude into its customers' data centers for the first time.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/02/aws-is-making-anthropic-claude-available-on-premises-for-the-first-time/", "count": 1, "unique_sources": 1, "sources": ["TechCrunch AI"], "signal_score": 1.26, "seen_before": false, "others": []}, {"id": "ev_art_a5f8b82245c7", "title": "Jensen Huang Faces Tough Questions", "snippet": "Plus, crypto gets slammed while cybersecurity plays rally.", "source": "WSJ Markets", "category": "finance", "url": "https://www.wsj.com/finance/stocks/jensen-huang-faces-tough-questions-dbbcefdd?mod=rss_markets_main", "count": 1, "unique_sources": 1, "sources": ["WSJ Markets"], "signal_score": 1.26, "seen_before": false, "others": []}, {"id": "ev_art_44e6a94fee0b", "title": "Amid reorganization, Automattic buys an AI design tool for WordPress", "snippet": "Miles is a design tool made by Andy Peatling, whose previous startup BuddyPress was also acquired by Automattic.", "source": "TechCrunch AI", "category": "ai_tech", "url": "https://techcrunch.com/2026/12/03/amid-reorganization-automattic-buys-an-ai-design-tool-for-wordpress/", "count": 1, "unique_sources": 1, "sources": ["TechCrunch AI"], "signal_score": 1.25, "seen_before": false, "others": []}]}</script>
+<script>
+const D = JSON.parse(document.getElementById("brief-data").textContent);
+let activeCat = "all";
+let query = "";
+let multiOnly = false;
+const readIds = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+function toast(msg) {
+  const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+const CAT_NAMES = {
+  all: "🔥 全部高信号",
+  finance: "📈 金融 / 美股 / 宏观",
+  ai_tech: "🤖 AI / 大模型 / 科技",
+  cn: "🇨🇳 中文商业与科技"
+};
+
+function renderHeader() {
+  document.getElementById("pageTitle").textContent = D.title;
+  document.getElementById("pageSub").innerHTML = `
+    <span class="pill blue mono">${esc(D.generated_at)}</span>
+    <span class="pill green">${D.feeds_ok} / ${D.feeds_total} 实时订阅源</span>
+    <span class="pill purple mono">纯本地去重耗时: ${D.dedup_ms.toFixed(1)} ms (0 Token)</span>
+  `;
+  const st = D.stats;
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi">
+      <div class="kpi-lbl">原始抓取文章 · Raw Fetched</div>
+      <div class="kpi-val mono">${st.raw_fetched}</div>
+      <div class="kpi-sub">跨 ${D.feeds_ok} 个实时 RSS/Atom 源</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">自动剔除噪音 · Noise Filtered</div>
+      <div class="kpi-val mono" style="color:var(--amber);">${st.ads_filtered + st.duplicates_collapsed}</div>
+      <div class="kpi-sub">广告/水文 ${st.ads_filtered} 条 · 重复报道折叠 ${st.duplicates_collapsed} 条</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">高信号独立事件 · Unique Events</div>
+      <div class="kpi-val mono" style="color:var(--green);">${st.unique_events}</div>
+      <div class="kpi-sub">信息流体积压缩 <b>-${st.reduction_pct.toFixed(1)}%</b></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">多源共振热点 · Hot Multi-Source</div>
+      <div class="kpi-val mono" style="color:var(--accent);">${st.multi_source_events}</div>
+      <div class="kpi-sub">被 ≥2 篇报道同时聚焦的核心大事</div>
+    </div>
+  `;
+}
+
+function renderTabs() {
+  const counts = { all: D.events.length, finance: 0, ai_tech: 0, cn: 0 };
+  for (const ev of D.events) if (counts[ev.category] != null) counts[ev.category]++;
+  document.getElementById("catTabs").innerHTML = ["all", "finance", "ai_tech", "cn"].map(k =>
+    `<button class="tab ${activeCat === k ? "active" : ""}" data-c="${k}">${CAT_NAMES[k]} (${counts[k]})</button>`
+  ).join("");
+  document.querySelectorAll("#catTabs .tab").forEach(b => b.addEventListener("click", () => { activeCat = b.dataset.c; renderTabs(); renderList(); }));
+}
+
+function renderList() {
+  const q = query.trim().toLowerCase();
+  const filtered = D.events.filter(ev => {
+    if (activeCat !== "all" && ev.category !== activeCat) return false;
+    if (multiOnly && ev.count < 2) return false;
+    if (q) {
+      const hay = (ev.title + " " + ev.snippet + " " + ev.sources.join(" ")).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">当前筛选条件下暂无事件。</div>`;
+    return;
+  }
+
+  document.getElementById("eventList").innerHTML = filtered.map((ev, idx) => {
+    const isHot = ev.count >= 2;
+    const isRead = readIds.has(ev.id);
+    const catPillCls = ev.category === "finance" ? "green" : ev.category === "ai_tech" ? "blue" : "purple";
+    const dupHtml = ev.others.length ? `
+      <details class="ev-more">
+        <summary>展开被自动折叠的其余 ${ev.others.length} 篇同事件报道（${esc(ev.sources.join(" · "))}）</summary>
+        <ul class="dup-list">
+          ${ev.others.map(o => `<li><span class="pill mono">${esc(o.source)}</span> <a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">${esc(o.title)} ↗</a></li>`).join("")}
+        </ul>
+      </details>
+    ` : "";
+    return `
+      <article class="ev-card ${isHot ? "hot" : ""} ${isRead ? "read" : ""}">
+        <div class="ev-top">
+          <div class="ev-pills">
+            <span class="pill mono">#${idx + 1}</span>
+            <span class="pill ${catPillCls}">${CAT_NAMES[ev.category] || ev.category}</span>
+            <span class="pill mono">${esc(ev.source)}</span>
+            ${isHot ? `<span class="pill amber">🔥 ${ev.count} 篇同事件折叠 (${ev.unique_sources} 源)</span>` : ""}
+            ${ev.seen_before ? `<span class="pill">昨日已推</span>` : ""}
+            <span class="pill mono">Signal ${ev.signal_score.toFixed(1)}</span>
+          </div>
+          <button class="btn" style="padding:3px 9px; font-size:11.5px;" data-read="${esc(ev.id)}">${isRead ? "↺ 标为未读" : "✓ 已读"}</button>
+        </div>
+        <h3 class="ev-title"><a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">${esc(ev.title)} ↗</a></h3>
+        <p class="ev-snip">${esc(ev.snippet)}</p>
+        ${dupHtml}
+      </article>
+    `;
+  }).join("");
+
+  document.querySelectorAll("[data-read]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.read;
+      if (readIds.has(id)) readIds.delete(id); else readIds.add(id);
+      localStorage.setItem("daily_brief_read_v1", JSON.stringify([...readIds]));
+      renderList();
+    });
+  });
+}
+
+document.getElementById("searchBox").addEventListener("input", e => { query = e.target.value; renderList(); });
+document.getElementById("multiOnly").addEventListener("change", e => { multiOnly = e.target.checked; renderList(); });
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const nxt = cur === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", nxt);
+  document.getElementById("themeBtn").textContent = nxt === "dark" ? "浅色 Light" : "深色 Dark";
+});
+document.getElementById("copyLlmBtn").addEventListener("click", async () => {
+  const top15 = D.events.slice(0, 15).map((e, i) =>
+    `${i+1}. [${e.category} | ${e.count} 篇报道 | ${e.source}] ${e.title}\n   摘要: ${e.snippet.slice(0, 180)}`
+  ).join("\n");
+  const prompt = `请根据以下已由本地引擎去重浓缩的今日 Top 15 高信号金融与科技事件，用中文为我生成一份 300 字以内的核心要点晨报（按宏观/美股/AI 分组）：\n\n` + top15;
+  try { await navigator.clipboard.writeText(prompt); toast("✅ 已复制压缩版 Top 15 提示词，直接发给 AI 省 95% Token！"); } catch (_) {}
+});
+
+renderHeader();
+renderTabs();
+renderList();
+</script>
+</body>
+</html>
