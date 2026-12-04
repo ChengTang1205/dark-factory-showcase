@@ -1,0 +1,987 @@
+"""Daily Signal Filter — Pure-Python Zero-Dependency News Event Deduplicator & Clusterer.
+
+Principled multi-view IR + anti-chaining HAC pipeline:
+1. Universal wire/media boilerplate stripping, NFKD accent folding, dotted-acronym
+   normalization (U.S. -> US), and title/lead deduplication.
+2. Fast single-pass bilingual (English/Latin + CJK) tokenization with cached
+   inflectional/derivational stemming, proper-noun/acronym/numeric anchors,
+   and separated unigram/bigram/entity views (avoiding L2-norm dilution).
+3. Sublinear TF-IDF weighting across unigram, lead, entity, and bigram views.
+4. Inverted-index dot-product accumulation + Average-Linkage HAC with link-density
+   cohesion guard to prevent transitive chaining and protect singletons.
+5. Medoid representative selection and cohesion/diversity-aware signal scoring.
+"""
+
+from __future__ import annotations
+
+import heapq
+import math
+import re
+import unicodedata
+from collections import defaultdict
+from dataclasses import dataclass
+
+# ---------------------------------------------------------------------------
+# Public Data Models (preserved API)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class NewsItem:
+    id: str
+    title: str
+    text: str
+    source: str = ""
+    url: str = ""
+    published_ts: float = 0.0
+
+
+@dataclass(frozen=True)
+class EventCluster:
+    cluster_id: str
+    representative_id: str
+    member_ids: tuple[str, ...]
+    signal_score: float = 1.0
+
+
+# ---------------------------------------------------------------------------
+# Universal Boilerplate Cleaning & Normalization
+# ---------------------------------------------------------------------------
+
+_QUOTE_TRANS = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2014": " - ",
+        "\u2013": " - ",
+    }
+)
+
+_DATELINE_RE = re.compile(
+    r"^(?:[A-Z]{2,}(?:[\s,/]+[A-Za-z.\s]{2,25})?|"
+    r"[A-Z][a-z]+,\s*(?:[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?|[A-Z]{2}|[A-Z][a-z]{2,}\s+\d{1,2}))"
+    r"\s*\((?:AP|Reuters|AFP|IANS|PTI|EFE|Bloomberg|CNN(?:\s+Business)?|BBC|dpa|Xinhua|TASS|UPI|Kyodo)\)\s*[-—:]?\s*"
+)
+_BOILER_RE = re.compile(
+    r"(?:"
+    r"Image copyright|Image caption|Media playback is unsupported[^\n.]*|"
+    r"Getty Images|FILE PHOTO:?|AP Photo/?[^\n.]*|Reuters/[^\s]+|"
+    r"This article is more than \d+ (?:days?|weeks?|months?|years?) old\.?|"
+    r"Read more:|Sign up for [^\n.]*|Follow us on [^\n.]*|Subscribe to [^\n.]*|"
+    r"\bThe Latest(?:\s+on)?\s*[:\-–—]?"
+    r")",
+    re.IGNORECASE | re.ASCII,
+)
+_PAREN_WIRE_RE = re.compile(
+    r"(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:,\s*\d{4})?\s*)?"
+    r"\((?:AP|Reuters|AFP|IANS|PTI|EFE|Bloomberg|CNN(?:\s+Business)?|BBC|dpa|Xinhua|TASS|UPI|Kyodo|"
+    r"all times local|EST|EDT|PST|PDT|GMT|UTC)\)",
+    re.IGNORECASE | re.ASCII,
+)
+_PHOTO_CREDIT_RE = re.compile(
+    r"(?:[A-Za-z][A-Za-z.\-]+\s+){1,3}[A-Za-z][A-Za-z.\-]+/(?:AFP|Reuters|AP|Getty)(?:/[A-Za-z]+)*(?:\s+Images?)?",
+    re.ASCII,
+)
+_PREFIX_BOILER_RE = re.compile(
+    r"^(?:The Latest(?:\s+on)?|BREAKING(?:\s+NEWS)?|UPDATE\s*\d*|Web\s+Desk|News\s+Desk|Staff\s+Reporter|Our\s+Correspondent|Special\s+Correspondent)\s*[:\-–—]?\s*",
+    re.IGNORECASE | re.ASCII,
+)
+_BYLINE_RE = re.compile(
+    r"^By\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}\s*(?:[\|\-—\n]+)\s*"
+)
+_DOTTED_ACRONYM_RE = re.compile(r"\b(?:[A-Za-z]\.){2,}")
+
+
+def _fold_accents_preserve_cjk(text: str) -> str:
+    if text.isascii():
+        return text
+    return "".join(
+        ch for ch in unicodedata.normalize("NFKD", text) if unicodedata.category(ch) != "Mn"
+    )
+
+
+def _clean_text(raw: str) -> str:
+    if not raw:
+        return ""
+    text = raw.translate(_QUOTE_TRANS)
+    if not text.isascii():
+        text = _fold_accents_preserve_cjk(text)
+    if "." in text:
+        text = _DOTTED_ACRONYM_RE.sub(lambda m: m.group(0).replace(".", ""), text)
+    if "/AFP" in text or "/Reuters" in text or "/AP" in text or "/Getty" in text:
+        text = _PHOTO_CREDIT_RE.sub(" ", text)
+    text = text.lstrip()
+    if "(" in text:
+        if len(text) > 10 and text[0].isupper():
+            text = _DATELINE_RE.sub("", text)
+        if "(" in text:
+            text = _PAREN_WIRE_RE.sub(" ", text)
+    low = text.lower()
+    if (
+        "image " in low
+        or "media playback" in low
+        or "getty" in low
+        or "file photo" in low
+        or "ap photo" in low
+        or "reuters/" in low
+        or "more than" in low
+        or "read more" in low
+        or "sign up" in low
+        or "follow us" in low
+        or "subscribe" in low
+        or "the latest" in low
+    ):
+        text = _BOILER_RE.sub(" ", text)
+    text = text.lstrip()
+    if ":" in text[:35] or text[:15].lower().startswith(("the latest", "breaking", "update")):
+        text = _PREFIX_BOILER_RE.sub("", text)
+    if text.startswith("By "):
+        text = _BYLINE_RE.sub("", text)
+    return text.strip()
+
+
+# ---------------------------------------------------------------------------
+# Bilingual Tokenization, Stemming & Entity Extraction
+# ---------------------------------------------------------------------------
+
+_EN_STOPWORDS = frozenset(
+    {
+        "a", "about", "above", "after", "again", "against", "all", "also", "am", "an",
+        "and", "any", "are", "aren", "as", "at", "be", "because", "been", "before",
+        "being", "below", "between", "both", "but", "by", "can", "could", "did", "do",
+        "does", "doing", "don", "down", "during", "each", "even", "few", "for", "from",
+        "further", "get", "gets", "got", "had", "has", "have", "having", "he", "her",
+        "here", "hers", "herself", "him", "himself", "his", "how", "i", "if", "in",
+        "into", "is", "it", "its", "itself", "just", "like", "made", "make", "many",
+        "may", "me", "might", "more", "most", "much", "must", "my", "myself", "new",
+        "no", "nor", "not", "now", "of", "off", "on", "once", "one", "only", "or",
+        "other", "our", "ours", "out", "over", "own", "said", "same", "say", "says",
+        "saying", "she", "should", "since", "so", "some", "still", "such", "take",
+        "than", "that", "the", "their", "theirs", "them", "themselves", "then",
+        "there", "these", "they", "this", "those", "through", "to", "told", "too",
+        "two", "under", "until", "up", "very", "was", "we", "well", "were", "what",
+        "when", "where", "which", "while", "who", "whom", "why", "will", "with",
+        "would", "you", "your", "yours", "yourself",
+        # Reporting & calendar scaffolding
+        "according", "report", "reported", "reports", "monday", "tuesday", "wednesday",
+        "thursday", "friday", "saturday", "sunday", "january", "february", "march",
+        "april", "june", "july", "august", "september", "october", "november",
+        "december", "today", "yesterday", "tomorrow", "week", "weeks", "month",
+        "months", "year", "years", "day", "days", "time", "times", "reuters",
+        "associated", "press", "bloomberg", "afp", "cnn", "bbc", "news",
+    }
+)
+
+_NON_ENTITY_CAPS = frozenset(
+    {
+        "the", "a", "an", "in", "on", "at", "by", "for", "to", "of", "and", "or",
+        "but", "as", "if", "is", "are", "was", "were", "be", "been", "being", "it",
+        "its", "he", "she", "they", "we", "you", "this", "that", "these", "those",
+        "there", "here", "after", "before", "when", "while", "where", "who", "what",
+        "which", "how", "why", "all", "some", "many", "most", "more", "several",
+        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "first", "second", "third", "new", "former", "official", "officials",
+        "police", "authorities", "rescuers", "people", "sources", "according",
+        "breaking", "latest", "update", "monday", "tuesday", "wednesday", "thursday",
+        "friday", "saturday", "sunday", "january", "february", "march", "april",
+        "may", "june", "july", "august", "september", "october", "november", "december",
+        "today", "yesterday", "tomorrow", "however", "meanwhile", "although", "though",
+        "during", "under", "over", "between", "around", "about", "nearly", "least",
+    }
+)
+
+_ZH_STOPWORDS = frozenset(
+    {
+        "的", "了", "在", "是", "和", "与", "对", "将", "把", "被", "也", "都", "就",
+        "而", "及", "或", "等", "中", "上", "下", "为", "以", "从", "到", "这", "那",
+        "其", "于", "年", "月", "日", "表示", "称", "宣布", "报道", "消息", "记者",
+        "我们", "他们", "一个", "已经", "目前", "今天", "昨日", "今日", "方面",
+    }
+)
+
+# Single regex matching Latin words, numbers, or CJK runs
+_SCAN_RE = re.compile(
+    r"[A-Za-z][A-Za-z0-9'\-]*[A-Za-z0-9]|[A-Za-z]|[0-9]+(?:[.,][0-9]+)*|[\u4e00-\u9fff]+"
+)
+_PRESERVE_S_ENDINGS = ("ss", "us", "is", "as", "os", "news", "series", "species")
+_STEM_CACHE: dict[str, str] = {}
+
+
+_VOWELS = frozenset("aeiouy")
+
+
+def _has_vowel(s: str) -> bool:
+    for ch in s:
+        if ch in _VOWELS:
+            return True
+    return False
+
+
+def _stem_en(word: str) -> str:
+    """Cached lightweight English inflectional & derivational stemmer."""
+    cached = _STEM_CACHE.get(word)
+    if cached is not None:
+        return cached
+    orig = word
+    n = len(word)
+    if n > 3:
+        if word.endswith("'s"):
+            word = word[:-2]
+            n -= 2
+        # Step 1a: Plurals & 3rd-person singular -s
+        if n > 4 and word.endswith("ies"):
+            word = word[:-3] + "y"
+        elif n > 5 and word.endswith("sses"):
+            word = word[:-2]
+        elif n > 5 and word.endswith(("shes", "ches", "xes", "zes")):
+            word = word[:-2]
+        elif n > 3 and word.endswith("s") and not word.endswith(_PRESERVE_S_ENDINGS):
+            word = word[:-1]
+
+        n = len(word)
+        # Step 1b: Past / progressive inflections
+        if n > 5 and word.endswith("ing"):
+            stem = word[:-3]
+            if _has_vowel(stem):
+                if len(stem) >= 3 and stem[-1] == stem[-2] and stem[-1] not in "lsz":
+                    stem = stem[:-1]
+                word = stem
+        elif n > 4 and word.endswith("ied"):
+            word = word[:-3] + "y"
+        elif n > 4 and word.endswith("ed"):
+            stem = word[:-2]
+            if _has_vowel(stem):
+                if len(stem) >= 3 and stem[-1] == stem[-2] and stem[-1] not in "lsz":
+                    stem = stem[:-1]
+                word = stem
+
+        n = len(word)
+        # Step 2: Conservative derivational suffixes
+        if n > 6 and word.endswith(("ment", "ness")):
+            word = word[:-4]
+        elif n > 5 and word.endswith("er") and not word.endswith(("ter", "ther", "der", "ner", "ver", "ber")):
+            word = word[:-2]
+        elif n > 5 and word.endswith("ly") and not word.endswith(("ily", "ply", "uly", "taly", "nly")):
+            if word.endswith("ally") and n > 6:
+                word = word[:-2]
+            elif not word.endswith("ally"):
+                word = word[:-2]
+
+        # Step 3: Silent trailing -e normalization (unifies announce/announced, reverse/reversed)
+        if len(word) >= 5 and word.endswith("e") and not word.endswith(("ee", "oe", "ye")):
+            word = word[:-1]
+
+    if len(_STEM_CACHE) < 16384:
+        _STEM_CACHE[orig] = word
+    return word
+
+
+def _extract_doc_terms(
+    title: str,
+    text: str,
+) -> tuple[dict[str, float], dict[str, float], dict[str, float], dict[str, float]]:
+    """Extract separated (uni_tf, lead_tf, ent_tf, bi_tf) dictionaries in one pass."""
+    raw_t = title.strip()
+    raw_b = text.strip()
+    has_distinct_title = False
+    if raw_t and raw_b and len(raw_t) >= 12 and raw_b[: min(len(raw_t), 28)].lower() == raw_t[: min(len(raw_t), 28)].lower():
+        full_text = _clean_text(raw_b)
+        title_end = min(len(full_text), len(raw_t))
+        body_ref = title_end
+    else:
+        clean_t = _clean_text(raw_t)
+        clean_b = _clean_text(raw_b)
+        if clean_t and clean_b:
+            t_head = clean_t[: min(len(clean_t), 28)].lower()
+            b_head = clean_b[: min(len(clean_t), 28)].lower()
+            if len(t_head) >= 12 and t_head == b_head:
+                full_text = clean_b
+                title_end = len(clean_t)
+                body_ref = title_end
+            else:
+                full_text = f"{clean_t}\n{clean_b}"
+                title_end = len(clean_t)
+                body_ref = len(clean_t) + 1
+                has_distinct_title = True
+        else:
+            full_text = clean_t or clean_b
+            title_end = len(clean_t) if clean_t else min(len(full_text), 120)
+            body_ref = title_end
+            has_distinct_title = bool(clean_t and not clean_b)
+
+    uni_tf: dict[str, float] = {}
+    lead_tf: dict[str, float] = {}
+    ent_tf: dict[str, float] = {}
+    bi_tf: dict[str, float] = {}
+
+    cap_run: list[str] = []
+    mid_caps: set[str] = set()
+    confirmed_caps: set[str] = set()
+    deferred_start_caps: list[tuple[str, float]] = []
+
+    stem_cache = _STEM_CACHE
+    en_stop = _EN_STOPWORDS
+    non_ent = _NON_ENTITY_CAPS
+    zh_stop = _ZH_STOPWORDS
+
+    sent_start = True
+    prev_stem: str | None = None
+    prev_w = 0.0
+    prev_end = 0
+    bi_cutoff = body_ref + 400
+    title_pos_w = 1.85 if has_distinct_title else 1.35
+
+    def _flush_caps() -> None:
+        if len(cap_run) >= 2:
+            phrase = "ep:" + "_".join(cap_run[:3])
+            ent_tf[phrase] = ent_tf.get(phrase, 0.0) + 1.25
+            for tok_low in cap_run:
+                confirmed_caps.add(tok_low)
+        cap_run.clear()
+
+    for m in _SCAN_RE.finditer(full_text):
+        pos = m.start()
+        if pos > prev_end:
+            if not (pos - prev_end == 1 and full_text[prev_end] == " "):
+                gap = full_text[prev_end:pos]
+                if not gap.isspace() or "\n" in gap:
+                    _flush_caps()
+                    prev_stem = None
+                    for ch in gap:
+                        if ch in ".!?\n:;":
+                            sent_start = True
+                            break
+        prev_end = m.end()
+
+        tok = m.group(0)
+        in_bi = pos < bi_cutoff
+        if pos < title_end:
+            pos_w = title_pos_w
+            ent_w = 1.25
+            lead_w = 1.35
+            in_lead = True
+        else:
+            rel = pos - body_ref
+            if rel < 340:
+                pos_w = 1.25
+                ent_w = 1.1
+                lead_w = 1.0
+                in_lead = True
+            elif rel < 1300:
+                pos_w = 1.0
+                ent_w = 1.0
+                lead_w = 0.0
+                in_lead = False
+            else:
+                pos_w = 0.72
+                ent_w = 0.75
+                lead_w = 0.0
+                in_lead = False
+
+        ch0 = tok[0]
+
+        # 1. CJK run
+        if "\u4e00" <= ch0 <= "\u9fff":
+            _flush_caps()
+            prev_stem = None
+            sent_start = False
+            run_len = len(tok)
+            if run_len == 1:
+                if tok not in zh_stop:
+                    k1 = "z1:" + tok
+                    uni_tf[k1] = uni_tf.get(k1, 0.0) + 0.6 * pos_w
+                    if in_lead:
+                        lead_tf[k1] = lead_tf.get(k1, 0.0) + 0.6 * lead_w
+            else:
+                for k in range(run_len):
+                    ch = tok[k]
+                    if ch not in zh_stop:
+                        k1 = "z1:" + ch
+                        uni_tf[k1] = uni_tf.get(k1, 0.0) + 0.45 * pos_w
+                        if in_lead:
+                            lead_tf[k1] = lead_tf.get(k1, 0.0) + 0.45 * lead_w
+                    if k + 1 < run_len:
+                        bg = tok[k : k + 2]
+                        if bg not in zh_stop:
+                            k2 = "z2:" + bg
+                            uni_tf[k2] = uni_tf.get(k2, 0.0) + 1.15 * pos_w
+                            ent_tf[k2] = ent_tf.get(k2, 0.0) + 0.9 * ent_w
+                            if in_lead:
+                                lead_tf[k2] = lead_tf.get(k2, 0.0) + 1.15 * lead_w
+                    if k + 2 < run_len:
+                        k3 = "z3:" + tok[k : k + 3]
+                        ent_tf[k3] = ent_tf.get(k3, 0.0) + 1.1 * ent_w
+            continue
+
+        # 2. Numeric anchor (skip trivial 1-digit numbers)
+        if ch0.isdigit():
+            _flush_caps()
+            sent_start = False
+            norm_num = tok.replace(",", "") if "," in tok else tok
+            if len(norm_num) >= 2:
+                nkey = "n:" + norm_num
+                uni_tf[nkey] = uni_tf.get(nkey, 0.0) + pos_w
+                ent_tf[nkey] = ent_tf.get(nkey, 0.0) + ent_w
+                if in_lead:
+                    lead_tf[nkey] = lead_tf.get(nkey, 0.0) + lead_w
+                if in_bi and prev_stem is not None:
+                    bkey = "b:" + prev_stem + "_" + nkey
+                    bi_tf[bkey] = bi_tf.get(bkey, 0.0) + min(prev_w, pos_w)
+                prev_stem = nkey if in_bi else None
+                prev_w = pos_w
+            else:
+                prev_stem = None
+            continue
+
+        # 3. Latin / English token
+        if tok.endswith(("'s", "'S")):
+            clean_tok = tok[:-2]
+        elif "'" in tok:
+            clean_tok = tok.replace("'", "")
+        else:
+            clean_tok = tok
+        if not clean_tok:
+            continue
+        low = clean_tok.lower()
+
+        is_acronym = len(clean_tok) >= 2 and clean_tok.isupper() and clean_tok.isalpha()
+        is_cap = ch0.isupper() and low not in non_ent and low not in en_stop
+        if is_acronym or is_cap:
+            cap_run.append(low)
+            if is_acronym:
+                ekey = "e:" + low
+                ent_tf[ekey] = ent_tf.get(ekey, 0.0) + 1.2 * ent_w
+                confirmed_caps.add(low)
+            elif not sent_start:
+                ekey = "e:" + low
+                ent_tf[ekey] = ent_tf.get(ekey, 0.0) + ent_w
+                mid_caps.add(low)
+            else:
+                deferred_start_caps.append((low, ent_w))
+        else:
+            _flush_caps()
+
+        sent_start = False
+
+        parts = [p for p in low.split("-") if len(p) >= 2] if "-" in low else (low,)
+        emitted_any = False
+        for part in parts:
+            if len(part) < 2 or part in en_stop:
+                continue
+            stem = stem_cache.get(part)
+            if stem is None:
+                stem = _stem_en(part)
+            if len(stem) < 2 or stem in en_stop:
+                continue
+            uni_tf[stem] = uni_tf.get(stem, 0.0) + pos_w
+            if in_lead:
+                lead_tf[stem] = lead_tf.get(stem, 0.0) + lead_w
+            if in_bi:
+                if prev_stem is not None:
+                    bkey = "b:" + prev_stem + "_" + stem
+                    bi_tf[bkey] = bi_tf.get(bkey, 0.0) + min(prev_w, pos_w)
+                prev_stem = stem
+                prev_w = pos_w
+            else:
+                prev_stem = None
+            emitted_any = True
+        if not emitted_any:
+            prev_stem = None
+
+    _flush_caps()
+    for low, w in deferred_start_caps:
+        ekey = "e:" + low
+        if low in mid_caps or low in confirmed_caps:
+            ent_tf[ekey] = ent_tf.get(ekey, 0.0) + w
+        else:
+            ent_tf[ekey] = ent_tf.get(ekey, 0.0) + 0.45 * w
+
+    return uni_tf, lead_tf, ent_tf, bi_tf
+
+
+# ---------------------------------------------------------------------------
+# Sparse TF-IDF Vectorization & Similarity
+# ---------------------------------------------------------------------------
+
+SparseVec = dict[str, float]
+
+
+def _build_tfidf_vectors(
+    raw_tfs: list[dict[str, float]],
+    n_docs: int,
+    max_df_ratio: float = 0.55,
+) -> tuple[list[SparseVec], dict[str, int]]:
+    df: dict[str, int] = {}
+    for tf in raw_tfs:
+        for term in tf:
+            df[term] = df.get(term, 0) + 1
+
+    max_df = max(2, int(max_df_ratio * n_docs)) if n_docs > 12 else n_docs
+    idf_map: dict[str, float] = {}
+    for term, d in df.items():
+        if d <= max_df:
+            idf_map[term] = math.log(1.0 + (n_docs + 1.0) / (d + 0.5))
+
+    vectors: list[SparseVec] = []
+    for tf in raw_tfs:
+        vec: SparseVec = {}
+        sq_norm = 0.0
+        for term, cnt in tf.items():
+            idf = idf_map.get(term)
+            if idf is None:
+                continue
+            w = math.log1p(cnt) * idf
+            vec[term] = w
+            sq_norm += w * w
+        if sq_norm > 0.0:
+            inv_norm = 1.0 / math.sqrt(sq_norm)
+            for term in vec:
+                vec[term] *= inv_norm
+        vectors.append(vec)
+    return vectors, df
+
+
+def _cosine(v1: SparseVec, v2: SparseVec) -> float:
+    if not v1 or not v2:
+        return 0.0
+    if len(v1) > len(v2):
+        v1, v2 = v2, v1
+    s = 0.0
+    for k, w in v1.items():
+        w2 = v2.get(k)
+        if w2 is not None:
+            s += w * w2
+    return s
+
+
+def _build_inv_index(
+    vecs: list[SparseVec],
+    df_map: dict[str, int],
+    max_cand_df: int,
+) -> dict[str, list[tuple[int, float]]]:
+    """Build inverted postings for terms occurring in [2, max_cand_df] documents."""
+    inv: dict[str, list[tuple[int, float]]] = defaultdict(list)
+    for idx, v in enumerate(vecs):
+        for t, w in v.items():
+            d = df_map[t]
+            if 2 <= d <= max_cand_df:
+                inv[t].append((idx, w))
+    return inv
+
+
+def _accumulate_dots(
+    vec: SparseVec,
+    inv: dict[str, list[tuple[int, float]]],
+    idx: int,
+) -> dict[int, float]:
+    """Accumulate sparse dot products against documents with index > idx."""
+    dots: dict[int, float] = {}
+    if not vec:
+        return dots
+    for t, wi in vec.items():
+        postings = inv.get(t)
+        if postings:
+            for j, wj in postings:
+                if j > idx:
+                    dots[j] = dots.get(j, 0.0) + wi * wj
+    return dots
+
+
+def _build_centroids(
+    cluster_ids: list[int],
+    members: list[list[int]],
+    vecs: list[SparseVec],
+) -> dict[int, SparseVec]:
+    """Compute L2-normalized mean centroid vectors for multi-article clusters."""
+    centroids: dict[int, SparseVec] = {}
+    for c in cluster_ids:
+        acc: dict[str, float] = {}
+        for m in members[c]:
+            for t, w in vecs[m].items():
+                acc[t] = acc.get(t, 0.0) + w
+        sq = sum(w * w for w in acc.values())
+        if sq > 0.0:
+            inv_n = 1.0 / math.sqrt(sq)
+            centroids[c] = {t: w * inv_n for t, w in acc.items()}
+        else:
+            centroids[c] = {}
+    return centroids
+
+
+def _combined_sim(
+    c_uni: float,
+    c_lead: float,
+    c_ent: float,
+    c_bi: float,
+    has_ent: bool,
+    has_bi: bool,
+) -> float:
+    """Blend lexical, lead/cross-lead, bigram, and lexically-gated entity similarities."""
+    lead_or_uni = c_lead if c_lead > c_uni else c_uni
+    if has_bi:
+        bi_or_uni = c_bi if c_bi > c_uni else c_uni
+        c_lex = 0.72 * c_uni + 0.18 * lead_or_uni + 0.10 * bi_or_uni
+    else:
+        c_lex = 0.82 * c_uni + 0.18 * lead_or_uni
+    if has_ent:
+        # Prevent entity-only merges when underlying event/action lexical overlap is low
+        ent_gate = 1.0 if c_lex >= 0.12 else (c_lex / 0.12)
+        eff_ent = c_ent if c_ent <= 1.5 * c_lex else (1.5 * c_lex)
+        return 0.78 * c_lex + 0.22 * ent_gate * eff_ent
+    return c_lex
+
+
+def _centroid_sim(
+    u1: SparseVec,
+    l1: SparseVec,
+    e1: SparseVec,
+    b1: SparseVec,
+    u2: SparseVec,
+    l2: SparseVec,
+    e2: SparseVec,
+    b2: SparseVec,
+) -> float:
+    """Compute multi-view centroid similarity including lead and cross-lead views."""
+    cu = _cosine(u1, u2)
+    cl = _cosine(l1, l2)
+    if 0.05 <= cu < 0.25:
+        c_cross1 = _cosine(l1, u2)
+        c_cross2 = _cosine(u1, l2)
+        c_cross = 0.85 * (c_cross1 if c_cross1 > c_cross2 else c_cross2)
+        best_lead = cl if cl > c_cross else c_cross
+    else:
+        best_lead = cl
+    has_e = bool(e1 and e2)
+    has_b = bool(b1 and b2)
+    ce = _cosine(e1, e2) if has_e else 0.0
+    cb = _cosine(b1, b2) if has_b else 0.0
+    return _combined_sim(cu, best_lead, ce, cb, has_ent=has_e, has_bi=has_b)
+
+
+# ---------------------------------------------------------------------------
+# NewsDeduplicator (Average-Linkage HAC with Cohesion Guard)
+# ---------------------------------------------------------------------------
+
+
+class NewsDeduplicator:
+    """Clusters multi-source news articles reporting the same real-world event."""
+
+    def __init__(
+        self,
+        threshold: float = 0.180,
+        min_link_density: float = 0.55,
+        min_edge_sim: float = 0.105,
+        centroid_threshold: float = 0.210,
+        subcluster_threshold: float = 0.250,
+    ) -> None:
+        self.threshold = threshold
+        self.min_link_density = min_link_density
+        self.min_edge_sim = min_edge_sim
+        self.centroid_threshold = centroid_threshold
+        self.subcluster_threshold = subcluster_threshold
+
+    def cluster(self, items: list[NewsItem]) -> list[EventCluster]:
+        n = len(items)
+        if n == 0:
+            return []
+        if n == 1:
+            it = items[0]
+            return [
+                EventCluster(
+                    cluster_id=f"ev_{it.id}",
+                    representative_id=it.id,
+                    member_ids=(it.id,),
+                    signal_score=1.0,
+                )
+            ]
+
+        uni_tfs: list[dict[str, float]] = []
+        lead_tfs: list[dict[str, float]] = []
+        ent_tfs: list[dict[str, float]] = []
+        bi_tfs: list[dict[str, float]] = []
+        for it in items:
+            u_tf, l_tf, e_tf, b_tf = _extract_doc_terms(it.title, it.text)
+            uni_tfs.append(u_tf)
+            lead_tfs.append(l_tf)
+            ent_tfs.append(e_tf)
+            bi_tfs.append(b_tf)
+
+        uni_vecs, df_uni = _build_tfidf_vectors(uni_tfs, n, max_df_ratio=1.0)
+        lead_vecs, _ = _build_tfidf_vectors(lead_tfs, n, max_df_ratio=1.0)
+        ent_vecs, df_ent = _build_tfidf_vectors(ent_tfs, n, max_df_ratio=1.0)
+        bi_vecs, _ = _build_tfidf_vectors(bi_tfs, n, max_df_ratio=1.0)
+
+        max_cand_df = n
+        inv_uni = _build_inv_index(uni_vecs, df_uni, max_cand_df)
+        inv_ent = _build_inv_index(ent_vecs, df_ent, max_cand_df)
+
+        # Accumulate exact cosines across views via inverted indices
+        edge_sim: dict[tuple[int, int], float] = {}
+        min_edge = self.min_edge_sim
+        store_edge = min(min_edge, 0.07)
+        for idx in range(n):
+            u_dots = _accumulate_dots(uni_vecs[idx], inv_uni, idx)
+            e_dots = _accumulate_dots(ent_vecs[idx], inv_ent, idx)
+
+            cand_js = set(u_dots.keys()) | set(e_dots.keys())
+            uvi = uni_vecs[idx]
+            lvi = lead_vecs[idx]
+            evi = ent_vecs[idx]
+            bvi = bi_vecs[idx]
+            for j in cand_js:
+                c_uni = u_dots.get(j, 0.0)
+                c_ent = e_dots.get(j, 0.0)
+                if c_uni < 0.05 and c_ent < 0.14:
+                    continue
+                lvj = lead_vecs[j]
+                c_lead = _cosine(lvi, lvj)
+                if 0.05 <= c_uni < 0.22:
+                    c_cross1 = _cosine(lvi, uni_vecs[j])
+                    c_cross2 = _cosine(uvi, lvj)
+                    c_cross = 0.85 * (c_cross1 if c_cross1 > c_cross2 else c_cross2)
+                    best_lead = c_lead if c_lead > c_cross else c_cross
+                else:
+                    best_lead = c_lead
+                bvj = bi_vecs[j]
+                c_bi = _cosine(bvi, bvj) if (bvi and bvj and c_uni >= 0.05) else 0.0
+                sim = _combined_sim(
+                    c_uni,
+                    best_lead,
+                    c_ent,
+                    c_bi,
+                    has_ent=bool(evi and ent_vecs[j]),
+                    has_bi=bool(bvi and bvj),
+                )
+                if sim >= store_edge:
+                    edge_sim[(idx, j)] = sim
+
+        # Average-Linkage HAC with link-density guard against transitive chaining
+        active = [True] * n
+        members: list[list[int]] = [[i] for i in range(n)]
+        adj_sum: list[dict[int, float]] = [defaultdict(float) for _ in range(n)]
+        adj_cnt: list[dict[int, int]] = [defaultdict(int) for _ in range(n)]
+
+        heap: list[tuple[float, int, int]] = []
+        thr = self.threshold
+        for (i, j), s in edge_sim.items():
+            adj_sum[i][j] = s
+            adj_sum[j][i] = s
+            if s >= min_edge:
+                adj_cnt[i][j] = 1
+                adj_cnt[j][i] = 1
+            if s >= thr:
+                heapq.heappush(heap, (-s, i, j))
+
+        min_dens = self.min_link_density
+        while heap:
+            neg_avg, u, v = heapq.heappop(heap)
+            if not (active[u] and active[v]) or u == v:
+                continue
+            avg_s = -neg_avg
+            if avg_s < thr:
+                break
+
+            cur_sum = adj_sum[u].get(v, 0.0)
+            denom = len(members[u]) * len(members[v])
+            exact_avg = cur_sum / denom
+            if abs(exact_avg - avg_s) > 1e-9 or exact_avg < thr:
+                continue
+
+            if denom > 1 and (adj_cnt[u].get(v, 0) / denom) < min_dens:
+                continue
+
+            if (len(members[u]), -u) < (len(members[v]), -v):
+                u, v = v, u
+
+            active[v] = False
+            members[u].extend(members[v])
+            members[v].clear()
+
+            for w in list(adj_sum[v].keys()):
+                if w == u or not active[w]:
+                    continue
+                adj_sum[u][w] += adj_sum[v][w]
+                adj_sum[w][u] = adj_sum[u][w]
+                c_vw = adj_cnt[v].get(w, 0)
+                if c_vw:
+                    adj_cnt[u][w] += c_vw
+                    adj_cnt[w][u] = adj_cnt[u][w]
+                del adj_sum[w][v]
+                adj_cnt[w].pop(v, None)
+
+            adj_sum[u].pop(v, None)
+            adj_cnt[u].pop(v, None)
+            adj_sum[v].clear()
+            adj_cnt[v].clear()
+
+            su = len(members[u])
+            for w, s_sum in adj_sum[u].items():
+                if not active[w]:
+                    continue
+                new_avg = s_sum / (su * len(members[w]))
+                if new_avg >= thr:
+                    a, b = (u, w) if u < w else (w, u)
+                    heapq.heappush(heap, (-new_avg, a, b))
+
+        # Stage 2a: Sub-cluster Centroid-Verified Merge (using exact HAC adj_sum/adj_cnt)
+        multi_clusters = [c for c in range(n) if active[c] and len(members[c]) >= 2]
+        if len(multi_clusters) >= 2:
+            cent_uni = _build_centroids(multi_clusters, members, uni_vecs)
+            cent_lead = _build_centroids(multi_clusters, members, lead_vecs)
+            cent_ent = _build_centroids(multi_clusters, members, ent_vecs)
+            cent_bi = _build_centroids(multi_clusters, members, bi_vecs)
+            merge_cands: list[tuple[float, int, int]] = []
+            min_cross_avg = thr * 0.72
+            sub_thr = self.subcluster_threshold
+            for i_idx, c1 in enumerate(multi_clusters):
+                k1 = len(members[c1])
+                for c2 in multi_clusters[i_idx + 1 :]:
+                    k2 = len(members[c2])
+                    denom = k1 * k2
+                    cross_sum = adj_sum[c1].get(c2, 0.0)
+                    cross_cnt = adj_cnt[c1].get(c2, 0)
+                    if (cross_cnt / denom) < min_dens or (cross_sum / denom) < min_cross_avg:
+                        continue
+                    c_sim = _centroid_sim(
+                        cent_uni[c1],
+                        cent_lead[c1],
+                        cent_ent[c1],
+                        cent_bi[c1],
+                        cent_uni[c2],
+                        cent_lead[c2],
+                        cent_ent[c2],
+                        cent_bi[c2],
+                    )
+                    if c_sim >= sub_thr:
+                        merge_cands.append((c_sim, c1, c2))
+            merge_cands.sort(key=lambda x: (-x[0], x[1], x[2]))
+            for _, c1, c2 in merge_cands:
+                if not (active[c1] and active[c2]):
+                    continue
+                if (len(members[c1]), -c1) < (len(members[c2]), -c2):
+                    c1, c2 = c2, c1
+                active[c2] = False
+                members[c1].extend(members[c2])
+                members[c2].clear()
+
+        # Stage 2b: Cohesion-Verified Centroid Attachment for remaining singletons
+        multi_clusters = [c for c in range(n) if active[c] and len(members[c]) >= 2]
+        if multi_clusters:
+            cent_uni = _build_centroids(multi_clusters, members, uni_vecs)
+            cent_lead = _build_centroids(multi_clusters, members, lead_vecs)
+            cent_ent = _build_centroids(multi_clusters, members, ent_vecs)
+            cent_bi = _build_centroids(multi_clusters, members, bi_vecs)
+
+            cent_thr = self.centroid_threshold
+            min_direct = max(min_edge, thr * 0.65)
+            min_avg_attach = thr * 0.56
+            singletons = [c for c in range(n) if active[c] and len(members[c]) == 1]
+            for s in singletons:
+                best_c = -1
+                best_score = -1.0
+                su_vec = uni_vecs[s]
+                sl_vec = lead_vecs[s]
+                se_vec = ent_vecs[s]
+                sb_vec = bi_vecs[s]
+                for c in multi_clusters:
+                    k_c = len(members[c])
+                    links = 0
+                    pair_sum = 0.0
+                    top1 = 0.0
+                    top2 = 0.0
+                    for m in members[c]:
+                        pair = (s, m) if s < m else (m, s)
+                        ps = edge_sim.get(pair, 0.0)
+                        pair_sum += ps
+                        if ps >= min_direct:
+                            links += 1
+                        if ps > top1:
+                            top2 = top1
+                            top1 = ps
+                        elif ps > top2:
+                            top2 = ps
+                    avg_to_c = pair_sum / k_c
+                    min_links = 1 if k_c <= 2 else max(2, (k_c + 2) // 3)
+                    cohesion_ok = links >= min_links and avg_to_c >= min_avg_attach
+                    anchor_ok = (
+                        k_c >= 3
+                        and top1 >= 0.235
+                        and top2 >= 0.115
+                        and avg_to_c >= 0.11
+                    )
+                    if not (cohesion_ok or anchor_ok):
+                        continue
+                    c_sim = _centroid_sim(
+                        su_vec,
+                        sl_vec,
+                        se_vec,
+                        sb_vec,
+                        cent_uni[c],
+                        cent_lead[c],
+                        cent_ent[c],
+                        cent_bi[c],
+                    )
+                    eff_cent_thr = cent_thr if cohesion_ok else 0.188
+                    if c_sim >= eff_cent_thr and c_sim > best_score:
+                        best_score = c_sim
+                        best_c = c
+                if best_c != -1:
+                    active[s] = False
+                    members[best_c].append(s)
+                    members[s].clear()
+
+        # Assemble EventClusters with medoid representative & signal score
+        clusters: list[EventCluster] = []
+        for idx in range(n):
+            if not active[idx]:
+                continue
+            mem = sorted(members[idx])
+            k = len(mem)
+
+            if k == 1:
+                rep_idx = mem[0]
+                cohesion = 1.0
+            else:
+                best_score = -1e9
+                rep_idx = mem[0]
+                total_pair_sim = 0.0
+                for a in mem:
+                    sim_sum = 0.0
+                    for b in mem:
+                        if a == b:
+                            continue
+                        pair = (a, b) if a < b else (b, a)
+                        sim_sum += edge_sim.get(pair, 0.0)
+                    total_pair_sim += sim_sum
+                    avg_to_others = sim_sum / (k - 1)
+                    title_a = items[a].title
+                    boiler_pen = (
+                        0.05
+                        if (_BOILER_RE.search(title_a) or _PAREN_WIRE_RE.search(title_a))
+                        else 0.0
+                    )
+                    cand_score = avg_to_others - boiler_pen
+                    if cand_score > best_score:
+                        best_score = cand_score
+                        rep_idx = a
+                cohesion = total_pair_sim / (k * (k - 1))
+
+            sources = {items[m].source for m in mem if items[m].source}
+            src_bonus = 0.25 * max(0, len(sources) - 1)
+            signal_score = round(float(k) * (0.7 + 0.3 * cohesion) + src_bonus, 4)
+
+            rep_id = items[rep_idx].id
+            member_ids = tuple(items[m].id for m in mem)
+            clusters.append(
+                EventCluster(
+                    cluster_id=f"ev_{rep_id}",
+                    representative_id=rep_id,
+                    member_ids=member_ids,
+                    signal_score=signal_score,
+                )
+            )
+
+        clusters.sort(key=lambda c: (-c.signal_score, c.representative_id))
+        return clusters

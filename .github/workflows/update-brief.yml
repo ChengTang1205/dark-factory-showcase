@@ -1,0 +1,61 @@
+name: Auto-Refresh Daily Signal Brief & Deploy Pages
+
+on:
+  schedule:
+    # Every 30 minutes (24/7, 0 LLM tokens, zero git commit spam!)
+    - cron: "*/30 * * * *"
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-brief-deploy"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout showcase site
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12 (stdlib only, 0 pip installs)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live RSS feeds & deduplicate (0 Token)
+        env:
+          TZ: Asia/Shanghai
+        run: |
+          python3 brief_runner/daily_brief.py \
+            --no-seen \
+            --hub-nav \
+            --feeds brief_runner/feeds.json \
+            -o brief-sample.html
+
+      - name: Stage static site artifact (excluding runner & .git)
+        run: |
+          mkdir -p _site
+          cp *.html *.py .nojekyll README.md _site/ 2>/dev/null || true
+          ls -lh _site/
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
