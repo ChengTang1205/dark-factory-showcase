@@ -596,8 +596,14 @@ async function triggerCloudRefresh(pat) {{
       toast("🚀 已触发云端刷新，约 25 秒后自动更新页面！");
       setRefreshStatus("⏳ 已提交云端任务，正在抓取 17 源并去重（约 25 秒）...");
       await pollUntilDeployed(prevId, pat);
-    }} else if (resp.status === 401 || resp.status === 403) {{
-      setRefreshStatus("❌ Token 无效或缺少 Actions: Read and write 权限，请重新配置。");
+    }} else if (resp.status === 401) {{
+      setRefreshStatus("❌ HTTP 401：Token 本身无效或已过期，请检查复制是否完整。");
+      document.getElementById("refreshPanel").classList.add("open");
+      btn.disabled = false;
+    }} else if (resp.status === 403) {{
+      let detail = "";
+      try {{ const j = await resp.json(); if (j && j.message) detail = ` (${{j.message}})`; }} catch (_) {{}}
+      setRefreshStatus(`❌ HTTP 403 权限不足${{detail}}：请在 Token 设置中选「Only select repositories → dark-factory-showcase」并开启「Actions: Read and write」。`);
       document.getElementById("refreshPanel").classList.add("open");
       btn.disabled = false;
     }} else {{
