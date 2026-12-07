@@ -2,7 +2,7 @@ name: Auto-Refresh Daily Signal Brief & Deploy Pages
 
 on:
   schedule:
-    # Every 30 minutes (24/7, 0 LLM tokens, zero git commit spam!)
+    # Backup schedule (primary exact-timing trigger comes from Cloudflare Cron Worker)
     - cron: "*/30 * * * *"
   push:
     branches: ["main"]
@@ -20,6 +20,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Checkout showcase site
         uses: actions/checkout@v4
@@ -29,7 +32,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Cache local open-source EN->ZH CTranslate2 model (~79 MB)
+      - name: Cache local EN->ZH CTranslate2 model (~79 MB) & pip
         uses: actions/cache@v4
         with:
           path: |
@@ -37,24 +40,56 @@ jobs:
             ~/.cache/pip
           key: daily-brief-ct2-en-zh-v1
 
-      - name: Install lightweight CPU NMT runtime (3 MB, 0 PyTorch, 0 Token)
+      - name: Restore incremental translation cache & 7-day brief archive
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/daily_brief_trans_cache.json
+            brief_app/data/archive
+          key: daily-brief-state-${{ github.run_id }}
+          restore-keys: |
+            daily-brief-state-
+
+      - name: Install lightweight CPU NMT fallback runtime (3 MB, 0 PyTorch)
         run: python3 -m pip install --quiet ctranslate2 sentencepiece
 
-      - name: Fetch 34 live RSS feeds, deduplicate & local EN->ZH translate (0 Token)
+      - name: Fetch 34 feeds, deduplicate, DeepSeek incremental translate & build PWA App
         env:
           TZ: Asia/Shanghai
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
+          mkdir -p ~/.cache
+          [ -f ~/.cache/daily_brief_trans_cache.json ] || echo '{}' > ~/.cache/daily_brief_trans_cache.json
           python3 brief_runner/daily_brief.py \
             --no-seen \
             --hub-nav \
             --feeds brief_runner/feeds.json \
+            --trans-cache ~/.cache/daily_brief_trans_cache.json \
+            --app-dir brief_app \
             -o brief-sample.html
 
-      - name: Stage static site artifact (excluding runner & .git)
+      - name: Save incremental translation cache & 7-day archive
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cache/daily_brief_trans_cache.json
+            brief_app/data/archive
+          key: daily-brief-state-${{ github.run_id }}
+
+      - name: Deploy Standalone Chinese PWA App to Cloudflare Pages (if configured)
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy brief_app --project-name=signal-brief --branch=main --commit-dirty=true
+
+      - name: Stage GitHub Pages artifact (showcase + standalone /app/ PWA)
         run: |
-          mkdir -p _site
+          mkdir -p _site/app
           cp *.html *.py .nojekyll README.md _site/ 2>/dev/null || true
-          ls -lh _site/
+          cp -r brief_app/* _site/app/
+          ls -lh _site/ _site/app/
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

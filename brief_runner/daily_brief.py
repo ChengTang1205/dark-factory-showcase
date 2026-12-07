@@ -42,6 +42,15 @@ except ImportError:
     sys.path.insert(0, str(HERE.parents[1] / "showcase_news_dedup" / "src"))
     from news_dedup import EventCluster, NewsDeduplicator, NewsItem  # type: ignore
 
+from brief_enhancers import (
+    merge_cross_lingual,
+    pick_best_representative,
+    post_polish_ct2_zh,
+    trad_to_simp,
+    translate_events_incremental_deepseek,
+    write_pwa_app_bundle,
+)
+
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
@@ -320,12 +329,13 @@ def _local_tag(tag: str) -> str:
     return tag.rsplit("}", 1)[-1].lower() if "}" in tag else tag.lower()
 
 
-def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[str, list[dict], str | None]:
+def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[str, str, list[dict], str | None, float]:
     name = feed_cfg["name"]
     url = feed_cfg["url"]
     cat = feed_cfg.get("category", "general")
     weight = float(feed_cfg.get("weight", 1.0))
     force_tz_offset = feed_cfg.get("force_tz_offset")
+    t0 = time.perf_counter()
     try:
         raw = subprocess.check_output(
             ["curl", "-fsSL", "--max-time", str(timeout), "-A", "Mozilla/5.0 DailySignalBrief/1.0", url],
@@ -333,7 +343,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
         )
         root = _parse_xml_tolerant(raw)
     except Exception as exc:
-        return name, [], f"{type(exc).__name__}"
+        return name, cat, [], f"{type(exc).__name__}", round((time.perf_counter() - t0) * 1000.0, 1)
 
     entries = root.findall(".//item") or root.findall(".//{http://www.w3.org/2005/Atom}entry")
     out: list[dict] = []
@@ -363,6 +373,10 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
 
         if not title:
             continue
+        if _is_mostly_chinese(title):
+            title = trad_to_simp(title)
+            if desc:
+                desc = trad_to_simp(desc)
         snippet = desc[:550] if desc else title
         combined = f"{title}. {snippet}" if snippet and snippet != title else title
         uid = hashlib.sha256(f"{name}|{link}|{title}".encode("utf-8")).hexdigest()[:12]
@@ -391,7 +405,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
     for a in out:
         if a["published_ts"] > now:
             a["published_ts"] = now
-    return name, out, None
+    return name, cat, out, None, round((time.perf_counter() - t0) * 1000.0, 1)
 
 
 def _load_seen(path: Path, ttl_days: int = 3) -> dict[str, float]:
@@ -424,16 +438,27 @@ def _compile_kw_pattern(kw: str) -> re.Pattern[str]:
     return re.compile(re.escape(k), re.I)
 
 
-def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
+def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_app: bool = False) -> str:
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
-    title_esc = html.escape(payload.get("title", "Daily Signal Brief"))
+    title_esc = html.escape(payload.get("title", "信号早报 · 全球多主题实时中文智能早报"))
+    pwa_head = (
+        '<link rel="manifest" href="./manifest.json" />\n'
+        '<link rel="icon" href="./icon.svg" type="image/svg+xml" />\n'
+        '<meta name="theme-color" content="#080d1a" />\n'
+        '<meta name="apple-mobile-web-app-capable" content="yes" />\n'
+        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n'
+        '<meta name="apple-mobile-web-app-title" content="信号早报" />\n'
+        '<link rel="alternate" type="application/rss+xml" title="信号早报 RSS" href="./rss.xml" />\n'
+        if standalone_app
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>{title_esc}</title>
-<style>
+{pwa_head}<style>
   :root {{
     --bg: #080d1a; --surface: #11192e; --surface-2: #17223d; --border: #253456;
     --text: #eaf0fa; --muted: #8fa2c4; --accent: #38bdf8; --accent-soft: rgba(56,189,248,0.14);
@@ -668,6 +693,36 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
   .seg-btn.active {{ background: var(--accent); color: #061320; }}
   .btn.share {{ background: var(--purple); color: #ffffff; border-color: transparent; font-weight: 800; }}
   .btn.share:hover {{ filter: brightness(1.1); color: #ffffff; }}
+  .btn.saved-on {{ background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }}
+  .impact-box {{
+    margin: 4px 0 8px; padding: 7px 11px; border-radius: 9px;
+    background: var(--accent-soft); border-left: 3px solid var(--accent);
+    font-size: 12.6px; color: var(--text); line-height: 1.48;
+  }}
+  .impact-box strong {{ color: var(--accent); }}
+  .pill.new-badge {{ color: #052010; background: var(--green); border-color: transparent; font-weight: 900; }}
+  .pill.click-pill {{ cursor: pointer; }}
+  .pill.click-pill:hover {{ border-color: var(--accent); }}
+  .health-panel {{
+    display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 15px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }}
+  .health-panel.open {{ display: block; }}
+  .health-grid {{
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 7px; margin-top: 10px;
+  }}
+  .health-item {{
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding: 5px 9px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--border);
+    font-size: 11.8px;
+  }}
+  .health-item.bad {{ border-color: var(--red); color: var(--red); }}
+  .date-sel {{
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 6px 10px; font-size: 12.2px; font-weight: 700; cursor: pointer; outline: none;
+  }}
+  .date-sel:focus {{ border-color: var(--accent); }}
+  .card-actions {{ display: flex; gap: 6px; align-items: center; }}
   @media (max-width: 680px) {{
     .wrap {{ padding: 14px 12px 52px; }}
     h1 {{ font-size: 20px; }}
@@ -704,9 +759,11 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
     <div class="controls">
       <button class="btn accent" id="refreshNowBtn">🔄 刷新最新</button>
       <button class="btn" id="refreshCfgBtn" title="管理员设置：配置一键即时抓取 Token">⚙️</button>
+      <select class="date-sel" id="dateSelect" title="切换近 7 天历史归档" style="display:none;"></select>
+      {'<a class="btn" href="./rss.xml" target="_blank" rel="noopener noreferrer" title="RSS 订阅源">📡 RSS</a>' if standalone_app else '<a class="btn" href="app/index.html" title="打开无技术导航栏的纯净独立 App 版">📱 纯净 App 版</a>'}
       <button class="btn" id="signalInfoBtn">ℹ️ 推荐分算法</button>
       <button class="btn share" id="copyWechatBtn">📤 复制早报（微信/飞书）</button>
-      <button class="btn primary" id="copyLlmBtn">🤖 复制喂给 AI 总结</button>
+      <button class="btn primary" id="copyLlmBtn">🤖 复制喂给 AI</button>
       <button class="btn" id="themeBtn">浅色 Light</button>
     </div>
   </header>
@@ -715,6 +772,14 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
     <span id="refreshStatusText">⏳ 正在检查最新早报...</span>
     <span class="mono" id="refreshTimer" style="font-size:12px;"></span>
   </div>
+
+  <section class="health-panel" id="healthPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="font-size:13.8px;" id="healthTitle">📡 订阅源实时健康状态</strong>
+      <button class="btn" id="closeHealthBtn" style="padding:3px 9px; font-size:12px;">✕ 关闭</button>
+    </div>
+    <div class="health-grid" id="healthGrid"></div>
+  </section>
 
   <section class="info-panel" id="signalInfoPanel">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -798,10 +863,11 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
         <strong style="font-size:13.8px;">🎯 个性化主题与推荐权重</strong>
         <span class="pill blue" id="prefStatusPill">综合全景（均衡推荐）</span>
       </div>
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <label style="font-size:12.3px; color:var(--muted); display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
           <input type="checkbox" id="onlyFavToggle" /> 仅看我关注的主题
         </label>
+        <button class="btn" id="copyPrefLinkBtn" style="padding:3px 9px; font-size:11.8px;" title="复制包含当前主题与关注词的专属链接发给同事">🔗 复制专属链接</button>
         <button class="btn" id="resetPrefBtn" style="padding:3px 9px; font-size:11.8px;">↺ 重置默认</button>
       </div>
     </div>
@@ -836,8 +902,19 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
         <button class="seg-btn" data-lang="zh">🇨🇳 仅中文源</button>
         <button class="seg-btn" data-lang="en">🇺🇸 仅英文源</button>
       </div>
-      <label style="font-size:12.5px; color:var(--muted); display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
-        <input type="checkbox" id="multiOnly" /> 仅看多源热点 (≥2 报道)
+      <div class="seg-group" id="timeWinGroup" role="group" aria-label="时间范围">
+        <button class="seg-btn" data-win="0">全部 48h</button>
+        <button class="seg-btn" data-win="2">⚡ 近 2h</button>
+        <button class="seg-btn" data-win="12">🕒 近 12h</button>
+      </div>
+      <label style="font-size:12.3px; color:var(--muted); display:inline-flex; gap:4px; align-items:center; cursor:pointer;">
+        <input type="checkbox" id="onlyNewToggle" /> <span id="onlyNewLbl">🆕 仅看新增</span>
+      </label>
+      <label style="font-size:12.3px; color:var(--muted); display:inline-flex; gap:4px; align-items:center; cursor:pointer;">
+        <input type="checkbox" id="hideReadToggle" /> 👁️ 隐藏已读
+      </label>
+      <label style="font-size:12.3px; color:var(--muted); display:inline-flex; gap:4px; align-items:center; cursor:pointer;">
+        <input type="checkbox" id="multiOnly" /> 多源热点 (≥2)
       </label>
       <input class="search" id="searchBox" type="search" placeholder="搜索中英文词（如 英伟达 / 降息 / 比特币，中英互通）..." />
     </div>
@@ -849,19 +926,41 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False) -> str:
 
 <script id="brief-data" type="application/json">{safe_json}</script>
 <script>
-const D = JSON.parse(document.getElementById("brief-data").textContent);
+const IS_STANDALONE_APP = {'true' if standalone_app else 'false'};
+let D = JSON.parse(document.getElementById("brief-data").textContent);
 let activeCat = "all";
 let query = "";
 let multiOnly = false;
+let timeWinHours = 0;
+let onlyNew = false;
+let hideRead = false;
 const SORT_KEY = "daily_brief_sort_v1";
 const PREF_KEY = "daily_brief_prefs_v1";
 const TRANS_KEY = "daily_brief_trans_v1";
 const TOP5_FOLD_KEY = "daily_brief_top5_fold_v1";
+const SAVED_KEY = "daily_brief_saved_v1";
+const LAST_VISIT_KEY = "daily_brief_last_visit_v1";
 let sortMode = localStorage.getItem(SORT_KEY) === "signal" ? "signal" : "time";
 let transMode = ["bi", "zh", "orig"].includes(localStorage.getItem(TRANS_KEY)) ? localStorage.getItem(TRANS_KEY) : "bi";
 let srcLang = "all";
 let top5Collapsed = localStorage.getItem(TOP5_FOLD_KEY) === "1";
 const readIds = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
+
+// Track previous visit timestamp so newly arrived stories show a crisp "🆕 新" badge
+const prevVisitTs = Number(localStorage.getItem(LAST_VISIT_KEY) || "0");
+localStorage.setItem(LAST_VISIT_KEY, String(Math.floor(Date.now() / 1000)));
+
+function loadSavedMap() {{
+  try {{
+    const obj = JSON.parse(localStorage.getItem(SAVED_KEY) || "{{}}");
+    return (obj && typeof obj === "object") ? obj : {{}};
+  }} catch (_) {{ return {{}}; }}
+}}
+let savedMap = loadSavedMap();
+function saveSavedMap() {{ localStorage.setItem(SAVED_KEY, JSON.stringify(savedMap)); }}
+function isEventNew(ev) {{
+  return prevVisitTs > 0 && (ev.published_ts || 0) > prevVisitTs;
+}}
 
 const TOPIC_ORDER = ["finance", "ai_tech", "world", "science", "crypto", "cn"];
 const CAT_META = {{
@@ -1116,23 +1215,37 @@ function syncToolbarControls() {{
   document.querySelectorAll("#srcLangGroup .seg-btn").forEach(b => {{
     b.classList.toggle("active", b.dataset.lang === srcLang);
   }});
+  document.querySelectorAll("#timeWinGroup .seg-btn").forEach(b => {{
+    b.classList.toggle("active", Number(b.dataset.win) === timeWinHours);
+  }});
+  const newCnt = D.events.filter(isEventNew).length;
+  const lbl = document.getElementById("onlyNewLbl");
+  if (lbl) lbl.textContent = prevVisitTs > 0 ? `🆕 仅看新增 (${{newCnt}})` : "🆕 仅看新增";
 }}
 
 function getVisibleEvents(overrideSort = null) {{
   const q = query.trim().toLowerCase();
   const qTokens = q ? q.split(/\\s+/).filter(Boolean) : [];
   const customKws = parseCustomKws(prefs.customKwRaw);
+  const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
+  const sourcePool = activeCat === "saved" ? Object.values(savedMap) : D.events;
   const scored = [];
-  for (const ev of D.events) {{
-    if (activeCat !== "all" && ev.category !== activeCat) continue;
+  for (const ev of sourcePool) {{
+    if (activeCat !== "all" && activeCat !== "saved" && ev.category !== activeCat) continue;
     if (srcLang !== "all" && (ev.lang || "en") !== srcLang) continue;
-    if (multiOnly && ev.count < 2) continue;
+    if (multiOnly && (ev.count || 1) < 2) continue;
+    if (hideRead && readIds.has(ev.id)) continue;
+    if (onlyNew && activeCat !== "saved" && !isEventNew(ev)) continue;
+    if (timeWinHours > 0 && activeCat !== "saved") {{
+      const ts = ev.published_ts || 0;
+      if (!ts || (nowSec - ts) > timeWinHours * 3600) continue;
+    }}
     const sig = computeSignal(ev, customKws);
-    if (prefs.onlyFav && prefs.favTopics.length > 0 && sig.topicMatchType === "none" && sig.matchedKws.length === 0) {{
+    if (activeCat !== "saved" && prefs.onlyFav && prefs.favTopics.length > 0 && sig.topicMatchType === "none" && sig.matchedKws.length === 0) {{
       continue;
     }}
     if (qTokens.length) {{
-      const hay = `${{ev.title}} ${{ev.title_zh || ""}} ${{ev.snippet}} ${{ev.snippet_zh || ""}} ${{ev.sources.join(" ")}}`.toLowerCase();
+      const hay = `${{ev.title}} ${{ev.title_zh || ""}} ${{ev.snippet}} ${{ev.snippet_zh || ""}} ${{ev.impact_zh || ""}} ${{(ev.sources || []).join(" ")}}`.toLowerCase();
       if (!qTokens.every(tok => matchExpandedTerm(hay, tok))) continue;
     }}
     scored.push({{ ev, sig }});
@@ -1143,25 +1256,57 @@ function getVisibleEvents(overrideSort = null) {{
       const ta = a.ev.published_ts || 0;
       const tb = b.ev.published_ts || 0;
       if (tb !== ta) return tb - ta;
-      return (b.sig.score - a.sig.score) || (b.ev.count - a.ev.count);
+      return (b.sig.score - a.sig.score) || ((b.ev.count || 1) - (a.ev.count || 1));
     }}
     if (Math.abs(b.sig.score - a.sig.score) > 1e-6) return b.sig.score - a.sig.score;
-    if (b.ev.count !== a.ev.count) return b.ev.count - a.ev.count;
+    if ((b.ev.count || 1) !== (a.ev.count || 1)) return (b.ev.count || 1) - (a.ev.count || 1);
     return (b.ev.published_ts || 0) - (a.ev.published_ts || 0);
   }});
   return scored;
+}}
+
+function renderHealth() {{
+  const fs = D.feed_status || [];
+  const failed = fs.filter(x => !x.ok).length;
+  document.getElementById("healthTitle").textContent = `📡 订阅源健康面板（${{D.feeds_ok}} / ${{D.feeds_total}} 正常${{failed ? ` · ${{failed}} 个异常` : " · 全部在线"}}）`;
+  document.getElementById("healthGrid").innerHTML = fs.map(x => `
+    <div class="health-item ${{x.ok ? "" : "bad"}}">
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${{x.ok ? "🟢" : "🔴"}} ${{esc(x.name)}}</span>
+      <span class="mono" style="color:var(--muted); flex-shrink:0;">${{x.ok ? `${{x.count}}条` : esc(x.err || "超时")}}</span>
+    </div>
+  `).join("");
+}}
+
+function renderDateSelector() {{
+  const sel = document.getElementById("dateSelect");
+  const dates = D.archive_dates || [];
+  if (!IS_STANDALONE_APP || dates.length <= 1) {{
+    sel.style.display = "none";
+    return;
+  }}
+  sel.style.display = "inline-flex";
+  const curDate = D.date || dates[0];
+  sel.innerHTML = dates.map((dt, idx) =>
+    `<option value="${{esc(dt)}}" ${{dt === curDate ? "selected" : ""}}>${{idx === 0 ? `📅 今日 (${{dt}})` : `📅 ${{dt}} 归档`}}</option>`
+  ).join("");
 }}
 
 function renderHeader() {{
   document.getElementById("pageTitle").textContent = D.title;
   const cnCount = D.events.filter(e => e.lang === "zh").length;
   const trCount = D.events.filter(e => e.lang === "en" && e.title_zh).length;
+  const engLabel = (D.translate_engine || "").includes("deepseek") ? "DeepSeek 编辑级精译" : "本地神经双语翻译";
+  const newCnt = D.events.filter(isEventNew).length;
   document.getElementById("pageSub").innerHTML = `
     <span class="pill blue mono">${{esc(D.generated_at)}} (GMT+8)</span>
-    <span class="pill green">${{D.feeds_ok}} / ${{D.feeds_total}} 实时源 · ${{TOPIC_ORDER.length}} 大主题</span>
-    <span class="pill purple">🇨🇳 原生中文 ${{cnCount}} 条 · 自动双语翻译 ${{trCount}} 条</span>
-    <span class="pill amber">🔄 每 30 分钟云端自动刷新</span>
+    <button type="button" class="pill green click-pill" id="healthTogglePill" title="点击查看全部订阅源在线健康状态">📡 ${{D.feeds_ok}} / ${{D.feeds_total}} 实时源 ▾</button>
+    <span class="pill purple">🇨🇳 原生中文 ${{cnCount}} 条 · ${{engLabel}} ${{trCount}} 条</span>
+    ${{prevVisitTs > 0 && newCnt > 0 ? `<span class="pill new-badge">🆕 距上次访问新增 ${{newCnt}} 条</span>` : `<span class="pill amber">🔄 每 30 分钟云端自动刷新</span>`}}
   `;
+  const hBtn = document.getElementById("healthTogglePill");
+  if (hBtn) hBtn.addEventListener("click", () => document.getElementById("healthPanel").classList.toggle("open"));
+  renderHealth();
+  renderDateSelector();
   const st = D.stats;
   document.getElementById("kpiGrid").innerHTML = `
     <div class="kpi">
@@ -1302,9 +1447,11 @@ function renderTabs() {{
     counts.all++;
     if (counts[ev.category] != null) counts[ev.category]++;
   }}
-  document.getElementById("catTabs").innerHTML = ["all", ...TOPIC_ORDER].map(k =>
+  const savedCnt = Object.keys(savedMap).length;
+  const tabHtml = ["all", ...TOPIC_ORDER].map(k =>
     `<button class="tab ${{activeCat === k ? "active" : ""}}" data-c="${{k}}">${{CAT_META[k].label}} (${{counts[k]}})</button>`
-  ).join("");
+  ).join("") + `<button class="tab ${{activeCat === "saved" ? "active" : ""}}" data-c="saved">⭐ 我的收藏 (${{savedCnt}})</button>`;
+  document.getElementById("catTabs").innerHTML = tabHtml;
   document.querySelectorAll("#catTabs .tab").forEach(b => b.addEventListener("click", () => {{ activeCat = b.dataset.c; renderTabs(); renderList(); }}));
 }}
 
@@ -1314,25 +1461,32 @@ function renderList() {{
   const visible = getVisibleEvents();
 
   if (!visible.length) {{
-    document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">当前筛选或关注主题条件下暂无匹配事件，可取消勾选「仅看我关注的主题」或切换语言/频道。</div>`;
+    const emptyMsg = activeCat === "saved"
+      ? "你还没有收藏任何资讯，点击卡片右上角「☆ 收藏」即可跨天永久保存。"
+      : "当前筛选或关注主题条件下暂无匹配事件，可放宽时间范围、取消勾选「仅看新增 / 仅看我关注的主题」或切换频道。";
+    document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">${{emptyMsg}}</div>`;
     return;
   }}
 
+  const evById = new Map(visible.map(x => [x.ev.id, x.ev]));
   document.getElementById("eventList").innerHTML = visible.map(({{ ev, sig }}, idx) => {{
-    const isHot = ev.count >= 2;
+    const isHot = (ev.count || 1) >= 2;
     const isRead = readIds.has(ev.id);
+    const isSaved = !!savedMap[ev.id];
+    const isNew = activeCat !== "saved" && isEventNew(ev);
     const meta = CAT_META[ev.category] || {{ label: ev.category, cls: "blue" }};
     const tCls = timePillClass(ev.published_ts);
     const sigCls = sig.score >= 6 ? "sig-high" : (sig.score >= 2.3 ? "blue" : "");
     const disp = getEventDisplay(ev);
+    const showSnip = !!(disp.snippet && disp.snippet.trim() && disp.snippet.trim() !== disp.primaryTitle.trim() && disp.snippet.trim() !== ev.title.trim());
     const prefBadges = [];
     if (sig.topicMatchType === "primary") prefBadges.push(`<span class="pill match-pill">⭐ 偏好主题 ×2.2</span>`);
     else if (sig.topicMatchType === "cross") prefBadges.push(`<span class="pill match-pill">⭐ 跨源主题命中 ×1.6</span>`);
     if (sig.matchedKws.length) prefBadges.push(`<span class="pill match-pill">🎯 命中: ${{esc(sig.matchedKws.slice(0, 3).join(", "))}}</span>`);
 
-    const dupHtml = ev.others.length ? `
+    const dupHtml = (ev.others && ev.others.length) ? `
       <details class="ev-more">
-        <summary>展开被自动折叠的其余 ${{ev.others.length}} 篇同事件报道（${{esc(ev.sources.join(" · "))}}）</summary>
+        <summary>展开被自动折叠的其余 ${{ev.others.length}} 篇同事件报道（${{esc((ev.sources || []).join(" · "))}}）</summary>
         <ul class="dup-list">
           ${{ev.others.map(o => {{
             const oTitle = (transMode !== "orig" && o.title_zh) ? o.title_zh : o.title;
@@ -1346,6 +1500,7 @@ function renderList() {{
         <div class="ev-top">
           <div class="ev-pills">
             <span class="pill mono">#${{idx + 1}}</span>
+            ${{isNew ? `<span class="pill new-badge">🆕 新</span>` : ""}}
             <span class="pill ${{tCls}} mono js-time" data-ts="${{ev.published_ts || 0}}" title="新闻最新更新时间">${{fmtTimePill(ev.published_ts)}}</span>
             <span class="pill ${{meta.cls}}">${{meta.label}}</span>
             <span class="pill mono">${{esc(ev.source)}}</span>
@@ -1355,16 +1510,36 @@ function renderList() {{
             ${{ev.seen_before ? `<span class="pill">昨日已推</span>` : ""}}
             <button type="button" class="pill mono sig-btn ${{sigCls}}" data-sig-help="1" title="${{esc(sig.breakdown)}}">推荐分 ${{sig.score.toFixed(1)}} ⓘ</button>
           </div>
-          <button class="btn" style="padding:3px 9px; font-size:11.5px;" data-read="${{esc(ev.id)}}">${{isRead ? "↺ 标为未读" : "✓ 已读"}}</button>
+          <div class="card-actions">
+            <button class="btn ${{isSaved ? "saved-on" : ""}}" style="padding:3px 9px; font-size:11.5px;" data-save="${{esc(ev.id)}}">${{isSaved ? "★ 已收藏" : "☆ 收藏"}}</button>
+            <button class="btn" style="padding:3px 9px; font-size:11.5px;" data-read="${{esc(ev.id)}}">${{isRead ? "↺ 未读" : "✓ 已读"}}</button>
+          </div>
         </div>
         <h3 class="ev-title"><a href="${{esc(ev.url)}}" target="_blank" rel="noopener noreferrer">${{esc(disp.primaryTitle)}} ↗</a></h3>
         ${{disp.subTitle ? `<div class="ev-orig">${{esc(disp.subTitle)}}</div>` : ""}}
-        <p class="ev-snip">${{esc(disp.snippet)}}</p>
+        ${{ev.impact_zh ? `<div class="impact-box"><strong>💡 核心影响：</strong>${{esc(ev.impact_zh)}}</div>` : ""}}
+        ${{showSnip ? `<p class="ev-snip">${{esc(disp.snippet)}}</p>` : ""}}
         ${{dupHtml}}
       </article>
     `;
   }}).join("");
 
+  document.querySelectorAll("[data-save]").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      const id = btn.dataset.save;
+      if (savedMap[id]) {{
+        delete savedMap[id];
+        toast("已取消收藏");
+      }} else {{
+        const ev = evById.get(id);
+        if (ev) savedMap[id] = ev;
+        toast("⭐ 已加入「我的收藏」（跨天保留）");
+      }}
+      saveSavedMap();
+      renderTabs();
+      renderList();
+    }});
+  }});
   document.querySelectorAll("[data-read]").forEach(btn => {{
     btn.addEventListener("click", () => {{
       const id = btn.dataset.read;
@@ -1420,6 +1595,79 @@ document.getElementById("copyWechatBtn").addEventListener("click", async () => {
   const txt = buildWechatShareText(items, label);
   try {{ await navigator.clipboard.writeText(txt); toast("📤 已复制微信/飞书排版早报 Top 10，直接粘贴即可发送！"); }} catch (_) {{}}
 }});
+
+document.getElementById("closeHealthBtn").addEventListener("click", () => {{
+  document.getElementById("healthPanel").classList.remove("open");
+}});
+document.getElementById("copyPrefLinkBtn").addEventListener("click", async () => {{
+  const u = new URL(location.href.split("?")[0]);
+  if (prefs.preset && prefs.preset !== "all") u.searchParams.set("preset", prefs.preset);
+  if (prefs.favTopics.length) u.searchParams.set("topics", prefs.favTopics.join(","));
+  if (prefs.onlyFav) u.searchParams.set("onlyFav", "1");
+  if (prefs.customKwRaw.trim()) u.searchParams.set("kw", prefs.customKwRaw.trim());
+  if (sortMode !== "time") u.searchParams.set("sort", sortMode);
+  if (srcLang !== "all") u.searchParams.set("lang", srcLang);
+  if (timeWinHours > 0) u.searchParams.set("win", String(timeWinHours));
+  try {{
+    await navigator.clipboard.writeText(u.toString());
+    toast("🔗 已复制专属偏好链接，发给同事打开即进入同款定制频道！");
+  }} catch (_) {{}}
+}});
+document.getElementById("dateSelect").addEventListener("change", async e => {{
+  const dt = e.target.value;
+  const dates = D.archive_dates || [];
+  const url = dt === dates[0] ? `./data/latest.json?_t=${{Date.now()}}` : `./data/archive/${{dt}}.json`;
+  try {{
+    const resp = await fetch(url, {{ cache: "no-store" }});
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const nextD = await resp.json();
+    nextD.archive_dates = dates;
+    D = nextD;
+    renderHeader();
+    renderTabs();
+    renderList();
+    toast(`📅 已切换至 ${{dt}} 早报快照（共 ${{D.events.length}} 条）`);
+  }} catch (_) {{
+    toast("⚠️ 暂无法加载该日期归档，请稍后再试");
+  }}
+}});
+document.querySelectorAll("#timeWinGroup .seg-btn").forEach(btn => {{
+  btn.addEventListener("click", () => {{
+    timeWinHours = Number(btn.dataset.win || 0);
+    renderList();
+  }});
+}});
+document.getElementById("onlyNewToggle").addEventListener("change", e => {{
+  onlyNew = e.target.checked;
+  if (onlyNew && prevVisitTs === 0) toast("💡 首次访问已记录时间戳，下次再来即可一键筛选新增内容");
+  renderList();
+}});
+document.getElementById("hideReadToggle").addEventListener("change", e => {{
+  hideRead = e.target.checked;
+  renderList();
+}});
+
+function applyUrlParams() {{
+  const sp = new URLSearchParams(location.search);
+  let changed = false;
+  if (sp.has("preset")) {{
+    const p = PRESETS.find(x => x.id === sp.get("preset"));
+    if (p) {{ prefs.preset = p.id; prefs.favTopics = [...p.topics]; changed = true; }}
+  }}
+  if (sp.has("topics")) {{
+    const ts = sp.get("topics").split(",").filter(t => TOPIC_ORDER.includes(t));
+    prefs.favTopics = ts;
+    prefs.preset = ts.length ? (sp.get("preset") || "custom") : "all";
+    changed = true;
+  }}
+  if (sp.get("onlyFav") === "1") {{ prefs.onlyFav = true; changed = true; }}
+  if (sp.has("kw")) {{ prefs.customKwRaw = sp.get("kw"); changed = true; }}
+  if (sp.get("sort") === "signal" || sp.get("sort") === "time") sortMode = sp.get("sort");
+  if (["all", "zh", "en"].includes(sp.get("lang"))) srcLang = sp.get("lang");
+  if (["0", "2", "12"].includes(sp.get("win"))) timeWinHours = Number(sp.get("win"));
+  if (changed) savePrefs();
+}}
+applyUrlParams();
 
 document.getElementById("signalInfoBtn").addEventListener("click", () => {{
   document.getElementById("signalInfoPanel").classList.toggle("open");
@@ -1679,6 +1927,9 @@ document.getElementById("hardReloadBtn").addEventListener("click", () => {{
   location.replace(`${{base}}?_r=${{Date.now()}}`);
 }});
 syncRefreshBtnLabel();
+if (IS_STANDALONE_APP && "serviceWorker" in navigator && location.protocol.startsWith("http")) {{
+  navigator.serviceWorker.register("./sw.js").catch(() => {{}});
+}}
 
 renderHeader();
 renderPrefs();
@@ -1696,6 +1947,8 @@ def run_brief(
     use_seen: bool = True,
     show_hub_nav: bool = False,
     translate: bool = True,
+    app_dir: Path | None = None,
+    trans_cache_path: Path | None = None,
 ) -> dict:
     cfg = json.loads(feeds_path.read_text(encoding="utf-8"))
     feeds = cfg.get("feeds", [])
@@ -1709,14 +1962,20 @@ def run_brief(
     mute_kws = [k.lower() for k in cfg.get("mute_keywords", [])]
 
     raw_articles: list[dict] = []
+    feed_status: list[dict] = []
     feeds_ok = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         futs = [ex.submit(_fetch_one_feed, f, max_per_feed) for f in feeds]
         for fut in concurrent.futures.as_completed(futs):
-            name, items, err = fut.result()
-            if not err and items:
+            name, cat, items, err, ms = fut.result()
+            ok = not err and bool(items)
+            feed_status.append(
+                {"name": name, "category": cat, "ok": ok, "count": len(items), "ms": ms, "err": err or ""}
+            )
+            if ok:
                 feeds_ok += 1
                 raw_articles.extend(items)
+    feed_status.sort(key=lambda x: (x["ok"], x["category"], x["name"]))
 
     now = time.time()
     ads_filtered = 0
@@ -1759,8 +2018,8 @@ def run_brief(
 
     events: list[dict] = []
     for cl in clusters:
-        rep = by_id[cl.representative_id]
         members = [by_id[mid] for mid in cl.member_ids]
+        rep = pick_best_representative(members, by_id[cl.representative_id])
         others = [m for m in members if m["id"] != rep["id"]]
         unique_sources = sorted({m["source"] for m in members})
 
@@ -1797,6 +2056,7 @@ def run_brief(
                 "title_zh": "",
                 "snippet": rep["snippet"][:260],
                 "snippet_zh": "",
+                "impact_zh": "",
                 "lang": ev_lang,
                 "source": rep["source"],
                 "category": rep["category"],
@@ -1838,66 +2098,98 @@ def run_brief(
 
     final_events = events[: max(top_n, 450)]
 
-    # Zero-token batch EN->ZH translation for Chinese reader experience (local CTranslate2 primary)
+    # Incremental DeepSeek LLM translation + 1-line impact (with persistent cache & local CTranslate2 fallback)
     translate_ms = 0.0
     translated_count = 0
+    cache_hits = 0
+    llm_translated = 0
     translate_engine = "none"
     if translate and final_events:
         t_tr = time.perf_counter()
+        c_path = trans_cache_path or (Path.home() / ".cache" / "daily_brief_trans_cache.json")
+        cache_hits, llm_translated, ds_engine = translate_events_incremental_deepseek(final_events, c_path)
+
+        # Local CTranslate2 fallback for any remaining untranslated English strings
         to_trans: list[str] = []
         slots: list[tuple[dict, str]] = []
         for ev in final_events:
-            if ev["lang"] == "en":
+            if ev["lang"] == "en" and not ev["title_zh"]:
                 to_trans.append(ev["title"])
                 slots.append((ev, "title_zh"))
                 if ev["snippet"] and ev["snippet"] != ev["title"] and not _is_mostly_chinese(ev["snippet"]):
                     to_trans.append(ev["snippet"][:240])
                     slots.append((ev, "snippet_zh"))
             for o in ev["others"]:
-                if not _is_mostly_chinese(o["title"]):
+                if not o["title_zh"] and not _is_mostly_chinese(o["title"]):
                     to_trans.append(o["title"])
                     slots.append((o, "title_zh"))
-        tr_map, translate_engine = _translate_texts_zh(to_trans)
-        for idx, zh_txt in tr_map.items():
-            obj, field = slots[idx]
-            obj[field] = zh_txt
-            if field == "title_zh":
-                translated_count += 1
+        fb_engine = "none"
+        if to_trans:
+            tr_map, fb_engine = _translate_texts_zh(to_trans)
+            for idx, zh_txt in tr_map.items():
+                obj, field = slots[idx]
+                obj[field] = post_polish_ct2_zh(zh_txt) if fb_engine == "local-ct2" else zh_txt
+
+        if ds_engine == "deepseek-cached" and fb_engine == "none":
+            translate_engine = "deepseek-cached"
+        elif ds_engine == "deepseek-cached" and fb_engine != "none":
+            translate_engine = f"deepseek+{fb_engine}"
+        else:
+            translate_engine = fb_engine if fb_engine != "none" else ds_engine
+
+        translated_count = sum(1 for ev in final_events if ev["lang"] == "en" and ev["title_zh"])
         translate_ms = (time.perf_counter() - t_tr) * 1000.0
 
+        # Post-translation cross-lingual deduplication (merge CN + EN coverage of same event)
+        final_events = merge_cross_lingual(final_events, now)
+
     raw_total = len(raw_articles)
-    dups_collapsed = max(0, len(clean_articles) - len(clusters))
-    reduction_pct = (1.0 - (len(clusters) / max(1, raw_total))) * 100.0
+    dups_collapsed = max(0, len(clean_articles) - len(final_events))
+    reduction_pct = (1.0 - (len(final_events) / max(1, raw_total))) * 100.0
+    today_date = datetime.now().strftime("%Y-%m-%d")
     payload = {
-        "title": cfg.get("title", "Daily Signal Brief"),
+        "title": cfg.get("title", "信号早报 · 全球多主题实时中文智能早报"),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "generated_ts": round(now, 1),
+        "date": today_date,
+        "archive_dates": [today_date],
         "feeds_ok": feeds_ok,
         "feeds_total": len(feeds),
+        "feed_status": feed_status,
         "dedup_ms": round(dedup_ms, 2),
         "translate_ms": round(translate_ms, 1),
         "translated_count": translated_count,
+        "cache_hits": cache_hits,
+        "llm_translated": llm_translated,
         "translate_engine": translate_engine,
         "stats": {
             "raw_fetched": raw_total,
             "ads_filtered": ads_filtered,
             "stale_filtered": stale_filtered,
             "clean_articles": len(clean_articles),
-            "unique_events": len(clusters),
+            "unique_events": len(final_events),
             "duplicates_collapsed": dups_collapsed,
-            "multi_source_events": sum(1 for e in events if e["count"] >= 2),
+            "multi_source_events": sum(1 for e in final_events if e["count"] >= 2),
             "reduction_pct": round(reduction_pct, 1),
         },
         "events": final_events,
     }
 
-    out_html.write_text(render_brief_html(payload, show_hub_nav=show_hub_nav), encoding="utf-8")
+    if app_dir is not None:
+        arch_dir = app_dir / "data" / "archive"
+        existing_dates = sorted([f.stem for f in arch_dir.glob("????-??-??.json")], reverse=True) if arch_dir.exists() else []
+        dates_preview = sorted(set([today_date] + existing_dates), reverse=True)[:7]
+        payload["archive_dates"] = dates_preview
+        html_standalone = render_brief_html(payload, show_hub_nav=False, standalone_app=True)
+        write_pwa_app_bundle(app_dir, payload, html_standalone, keep_days=7)
+
+    out_html.write_text(render_brief_html(payload, show_hub_nav=show_hub_nav, standalone_app=False), encoding="utf-8")
 
     if out_md is not None:
         md_lines = [
             f"# {payload['title']} ({payload['generated_at']})",
             "",
-            f"> 抓取 `{raw_total}` 篇 → 过滤噪音 `{ads_filtered}` 篇 → 折叠重复 `{dups_collapsed}` 篇 → **`{len(clusters)}` 个独立事件（压缩 -{reduction_pct:.1f}%，纯本地耗时 `{dedup_ms:.1f} ms`）**",
+            f"> 抓取 `{raw_total}` 篇 → 过滤噪音 `{ads_filtered}` 篇 → 折叠重复 `{dups_collapsed}` 篇 → **`{len(final_events)}` 个独立事件（压缩 -{reduction_pct:.1f}%，纯本地耗时 `{dedup_ms:.1f} ms`）**",
             "",
         ]
         for idx, ev in enumerate(final_events[:20], 1):
@@ -1910,6 +2202,8 @@ def run_brief(
             disp_t = ev["title_zh"] or ev["title"]
             disp_s = ev["snippet_zh"] or ev["snippet"]
             md_lines.append(f"{idx}. **[{ev['source']}] [{disp_t}]({ev['url']})**{ts_str}{hot}")
+            if ev.get("impact_zh"):
+                md_lines.append(f"   - 💡 {ev['impact_zh']}")
             if disp_s and disp_s != disp_t and disp_s != ev["title"]:
                 md_lines.append(f"   - {disp_s[:180]}")
         out_md.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
@@ -1921,6 +2215,8 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Daily Signal Brief — Zero-dep local RSS dedup & morning brief.")
     p.add_argument("--feeds", default=str(HERE / "feeds.json"), help="Path to feeds.json config")
     p.add_argument("-o", "--output", default=str(HERE / "brief_today.html"), help="Output HTML path")
+    p.add_argument("--app-dir", help="Optional standalone PWA App output directory (with JSON, 7-day archive & RSS)")
+    p.add_argument("--trans-cache", help="Optional incremental translation cache JSON path")
     p.add_argument("--markdown", help="Optional Markdown output path")
     p.add_argument("--no-seen", action="store_true", help="Do not read/update cross-day seen cache")
     p.add_argument("--no-translate", action="store_true", help="Skip automatic EN->ZH batch translation")
@@ -1930,6 +2226,8 @@ def main() -> int:
 
     out_html = Path(args.output).resolve()
     out_md = Path(args.markdown).resolve() if args.markdown else None
+    app_dir = Path(args.app_dir).resolve() if args.app_dir else None
+    trans_cache = Path(args.trans_cache).resolve() if args.trans_cache else None
     payload = run_brief(
         Path(args.feeds),
         out_html,
@@ -1937,6 +2235,8 @@ def main() -> int:
         use_seen=not args.no_seen,
         show_hub_nav=args.hub_nav,
         translate=not args.no_translate,
+        app_dir=app_dir,
+        trans_cache_path=trans_cache,
     )
     st = payload["stats"]
     print(
@@ -1944,9 +2244,12 @@ def main() -> int:
         f"{st['raw_fetched']} raw -> {st['unique_events']} unique events "
         f"(-{st['reduction_pct']:.1f}%, {st['multi_source_events']} multi-source hot stories, "
         f"ads={st['ads_filtered']}, dedup={payload['dedup_ms']:.1f} ms, "
-        f"translated={payload['translated_count']} via {payload.get('translate_engine')} in {payload['translate_ms']:.0f} ms)"
+        f"translated={payload['translated_count']} (cache={payload['cache_hits']}, llm={payload['llm_translated']}) "
+        f"via {payload.get('translate_engine')} in {payload['translate_ms']:.0f} ms)"
     )
     print(f"HTML Brief: {out_html}")
+    if app_dir:
+        print(f"PWA App   : {app_dir}")
     if out_md:
         print(f"Markdown  : {out_md}")
     if args.open:

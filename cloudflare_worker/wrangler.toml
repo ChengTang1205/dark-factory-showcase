@@ -1,0 +1,13 @@
+name = "signal-brief-cron"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+
+[triggers]
+# Exact 30-minute cron on Cloudflare edge (<1ms CPU, 1 subrequest -> 100% Free Tier!)
+crons = ["*/30 * * * *"]
+
+[vars]
+GH_OWNER = "ChengTang1205"
+GH_REPO = "dark-factory-showcase"
+GH_WORKFLOW = "update-brief.yml"
+GH_REF = "main"
