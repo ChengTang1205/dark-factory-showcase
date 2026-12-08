@@ -116,6 +116,13 @@ jobs:
             echo "[push_webhook] Current GMT+8 time $HOUR_MIN is outside 08:20-08:45 morning slot; skipping."
           fi
 
+      - name: Copy optional side-by-side frontend design previews (/design-a, /design-b)
+        run: |
+          if [ -d design_previews ]; then
+            cp -r design_previews/* brief_app/
+            ls -lh brief_app/design-a/ brief_app/design-b/
+          fi
+
       - name: Deploy Standalone Chinese PWA App to Cloudflare Pages (if configured)
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         uses: cloudflare/wrangler-action@v3
