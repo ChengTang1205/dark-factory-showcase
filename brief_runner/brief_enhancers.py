@@ -1669,5 +1669,8 @@ def write_pwa_app_bundle(
             channel_label=ch_lbl,
         )
     write_podcast_xml(app_dir / "podcast.xml", payload_with_dates, site_url=site_slash)
-    write_seo_static_bundle(app_dir, payload_with_dates, site_url=site_base, arch_dir=arch_dir)
+    try:
+        write_seo_static_bundle(app_dir, payload_with_dates, site_url=site_base, arch_dir=arch_dir)
+    except Exception as exc:  # SEO pages must never block the core site build
+        print(f"[seo] WARNING: static SEO bundle failed: {type(exc).__name__}: {exc}")
     return dates

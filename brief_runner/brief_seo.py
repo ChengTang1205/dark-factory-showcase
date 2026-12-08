@@ -295,9 +295,9 @@ def _topic_nav_strip(prefix: str = "../", active_cat: str = "") -> str:
 def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> str:
     date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
     gen_at = str(payload.get("generated_at") or date_str)
-    dig = payload.get("daily_digest") or {}
-    headline = (dig.get("headline") or f"{date_str} 全球高信号热点早报").strip()
-    summary = (dig.get("summary") or "每日聚合全球 102 个一手财经、AI、科技与商业信源，去重降噪与中文精译。").strip()
+    dig = payload.get("daily_digest") if isinstance(payload.get("daily_digest"), dict) else {}
+    headline = str(dig.get("headline") or f"{date_str} 全球高信号热点早报").strip()
+    summary = str(dig.get("summary") or "每日聚合全球 102 个一手财经、AI、科技与商业信源，去重降噪与中文精译。").strip()
     events = payload.get("events") or []
     cal = payload.get("upcoming_calendar") or []
     mkt = (payload.get("market_ticker") or [])[:6]
@@ -468,9 +468,19 @@ def _render_topic_page(cat_id: str, payload: dict, site_base: str) -> str:
     canon = f"{site_base}/topic/{cat_id}.html"
     og_img = f"{site_base}/og-cover.png?v={date_str}"
     ch_events = [e for e in (payload.get("events") or []) if e.get("category") == cat_id]
-    ch_dig = ((payload.get("daily_digest") or {}).get("channels") or {}).get(cat_id) or {}
-    ch_hl = (ch_dig.get("headline") or f"{meta['short']}今日高信号精选（{date_str}）").strip()
-    ch_sum = (ch_dig.get("summary") or meta["desc"]).strip()
+    dig_obj = payload.get("daily_digest") or {}
+    chs = dig_obj.get("channels") if isinstance(dig_obj, dict) else None
+    ch_raw = chs.get(cat_id) if isinstance(chs, dict) else None
+    default_hl = f"{meta['short']}今日高信号精选（{date_str}）"
+    if isinstance(ch_raw, dict):
+        ch_hl = str(ch_raw.get("headline") or default_hl).strip()
+        ch_sum = str(ch_raw.get("summary") or meta["desc"]).strip()
+    elif isinstance(ch_raw, str) and ch_raw.strip():
+        ch_hl = default_hl
+        ch_sum = ch_raw.strip()
+    else:
+        ch_hl = default_hl
+        ch_sum = meta["desc"]
 
     json_ld = json.dumps(
         {
@@ -561,14 +571,14 @@ def write_seo_static_bundle(
     editions_meta: list[dict] = []
     for dt in all_dates:
         p = arch_payloads[dt]
-        dig = p.get("daily_digest") or {}
+        dig = p.get("daily_digest") if isinstance(p.get("daily_digest"), dict) else {}
         (daily_dir / f"{dt}.html").write_text(_render_daily_page(p, all_dates, site_base), encoding="utf-8")
         editions_meta.append(
             {
                 "date": dt,
                 "generated_at": str(p.get("generated_at") or dt),
-                "headline": (dig.get("headline") or f"{dt} 全球高信号热点早报").strip(),
-                "summary": (dig.get("summary") or "").strip(),
+                "headline": str(dig.get("headline") or f"{dt} 全球高信号热点早报").strip(),
+                "summary": str(dig.get("summary") or "").strip(),
                 "count": len(p.get("events") or []),
             }
         )
