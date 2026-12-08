@@ -962,6 +962,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
           <button class="menu-item" id="copyWechatBtn">📤 复制早报（微信/飞书群）</button>
           <button class="menu-item" id="copyLlmBtn">🤖 复制 Top 15 喂给 AI 总结</button>
           <button class="menu-item" id="exportSavedMdBtn">📋 导出收藏夹 Markdown</button>
+          <button class="menu-item" id="exportObsidianSavedBtn">🟣 收藏夹一键写入 Obsidian</button>
           <button class="menu-item" id="statsCardBtn">🏆 我的信息提纯战绩卡</button>
           <div class="menu-sep"></div>
           <button class="menu-item" id="fontSizeBtn">🔤 切换大字号（当前：标准）</button>
@@ -1315,7 +1316,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
     </div>
     <div class="sub-hub-tabs">
       <button type="button" class="sub-tab-btn active" data-subtab="email">✉️ 每日 08:00 邮件晨报</button>
-      <button type="button" class="sub-tab-btn" data-subtab="channels">✈️ Telegram / RSS / 播客</button>
+      <button type="button" class="sub-tab-btn" data-subtab="channels">✈️ TG / RSS / 播客 / 🔌 MCP</button>
     </div>
     <div id="subPaneEmail">
       <div style="font-size:12.6px; color:var(--muted); line-height:1.58;">
@@ -1337,27 +1338,41 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
       <div class="sub-ch-card" id="subTgCard"></div>
       <div class="sub-ch-card">
         <div>
-          <strong style="font-size:13px;">📡 全站 / 单频道 RSS 订阅源</strong>
-          <div style="font-size:11.6px; color:var(--muted);">支持 Follow、Inoreader、Reeder、NetNewsWire，覆盖全部 13 个独立频道。</div>
+          <strong style="font-size:13px;">📡 全站 / 极简精选 / 单频道 RSS</strong>
+          <div style="font-size:11.6px; color:var(--muted);">支持 Folo、Inoreader、Reeder；「精选流」仅推多源共振与高信号精华。</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <a class="btn accent" href="./rss.xml" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">全站 RSS ↗</a>
+          <a class="btn accent" href="./rss-featured.xml" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">⭐ 精选 RSS ↗</a>
+          <a class="btn" href="./rss.xml" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">全站 RSS ↗</a>
           <a class="btn" id="subModalCurRss" href="./rss.xml" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px; display:none;">当前频道 RSS ↗</a>
         </div>
       </div>
       <div class="sub-ch-card">
         <div>
-          <strong style="font-size:13px;">🎙️ 3 分钟 AI 语音播客 (Podcast)</strong>
-          <div style="font-size:11.6px; color:var(--muted);">支持 Apple Podcasts / 小宇宙 / Pocket Casts 添加 RSS 收听每日通勤语音早报。</div>
+          <strong style="font-size:13px;">🎙️ 双人对话 AI 语音播客 (Podcast)</strong>
+          <div style="font-size:11.6px; color:var(--muted);">女主播晓晴 × 男分析师林远每日对谈，支持 Apple Podcasts / 小宇宙添加订阅。</div>
         </div>
         <a class="btn" href="./podcast.xml" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">podcast.xml ↗</a>
       </div>
       <div class="sub-ch-card">
         <div>
-          <strong style="font-size:13px;">📚 每日静态日刊归档（SEO / 永久链接）</strong>
-          <div style="font-size:11.6px; color:var(--muted);">免 JS 极速静态 HTML 归档页与 13 领域专题页，适合收藏、转发与搜索引擎检索。</div>
+          <strong style="font-size:13px;">🔌 Remote MCP Server（AI Agent 直连）</strong>
+          <div style="font-size:11.6px; color:var(--muted);">一键接入 Claude / Cursor / OpenClaw / Cherry Studio，实时调用 104 源高信号库与 7 天脉络。</div>
         </div>
-        <a class="btn" href="./daily/index.html" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">浏览日刊归档 ↗</a>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn accent" id="copyMcpCfgBtn" style="padding:5px 10px; font-size:12px;">📋 复制 MCP 配置</button>
+          <a class="btn" href="https://signal-brief-mcp.signal-brief-ctang.workers.dev/" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">文档 ↗</a>
+        </div>
+      </div>
+      <div class="sub-ch-card">
+        <div>
+          <strong style="font-size:13px;">📚 每日静态日刊 & 每周精选周刊</strong>
+          <div style="font-size:11.6px; color:var(--muted);">免 JS 极速归档、每周 Top 15 里程碑复盘与 13 领域专题页。</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <a class="btn" href="./weekly/index.html" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">📰 每周周刊 ↗</a>
+          <a class="btn" href="./daily/index.html" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">📅 每日归档 ↗</a>
+        </div>
       </div>
     </div>
   </div>
@@ -1688,7 +1703,7 @@ const SOURCE_BRANDS = {
   "IGN All": ["IGN", "#dc2626"], "游研社": ["游", "#059669"], "机核 GCORES": ["机", "#d97706"],
   "巴哈姆特 GNN": ["巴", "#0284c7"], "Autosport F1": ["F1", "#dc2626"], "Yahoo Sports": ["YS", "#6d28d9"],
   "Electrek": ["EV", "#16a34a"], "CarNewsChina": ["车", "#0284c7"], "BleepingComputer": ["BC", "#1e40af"],
-  "GitHub Blog": ["GH", "#334155"], "OSCHINA 开源中国": ["OS", "#15803d"], "白鲸出海": ["鲸", "#0369a1"],
+  "GitHub Blog": ["GH", "#334155"], "GitHub Trending": ["GH", "#0f172a"], "HuggingFace Daily Papers": ["HF", "#d97706"], "OSCHINA 开源中国": ["OS", "#15803d"], "白鲸出海": ["鲸", "#0369a1"],
   "Product Hunt": ["PH", "#ea580c"], "9to5Mac": ["Mac", "#334155"], "少数派 (sspai)": ["少", "#dc2626"],
   "爱范儿 (ifanr)": ["范", "#0f172a"], "钛媒体": ["钛", "#1d4ed8"], "英为财情中文": ["英", "#0369a1"],
   "中新网财经": ["中", "#b91c1c"], "德国之声中文 DW": ["DW", "#0369a1"], "法广中文 RFI": ["RFI", "#dc2626"],
@@ -2787,6 +2802,7 @@ function openReaderById(id) {
       <a class="btn accent" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">↗ 阅读原文</a>
       <button type="button" class="btn share" id="rdrPosterBtn">🖼️ 分享卡片</button>
       <button type="button" class="btn ${isSaved ? "saved-on" : ""}" id="rdrSaveBtn">${isSaved ? "★ 已收藏" : "☆ 收藏"}</button>
+      <button type="button" class="btn" id="rdrObsidianBtn" title="将本条新闻、要点与 AI 追问结论一键写入 Obsidian">🟣 存 Obsidian</button>
       <button type="button" class="btn" id="rdrSpeakBtn">🎧 朗读本条</button>
     </div>
     <div class="ask-ai-box">
@@ -2826,6 +2842,7 @@ function openReaderById(id) {
   aiInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); askInlineAi(ev, aiInput.value); } });
   document.getElementById("rdrPosterBtn").addEventListener("click", () => openSingleCardPoster(id));
   document.getElementById("rdrSaveBtn").addEventListener("click", () => { toggleSave(id); openReaderById(id); });
+  document.getElementById("rdrObsidianBtn").addEventListener("click", () => sendEventToObsidian(ev));
   document.getElementById("rdrSpeakBtn").addEventListener("click", () => startAudioPlaylist([{ title: disp.primaryTitle, text: `${disp.primaryTitle}。${ev.impact_zh ? "核心影响：" + ev.impact_zh + "。" : ""}${disp.snippet || ""}` }]));
   document.getElementById("askCopyBtn").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(aiPrompt); toast("📋 已复制完整上下文追问提示词！"); } catch (_) {}
@@ -2877,6 +2894,8 @@ function buildCmdCommands() {
     { group: "⚡ 快捷操作", label: "🏆 生成我的本周信息提纯战绩卡", sub: "战绩", kw: "stats card 战绩 提纯 阅读 报告 海报", run: openStatsPosterModal },
     { group: "⚡ 快捷操作", label: "📬 订阅每日 08:00 邮件晨报 / Telegram / RSS", sub: "订阅", kw: "subscribe email newsletter telegram rss 订阅 邮件 晨报", run: () => openSubModal("email") },
     { group: "⚡ 快捷操作", label: "📚 浏览每日静态日刊归档（SEO 版）", sub: "日刊", kw: "daily archive seo 日刊 归档", run: () => window.open("./daily/index.html", "_blank", "noopener,noreferrer") },
+    { group: "⚡ 快捷操作", label: "📰 浏览《本周信号精选周刊》", sub: "周刊", kw: "weekly digest 周刊 复盘 总结", run: () => window.open("./weekly/index.html", "_blank", "noopener,noreferrer") },
+    { group: "⚡ 快捷操作", label: "🔌 复制 Remote MCP Server 配置（Claude / Cursor）", sub: "MCP", kw: "mcp agent claude cursor openclaw api 开发者", run: copyMcpConfig },
     { group: "⚡ 快捷操作", label: "🔤 切换标准 / 舒适大字号", sub: fontSize === "lg" ? "当前大字" : "当前标准", kw: "font 大字 字号 阅读", run: toggleFontSize },
     { group: "⚡ 快捷操作", label: "🌓 切换暗夜 / 纸感护眼 / 浅色主题", sub: "外观", kw: "theme dark light sepia 主题 深色 浅色 护眼 纸感", run: cycleTheme },
     { group: "⚡ 快捷操作", label: "📋 导出收藏夹 Markdown", sub: `${Object.keys(savedMap).length} 条`, kw: "export markdown 收藏 notion obsidian", run: () => document.getElementById("exportSavedMdBtn").click() },
@@ -3708,6 +3727,53 @@ document.getElementById("copyLlmBtn").addEventListener("click", async () => {
   }).join("\n");
   try { await navigator.clipboard.writeText("请基于以下去重后的今日 Top 15 高信号事件，生成一份 300 字以内的核心投资与行业观察：\n\n" + top15); toast("🤖 已复制 Top 15 提示词，发给 AI 省 95% Token！"); } catch (_) {}
 });
+async function copyMcpConfig() {
+  const cfg = JSON.stringify({ mcpServers: { "signal-brief": { url: "https://signal-brief-mcp.signal-brief-ctang.workers.dev/mcp" } } }, null, 2);
+  try { await navigator.clipboard.writeText(cfg); toast("🔌 已复制 Remote MCP 配置，可直接粘贴至 Claude / Cursor / OpenClaw！"); } catch (_) {}
+}
+function sendEventToObsidian(ev) {
+  const disp = getEventDisplay(ev);
+  const dt = D.date || new Date().toISOString().slice(0, 10);
+  const tags = (ev.entities || []).slice(0, 5).map(e => `#${e.replace(/\s+/g, "_")}`).join(" ");
+  const aiAns = (document.getElementById("inlineAiBody") && document.getElementById("inlineAiBody").textContent || "").trim();
+  const lines = [
+    "---",
+    `source: "${String(ev.source || "").replace(/"/g, "'")}"`,
+    `date: ${dt}`,
+    `url: ${ev.url || ""}`,
+    `signal_score: ${Number(ev.signal_score || 0).toFixed(1)}`,
+    `category: ${ev.category || ""}`,
+    "---",
+    "",
+    `# ${disp.primaryTitle}`,
+    "",
+    ev.lang === "en" && ev.title_zh ? `> Original: ${ev.title}` : "",
+    tags ? `**标签**：${tags}` : "",
+    ev.impact_zh ? `\n## 💡 核心影响\n${ev.impact_zh}` : "",
+    ev.angles_zh ? `\n## ⚖️ 多源视角对比\n${ev.angles_zh}` : "",
+    (ev.bullets_zh && ev.bullets_zh.length) ? `\n## 📖 核心事实要点\n${ev.bullets_zh.map(b => `- ${b}`).join("\n")}` : "",
+    (disp.snippet && disp.snippet !== disp.primaryTitle) ? `\n## 摘要\n${disp.snippet}` : "",
+    aiAns ? `\n## 🧠 AI 深度追问结论\n${aiAns}` : "",
+    `\n---\n来源：[${ev.source}](${ev.url}) · 摘自 [信号早报](${SITE_BASE_URL}/)`,
+  ].filter(Boolean).join("\n");
+  const noteName = `信号早报-${dt}-${disp.primaryTitle.replace(/[\\/:*?"<>|]/g, "").slice(0, 32)}`;
+  try { navigator.clipboard.writeText(lines).catch(() => {}); } catch (_) {}
+  window.location.href = `obsidian://new?name=${encodeURIComponent(noteName)}&content=${encodeURIComponent(lines)}`;
+  toast("🟣 已唤起 Obsidian 新建笔记（同时已复制 Markdown 备份）！");
+}
+document.getElementById("copyMcpCfgBtn").addEventListener("click", copyMcpConfig);
+document.getElementById("exportObsidianSavedBtn").addEventListener("click", () => {
+  const items = Object.values(savedMap);
+  if (!items.length) { toast("收藏夹目前为空，先点卡片上的 ☆ 收藏吧"); return; }
+  const dt = new Date().toISOString().slice(0, 10);
+  const md = [`# 信号早报 · 收藏精选 (${dt})`, ""].concat(
+    items.map((ev, i) => `${i + 1}. **[${ev.source}] [${ev.title_zh || ev.title}](${ev.url})**` + (ev.impact_zh ? `\n   - 💡 ${ev.impact_zh}` : "") + (ev.angles_zh ? `\n   - ⚖️ ${ev.angles_zh}` : ""))
+  ).join("\n");
+  try { navigator.clipboard.writeText(md).catch(() => {}); } catch (_) {}
+  window.location.href = `obsidian://new?name=${encodeURIComponent(`信号早报-收藏-${dt}`)}&content=${encodeURIComponent(md)}`;
+  toast(`🟣 已唤起 Obsidian 写入 ${items.length} 条收藏（同时已复制 Markdown）！`);
+});
+
 document.getElementById("exportSavedMdBtn").addEventListener("click", async () => {
   const items = Object.values(savedMap);
   if (!items.length) { toast("收藏夹目前为空，先点卡片上的 ☆ 收藏吧"); return; }
@@ -4316,9 +4382,12 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
         else ""
     )
     app_link_item = (
-        '<a class="menu-item" href="./daily/index.html" target="_blank" rel="noopener noreferrer">📚 静态日刊归档（SEO）</a>\n'
+        '<a class="menu-item" href="./weekly/index.html" target="_blank" rel="noopener noreferrer">📰 每周精选周刊 (Weekly)</a>\n'
+        '          <a class="menu-item" href="./daily/index.html" target="_blank" rel="noopener noreferrer">📚 静态日刊归档（SEO）</a>\n'
+        '          <a class="menu-item" href="./rss-featured.xml" target="_blank" rel="noopener noreferrer">⭐ 极简精选 RSS (Featured)</a>\n'
         '          <a class="menu-item" href="./rss.xml" target="_blank" rel="noopener noreferrer">📡 全站 RSS 订阅源</a>\n'
-        '          <a class="menu-item" href="./podcast.xml" target="_blank" rel="noopener noreferrer">🎙️ 播客订阅 (podcast.xml)</a>'
+        '          <a class="menu-item" href="./podcast.xml" target="_blank" rel="noopener noreferrer">🎙️ 双人播客订阅 (podcast.xml)</a>\n'
+        '          <a class="menu-item" href="https://signal-brief-mcp.signal-brief-ctang.workers.dev/" target="_blank" rel="noopener noreferrer">🔌 Remote MCP 开发者接口</a>'
         if standalone_app
         else '<a class="menu-item" href="app/index.html">📱 打开纯净独立 App 版</a>'
     )

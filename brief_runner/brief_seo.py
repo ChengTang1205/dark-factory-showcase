@@ -541,6 +541,142 @@ def _render_topic_page(cat_id: str, payload: dict, site_base: str) -> str:
 </html>"""
 
 
+def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id: str) -> str:
+    """Aggregate rolling up-to-7-day archive into a curated Weekly Signal Digest SEO edition."""
+    dates_asc = sorted(arch_payloads.keys())
+    latest_dt = dates_asc[-1] if dates_asc else datetime.now().strftime("%Y-%m-%d")
+    span_str = f"{dates_asc[0]} ~ {latest_dt}" if len(dates_asc) > 1 else latest_dt
+    canon = f"{site_base}/weekly/{week_id}.html"
+    og_img = f"{site_base}/og-cover.png?v={latest_dt}"
+
+    # Merge events across archived days, keeping best representative & accumulating cross-day presence
+    by_key: dict[str, dict] = {}
+    ent_totals: dict[str, int] = {}
+    for dt in dates_asc:
+        p = arch_payloads[dt]
+        for ev in (p.get("events") or [])[:160]:
+            for ent in (ev.get("entities") or []):
+                ent_totals[ent] = ent_totals.get(ent, 0) + 1
+            eid = str(ev.get("id") or "")
+            if not eid:
+                continue
+            cur = by_key.get(eid)
+            sc = float(ev.get("signal_score", 0) or 0)
+            if cur is None:
+                entry = dict(ev)
+                entry["_days"] = {dt}
+                entry["_peak_score"] = sc
+                by_key[eid] = entry
+            else:
+                cur["_days"].add(dt)
+                if sc > cur["_peak_score"]:
+                    days_seen = cur["_days"]
+                    entry = dict(ev)
+                    entry["_days"] = days_seen
+                    entry["_peak_score"] = sc
+                    by_key[eid] = entry
+
+    ranked = sorted(
+        by_key.values(),
+        key=lambda e: (-(len(e["_days"]) * 3.0 + e["_peak_score"]), -int(e.get("count", 1) or 1)),
+    )
+    top_weekly = ranked[:15]
+    top_ents = sorted(ent_totals.items(), key=lambda kv: -kv[1])[:12]
+
+    # Pick top 1 representative highlight per vertical across the week
+    per_cat_top: list[tuple[str, dict]] = []
+    for cid in TOPIC_SEO_META:
+        hit = next((e for e in ranked if e.get("category") == cid), None)
+        if hit:
+            per_cat_top.append((cid, hit))
+
+    latest_p = arch_payloads.get(latest_dt) or {}
+    dig = latest_p.get("daily_digest") if isinstance(latest_p.get("daily_digest"), dict) else {}
+    lead_hl = str(dig.get("headline") or f"{week_id} 全球高信号精选周刊").strip()
+    desc_txt = f"信号早报 {week_id}（{span_str}）精选周刊：汇集近 {len(dates_asc)} 天全球 104 个一手信源中热度最高、跨日发酵的 15 大里程碑事件与核心实体脉络。"
+
+    json_ld = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"信号早报精选周刊 · {week_id}",
+            "description": desc_txt,
+            "url": canon,
+            "dateModified": latest_dt,
+            "inLanguage": "zh-CN",
+        },
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
+
+    ent_pills = "".join(
+        f'<a class="pill" href="../index.html">#{_esc(ent)} <span style="opacity:0.7;">({cnt})</span></a>'
+        for ent, cnt in top_ents
+    )
+    cat_summary_rows = "".join(
+        f'<div class="cal-row"><a class="tag" style="text-decoration:none;" href="../topic/{cid}.html">{_esc(TOPIC_SEO_META[cid]["name"])}</a> '
+        f'<a href="{_esc(ev.get("url", "#"))}" target="_blank" rel="noopener noreferrer" style="color:var(--text);font-weight:700;text-decoration:none;">'
+        f'{_esc((ev.get("title_zh") or ev.get("title") or "").strip())} ↗</a></div>'
+        for cid, ev in per_cat_top
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>信号早报精选周刊 {week_id} ({span_str}) · 本周 15 大里程碑事件 | 信号早报</title>
+<meta name="description" content="{_esc(desc_txt)}" />
+<link rel="canonical" href="{_esc(canon)}" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="信号早报精选周刊 · {week_id}" />
+<meta property="og:description" content="{_esc(desc_txt)}" />
+<meta property="og:image" content="{_esc(og_img)}" />
+<meta property="og:url" content="{_esc(canon)}" />
+<script type="application/ld+json">{json_ld}</script>
+<style>{_SEO_CSS}</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="../index.html">⚡ 信号早报</a>
+    <div class="nav-links">
+      <a class="pill primary" href="../index.html">⚡ 实时交互版（含 AI 总编）</a>
+      <a class="pill" href="../daily/index.html">📚 每日归档</a>
+      <a class="pill" href="../rss-featured.xml">📡 精选 RSS</a>
+      <a class="pill" href="../podcast.xml">🎙️ 双人播客</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-kicker">📰 SIGNAL BRIEF WEEKLY · {_esc(week_id)}</div>
+    <h1>本周全球高信号精选周刊（{_esc(span_str)}）</h1>
+    <div class="meta">涵盖近 {len(dates_asc)} 天归档 · 从全球 104 个中英文信源提炼本周 Top 15 里程碑事件 · 最新主线：{_esc(lead_hl)}</div>
+    <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <span style="font-size:12px;color:var(--muted);font-weight:800;">🔥 本周高频实体：</span>{ent_pills}
+    </div>
+  </section>
+
+  <section class="cal-box">
+    <div style="font-weight:900;font-size:14.5px;margin-bottom:6px;">🗂️ 本周 13 大板块代表头条一览</div>
+    {cat_summary_rows}
+  </section>
+
+  <main>
+    <h2 style="font-size:17px;margin:18px 0 12px;">🏆 本周 Top 15 高信号里程碑事件</h2>
+    {_render_event_articles(top_weekly, limit=15)}
+  </main>
+
+  {_render_sub_cta("all", heading="📬 免费订阅信号早报 · 每日 08:00 晨报 + 每周精选复盘")}
+
+  <footer>
+    <span>⚡ 信号早报精选周刊 · 自动沉淀跨日高信号事件</span>
+    <span><a href="../index.html">实时交互版</a> · <a href="../daily/index.html">每日归档</a> · <a href="../sitemap.xml">Sitemap</a></span>
+  </footer>
+</div>
+</body>
+</html>"""
+
+
 def write_seo_static_bundle(
     app_dir: Path,
     payload: dict,
@@ -548,12 +684,14 @@ def write_seo_static_bundle(
     site_url: str | None = None,
     arch_dir: Path | None = None,
 ) -> dict[str, int]:
-    """Generate static daily editions, 13 topic landing pages, sitemap.xml & robots.txt."""
+    """Generate static daily editions, 13 topic landing pages, Weekly Digest, sitemap.xml & robots.txt."""
     site_base = get_site_base_url(site_url)
     daily_dir = app_dir / "daily"
     topic_dir = app_dir / "topic"
+    weekly_dir = app_dir / "weekly"
     daily_dir.mkdir(parents=True, exist_ok=True)
     topic_dir.mkdir(parents=True, exist_ok=True)
+    weekly_dir.mkdir(parents=True, exist_ok=True)
 
     today_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
     arch_payloads: dict[str, dict] = {today_str: payload}
@@ -594,16 +732,29 @@ def write_seo_static_bundle(
     for cat_id in TOPIC_SEO_META:
         (topic_dir / f"{cat_id}.html").write_text(_render_topic_page(cat_id, payload, site_base), encoding="utf-8")
 
+    # Generate automatic Weekly Signal Digest (/weekly/index.html + /weekly/YYYY-Www.html)
+    try:
+        iso_y, iso_w, _ = datetime.strptime(today_str, "%Y-%m-%d").isocalendar()
+    except Exception:
+        iso_y, iso_w, _ = datetime.now().isocalendar()
+    week_id = f"{iso_y}-W{iso_w:02d}"
+    weekly_html = _render_weekly_page(arch_payloads, site_base, week_id)
+    (weekly_dir / f"{week_id}.html").write_text(weekly_html, encoding="utf-8")
+    (weekly_dir / "index.html").write_text(weekly_html, encoding="utf-8")
+
     # Generate sitemap.xml & robots.txt
     url_entries: list[tuple[str, str, str, str]] = [
         (f"{site_base}/", today_str, "hourly", "1.0"),
         (f"{site_base}/daily/", today_str, "daily", "0.9"),
+        (f"{site_base}/weekly/", today_str, "weekly", "0.9"),
+        (f"{site_base}/weekly/{week_id}.html", today_str, "weekly", "0.85"),
     ]
     for dt in all_dates:
         url_entries.append((f"{site_base}/daily/{dt}.html", dt, "daily", "0.85"))
     for cat_id in TOPIC_SEO_META:
         url_entries.append((f"{site_base}/topic/{cat_id}.html", today_str, "hourly", "0.8"))
     url_entries.append((f"{site_base}/rss.xml", today_str, "hourly", "0.6"))
+    url_entries.append((f"{site_base}/rss-featured.xml", today_str, "hourly", "0.65"))
     url_entries.append((f"{site_base}/podcast.xml", today_str, "daily", "0.6"))
 
     sitemap_body = "\n".join(

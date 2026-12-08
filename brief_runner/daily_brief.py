@@ -388,7 +388,52 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
     style = str(feed_cfg.get("style", "flash"))
     feed_timeout = int(feed_cfg.get("timeout", timeout))
     force_tz_offset = feed_cfg.get("force_tz_offset")
+    feed_format = str(feed_cfg.get("format", "rss"))
     t0 = time.perf_counter()
+
+    if feed_format == "hf_papers":
+        try:
+            raw = subprocess.check_output(
+                ["curl", "-fsSL", "--max-time", str(max(feed_timeout, 12)), "-A", "Mozilla/5.0 DailySignalBrief/2.0", url],
+                stderr=subprocess.DEVNULL,
+            )
+            arr = json.loads(raw.decode("utf-8"))
+            out: list[dict] = []
+            for row in (arr if isinstance(arr, list) else [])[:max_items]:
+                paper = row.get("paper") or {}
+                pid = str(paper.get("id") or "").strip()
+                title = _WS_RE.sub(" ", str(paper.get("title") or row.get("title") or "")).strip()
+                if not title or not pid:
+                    continue
+                upvotes = int(paper.get("upvotes") or 0)
+                disp_title = f"{title} (▲{upvotes} HF)" if upvotes >= 5 else title
+                desc = _trim_snippet_clean(str(paper.get("summary") or row.get("summary") or ""), title, max_len=360)
+                pub_raw = str(row.get("submittedOnDailyAt") or row.get("publishedAt") or paper.get("publishedAt") or "")
+                now_hf = time.time()
+                ts = _parse_date(pub_raw) if pub_raw else now_hf
+                # Papers featured on today's HuggingFace Daily Papers feed may carry an earlier arXiv submission date
+                if ts <= 0 or (now_hf - ts) > 36 * 3600:
+                    ts = now_hf - 1800
+                link = f"https://huggingface.co/papers/{pid}"
+                uid = hashlib.sha256(f"{name}|{link}|{title}".encode("utf-8")).hexdigest()[:12]
+                out.append(
+                    {
+                        "id": f"art_{uid}",
+                        "title": disp_title,
+                        "snippet": desc,
+                        "text": f"{disp_title}. {desc}"[:650],
+                        "source": name,
+                        "category": cat,
+                        "feed_weight": weight,
+                        "feed_style": style,
+                        "url": link,
+                        "published_ts": min(ts, time.time()) if ts > 0 else time.time(),
+                    }
+                )
+            return name, cat, out, (None if out else "EmptyHF"), round((time.perf_counter() - t0) * 1000.0, 1)
+        except Exception as exc:
+            return name, cat, [], type(exc).__name__, round((time.perf_counter() - t0) * 1000.0, 1)
+
     root = None
     last_err = ""
     for attempt_timeout in (feed_timeout, max(feed_timeout + 4, 14)):
@@ -415,6 +460,8 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
     if root is None:
         return name, cat, [], last_err, round((time.perf_counter() - t0) * 1000.0, 1)
 
+    chan_pub_el = root.find("./channel/pubDate")
+    chan_ts = _parse_date(chan_pub_el.text.strip(), force_tz_offset=force_tz_offset) if (chan_pub_el is not None and chan_pub_el.text) else 0.0
     entries = root.findall(".//item") or root.findall(".//{http://www.w3.org/2005/Atom}entry")
     out: list[dict] = []
     for idx, el in enumerate(entries[:max_items]):
@@ -443,10 +490,12 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
 
         if not title:
             continue
+        if ts == 0.0 and chan_ts > 0.0:
+            ts = chan_ts
         desc = _trim_snippet_clean(desc, title, max_len=480)
-        # Enrich bare Product Hunt product names (e.g. "Mito Health") with their tagline
-        if name == "Product Hunt" and len(title) < 28 and desc:
-            tagline = _trim_snippet_clean(desc, title, max_len=64)
+        # Enrich bare Product Hunt / GitHub Trending names with their concise 1-line tagline
+        if name in ("Product Hunt", "GitHub Trending") and len(title) < 42 and desc:
+            tagline = _trim_snippet_clean(desc, title, max_len=68)
             if tagline and tagline.lower() != title.lower():
                 title = f"{title}: {tagline}"
         if _is_mostly_chinese(title):

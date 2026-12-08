@@ -989,18 +989,24 @@ def write_rss_xml(
     *,
     category: str | None = None,
     channel_label: str = "",
+    featured_only: bool = False,
 ) -> None:
     evs = payload.get("events", [])
     if category:
         evs = [e for e in evs if e.get("category") == category]
+    if featured_only:
+        evs = [e for e in evs if int(e.get("count", 1) or 1) >= 2 or float(e.get("signal_score", 0) or 0) >= 4.5]
     items_xml = []
-    for ev in evs[:25]:
+    for ev in evs[: (18 if featured_only else 25)]:
         title = ev.get("title_zh") or ev.get("title", "")
         snip = ev.get("snippet_zh") or ev.get("snippet", "")
         impact = ev.get("impact_zh", "")
+        angle = ev.get("angles_zh", "")
         desc_parts = []
         if impact:
             desc_parts.append(f"【核心影响】{impact}")
+        if angle:
+            desc_parts.append(f"【多源视角】{angle}")
         if snip and snip != title and snip != ev.get("title"):
             desc_parts.append(snip)
         desc_parts.append(f"来源：{ev.get('source', '')} | 推荐分：{ev.get('signal_score', 0):.1f}")
@@ -1014,13 +1020,18 @@ def write_rss_xml(
             f"      <description>{html.escape(' | '.join(desc_parts))}</description>\n"
             "    </item>"
         )
-    ch_title = f"信号早报 · {channel_label}" if channel_label else payload.get("title", "信号早报")
-    ch_link = f"{site_url.rstrip('/')}/?cat={category}" if (site_url and category) else (site_url or "https://signal-brief-e8i.pages.dev/")
-    ch_desc = (
-        f"信号早报「{channel_label}」垂直频道实时中文精译 RSS（自动去重降噪 · 每30分钟更新）"
-        if channel_label
-        else f"全球 13 大领域实时中文高纯度早报（自动去重降噪 · {payload.get('feeds_total', 102)} 源双语）"
-    )
+    if featured_only:
+        ch_title = "信号早报 · 精选高信号 (Featured)"
+        ch_link = site_url or "https://signal-brief-e8i.pages.dev/"
+        ch_desc = "仅推送经多源交叉验证或推荐分 ≥4.5 的每日极简高信号精华（零噪音低频版）"
+    else:
+        ch_title = f"信号早报 · {channel_label}" if channel_label else payload.get("title", "信号早报")
+        ch_link = f"{site_url.rstrip('/')}/?cat={category}" if (site_url and category) else (site_url or "https://signal-brief-e8i.pages.dev/")
+        ch_desc = (
+            f"信号早报「{channel_label}」垂直频道实时中文精译 RSS（自动去重降噪 · 每30分钟更新）"
+            if channel_label
+            else f"全球 13 大领域实时中文高纯度早报（自动去重降噪 · {payload.get('feeds_total', 104)} 源双语）"
+        )
     rss = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0">\n'
@@ -1946,6 +1957,7 @@ def write_pwa_app_bundle(
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
     (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
     write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url=site_slash)
+    write_rss_xml(app_dir / "rss-featured.xml", payload_with_dates, site_url=site_slash, featured_only=True)
     for ch_id, ch_lbl in _CHANNEL_RSS_META.items():
         write_rss_xml(
             app_dir / f"rss-{ch_id}.xml",
