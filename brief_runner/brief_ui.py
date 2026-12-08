@@ -58,23 +58,53 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-  /* Clickable Live Market Ticker Strip */
+  /* Clickable Live Market Ticker Strip (Seamless Marquee + Hover Pause) */
   .ticker-wrap {
     background: var(--surface); border-bottom: 1px solid var(--border);
     position: sticky; top: 0; z-index: 40;
   }
   .ticker-inner {
-    max-width: 1320px; margin: 0 auto; padding: 6px 18px;
-    display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    max-width: 1320px; margin: 0 auto; padding: 6px 14px;
+    display: flex; align-items: center; gap: 8px;
   }
-  .ticker-inner::-webkit-scrollbar { display: none; }
+  .tk-viewport {
+    flex: 1; min-width: 0; overflow: hidden; position: relative;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  }
+  .tk-viewport.manual-scroll {
+    overflow-x: auto; scrollbar-width: none;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .tk-viewport.manual-scroll::-webkit-scrollbar { display: none; }
+  .tk-viewport.manual-scroll .tk-track { animation: none; }
+  .tk-viewport.manual-scroll .tk-group-dup { display: none; }
+  .tk-track {
+    display: inline-flex; align-items: center; width: max-content;
+    will-change: transform; animation: tkMarquee 36s linear infinite;
+  }
+  .tk-viewport:hover .tk-track,
+  .tk-viewport:focus-within .tk-track {
+    animation-play-state: paused;
+  }
+  @keyframes tkMarquee {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tk-track { animation: none; }
+    .tk-group-dup { display: none; }
+  }
+  .tk-group {
+    display: inline-flex; align-items: center; gap: 6px; padding-right: 6px; flex-shrink: 0;
+  }
   .tk-item {
     cursor: pointer; font-family: inherit; background: transparent; border: 1px solid transparent;
     display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap;
-    font-size: 12px; padding: 3px 10px 3px 8px; border-radius: 7px; position: relative;
-    transition: all 0.14s ease;
+    font-size: 12px; padding: 3px 11px 3px 8px; border-radius: 7px; position: relative;
+    transition: background 0.14s ease, border-color 0.14s ease;
   }
-  .tk-item:not(:last-of-type)::after {
+  .tk-item::after {
     content: ""; position: absolute; right: -3px; top: 5px; bottom: 5px; width: 1px; background: var(--border);
   }
   .tk-item:hover { background: var(--surface-2); border-color: var(--border); }
@@ -85,10 +115,14 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   .tk-pct { font-weight: 800; font-size: 11.5px; }
   .tk-pct.up { color: var(--up); }
   .tk-pct.down { color: var(--down); }
+  .tk-actions {
+    display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+    padding-left: 8px; border-left: 1px solid var(--border);
+  }
   .tk-scheme-btn {
-    margin-left: auto; flex-shrink: 0; cursor: pointer; font-size: 11px; font-weight: 700;
+    flex-shrink: 0; cursor: pointer; font-size: 11px; font-weight: 700; font-family: inherit;
     background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
-    border-radius: 6px; padding: 3px 8px; white-space: nowrap;
+    border-radius: 6px; padding: 3px 7px; white-space: nowrap;
   }
   .tk-scheme-btn:hover { color: var(--accent); border-color: var(--accent); }
 
@@ -936,6 +970,7 @@ const LAST_VISIT_KEY = "daily_brief_last_visit_v1";
 const PAT_KEY = "daily_brief_gh_pat_v1";
 const FONT_KEY = "daily_brief_font_v1";
 const ONBOARD_KEY = "daily_brief_onboarded_v1";
+const TK_PAUSE_KEY = "daily_brief_tk_paused_v1";
 
 let activeCat = "all";
 let activeEntity = "";
@@ -958,6 +993,8 @@ let transMode = ["bi", "zh", "orig"].includes(localStorage.getItem(TRANS_KEY)) ?
 let viewMode = localStorage.getItem(VIEW_KEY) === "wire" ? "wire" : "card";
 let mktScheme = localStorage.getItem(MKT_KEY) === "intl" ? "intl" : "cn";
 let fontSize = localStorage.getItem(FONT_KEY) === "lg" ? "lg" : "std";
+let tickerPaused = localStorage.getItem(TK_PAUSE_KEY) === "1";
+let lastTickerSig = "";
 let srcLang = "all";
 
 document.documentElement.setAttribute("data-mkt-scheme", mktScheme);
@@ -1198,21 +1235,55 @@ function getVisibleEvents(overrideSort = null, ignoreEntity = false) {
   return scored;
 }
 
+function syncTickerState() {
+  document.querySelectorAll("#tickerInner [data-tk-ent]").forEach(btn => {
+    const ent = btn.dataset.tkEnt || "";
+    btn.classList.toggle("active", !!(ent && activeEntity === ent));
+  });
+  const track = document.getElementById("tickerTrack");
+  const vp = document.getElementById("tickerViewport");
+  const pauseBtn = document.getElementById("tkPauseBtn");
+  const schemeBtn = document.getElementById("mktSchemeBtn");
+  if (track) track.classList.toggle("paused", tickerPaused);
+  if (vp) vp.classList.toggle("manual-scroll", tickerPaused);
+  if (pauseBtn) {
+    pauseBtn.textContent = tickerPaused ? "▶ 滚动" : "⏸";
+    pauseBtn.title = tickerPaused ? "恢复行情条自动滚动" : "暂停行情条滚动（悬停也会自动暂停）";
+  }
+  if (schemeBtn) schemeBtn.textContent = mktScheme === "cn" ? "红涨绿跌" : "绿涨红跌";
+}
+
 function renderTicker() {
   const mkt = D.market_ticker || [];
   const wrap = document.getElementById("tickerWrap");
-  if (!mkt.length) { wrap.style.display = "none"; return; }
+  if (!mkt.length) { wrap.style.display = "none"; lastTickerSig = ""; return; }
   wrap.style.display = "block";
+  const sig = JSON.stringify(mkt);
+  if (sig === lastTickerSig && document.getElementById("tickerTrack")) {
+    syncTickerState();
+    return;
+  }
+  lastTickerSig = sig;
   const items = mkt.map(m => {
     const dir = m.pct >= 0 ? "up" : "down";
     const arrow = m.pct >= 0 ? "▲" : "▼";
     const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals || 0, maximumFractionDigits: m.decimals || 2 });
     const ent = TICKER_ENTITY_MAP[m.symbol] || "";
     const isAct = ent && activeEntity === ent;
-    return `<button type="button" class="tk-item ${isAct ? "active" : ""}" data-tk-ent="${esc(ent)}" title="${ent ? `点击追踪「#${esc(ent)}」相关新闻` : esc(m.label)}"><span class="tk-lbl">${esc(m.label)}</span><span class="tk-px mono">${px}</span><span class="tk-pct mono ${dir}">${arrow}${Math.abs(m.pct).toFixed(2)}%</span></button>`;
+    return `<button type="button" class="tk-item ${isAct ? "active" : ""}" data-tk-ent="${esc(ent)}" title="${ent ? `点击追踪「#${esc(ent)}」相关新闻（悬停自动暂停）` : esc(m.label)}"><span class="tk-lbl">${esc(m.label)}</span><span class="tk-px mono">${px}</span><span class="tk-pct mono ${dir}">${arrow}${Math.abs(m.pct).toFixed(2)}%</span></button>`;
   }).join("");
-  document.getElementById("tickerInner").innerHTML = items +
-    `<button type="button" class="tk-scheme-btn" id="mktSchemeBtn" title="切换涨跌色系">${mktScheme === "cn" ? "红涨绿跌" : "绿涨红跌"}</button>`;
+  document.getElementById("tickerInner").innerHTML = `
+    <div class="tk-viewport ${tickerPaused ? "manual-scroll" : ""}" id="tickerViewport">
+      <div class="tk-track ${tickerPaused ? "paused" : ""}" id="tickerTrack">
+        <div class="tk-group">${items}</div>
+        <div class="tk-group tk-group-dup" aria-hidden="true">${items}</div>
+      </div>
+    </div>
+    <div class="tk-actions">
+      <button type="button" class="tk-scheme-btn" id="tkPauseBtn" title="暂停/恢复滚动">${tickerPaused ? "▶ 滚动" : "⏸"}</button>
+      <button type="button" class="tk-scheme-btn" id="mktSchemeBtn" title="切换涨跌色系">${mktScheme === "cn" ? "红涨绿跌" : "绿涨红跌"}</button>
+    </div>
+  `;
   document.querySelectorAll("#tickerInner [data-tk-ent]").forEach(btn => {
     btn.addEventListener("click", () => {
       const ent = btn.dataset.tkEnt;
@@ -1222,11 +1293,16 @@ function renderTicker() {
       }
     });
   });
+  document.getElementById("tkPauseBtn").addEventListener("click", () => {
+    tickerPaused = !tickerPaused;
+    localStorage.setItem(TK_PAUSE_KEY, tickerPaused ? "1" : "0");
+    syncTickerState();
+  });
   document.getElementById("mktSchemeBtn").addEventListener("click", () => {
     mktScheme = mktScheme === "cn" ? "intl" : "cn";
     localStorage.setItem(MKT_KEY, mktScheme);
     document.documentElement.setAttribute("data-mkt-scheme", mktScheme);
-    renderTicker();
+    syncTickerState();
   });
 }
 
