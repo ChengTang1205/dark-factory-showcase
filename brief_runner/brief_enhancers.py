@@ -918,7 +918,7 @@ def generate_daily_audio_mp3(
                     "audio_mp3": "./data/daily_brief.mp3",
                     "audio_bytes": int(out_mp3.stat().st_size),
                     "audio_duration_sec": int(m.get("audio_duration_sec", 120)),
-                    "audio_voice": "微软晓晓 AI 主播",
+                    "audio_voice": "信号早报 AI 主播",
                     "audio_hash": script_hash,
                 }
         except Exception:
@@ -938,7 +938,7 @@ def generate_daily_audio_mp3(
                 "audio_mp3": "./data/daily_brief.mp3",
                 "audio_bytes": sz,
                 "audio_duration_sec": dur,
-                "audio_voice": "微软晓晓 AI 主播",
+                "audio_voice": "信号早报 AI 主播",
                 "audio_hash": script_hash,
                 "generated_at": payload.get("generated_at", ""),
             }
@@ -954,7 +954,7 @@ def generate_daily_audio_mp3(
                 "audio_mp3": "./data/daily_brief.mp3",
                 "audio_bytes": sz,
                 "audio_duration_sec": max(15, round(sz / 6000.0)),
-                "audio_voice": "微软晓晓 AI 主播",
+                "audio_voice": "信号早报 AI 主播",
                 "audio_hash": script_hash,
             }
     return {}
@@ -979,7 +979,7 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
         "    <title>信号早报 · 每日 3 分钟 AI 语音早报</title>\n"
         f"    <link>{html.escape(base + '/')}</link>\n"
         "    <language>zh-CN</language>\n"
-        "    <description>聚合全球 102 个中英文一手信源、13 大垂直板块，由 DeepSeek 主编提炼并由微软真人级神经语音播报。</description>\n"
+        "    <description>聚合全球 102 个中英文一手信源、13 大垂直板块，智能提炼核心脉络并由 AI 主播每日语音播报。</description>\n"
         "    <itunes:author>信号早报 AI 主编</itunes:author>\n"
         f'    <itunes:image href="{html.escape(base + "/og-cover.png")}" />\n'
         "    <itunes:explicit>false</itunes:explicit>\n"

@@ -1455,12 +1455,10 @@ function renderDigest() {
 function renderHeader() {
   document.getElementById("pageTitle").textContent = D.title || "信号早报";
   const newCnt = D.events.filter(isEventNew).length;
-  const eng = (D.translate_engine || "").includes("deepseek") ? "DeepSeek 精译" : "本地神经翻译";
   document.getElementById("pageSub").innerHTML = `
     <span class="mono">${esc(D.generated_at)} (GMT+8)</span>
     <span>·</span>
     <button type="button" class="meta-btn" id="healthTogglePill">${D.feeds_ok}/${D.feeds_total} 源在线 ▾</button>
-    <span>· ${eng}</span>
     ${prevVisitTs > 0 && newCnt > 0 ? `<span class="ev-new-dot">🆕 +${newCnt} 新</span>` : `<span>· 每30分准点更新</span>`}
   `;
   document.getElementById("healthTogglePill").addEventListener("click", () => document.getElementById("healthPanel").classList.toggle("open"));
@@ -1483,7 +1481,7 @@ function renderHeader() {
     <div class="kpi"><div class="kpi-lbl">原始抓取 Raw</div><div class="kpi-val mono">${st.raw_fetched || 0}</div><div class="kpi-sub">跨 ${D.feeds_ok} 个中英文实时源</div></div>
     <div class="kpi"><div class="kpi-lbl">剔除噪音 Filtered</div><div class="kpi-val mono" style="color:var(--amber);">${(st.ads_filtered || 0) + (st.duplicates_collapsed || 0)}</div><div class="kpi-sub">广告 ${st.ads_filtered || 0} · 折叠重复 ${st.duplicates_collapsed || 0}</div></div>
     <div class="kpi"><div class="kpi-lbl">独立事件 Unique</div><div class="kpi-val mono" style="color:var(--green);">${st.unique_events || 0}</div><div class="kpi-sub">压缩 -${(st.reduction_pct || 0).toFixed(1)}% · 去重 ${(D.dedup_ms || 0).toFixed(0)}ms</div></div>
-    <div class="kpi"><div class="kpi-lbl">DeepSeek 缓存效率</div><div class="kpi-val mono" style="color:var(--accent);">${D.cache_hits || 0} / ${(D.cache_hits || 0) + (D.llm_translated || 0)}</div><div class="kpi-sub">本轮仅新译 ${D.llm_translated || 0} 条</div></div>
+    <div class="kpi"><div class="kpi-lbl">智能编译缓存效率</div><div class="kpi-val mono" style="color:var(--accent);">${D.cache_hits || 0} / ${(D.cache_hits || 0) + (D.llm_translated || 0)}</div><div class="kpi-sub">本轮仅新译 ${D.llm_translated || 0} 条</div></div>
   `;
 
   const dates = D.archive_dates || [];
@@ -2120,7 +2118,7 @@ function setupMediaSession() {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: `信号早报 · ${(D.daily_digest && D.daily_digest.headline) || "今日 3 分钟语音早报"}`,
-      artist: D.audio_voice || "微软晓晓 AI 主播",
+      artist: D.audio_voice || "信号早报 AI 主播",
       album: `${D.generated_at || ""} · 信号早报`,
       artwork: [{ src: "./og-cover.png", sizes: "600x315", type: "image/png" }],
     });
@@ -2185,7 +2183,7 @@ function syncAudioUI() {
     modeBtn.textContent = "📋 逐条";
     const hl = (D.daily_digest && D.daily_digest.headline) ? D.daily_digest.headline : "今日 3 分钟全局早报";
     document.getElementById("audioTrackTitle").textContent = `🎙️ ${hl}`;
-    document.getElementById("audioTrackSub").textContent = `${D.audio_voice || "微软晓晓 AI 主播"} · 支持手机锁屏后台播放`;
+    document.getElementById("audioTrackSub").textContent = `${D.audio_voice || "信号早报 AI 主播"} · 支持手机锁屏后台播放`;
     const dur = isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : (D.audio_duration_sec || 120);
     const cur = audioEl.currentTime || 0;
     document.getElementById("audioCurTime").textContent = fmtMMSS(cur);
@@ -2428,7 +2426,7 @@ function renderPosterPng() {
 
   ctx.fillStyle = C.accent; ctx.font = `800 19px ${fb}`; ctx.fillText("⚡ SIGNAL BRIEF · 全球多主题实时中文早报", pad, 60);
   ctx.fillStyle = C.text; ctx.font = `900 38px ${fb}`; ctx.fillText(dig.headline ? dig.headline.slice(0, 20) : "今日高信号早报速览", pad, 108);
-  ctx.fillStyle = C.muted; ctx.font = `600 19px ${fb}`; ctx.fillText(`${D.generated_at} (GMT+8)  ·  ${D.feeds_ok} 实时源  ·  DeepSeek 精译`, pad, 142);
+  ctx.fillStyle = C.muted; ctx.font = `600 19px ${fb}`; ctx.fillText(`${D.generated_at} (GMT+8)  ·  ${D.feeds_ok} 实时源  ·  13 板块双语`, pad, 142);
 
   let curY = 166;
   if (mkt.length) {
@@ -2800,7 +2798,7 @@ async function getLatestRun(pat) {
 }
 async function triggerCloudRefresh(pat) {
   const btn = document.getElementById("refreshNowBtn"); btn.disabled = true;
-  setRefreshStatus("🚀 正在触发云端抓取与 DeepSeek 增量精译...");
+  setRefreshStatus("🚀 正在触发云端实时抓取与双语更新...");
   try {
     const prev = await getLatestRun(pat), prevId = prev ? prev.id : null;
     const resp = await fetch(DISPATCH_API, {
@@ -2976,7 +2974,7 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
         f"信号早报 · {dig['headline']}" if dig.get("headline") else payload.get("title", "信号早报 · 全球多主题实时中文智能早报")
     )
     og_desc = html.escape(
-        (dig.get("summary") or "每30分钟自动聚合全球财经、AI科技、宏观、医药与Web3实时源，去重降噪与DeepSeek中文精译。")[:180]
+        (dig.get("summary") or "每30分钟自动聚合全球13大领域中英文一手信源，去重降噪与实时双语精译。")[:180]
     )
     og_head = (
         f'<meta name="description" content="{og_desc}" />\n'
