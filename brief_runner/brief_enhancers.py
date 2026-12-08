@@ -1290,35 +1290,72 @@ def generate_daily_audio_mp3(
 
 
 def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal-brief-e8i.pages.dev/") -> None:
-    """Write an Apple Podcasts / Xiaoyuzhou compatible Podcast RSS feed for the daily AI audio brief."""
+    """Write an Apple Podcasts / Xiaoyuzhou / Spotify compliant Podcast RSS feed (1400x1400 cover)."""
     if not payload.get("audio_mp3") or not payload.get("audio_bytes"):
         return
     base = site_url.rstrip("/")
     mp3_url = f"{base}/data/daily_brief.mp3?v={payload.get('audio_hash', '1')}"
+    cover_url = f"{base}/podcast-cover.png"
+    owner_email = os.environ.get("PODCAST_OWNER_EMAIL", "").strip() or "brief@signal-brief.dev"
     dig = payload.get("daily_digest") or {}
-    ep_title = f"信号早报 ({payload.get('generated_at', '')}) · {dig.get('headline') or '全球高信号热点速览'}"
-    ep_desc = dig.get("summary") or "全球 13 大领域高信号实时中文 AI 语音早报。"
+    date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
+    ep_title = f"信号早报 {date_str} · {dig.get('headline') or '全球高信号双人对谈'}"
+    top_lines = [
+        f"{i}. {(e.get('title_zh') or e.get('title', '')).strip()}"
+        for i, e in enumerate((payload.get("events") or [])[:5], 1)
+    ]
+    ep_desc = (
+        (dig.get("summary") or "全球 13 大领域高信号实时中文双人 AI 语音早报。")
+        + ("\n\n本期提要：\n" + "\n".join(top_lines) if top_lines else "")
+        + f"\n\n完整双语交互版 & 站内 AI 追问：{base}/"
+    )
     pub_dt = datetime.fromtimestamp(payload.get("generated_ts") or time.time(), tz=timezone.utc)
-    dur = int(payload.get("audio_duration_sec") or 120)
+    dur = int(payload.get("audio_duration_sec") or 180)
     dur_str = f"{dur // 60:02d}:{dur % 60:02d}"
+    show_title = "信号早报 · 每日双人 AI 财经科技播客"
+    show_desc = "女主播晓晴 × 男分析师林远每日 3 分钟双人对谈：从全球 104 个中英文一手信源中去重降噪，带你快速听懂宏观金融、AI 科技、新能源智驾与商业趋势。"
     xml_txt = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">\n'
+        '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" '
+        'xmlns:atom="http://www.w3.org/2005/Atom">\n'
         "  <channel>\n"
-        "    <title>信号早报 · 每日 3 分钟 AI 语音早报</title>\n"
+        f"    <title>{html.escape(show_title)}</title>\n"
         f"    <link>{html.escape(base + '/')}</link>\n"
-        "    <language>zh-CN</language>\n"
-        "    <description>聚合全球 102 个中英文一手信源、13 大垂直板块，智能提炼核心脉络并由 AI 主播每日语音播报。</description>\n"
-        "    <itunes:author>信号早报 AI 主编</itunes:author>\n"
-        f'    <itunes:image href="{html.escape(base + "/og-cover.png")}" />\n'
+        f'    <atom:link href="{html.escape(base + "/podcast.xml")}" rel="self" type="application/rss+xml" />\n'
+        "    <language>zh-cn</language>\n"
+        f"    <copyright>© {datetime.now().year} 信号早报 Signal Brief</copyright>\n"
+        f"    <description>{html.escape(show_desc)}</description>\n"
+        "    <itunes:author>信号早报（晓晴 × 林远）</itunes:author>\n"
+        "    <itunes:subtitle>全球 104 源 13 板块 · 每日 3 分钟高信号中文双人语音早报</itunes:subtitle>\n"
+        f"    <itunes:summary>{html.escape(show_desc)}</itunes:summary>\n"
+        "    <itunes:type>episodic</itunes:type>\n"
         "    <itunes:explicit>false</itunes:explicit>\n"
+        "    <itunes:owner>\n"
+        "      <itunes:name>信号早报 Signal Brief</itunes:name>\n"
+        f"      <itunes:email>{html.escape(owner_email)}</itunes:email>\n"
+        "    </itunes:owner>\n"
+        f'    <itunes:image href="{html.escape(cover_url)}" />\n'
+        "    <image>\n"
+        f"      <url>{html.escape(cover_url)}</url>\n"
+        f"      <title>{html.escape(show_title)}</title>\n"
+        f"      <link>{html.escape(base + '/')}</link>\n"
+        "    </image>\n"
+        '    <itunes:category text="News">\n'
+        '      <itunes:category text="Daily News" />\n'
+        "    </itunes:category>\n"
+        '    <itunes:category text="Technology" />\n'
+        '    <itunes:category text="Business" />\n'
         "    <item>\n"
         f"      <title>{html.escape(ep_title)}</title>\n"
+        f"      <link>{html.escape(base + '/daily/' + date_str + '.html')}</link>\n"
         f"      <description>{html.escape(ep_desc)}</description>\n"
-        f'      <guid isPermaLink="false">signal-brief-audio-{html.escape(str(payload.get("audio_hash", "latest")))}</guid>\n'
+        f"      <itunes:summary>{html.escape(ep_desc)}</itunes:summary>\n"
+        f'      <guid isPermaLink="false">signal-brief-daily-{html.escape(date_str)}</guid>\n'
         f"      <pubDate>{format_datetime(pub_dt)}</pubDate>\n"
         f'      <enclosure url="{html.escape(mp3_url)}" length="{int(payload.get("audio_bytes", 0))}" type="audio/mpeg" />\n'
         f"      <itunes:duration>{dur_str}</itunes:duration>\n"
+        "      <itunes:explicit>false</itunes:explicit>\n"
+        "      <itunes:episodeType>full</itunes:episodeType>\n"
         "    </item>\n"
         "  </channel>\n"
         "</rss>\n"
@@ -1918,6 +1955,107 @@ def _make_og_cover_png(path: Path, payload: dict | None = None, width: int = 120
     path.write_bytes(png)
 
 
+def _make_podcast_cover_png(path: Path, width: int = 1400, height: int = 1400) -> None:
+    """Write a crisp zero-dep 1400x1400 square PNG cover meeting Apple Podcasts / Xiaoyuzhou specs."""
+    buf = bytearray(width * height * 3)
+    # Deep editorial navy gradient with top & bottom cyan->purple brand ribbons
+    for y in range(height):
+        fy = y / height
+        row_off = y * width * 3
+        if y < 24 or y >= height - 24:
+            for x in range(width):
+                fx = x / width
+                p = row_off + x * 3
+                buf[p] = int(14 + 154 * fx)
+                buf[p + 1] = int(165 - 80 * fx)
+                buf[p + 2] = int(233 + 14 * fx)
+        else:
+            br = int(8 + 14 * fy)
+            bg = int(13 + 22 * fy)
+            bb = int(28 + 42 * fy)
+            for x in range(width):
+                fx = x / width
+                p = row_off + x * 3
+                buf[p] = br + int(14 * fx)
+                buf[p + 1] = bg + int(16 * fx)
+                buf[p + 2] = bb + int(34 * fx)
+
+    def fill_rect(x0: int, y0: int, w: int, h: int, col: tuple[int, int, int]) -> None:
+        r, g, b = col
+        x1 = min(width, max(0, x0 + w))
+        y1 = min(height, max(0, y0 + h))
+        xs = max(0, x0)
+        for yy in range(max(0, y0), y1):
+            off = yy * width * 3
+            for xx in range(xs, x1):
+                p = off + xx * 3
+                buf[p] = r
+                buf[p + 1] = g
+                buf[p + 2] = b
+
+    def draw_centered_text(text: str, y0: int, scale: int, col: tuple[int, int, int]) -> None:
+        total_w = len(text) * 6 * scale - scale
+        cx = (width - total_w) // 2
+        for ch in text.upper():
+            glyph = _FONT5X7.get(ch, _FONT5X7[" "])
+            for gy, row_str in enumerate(glyph):
+                for gx, bit in enumerate(row_str):
+                    if bit == "1":
+                        fill_rect(cx + gx * scale, y0 + gy * scale, scale, scale, col)
+            cx += 6 * scale
+
+    # Centered glowing cyan/purple emblem + stylized lightning bolt
+    cx_c, cy_c = width // 2, 470
+    rad = 260
+    rad2 = rad * rad
+    for y in range(cy_c - rad, cy_c + rad):
+        off = y * width * 3
+        dy2 = (y - cy_c) ** 2
+        for x in range(cx_c - rad, cx_c + rad):
+            d2 = (x - cx_c) ** 2 + dy2
+            if d2 < rad2:
+                blend = max(0.0, 1.0 - d2 / rad2)
+                p = off + x * 3
+                buf[p] = min(255, int(buf[p] + (42 + 68 * (x / width)) * blend))
+                buf[p + 1] = min(255, int(buf[p + 1] + 150 * blend))
+                buf[p + 2] = min(255, int(buf[p + 2] + 220 * blend))
+    # Bold white lightning mark centered at (700, 470)
+    fill_rect(664, 330, 76, 42, (245, 250, 255))
+    fill_rect(638, 372, 84, 42, (245, 250, 255))
+    fill_rect(608, 414, 184, 46, (245, 250, 255))
+    fill_rect(682, 460, 82, 44, (245, 250, 255))
+    fill_rect(658, 504, 74, 44, (245, 250, 255))
+    fill_rect(636, 548, 60, 44, (245, 250, 255))
+
+    # Waveform bars flanking the emblem
+    bar_heights = [60, 120, 190, 140, 85]
+    for i, bh in enumerate(bar_heights):
+        by = cy_c - bh // 2
+        fill_rect(190 + i * 38, by, 18, bh, (56, 189, 248))
+        fill_rect(width - 208 - i * 38, by, 18, bh, (168, 85, 247))
+
+    # Crisp high-contrast title typography
+    draw_centered_text("SIGNAL BRIEF", 820, 16, (242, 246, 252))
+    draw_centered_text("DAILY AI PODCAST", 990, 9, (56, 189, 248))
+    fill_rect(260, 1110, width - 520, 4, (38, 56, 94))
+    draw_centered_text("104 FEEDS | 13 CHANNELS | 2-HOST", 1168, 5, (148, 178, 218))
+    site_host = (urllib.parse.urlparse(get_site_base_url()).netloc or "signal-brief-e8i.pages.dev").upper()
+    draw_centered_text(site_host, 1255, 5, (100, 125, 164))
+
+    raw_rows = bytearray()
+    stride = width * 3
+    for y in range(height):
+        raw_rows.append(0)
+        raw_rows.extend(buf[y * stride : (y + 1) * stride])
+
+    def chunk(ctype: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw_rows), 6)) + chunk(b"IEND", b"")
+    path.write_bytes(png)
+
+
 def write_pwa_app_bundle(
     app_dir: Path,
     payload: dict,
@@ -1954,6 +2092,7 @@ def write_pwa_app_bundle(
     )
     (app_dir / "icon.svg").write_text(_PWA_ICON_SVG, encoding="utf-8")
     _make_og_cover_png(app_dir / "og-cover.png", payload_with_dates)
+    _make_podcast_cover_png(app_dir / "podcast-cover.png")
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
     (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
     write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url=site_slash)
