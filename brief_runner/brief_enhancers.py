@@ -203,7 +203,7 @@ def load_trans_cache(cache_path: Path, ttl_days: int = 7) -> dict[str, dict]:
         return {}
 
 
-def save_trans_cache(cache_path: Path, cache: dict[str, dict], max_entries: int = 3200) -> None:
+def save_trans_cache(cache_path: Path, cache: dict[str, dict], max_entries: int = 5500) -> None:
     try:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         if len(cache) > max_entries:
@@ -343,10 +343,14 @@ def _deepseek_cn_impacts_and_digest(
         except Exception:
             pass
 
-    # Part B: Global 60-second Editor's Digest + Channel-Specific Briefings (cached together by Top-10 fp)
+    # Part B: Global 60-second Editor's Digest + All 13 Channel-Specific Briefings (cached together by Top-10 fp)
+    all_channels = (
+        "finance", "ai_tech", "world", "science", "crypto", "cn",
+        "ev_auto", "dev_sec", "startup", "gadgets", "gaming", "health", "sports",
+    )
     top15 = events[:15]
     fp_raw = "|".join((ev.get("title_zh") or ev.get("title", ""))[:36] for ev in top15[:10])
-    d_key = "digestv7_" + hashlib.sha256(fp_raw.encode("utf-8")).hexdigest()[:14]
+    d_key = "digestv8_" + hashlib.sha256(fp_raw.encode("utf-8")).hexdigest()[:14]
     cached_digest = cache.get(d_key)
     if cached_digest and cached_digest.get("summary"):
         cached_digest["ts"] = now
@@ -364,23 +368,25 @@ def _deepseek_cn_impacts_and_digest(
             + (f"（影响：{ev['impact_zh']}）" if ev.get("impact_zh") else "")
             for idx, ev in enumerate(top15, 1)
         ]
-        # Add top 3 per channel so channel briefs are rich even when global top15 is dominated by 2 sectors
+        # Add top 3 per channel so all 13 channel briefs are rich and domain-specific
         per_ch_lines = []
-        for ch_id in ("finance", "ai_tech", "crypto", "world", "science", "cn"):
+        for ch_id in all_channels:
             ch_evs = [e for e in events if e.get("category") == ch_id][:3]
             if ch_evs:
                 per_ch_lines.append(
-                    f"[{ch_id}] " + " / ".join((e.get("title_zh") or e.get("title", ""))[:42] for e in ch_evs)
+                    f"[{ch_id}] " + " / ".join((e.get("title_zh") or e.get("title", ""))[:40] for e in ch_evs)
                 )
         sys_d = (
-            "你是《信号早报》首席主编。请根据今日高信号热点，生成「全局60秒总览」以及 6 个垂直频道各自的2句极简精要。\n"
+            "你是《信号早报》首席主编。请根据今日高信号热点，生成「全局60秒总览」以及 13 个垂直频道各自的1~2句极简精要。\n"
             "严格返回合法 JSON：\n"
             '{"headline":"18字内今日核心主题","summary":"120~160字全局脉络总览（有因果洞察，勿简单罗列）",'
             '"themes":["主线1(≤8字)","主线2","主线3"],'
-            '"channels":{"finance":"金融宏观精要(≤75字)","ai_tech":"AI科技精要(≤75字)","crypto":"Web3加密精要(≤75字)",'
-            '"world":"全球要闻精要(≤75字)","science":"科学医药精要(≤75字)","cn":"中文商业精要(≤75字)"}}'
+            '"channels":{"finance":"金融宏观(≤65字)","ai_tech":"AI科技(≤65字)","world":"全球要闻(≤65字)",'
+            '"science":"科学医药(≤65字)","crypto":"Web3加密(≤65字)","cn":"中文商业(≤65字)",'
+            '"ev_auto":"新能源智驾(≤65字)","dev_sec":"开发安全(≤65字)","startup":"创投出海(≤65字)",'
+            '"gadgets":"数码效率(≤65字)","gaming":"游戏影音(≤65字)","health":"健康长寿(≤65字)","sports":"体育焦点(≤65字)"}}'
         )
-        user_msg = "【全局 Top 15】\n" + "\n".join(lines) + "\n\n【各频道焦点】\n" + "\n".join(per_ch_lines)
+        user_msg = "【全局 Top 15】\n" + "\n".join(lines) + "\n\n【13 频道焦点】\n" + "\n".join(per_ch_lines)
         body = json.dumps(
             {
                 "model": model,
@@ -400,13 +406,13 @@ def _deepseek_cn_impacts_and_digest(
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=35) as resp:
+            with urllib.request.urlopen(req, timeout=45) as resp:
                 parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
             raw_ch = parsed.get("channels") or {}
             clean_ch = {
                 k: trad_to_simp(str(v).strip())
                 for k, v in raw_ch.items()
-                if k in ("finance", "ai_tech", "crypto", "world", "science", "cn") and str(v).strip()
+                if k in all_channels and str(v).strip()
             }
             dig = {
                 "headline": trad_to_simp(str(parsed.get("headline", "")).strip()),
@@ -423,7 +429,7 @@ def _deepseek_cn_impacts_and_digest(
 
     top_titles = [(ev.get("title_zh") or ev.get("title", "")) for ev in top15[:3]]
     ch_fb = {}
-    for ch_id in ("finance", "ai_tech", "crypto", "world", "science", "cn"):
+    for ch_id in all_channels:
         ts = [(e.get("title_zh") or e.get("title", ""))[:34] for e in events if e.get("category") == ch_id][:2]
         if ts:
             ch_fb[ch_id] = "重点关注：" + "；".join(ts) + "。"
@@ -516,7 +522,7 @@ def translate_events_incremental_deepseek(
         if cur:
             batches.append(cur)
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
             futs = [ex.submit(_deepseek_translate_batch, b, key, base_url, model) for b in batches]
             for fut in concurrent.futures.as_completed(futs):
                 res = fut.result()
@@ -665,7 +671,7 @@ _PWA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
 _PWA_MANIFEST = {
     "name": "信号早报 · 全球多主题实时中文智能早报",
     "short_name": "信号早报",
-    "description": "每 30 分钟自动聚合 41 个全球财经、AI 科技、宏观、医药与 Web3 实时源，去重降噪与双语翻译。",
+    "description": "每 30 分钟自动聚合 72 个全球 13 大领域实时信源（财经/AI/新能源/开发/创投/数码/游戏/健康/体育等），去重降噪与双语精译。",
     "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#080d1a",
@@ -729,7 +735,7 @@ def write_rss_xml(path: Path, payload: dict, site_url: str = "") -> None:
         "  <channel>\n"
         f"    <title>{html.escape(payload.get('title', '信号早报'))}</title>\n"
         f"    <link>{html.escape(site_url or 'https://chengtang1205.github.io/dark-factory-showcase/app/')}</link>\n"
-        "    <description>全球多主题实时中文高纯度早报（自动去重降噪 · 41 源双语）</description>\n"
+        f"    <description>全球 13 大领域实时中文高纯度早报（自动去重降噪 · {payload.get('feeds_total', 72)} 源双语）</description>\n"
         "    <language>zh-CN</language>\n"
         + "\n".join(items_xml)
         + "\n  </channel>\n</rss>\n"
@@ -833,9 +839,17 @@ _ENTITY_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("FDA医药", re.compile(r"\bfda\b|\bbiotech\b|\bpharma\b|clinical trial|医药|临床|抗癌|疫苗", re.I)),
     ("中国市场", re.compile(r"a股|港股|央行|人民币|出海|国产大模型", re.I)),
     ("华为", re.compile(r"\bhuawei\b|华为", re.I)),
+    ("比亚迪", re.compile(r"\bbyd\b|比亚迪", re.I)),
+    ("小米", re.compile(r"\bxiaomi\b|小米", re.I)),
+    ("自动驾驶", re.compile(r"robotaxi|\bwaymo\b|\bfsd\b|self-driving|autonomous driving|自动驾驶|智驾", re.I)),
+    ("机器人", re.compile(r"humanoid|robotics|(?<![a-z])robots?(?![a-z])|机器人|具身智能", re.I)),
     ("DeepSeek", re.compile(r"deepseek", re.I)),
     ("SpaceX太空", re.compile(r"\bspacex\b|\bnasa\b|星舰|航天|太空", re.I)),
-    ("网络安全", re.compile(r"encryption|cryptography|hack|breach|漏洞|密码学|攻击|安全风险", re.I)),
+    ("网络安全", re.compile(r"encryption|cryptography|zero-day|\bcve\b|ransomware|hack|breach|漏洞|密码学|攻击|安全风险", re.I)),
+    ("任天堂", re.compile(r"\bnintendo\b|switch\s*2?|任天堂", re.I)),
+    ("NBA", re.compile(r"(?<![a-z])nba(?![a-z])|\blakers\b|\bwarriors\b|\bceltics\b", re.I)),
+    ("F1赛车", re.compile(r"formula\s*1|(?<![a-z])f1(?![a-z])|verstappen|hamilton|ferrari", re.I)),
+    ("睡眠健康", re.compile(r"\bsleep\b|longevity|nutrition|mental health|睡眠|抗衰|长寿|心理健康", re.I)),
 ]
 
 _MARKET_SCOPE_RE = re.compile(
@@ -896,7 +910,7 @@ def enrich_entities_sentiment_and_radar(events: list[dict]) -> list[dict]:
         elif sent not in ("bullish", "bearish", "risk", "neutral"):
             is_mkt = ev.get("category") in ("finance", "crypto") or bool(_MARKET_SCOPE_RE.search(text))
             if not is_mkt:
-                sent = "risk" if _RISK_RE.search(title_txt) and ev.get("category") == "world" else "neutral"
+                sent = "risk" if _RISK_RE.search(title_txt) and ev.get("category") in ("world", "dev_sec") else "neutral"
             elif _RISK_RE.search(text):
                 sent = "risk"
             else:

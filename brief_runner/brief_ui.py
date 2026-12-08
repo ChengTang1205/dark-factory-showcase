@@ -330,11 +330,41 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   }
   .kw-input:focus { border-color: var(--accent); }
 
-  /* Main Column Tabs + Streamlined 1-Row Filter Bar + Collapsible Filter Tray */
+  /* Main Column Tabs + Channel Manager + Streamlined 1-Row Filter Bar */
+  .tabs-row {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+  }
   .tabs-bar {
-    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none;
+    flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding: 1px 0 3px; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
   }
   .tabs-bar::-webkit-scrollbar { display: none; }
+  .tabs-manage-btn {
+    cursor: pointer; flex-shrink: 0; white-space: nowrap;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    padding: 6px 10px; border-radius: 999px; font-size: 11.8px; font-weight: 700; font-family: inherit;
+    transition: all 0.14s ease;
+  }
+  .tabs-manage-btn:hover, .tabs-manage-btn.open, .tabs-manage-btn.has-hidden {
+    border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+  }
+  .ch-mgr-panel {
+    display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 13px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .ch-mgr-panel.open { display: block; }
+  .ch-mgr-packs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 9px; }
+  .ch-mgr-grid { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ch-toggle-pill {
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; font-family: inherit;
+    border: 1px solid var(--green); background: var(--green-soft); color: var(--green);
+    transition: all 0.14s ease;
+  }
+  .ch-toggle-pill.off {
+    border-color: var(--border); background: var(--code-bg); color: var(--muted-2); text-decoration: line-through;
+  }
   .tab {
     cursor: pointer; white-space: nowrap; border: 1px solid var(--border); background: var(--surface);
     color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 12.4px; font-weight: 700; transition: all 0.14s ease; font-family: inherit;
@@ -712,13 +742,15 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   </div>
 
   <div class="onboard-bar" id="onboardBar">
-    <div style="font-size:12.8px; font-weight:800;">👋 欢迎来到信号早报！3 秒选定你的主关注领域：</div>
+    <div style="font-size:12.8px; font-weight:800;">👋 欢迎来到信号早报（13 大领域）！3 秒选定你的主关注圈层：</div>
     <div class="onboard-btns">
       <button class="preset-btn" data-ob="finance">💼 金融投研</button>
       <button class="preset-btn" data-ob="ai">🤖 AI硬科技</button>
-      <button class="preset-btn" data-ob="crypto">🪙 Web3加密</button>
-      <button class="preset-btn" data-ob="cn">🇨🇳 中文焦点</button>
-      <button class="preset-btn" data-ob="all">✨ 全都要</button>
+      <button class="preset-btn" data-ob="ev">🚗 新能源智驾</button>
+      <button class="preset-btn" data-ob="dev">🛠️ 开发安全</button>
+      <button class="preset-btn" data-ob="gaming">🎮 游戏数码</button>
+      <button class="preset-btn" data-ob="health">🩺 健康体育</button>
+      <button class="preset-btn" data-ob="all">✨ 全 13 频道</button>
       <button class="act-btn" id="dismissOnboardBtn" title="关闭引导">✕</button>
     </div>
   </div>
@@ -776,7 +808,21 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
 
   <div class="newsroom">
     <main class="main-col" id="mainCol">
-      <div class="tabs-bar" id="catTabs"></div>
+      <div class="tabs-row">
+        <div class="tabs-bar" id="catTabs"></div>
+        <button type="button" class="tabs-manage-btn" id="chMgrBtn" title="订阅或隐藏任意板块">⚙️ 频道</button>
+      </div>
+      <div class="ch-mgr-panel" id="chMgrPanel">
+        <div class="ch-mgr-packs">
+          <span style="font-size:12px; font-weight:800; color:var(--text);">📡 频道订阅管理：</span>
+          <button type="button" class="preset-btn" data-chpack="all">🌐 全开 13 频道</button>
+          <button type="button" class="preset-btn" data-chpack="pro">💼 职场投研精选</button>
+          <button type="button" class="preset-btn" data-chpack="geek">🛠️ 极客开发包</button>
+          <button type="button" class="preset-btn" data-chpack="life">🎉 生活破圈包</button>
+          <button type="button" class="act-btn" id="shareCurChBtn" style="margin-left:auto;">🔗 复制当前频道链接</button>
+        </div>
+        <div class="ch-mgr-grid" id="chMgrGrid"></div>
+      </div>
       <div class="filter-bar">
         <div class="search-wrap">
           <span style="font-size:12.5px; opacity:0.65;">🔍</span>
@@ -1011,24 +1057,46 @@ let savedMap = loadSavedMap();
 function saveSavedMap() { localStorage.setItem(SAVED_KEY, JSON.stringify(savedMap)); }
 function isEventNew(ev) { return prevVisitTs > 0 && (ev.published_ts || 0) > prevVisitTs; }
 
-const TOPIC_ORDER = ["finance", "ai_tech", "world", "science", "crypto", "cn"];
+const TOPIC_ORDER = [
+  "finance", "ai_tech", "ev_auto", "dev_sec", "startup", "world",
+  "science", "crypto", "cn", "gadgets", "gaming", "health", "sports",
+];
 const CAT_META = {
   all:     { label: "🔥 全部", short: "全部" },
   finance: { label: "📈 金融宏观", short: "金融" },
   ai_tech: { label: "🤖 AI科技", short: "AI科技" },
+  ev_auto: { label: "🚗 新能源智驾", short: "智驾" },
+  dev_sec: { label: "🛠️ 开发安全", short: "开发" },
+  startup: { label: "🚀 创投出海", short: "创投" },
   world:   { label: "🌍 全球要闻", short: "国际" },
   science: { label: "🧬 科学医药", short: "科学" },
   crypto:  { label: "🪙 Web3加密", short: "Web3" },
   cn:      { label: "🇨🇳 中文商业", short: "中文" },
+  gadgets: { label: "📱 数码效率", short: "数码" },
+  gaming:  { label: "🎮 游戏影音", short: "游戏" },
+  health:  { label: "🩺 健康长寿", short: "健康" },
+  sports:  { label: "🏀 体育焦点", short: "体育" },
 };
 const PRESETS = [
   { id: "all",     label: "✨ 综合全景", topics: [], primaryChannel: "" },
-  { id: "finance", label: "💼 金融投研", topics: ["finance", "world", "cn"], primaryChannel: "finance" },
-  { id: "ai",      label: "🤖 AI硬科技", topics: ["ai_tech", "science"], primaryChannel: "ai_tech" },
-  { id: "crypto",  label: "🪙 Web3加密", topics: ["crypto", "finance"], primaryChannel: "crypto" },
-  { id: "science", label: "🧬 科学医药", topics: ["science", "ai_tech"], primaryChannel: "science" },
-  { id: "cn",      label: "🇨🇳 中文焦点", topics: ["cn", "finance", "ai_tech"], primaryChannel: "cn" },
+  { id: "finance", label: "💼 金融投研", topics: ["finance", "world", "cn", "ev_auto"], primaryChannel: "finance" },
+  { id: "ai",      label: "🤖 AI硬科技", topics: ["ai_tech", "dev_sec", "science"], primaryChannel: "ai_tech" },
+  { id: "ev",      label: "🚗 新能源智驾", topics: ["ev_auto", "ai_tech", "cn"], primaryChannel: "ev_auto" },
+  { id: "dev",     label: "🛠️ 开发安全", topics: ["dev_sec", "ai_tech", "gadgets"], primaryChannel: "dev_sec" },
+  { id: "startup", label: "🚀 创投出海", topics: ["startup", "ai_tech", "cn"], primaryChannel: "startup" },
+  { id: "crypto",  label: "🪙 Web3加密", topics: ["crypto", "finance", "dev_sec"], primaryChannel: "crypto" },
+  { id: "gadgets", label: "📱 数码效率", topics: ["gadgets", "ai_tech", "gaming"], primaryChannel: "gadgets" },
+  { id: "gaming",  label: "🎮 游戏影音", topics: ["gaming", "gadgets", "ai_tech"], primaryChannel: "gaming" },
+  { id: "health",  label: "🩺 健康长寿", topics: ["health", "science"], primaryChannel: "health" },
+  { id: "sports",  label: "🏀 体育焦点", topics: ["sports", "world"], primaryChannel: "sports" },
+  { id: "cn",      label: "🇨🇳 中文焦点", topics: ["cn", "finance", "ev_auto", "ai_tech"], primaryChannel: "cn" },
 ];
+const CHANNEL_PACKS = {
+  all:  { label: "全开 13 频道", hidden: [] },
+  pro:  { label: "职场投研精选", hidden: ["gaming", "sports", "gadgets"] },
+  geek: { label: "极客开发包",   hidden: ["sports", "health", "world"] },
+  life: { label: "生活破圈包",   hidden: ["crypto", "dev_sec", "startup"] },
+};
 const TICKER_ENTITY_MAP = {
   "^GSPC": "美股", "^IXIC": "美股",
   "^HSI": "中国市场", "000001.SS": "中国市场",
@@ -1056,7 +1124,14 @@ const SYNONYM_GROUPS = [
   ["脸书", "meta", "zuckerberg"], ["特朗普", "川普", "trump"],
   ["量子", "量子计算", "quantum"], ["癌症", "抗癌", "cancer"],
   ["医药", "制药", "fda医药", "pharma", "biotech", "fda"], ["太空", "spacex太空", "space", "nasa", "spacex"],
-  ["网络安全", "加密", "encryption", "cryptography", "hack", "漏洞"],
+  ["网络安全", "加密", "encryption", "cryptography", "hack", "漏洞", "zero-day", "cve", "ransomware"],
+  ["比亚迪", "byd"], ["小米", "xiaomi"],
+  ["自动驾驶", "智驾", "robotaxi", "waymo", "fsd", "self-driving", "autonomous"],
+  ["机器人", "具身智能", "robot", "robotics", "humanoid"],
+  ["开源", "open source", "github", "linux", "rust"],
+  ["任天堂", "nintendo", "switch"], ["游戏", "gaming", "steam", "ps5", "xbox"],
+  ["睡眠", "睡眠健康", "sleep", "抗衰", "长寿", "longevity", "营养", "nutrition"],
+  ["体育", "nba", "英超", "欧冠", "football", "f1", "f1赛车", "formula 1"],
 ];
 
 function expandTerm(rawTerm) {
@@ -1089,12 +1164,13 @@ function loadPrefs() {
     const p = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
     return {
       favTopics: Array.isArray(p.favTopics) ? p.favTopics.filter(t => TOPIC_ORDER.includes(t)) : [],
+      hiddenCats: Array.isArray(p.hiddenCats) ? p.hiddenCats.filter(t => TOPIC_ORDER.includes(t)) : [],
       onlyFav: !!p.onlyFav,
       customKwRaw: typeof p.customKwRaw === "string" ? p.customKwRaw : "",
       preset: typeof p.preset === "string" ? p.preset : "all",
       notifyWatch: !!p.notifyWatch,
     };
-  } catch (_) { return { favTopics: [], onlyFav: false, customKwRaw: "", preset: "all", notifyWatch: false }; }
+  } catch (_) { return { favTopics: [], hiddenCats: [], onlyFav: false, customKwRaw: "", preset: "all", notifyWatch: false }; }
 }
 let prefs = loadPrefs();
 function savePrefs() { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }
@@ -1199,6 +1275,7 @@ function getVisibleEvents(overrideSort = null, ignoreEntity = false) {
   const pool = activeCat === "saved" ? Object.values(savedMap) : D.events;
   const scored = [];
   for (const ev of pool) {
+    if (activeCat === "all" && (prefs.hiddenCats || []).includes(ev.category)) continue;
     if (activeCat !== "all" && activeCat !== "saved" && ev.category !== activeCat) continue;
     if (srcLang !== "all" && (ev.lang || "en") !== srcLang) continue;
     if (depthFilter !== "all" && (ev.content_type || "flash") !== depthFilter) continue;
@@ -1449,15 +1526,20 @@ function applyPresetById(presetId, silent = false) {
   if (!p) return;
   prefs.preset = p.id;
   prefs.favTopics = [...p.topics];
+  // Auto-unhide channels included in the chosen preset so content is always visible
+  if (p.topics.length) {
+    prefs.hiddenCats = (prefs.hiddenCats || []).filter(c => !p.topics.includes(c));
+  }
   forceGlobalDigest = false;
   if (p.id === "all") prefs.onlyFav = false;
   else {
     sortMode = "signal";
     localStorage.setItem(SORT_KEY, sortMode);
-    if (!silent) toast(`🎯 已切换「${p.label}」动态重排`);
+    if (!silent) toast(`🎯 已切换「${p.label}」并置顶相关频道`);
   }
   savePrefs();
   renderPrefs();
+  renderTabs();
   renderDigest();
   renderList(true);
 }
@@ -1489,20 +1571,27 @@ function renderPrefs() {
     const t = b.dataset.topic, i = prefs.favTopics.indexOf(t);
     if (i >= 0) prefs.favTopics.splice(i, 1); else prefs.favTopics.push(t);
     prefs.preset = prefs.favTopics.length ? "custom" : "all";
-    savePrefs(); renderPrefs(); renderDigest(); renderList(true);
+    savePrefs(); renderPrefs(); renderTabs(); renderDigest(); renderList(true);
   }));
 }
 
 function renderTabs() {
+  const hiddenSet = new Set(prefs.hiddenCats || []);
   const counts = { all: 0 };
   for (const t of TOPIC_ORDER) counts[t] = 0;
   for (const ev of D.events) {
     if (srcLang !== "all" && (ev.lang || "en") !== srcLang) continue;
-    counts.all++;
     if (counts[ev.category] != null) counts[ev.category]++;
+    if (!hiddenSet.has(ev.category)) counts.all++;
   }
+  // Pin user's favorite topics to the front of the tab strip, followed by remaining subscribed channels
+  const favPinned = (prefs.favTopics || []).filter(t => TOPIC_ORDER.includes(t) && !hiddenSet.has(t));
+  const restVisible = TOPIC_ORDER.filter(t => !hiddenSet.has(t) && !favPinned.includes(t));
+  const orderedTabs = ["all", ...favPinned, ...restVisible];
+  if (activeCat !== "all" && activeCat !== "saved" && hiddenSet.has(activeCat)) activeCat = "all";
+
   const savedCnt = Object.keys(savedMap).length;
-  document.getElementById("catTabs").innerHTML = ["all", ...TOPIC_ORDER].map(k =>
+  document.getElementById("catTabs").innerHTML = orderedTabs.map(k =>
     `<button type="button" class="tab ${activeCat === k ? "active" : ""}" data-c="${k}">${CAT_META[k].label} <span class="mono" style="opacity:0.72;font-size:11px;">${counts[k]}</span></button>`
   ).join("") + `<button type="button" class="tab ${activeCat === "saved" ? "active" : ""}" data-c="saved">⭐ 收藏 <span class="mono" style="opacity:0.72;font-size:11px;">${savedCnt}</span></button>`;
   document.querySelectorAll("#catTabs .tab").forEach(b => b.addEventListener("click", () => {
@@ -1512,6 +1601,34 @@ function renderTabs() {
     renderDigest();
     renderList(true);
   }));
+
+  // Update Channel Manager button & grid
+  const visibleChCnt = TOPIC_ORDER.length - hiddenSet.size;
+  const mgrBtn = document.getElementById("chMgrBtn");
+  mgrBtn.textContent = hiddenSet.size > 0 ? `⚙️ 频道 (${visibleChCnt}/${TOPIC_ORDER.length})` : "⚙️ 频道";
+  mgrBtn.classList.toggle("has-hidden", hiddenSet.size > 0);
+  const grid = document.getElementById("chMgrGrid");
+  if (grid) {
+    grid.innerHTML = TOPIC_ORDER.map(k => {
+      const off = hiddenSet.has(k);
+      return `<button type="button" class="ch-toggle-pill ${off ? "off" : ""}" data-ch-toggle="${k}">${off ? "＋" : "✓"} ${CAT_META[k].label} <span class="mono" style="opacity:0.75;font-size:11px;">${counts[k]}</span></button>`;
+    }).join("");
+    grid.querySelectorAll("[data-ch-toggle]").forEach(btn => btn.addEventListener("click", () => {
+      const cid = btn.dataset.chToggle;
+      const idx = prefs.hiddenCats.indexOf(cid);
+      if (idx >= 0) {
+        prefs.hiddenCats.splice(idx, 1);
+      } else {
+        if (TOPIC_ORDER.length - prefs.hiddenCats.length <= 1) { toast("至少保留 1 个频道"); return; }
+        prefs.hiddenCats.push(cid);
+        if (activeCat === cid) activeCat = "all";
+      }
+      savePrefs();
+      renderTabs();
+      renderDigest();
+      renderList(true);
+    }));
+  }
 }
 
 function sentBadge(sent) {
@@ -2204,19 +2321,43 @@ document.getElementById("notifyWatchToggle").addEventListener("change", async e 
   renderPrefs();
 });
 document.getElementById("resetPrefBtn").addEventListener("click", () => {
-  prefs = { favTopics: [], onlyFav: false, customKwRaw: "", preset: "all", notifyWatch: false };
+  prefs = { favTopics: [], hiddenCats: [], onlyFav: false, customKwRaw: "", preset: "all", notifyWatch: false };
   forceGlobalDigest = false;
-  savePrefs(); renderPrefs(); renderDigest(); renderList(true); toast("↺ 已恢复综合全景");
+  savePrefs(); renderPrefs(); renderTabs(); renderDigest(); renderList(true); toast("↺ 已恢复 13 频道综合全景");
 });
-document.getElementById("copyPrefLinkBtn").addEventListener("click", async () => {
+function buildCurrentShareUrl() {
   const u = new URL(location.href.split("?")[0]);
+  if (activeCat !== "all" && activeCat !== "saved") u.searchParams.set("cat", activeCat);
   if (prefs.preset !== "all") u.searchParams.set("preset", prefs.preset);
   if (prefs.favTopics.length) u.searchParams.set("topics", prefs.favTopics.join(","));
   if (prefs.onlyFav) u.searchParams.set("onlyFav", "1");
   if (prefs.customKwRaw.trim()) u.searchParams.set("kw", prefs.customKwRaw.trim());
   if (sortMode !== "time") u.searchParams.set("sort", sortMode);
-  try { await navigator.clipboard.writeText(u.toString()); toast("🔗 已复制专属频道链接！"); } catch (_) {}
+  return u.toString();
+}
+document.getElementById("copyPrefLinkBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(buildCurrentShareUrl()); toast("🔗 已复制专属频道链接，发群即开定制版！"); } catch (_) {}
 });
+document.getElementById("chMgrBtn").addEventListener("click", () => {
+  const p = document.getElementById("chMgrPanel");
+  const open = p.classList.toggle("open");
+  document.getElementById("chMgrBtn").classList.toggle("open", open);
+});
+document.getElementById("shareCurChBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(buildCurrentShareUrl());
+    const name = activeCat !== "all" && CAT_META[activeCat] ? CAT_META[activeCat].label : "定制早报";
+    toast(`🔗 已复制「${name}」专属链接！`);
+  } catch (_) {}
+});
+document.querySelectorAll("[data-chpack]").forEach(btn => btn.addEventListener("click", () => {
+  const pk = CHANNEL_PACKS[btn.dataset.chpack];
+  if (!pk) return;
+  prefs.hiddenCats = [...pk.hidden];
+  if (prefs.hiddenCats.includes(activeCat)) activeCat = "all";
+  savePrefs(); renderTabs(); renderDigest(); renderList(true);
+  toast(`📡 已切换「${pk.label}」频道组合`);
+}));
 document.getElementById("dateSelect").addEventListener("change", async e => {
   const dt = e.target.value, dates = D.archive_dates || [];
   const url = dt === dates[0] ? `./data/latest.json?_t=${Date.now()}` : `./data/archive/${dt}.json`;
@@ -2231,7 +2372,7 @@ document.getElementById("dateSelect").addEventListener("change", async e => {
 /* ---- 3-Second New-Visitor Onboarding Banner ---- */
 function initOnboarding() {
   const bar = document.getElementById("onboardBar");
-  if (localStorage.getItem(ONBOARD_KEY) || location.search.includes("preset=") || location.search.includes("topics=")) return;
+  if (localStorage.getItem(ONBOARD_KEY) || location.search.includes("preset=") || location.search.includes("topics=") || location.search.includes("cat=")) return;
   bar.classList.add("show");
   bar.querySelectorAll("[data-ob]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -2458,8 +2599,28 @@ document.getElementById("patInput").value = localStorage.getItem(PAT_KEY) || "";
 function applyUrlParams() {
   const sp = new URLSearchParams(location.search);
   let changed = false;
-  if (sp.has("preset")) { const p = PRESETS.find(x => x.id === sp.get("preset")); if (p) { prefs.preset = p.id; prefs.favTopics = [...p.topics]; changed = true; } }
-  if (sp.has("topics")) { prefs.favTopics = sp.get("topics").split(",").filter(t => TOPIC_ORDER.includes(t)); prefs.preset = prefs.favTopics.length ? "custom" : "all"; changed = true; }
+  if (sp.has("preset")) {
+    const p = PRESETS.find(x => x.id === sp.get("preset"));
+    if (p) {
+      prefs.preset = p.id;
+      prefs.favTopics = [...p.topics];
+      prefs.hiddenCats = (prefs.hiddenCats || []).filter(c => !p.topics.includes(c));
+      changed = true;
+    }
+  }
+  if (sp.has("topics")) {
+    prefs.favTopics = sp.get("topics").split(",").filter(t => TOPIC_ORDER.includes(t));
+    prefs.preset = prefs.favTopics.length ? "custom" : "all";
+    changed = true;
+  }
+  if (sp.has("cat")) {
+    const c = sp.get("cat");
+    if (TOPIC_ORDER.includes(c)) {
+      activeCat = c;
+      prefs.hiddenCats = (prefs.hiddenCats || []).filter(x => x !== c);
+      changed = true;
+    }
+  }
   if (sp.get("onlyFav") === "1") { prefs.onlyFav = true; changed = true; }
   if (sp.has("kw")) { prefs.customKwRaw = sp.get("kw"); changed = true; }
   if (["signal", "time"].includes(sp.get("sort"))) sortMode = sp.get("sort");

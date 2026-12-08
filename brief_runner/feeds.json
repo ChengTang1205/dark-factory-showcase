@@ -1,6 +1,6 @@
 {
   "title": "信号早报 · 全球多主题实时中文智能早报",
-  "max_items_per_feed": 20,
+  "max_items_per_feed": 14,
   "max_age_hours": 48,
   "top_events_default": 40,
   "boost_keywords": [
@@ -8,15 +8,23 @@
     "fed", "fomc", "powell", "cpi", "inflation", "rate", "treasury", "yield", "s&p", "nasdaq", "etf", "quant",
     "earnings", "guidance", "ipo", "tariff", "china", "bitcoin", "ethereum", "crypto", "apple", "microsoft", "meta", "tesla",
     "climate", "vaccine", "fda", "cancer", "quantum", "fusion", "ceasefire", "sanctions", "election", "summit",
-    "英伟达", "黄仁勋", "大模型", "人工智能", "算力", "芯片", "美联储", "降息", "加息", "通胀", "美股", "港股", "A股", "量化", "财报", "宏观", "央行", "比特币", "以太坊", "黄金", "关税"
+    "byd", "robotaxi", "fsd", "humanoid", "zero-day", "cve", "open source", "iphone", "nintendo", "steam", "nba", "f1", "longevity",
+    "英伟达", "黄仁勋", "大模型", "人工智能", "算力", "芯片", "美联储", "降息", "加息", "通胀", "美股", "港股", "A股", "量化", "财报", "宏观", "央行", "比特币", "以太坊", "黄金", "关税", "比亚迪", "小米", "自动驾驶", "机器人", "开源", "漏洞"
   ],
   "topic_keywords": {
     "finance": ["fed", "fomc", "powell", "cpi", "inflation", "interest rate", "treasury", "yield", "s&p", "nasdaq", "dow", "stock", "stocks", "market", "markets", "earnings", "ipo", "tariff", "bank", "etf", "wall street", "recession", "gdp", "bond", "oil", "gold", "美元", "美股", "港股", "a股", "美联储", "降息", "加息", "通胀", "财报", "央行", "宏观", "股市", "债市", "汇率", "黄金", "原油", "融资", "上市", "估值", "reits"],
-    "ai_tech": ["ai", "openai", "anthropic", "claude", "gemini", "deepseek", "llm", "gpt", "agent", "nvidia", "gpu", "chip", "chips", "semiconductor", "apple", "microsoft", "google", "meta", "tesla", "robotics", "startup", "software", "cloud", "大模型", "人工智能", "智能体", "算力", "芯片", "英伟达", "黄仁勋", "开源", "编程", "算法", "端侧ai", "具身智能", "机器人"],
+    "ai_tech": ["ai", "openai", "anthropic", "claude", "gemini", "deepseek", "llm", "gpt", "agent", "nvidia", "gpu", "chip", "chips", "semiconductor", "microsoft", "google", "meta", "cloud", "大模型", "人工智能", "智能体", "算力", "芯片", "英伟达", "黄仁勋", "算法", "端侧ai"],
     "world": ["ukraine", "russia", "gaza", "israel", "iran", "china", "taiwan", "trump", "biden", "eu", "europe", "nato", "un ", "sanctions", "ceasefire", "election", "parliament", "diplomat", "military", "geopolitics", "border", "treaty", "地缘", "关税", "外交", "选举", "欧盟", "中东", "峰会", "参议院", "白宫", "制裁"],
-    "science": ["study", "researchers", "scientists", "science", "fda", "clinical trial", "cancer", "vaccine", "gene", "crispr", "biotech", "pharma", "medicine", "brain", "quantum", "physics", "nasa", "space", "climate", "fusion", "biology", "数学", "物理", "医药", "临床", "科研", "基因", "气候", "太空", "量子", "生物", "抗癌"],
+    "science": ["study", "researchers", "scientists", "science", "fda", "clinical trial", "cancer", "vaccine", "gene", "crispr", "biotech", "pharma", "medicine", "quantum", "physics", "nasa", "space", "climate", "fusion", "biology", "数学", "物理", "医药", "临床", "科研", "基因", "气候", "太空", "量子", "生物", "抗癌"],
     "crypto": ["bitcoin", "btc", "ethereum", "eth", "solana", "crypto", "cryptocurrency", "blockchain", "web3", "defi", "stablecoin", "usdt", "usdc", "binance", "coinbase", "sec", "token", "比特币", "以太坊", "加密", "区块链", "稳定币", "代币", "链上"],
-    "cn": ["中国", "华为", "腾讯", "阿里", "字节", "小米", "比亚迪", "蔚来", "理想", "宁德时代", "拼多多", "美团", "京东", "百度", "国产", "出海", "人民币", "港股", "a股"]
+    "cn": ["中国", "华为", "腾讯", "阿里", "字节", "小米", "比亚迪", "蔚来", "理想", "宁德时代", "拼多多", "美团", "京东", "百度", "国产", "出海", "人民币", "港股", "a股"],
+    "ev_auto": ["ev", "electric vehicle", "tesla", "byd", "rivian", "lucid", "nio", "xpeng", "xiaomi", "waymo", "robotaxi", "autonomous", "self-driving", "fsd", "battery", "solid-state", "solar", "humanoid", "robotics", "robot", "新能源", "电动车", "比亚迪", "特斯拉", "智驾", "自动驾驶", "机器人", "具身智能", "储能", "电池"],
+    "dev_sec": ["github", "open source", "linux", "rust", "python", "kubernetes", "docker", "database", "compiler", "vulnerability", "zero-day", "cve", "ransomware", "malware", "hack", "breach", "cybersecurity", "encryption", "开源", "漏洞", "安全", "攻击", "编程", "架构", "数据库"],
+    "startup": ["startup", "startups", "funding", "series a", "series b", "seed round", "venture", "vc", "unicorn", "yc", "founder", "saas", "product hunt", "acquisition", "创投", "融资", "独角兽", "创业", "出海", "产品", "收购"],
+    "gadgets": ["apple", "iphone", "ipad", "macbook", "vision pro", "ios", "macos", "android", "pixel", "samsung", "review", "headphone", "camera", "wearable", "smartwatch", "苹果", "数码", "手机", "评测", "效率工具", "硬件"],
+    "gaming": ["game", "gaming", "steam", "nintendo", "switch", "playstation", "ps5", "xbox", "gta", "esports", "netflix", "disney", "movie", "box office", "anime", "游戏", "任天堂", "主机", "影视", "流媒体", "动漫", "二次元"],
+    "health": ["sleep", "nutrition", "diet", "exercise", "workout", "longevity", "aging", "mental health", "anxiety", "depression", "stress", "brain", "gut", "vitamin", "obesity", "ozempic", "健康", "睡眠", "长寿", "抗衰", "营养", "运动", "心理", "减肥"],
+    "sports": ["nba", "nfl", "mlb", "premier league", "champions league", "fifa", "football", "soccer", "f1", "formula 1", "tennis", "olympics", "playoffs", "transfer", "体育", "篮球", "足球", "英超", "欧冠", "网球", "赛车"]
   },
   "mute_keywords": [
     "[推广]", "机场代理", "广告", "优惠券", "抽奖", "sponsored", "partner content", "promo code", "gift guide", "best deals"
@@ -67,6 +75,44 @@
     { "name": "InfoQ 中文", "category": "cn", "weight": 1.15, "style": "deep", "force_tz_offset": 8, "url": "https://www.infoq.cn/feed" },
     { "name": "爱范儿 (ifanr)", "category": "cn", "weight": 1.10, "style": "deep", "url": "https://www.ifanr.com/feed" },
     { "name": "少数派 (sspai)", "category": "cn", "weight": 1.00, "style": "deep", "url": "https://sspai.com/feed" },
-    { "name": "V2EX 热门", "category": "cn", "weight": 0.90, "style": "flash", "url": "https://www.v2ex.com/index.xml" }
+    { "name": "V2EX 热门", "category": "cn", "weight": 0.90, "style": "flash", "url": "https://www.v2ex.com/index.xml" },
+
+    { "name": "Electrek", "category": "ev_auto", "weight": 1.25, "style": "flash", "url": "https://electrek.co/feed/" },
+    { "name": "InsideEVs", "category": "ev_auto", "weight": 1.20, "style": "flash", "url": "https://insideevs.com/rss/news/all/" },
+    { "name": "CleanTechnica", "category": "ev_auto", "weight": 1.15, "style": "deep", "url": "https://cleantechnica.com/feed/" },
+    { "name": "CarNewsChina", "category": "ev_auto", "weight": 1.20, "style": "flash", "url": "https://carnewschina.com/feed/" },
+    { "name": "The Robot Report", "category": "ev_auto", "weight": 1.15, "style": "deep", "url": "https://www.therobotreport.com/feed/" },
+
+    { "name": "BleepingComputer", "category": "dev_sec", "weight": 1.25, "style": "flash", "url": "https://www.bleepingcomputer.com/feed/" },
+    { "name": "The Hacker News Sec", "category": "dev_sec", "weight": 1.25, "style": "flash", "url": "https://feeds.feedburner.com/TheHackersNews" },
+    { "name": "Lobsters", "category": "dev_sec", "weight": 1.15, "style": "flash", "url": "https://lobste.rs/rss" },
+    { "name": "InfoQ Global", "category": "dev_sec", "weight": 1.20, "style": "deep", "url": "https://feed.infoq.com/" },
+    { "name": "GitHub Blog", "category": "dev_sec", "weight": 1.25, "style": "deep", "url": "https://github.blog/feed/" },
+
+    { "name": "Product Hunt", "category": "startup", "weight": 1.15, "style": "flash", "url": "https://www.producthunt.com/feed" },
+    { "name": "Fast Company", "category": "startup", "weight": 1.20, "style": "deep", "url": "https://www.fastcompany.com/latest/rss" },
+    { "name": "Sifted EU Startups", "category": "startup", "weight": 1.15, "style": "deep", "url": "https://sifted.eu/feed" },
+    { "name": "CNBC Tech", "category": "startup", "weight": 1.25, "style": "flash", "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910" },
+
+    { "name": "9to5Mac", "category": "gadgets", "weight": 1.20, "style": "flash", "url": "https://9to5mac.com/feed/" },
+    { "name": "MacRumors", "category": "gadgets", "weight": 1.20, "style": "flash", "url": "https://feeds.macrumors.com/MacRumors-All" },
+    { "name": "The Verge Tech", "category": "gadgets", "weight": 1.20, "style": "deep", "url": "https://www.theverge.com/rss/tech/index.xml" },
+    { "name": "Wired Gear", "category": "gadgets", "weight": 1.20, "style": "deep", "url": "https://www.wired.com/feed/category/gear/latest/rss" },
+
+    { "name": "IGN All", "category": "gaming", "weight": 1.20, "style": "flash", "url": "https://feeds.feedburner.com/ign/all" },
+    { "name": "PC Gamer", "category": "gaming", "weight": 1.15, "style": "deep", "url": "https://www.pcgamer.com/rss/" },
+    { "name": "Variety", "category": "gaming", "weight": 1.25, "style": "flash", "url": "https://variety.com/feed/" },
+    { "name": "游研社", "category": "gaming", "weight": 1.20, "style": "deep", "url": "https://www.yystv.cn/rss/feed" },
+    { "name": "机核 GCORES", "category": "gaming", "weight": 1.20, "style": "deep", "url": "https://www.gcores.com/rss" },
+
+    { "name": "NYT Health", "category": "health", "weight": 1.30, "style": "deep", "url": "https://rss.nytimes.com/services/xml/rss/nyt/Health.xml" },
+    { "name": "BBC Health", "category": "health", "weight": 1.25, "style": "flash", "url": "https://feeds.bbci.co.uk/news/health/rss.xml" },
+    { "name": "ScienceDaily Health", "category": "health", "weight": 1.20, "style": "flash", "url": "https://www.sciencedaily.com/rss/health_medicine.xml" },
+    { "name": "Psychology Today", "category": "health", "weight": 1.15, "style": "deep", "url": "https://www.psychologytoday.com/us/front/feed" },
+
+    { "name": "ESPN NBA", "category": "sports", "weight": 1.25, "style": "flash", "url": "https://www.espn.com/espn/rss/nba/news" },
+    { "name": "BBC Sport", "category": "sports", "weight": 1.25, "style": "flash", "url": "https://feeds.bbci.co.uk/sport/rss.xml" },
+    { "name": "BBC Football", "category": "sports", "weight": 1.25, "style": "flash", "url": "https://feeds.bbci.co.uk/sport/football/rss.xml" },
+    { "name": "Autosport F1", "category": "sports", "weight": 1.15, "style": "flash", "url": "https://www.autosport.com/rss/f1/news/" }
   ]
 }

@@ -493,7 +493,7 @@ def run_brief(
     feed_status: list[dict] = []
     feeds_ok = 0
     now_fetch = time.time()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=28) as ex:
         mkt_fut = ex.submit(fetch_market_ticker, Path.home() / ".cache" / "daily_brief_market_cache.json")
         futs = [ex.submit(_fetch_one_feed, f, max_per_feed) for f in feeds]
         for fut in concurrent.futures.as_completed(futs):
@@ -646,7 +646,25 @@ def run_brief(
     for ev in events:
         ev.pop("_fp", None)
 
-    final_events = events[: max(top_n, 450)]
+    # Balanced per-channel reservation: guarantee top 24 events per category, then fill up to max(top_n, 540)
+    max_total = max(top_n, 540)
+    per_cat_min = 24
+    reserved_ids: set[str] = set()
+    cat_counts: dict[str, int] = {}
+    final_events: list[dict] = []
+    for ev in events:
+        cat = ev.get("category", "general")
+        if cat_counts.get(cat, 0) < per_cat_min:
+            final_events.append(ev)
+            reserved_ids.add(ev["id"])
+            cat_counts[cat] = cat_counts.get(cat, 0) + 1
+    for ev in events:
+        if len(final_events) >= max_total:
+            break
+        if ev["id"] not in reserved_ids:
+            final_events.append(ev)
+            reserved_ids.add(ev["id"])
+    final_events.sort(key=lambda e: (-e["signal_score"], -e["count"], -e["published_ts"], e["title"]))
 
     # Incremental DeepSeek LLM translation + 1-line impact (with persistent cache & local CTranslate2 fallback)
     translate_ms = 0.0
