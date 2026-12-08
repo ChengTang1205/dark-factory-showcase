@@ -485,6 +485,187 @@ def _deepseek_cn_impacts_and_digest(
     }
 
 
+_CAL_TRIGGER_RE = re.compile(
+    r"(?:本周|明日|明天|下周|将于|即将|倒计时|议息|利率决议|点阵图|投票|发布会|开播|上线|下架|财报|(?<![a-z])(?:fomc|cpi|pce|fed decision|earnings|keynote|launch|vote|summit|grand prix)(?![a-z]))",
+    re.I,
+)
+_CAL_DATE_RE = re.compile(r"(\d{1,2}\s*月\s*\d{1,2}\s*日|\d{1,2}/\d{1,2}|本周[一二三四五六日天]?|明日|明天|下周[一二三四五六日天]?|今晚)")
+
+
+def build_rule_calendar(events: list[dict]) -> list[dict]:
+    """Deterministic fallback extracting real forward-looking catalysts from current events."""
+    out: list[dict] = []
+    seen: set[str] = set()
+    cat_tag = {
+        "finance": "宏观", "ai_tech": "AI", "crypto": "加密", "world": "地缘",
+        "ev_auto": "智驾", "gaming": "影音", "sports": "体育", "science": "科研", "cn": "商业",
+    }
+    for ev in events[:120]:
+        t = (ev.get("title_zh") or ev.get("title") or "").strip()
+        if not t or not _CAL_TRIGGER_RE.search(f"{t} {ev.get('title', '')}"):
+            continue
+        key = t[:16]
+        if key in seen:
+            continue
+        seen.add(key)
+        dm = _CAL_DATE_RE.search(t)
+        when = dm.group(1).replace(" ", "") if dm else "近期关注"
+        out.append(
+            {
+                "date": when,
+                "tag": cat_tag.get(ev.get("category", ""), "焦点"),
+                "title": t[:36] + ("…" if len(t) > 36 else ""),
+                "impact": (ev.get("impact_zh") or f"来源：{ev.get('source', '')}")[:42],
+                "importance": "high" if ev.get("category") in ("finance", "world", "ai_tech") or ev.get("count", 1) >= 2 else "med",
+                "event_id": ev.get("id", ""),
+            }
+        )
+        if len(out) >= 6:
+            break
+    return out
+
+
+def _enrich_angles_and_calendar(
+    events: list[dict],
+    cache: dict[str, dict],
+    api_key: str,
+    base_url: str,
+    model: str,
+) -> list[dict]:
+    """Generate (1) ⚖️ multi-source perspective contrast (angles_zh) and (2) 📅 upcoming 7-day calendar."""
+    now = time.time()
+    today_str = datetime.now().strftime("%Y-%m-%d")
+
+    # 1. Multi-source perspective contrast for Top 12 multi-source clusters (incrementally cached)
+    ms_candidates = [ev for ev in events if ev.get("unique_sources", 1) >= 2 and ev.get("others")][:12]
+    ms_misses: list[dict] = []
+    for ev in ms_candidates:
+        ck = "angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2)))
+        hit = cache.get(ck)
+        if hit and hit.get("a") is not None:
+            ev["angles_zh"] = trad_to_simp(hit["a"])
+            hit["ts"] = now
+        elif api_key:
+            samples = [f"[{ev.get('source', '')}] {ev.get('title_zh') or ev.get('title', '')}"]
+            seen_s = {ev.get("source", "")}
+            for o in ev.get("others", []):
+                osrc = o.get("source", "")
+                if osrc and osrc not in seen_s:
+                    seen_s.add(osrc)
+                    samples.append(f"[{osrc}] {o.get('title_zh') or o.get('title', '')}")
+                if len(samples) >= 4:
+                    break
+            if len(samples) >= 2:
+                ms_misses.append({"id": ck, "headlines": " | ".join(samples)[:360]})
+
+    if api_key and ms_misses:
+        sys_a = (
+            "你是资深国际新闻主编。下面每组都是多家媒体对同一事件的不同报道标题。\n"
+            "请为每组写1句不超过56字的简体中文「视角对比」(a)，点出不同媒体/中外视角或看多看空的关注侧重点差异；"
+            '若报道角度几乎完全一致无明显差异则输出空字符串。只返回JSON：{"items":[{"id":"...","a":"..."}]}。'
+        )
+        body = json.dumps(
+            {
+                "model": model,
+                "temperature": 0.25,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": sys_a},
+                    {"role": "user", "content": json.dumps({"items": ms_misses}, ensure_ascii=False)},
+                ],
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+        try:
+            req = urllib.request.Request(
+                f"{base_url.rstrip('/')}/chat/completions",
+                data=body,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=28) as resp:
+                parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
+            for it in parsed.get("items", []):
+                ck = str(it.get("id", ""))
+                ang = trad_to_simp(str(it.get("a", "")).strip())
+                if ck:
+                    cache[ck] = {"a": ang, "ts": now}
+            for ev in ms_candidates:
+                hit = cache.get("angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2))))
+                if hit and hit.get("a"):
+                    ev["angles_zh"] = hit["a"]
+        except Exception:
+            pass
+
+    # 2. Upcoming 7-Day Finance/Tech Catalyst Calendar (cached per day + forward-event fp)
+    fwd_pool = [
+        ev for ev in events[:140]
+        if _CAL_TRIGGER_RE.search(f"{ev.get('title_zh') or ev.get('title', '')} {ev.get('title', '')}")
+    ][:18]
+    cal_fp = hashlib.sha256((today_str + "|" + "|".join(e["id"] for e in fwd_pool[:8])).encode("utf-8")).hexdigest()[:12]
+    cal_key = f"calv1_{today_str}_{cal_fp}"
+    c_hit = cache.get(cal_key)
+    if c_hit and isinstance(c_hit.get("items"), list) and c_hit["items"]:
+        c_hit["ts"] = now
+        return c_hit["items"]
+
+    if api_key and fwd_pool:
+        lines = [
+            f"- [{ev['id']}] ({ev.get('category')}) {ev.get('title_zh') or ev.get('title', '')}"
+            + (f"｜{ev['impact_zh']}" if ev.get("impact_zh") else "")
+            for ev in fwd_pool
+        ]
+        sys_c = (
+            f"今天是 {today_str}。你是金融与科技日程编辑。请从以下实时新闻中提炼 5~6 个「即将发生或正在进行的关键催化事件」（如美联储议息、关键投票、财报/数据公布、产品发布、代币下架、大赛等），严禁编造新闻里没提到的日期。\n"
+            '只返回合法 JSON：{"items":[{"date":"如 本周/12-10/明日/近期","tag":"宏观|AI|加密|地缘|科技|体育","title":"≤24字事件名","impact":"≤32字看点","importance":"high|med","event_id":"对应方括号内的id"}]}。'
+        )
+        body = json.dumps(
+            {
+                "model": model,
+                "temperature": 0.2,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": sys_c},
+                    {"role": "user", "content": "\n".join(lines)},
+                ],
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+        try:
+            req = urllib.request.Request(
+                f"{base_url.rstrip('/')}/chat/completions",
+                data=body,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
+            valid_ids = {e["id"] for e in fwd_pool}
+            clean_cal = []
+            for it in (parsed.get("items") or [])[:6]:
+                t = trad_to_simp(str(it.get("title", "")).strip())
+                if not t:
+                    continue
+                eid = str(it.get("event_id", "")).strip()
+                clean_cal.append(
+                    {
+                        "date": trad_to_simp(str(it.get("date", "近期")).strip())[:12],
+                        "tag": trad_to_simp(str(it.get("tag", "焦点")).strip())[:6],
+                        "title": t[:36],
+                        "impact": trad_to_simp(str(it.get("impact", "")).strip())[:48],
+                        "importance": "high" if str(it.get("importance", "")).lower() == "high" else "med",
+                        "event_id": eid if eid in valid_ids else "",
+                    }
+                )
+            if clean_cal:
+                cache[cal_key] = {"items": clean_cal, "ts": now}
+                return clean_cal
+        except Exception:
+            pass
+
+    return build_rule_calendar(events)
+
+
 def translate_events_incremental_deepseek(
     events: list[dict],
     cache_path: Path,
@@ -602,6 +783,7 @@ def translate_events_incremental_deepseek(
                         o["title_zh"] = ohit["t"]
 
     daily_digest = _deepseek_cn_impacts_and_digest(events, cache, key, base_url, model)
+    daily_digest["calendar"] = _enrich_angles_and_calendar(events, cache, key, base_url, model)
     if key:
         save_trans_cache(cache_path, cache)
         return cache_hits, llm_translated, "deepseek-cached", daily_digest

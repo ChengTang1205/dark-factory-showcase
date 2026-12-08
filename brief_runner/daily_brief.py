@@ -43,6 +43,7 @@ except ImportError:
     from news_dedup import EventCluster, NewsDeduplicator, NewsItem  # type: ignore
 
 from brief_enhancers import (
+    build_rule_calendar,
     enrich_entities_sentiment_and_radar,
     fetch_market_ticker,
     generate_daily_audio_mp3,
@@ -663,6 +664,7 @@ def run_brief(
                 "snippet": _trim_snippet_clean(rep.get("snippet", ""), rep["title"], max_len=230),
                 "snippet_zh": "",
                 "impact_zh": "",
+                "angles_zh": "",
                 "bullets_zh": [],
                 "lang": ev_lang,
                 "source": rep["source"],
@@ -774,6 +776,7 @@ def run_brief(
     hot_entities = enrich_entities_sentiment_and_radar(final_events)
     for ev in final_events:
         ev.pop("feed_style", None)
+    upcoming_calendar = daily_digest.pop("calendar", None) or build_rule_calendar(final_events)
 
     raw_total = len(raw_articles)
     dups_collapsed = max(0, len(clean_articles) - len(final_events))
@@ -797,6 +800,7 @@ def run_brief(
         "llm_translated": llm_translated,
         "translate_engine": translate_engine,
         "daily_digest": daily_digest,
+        "upcoming_calendar": upcoming_calendar,
         "stats": {
             "raw_fetched": raw_total,
             "ads_filtered": ads_filtered,

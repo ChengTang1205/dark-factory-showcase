@@ -521,6 +521,54 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
     font-size: 12.6px; color: var(--text); line-height: 1.48;
   }
   .impact-strip strong { color: var(--accent); }
+  .angle-strip {
+    margin: 5px 0 7px; padding: 6px 10px; border-radius: 8px;
+    background: rgba(168,85,247,0.10); border-left: 3px solid var(--purple);
+    font-size: 12.2px; color: var(--text); line-height: 1.48;
+  }
+  .angle-strip strong { color: var(--purple); }
+  .arc-panel {
+    display: none; margin: -4px 0 12px; padding: 12px 14px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--accent);
+  }
+  .arc-panel.open { display: block; }
+  .arc-day-grp { margin-top: 10px; }
+  .arc-day-hd {
+    font-size: 11.4px; font-weight: 900; color: var(--accent);
+    display: flex; align-items: center; gap: 6px; margin-bottom: 5px;
+  }
+  .arc-list {
+    margin: 0; padding: 0 0 0 14px; list-style: none; border-left: 2px solid var(--border);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .arc-item { position: relative; font-size: 12.6px; line-height: 1.45; }
+  .arc-item::before {
+    content: ""; position: absolute; left: -19px; top: 6px; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 0 3px var(--surface);
+  }
+  .arc-item.bullish::before { background: var(--up); }
+  .arc-item.bearish::before { background: var(--down); }
+  .arc-item.risk::before { background: var(--amber); }
+  .arc-a { cursor: pointer; color: var(--text); font-weight: 700; text-decoration: none; }
+  .arc-a:hover { color: var(--accent); text-decoration: underline; }
+  .cal-list { display: flex; flex-direction: column; gap: 8px; }
+  .cal-item {
+    display: flex; gap: 9px; align-items: flex-start; padding: 7px 8px; border-radius: 9px;
+    background: var(--code-bg); border: 1px solid var(--border); cursor: pointer; transition: border-color 0.14s ease;
+  }
+  .cal-item:hover { border-color: var(--accent); }
+  .cal-item.high { border-left: 3px solid var(--amber); }
+  .cal-date {
+    flex-shrink: 0; min-width: 50px; text-align: center; padding: 3px 5px; border-radius: 6px;
+    background: var(--surface-2); border: 1px solid var(--border); font-size: 10.6px; font-weight: 800; color: var(--accent);
+    line-height: 1.25;
+  }
+  .cal-title { font-size: 12.4px; font-weight: 800; color: var(--text); line-height: 1.38; }
+  .cal-imp { font-size: 11.2px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .cal-tag {
+    display: inline-block; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 4px;
+    background: var(--accent-soft); color: var(--accent); margin-right: 4px;
+  }
   .ev-snip { font-size: 13px; color: var(--muted); margin: 0 0 7px; line-height: 1.54; }
   .ev-snip.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .ev-snip.clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -615,10 +663,41 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   }
   .reader-bullets ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.4px; line-height: 1.62; }
   .ask-ai-box {
-    margin-top: 14px; padding: 11px 13px; border-radius: 11px;
+    margin-top: 14px; padding: 12px 14px; border-radius: 12px;
     background: var(--code-bg); border: 1px solid var(--border);
   }
   .ask-ai-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .ai-preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+  .ai-preset-btn {
+    cursor: pointer; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 999px; padding: 5px 11px; font-size: 11.8px; font-weight: 700; font-family: inherit;
+    transition: all 0.14s ease;
+  }
+  .ai-preset-btn:hover, .ai-preset-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .ai-q-row { display: flex; gap: 6px; margin-top: 8px; }
+  .ai-q-input {
+    flex: 1; min-width: 0; padding: 7px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 12.5px; outline: none; font-family: inherit;
+  }
+  .ai-q-input:focus { border-color: var(--accent); }
+  .ai-answer-box {
+    display: none; margin-top: 10px; padding: 11px 12px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--accent);
+  }
+  .ai-answer-box.show { display: block; }
+  .ai-answer-hd {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 11.5px; font-weight: 800; color: var(--accent); margin-bottom: 6px;
+  }
+  .ai-answer-body {
+    font-size: 13.2px; line-height: 1.66; color: var(--text); white-space: pre-wrap; word-break: break-word;
+  }
+  .ai-fallback-row {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border);
+    font-size: 11px; color: var(--muted);
+  }
   .evo-timeline {
     margin: 10px 0 0; padding: 0 0 0 14px; list-style: none; border-left: 2px solid var(--border);
     display: flex; flex-direction: column; gap: 10px;
@@ -785,6 +864,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
           <button class="menu-item" id="copyWechatBtn">📤 复制早报（微信/飞书群）</button>
           <button class="menu-item" id="copyLlmBtn">🤖 复制 Top 15 喂给 AI 总结</button>
           <button class="menu-item" id="exportSavedMdBtn">📋 导出收藏夹 Markdown</button>
+          <button class="menu-item" id="statsCardBtn">🏆 我的信息提纯战绩卡</button>
           <div class="menu-sep"></div>
           <button class="menu-item" id="fontSizeBtn">🔤 切换大字号（当前：标准）</button>
           <button class="menu-item" id="themeBtn">🌓 切换浅色 / 深色主题</button>
@@ -934,8 +1014,12 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
 
       <div class="entity-banner" id="entityBanner">
         <span id="entityBannerText"></span>
-        <button class="btn" id="clearEntityBtn" style="padding:2px 9px; font-size:11.5px;">✕ 退出追踪</button>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn" id="toggleArcBtn" style="padding:2px 9px; font-size:11.5px;">🕰️ 回溯近 7 天脉络 ▾</button>
+          <button type="button" class="btn" id="clearEntityBtn" style="padding:2px 9px; font-size:11.5px;">✕ 退出追踪</button>
+        </div>
       </div>
+      <section class="arc-panel" id="entityArcPanel"></section>
 
       <section class="list" id="eventList"></section>
       <div class="load-more-wrap" id="loadMoreWrap"></div>
@@ -966,13 +1050,24 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
       <section class="side-card m-side-extra" id="top5Panel">
         <div class="side-head">
           <span class="side-title">📌 今日 5 大必看</span>
-          <button class="act-btn" id="copyTop5Btn">📤 复制</button>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <button type="button" class="act-btn" id="top5StatsBtn" title="生成我的 7 天信息提纯战绩卡">🏆 战绩</button>
+            <button type="button" class="act-btn" id="copyTop5Btn">📤 复制</button>
+          </div>
         </div>
         <div class="read-prog-wrap" id="top5ProgWrap">
           <div class="read-prog-meta" id="top5ProgText"><span>今日必读进度</span><span class="mono">0 / 5</span></div>
           <div class="read-prog-track"><div class="read-prog-fill" id="top5ProgFill"></div></div>
         </div>
         <ol class="top5-list" id="top5List"></ol>
+      </section>
+
+      <section class="side-card m-side-extra" id="calendarPanel" style="display:none;">
+        <div class="side-head">
+          <span class="side-title">📅 近期重磅催化日程</span>
+          <span style="font-size:11px; color:var(--muted);">点击速读</span>
+        </div>
+        <div class="cal-list" id="calendarList"></div>
       </section>
 
       <section class="side-card m-side-extra" id="prefPanel">
@@ -1094,6 +1189,11 @@ const FONT_KEY = "daily_brief_font_v1";
 const THEME_KEY = "daily_brief_theme_v1";
 const ONBOARD_KEY = "daily_brief_onboarded_v1";
 const TK_PAUSE_KEY = "daily_brief_tk_paused_v1";
+const STATS_KEY = "daily_brief_stats_v1";
+const AI_WORKER_URL = "https://signal-brief-ai.signal-brief-ctang.workers.dev/ask";
+const archiveCache = {};
+let entityArcOpen = false;
+let aiAbortCtrl = null;
 
 let activeCat = "all";
 let activeEntity = "";
@@ -1612,6 +1712,39 @@ function renderHeader() {
 
   renderDigest();
   renderRadar();
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const panel = document.getElementById("calendarPanel");
+  const listEl = document.getElementById("calendarList");
+  if (!panel || !listEl) return;
+  const items = Array.isArray(D.upcoming_calendar) ? D.upcoming_calendar : [];
+  if (!items.length) { panel.style.display = "none"; return; }
+  panel.style.display = "block";
+  listEl.innerHTML = items.slice(0, 6).map((it, idx) => `
+    <div class="cal-item ${it.importance === "high" ? "high" : ""}" data-cal-idx="${idx}">
+      <div class="cal-date mono">${esc(it.date || "近期")}</div>
+      <div style="min-width:0;flex:1;">
+        <div class="cal-title"><span class="cal-tag">${esc(it.tag || "焦点")}</span>${esc(it.title || "")}</div>
+        ${it.impact ? `<div class="cal-imp">${esc(it.impact)}</div>` : ""}
+      </div>
+    </div>
+  `).join("");
+  listEl.querySelectorAll("[data-cal-idx]").forEach(el => {
+    el.addEventListener("click", () => {
+      const it = items[Number(el.dataset.calIdx)];
+      if (!it) return;
+      if (it.event_id && findEventById(it.event_id)) { openReaderById(it.event_id); return; }
+      const kw = String(it.title || "").slice(0, 8);
+      if (kw) {
+        query = kw;
+        document.getElementById("searchBox").value = kw;
+        renderList(true);
+        toast(`🔍 已为您检索「${kw}」相关快讯`);
+      }
+    });
+  });
 }
 
 function renderRadar() {
@@ -1652,7 +1785,89 @@ function renderRadar() {
   } else { rPanel.style.display = "none"; }
 }
 
+function closeEntityArc() {
+  entityArcOpen = false;
+  const panel = document.getElementById("entityArcPanel");
+  const btn = document.getElementById("toggleArcBtn");
+  if (panel) panel.classList.remove("open");
+  if (btn) btn.textContent = "🕰️ 回溯近 7 天脉络 ▾";
+}
+async function toggleEntityArc() {
+  if (!activeEntity) return;
+  const panel = document.getElementById("entityArcPanel");
+  const btn = document.getElementById("toggleArcBtn");
+  if (!panel || !btn) return;
+  if (entityArcOpen) { closeEntityArc(); return; }
+  entityArcOpen = true;
+  panel.classList.add("open");
+  btn.textContent = "🕰️ 收起 7 天脉络 ▴";
+  const ent = activeEntity;
+  const curDate = D.date || new Date().toISOString().slice(0, 10);
+  archiveCache[curDate] = D.events || [];
+  const dates = (Array.isArray(D.archive_dates) && D.archive_dates.length ? D.archive_dates : [curDate]).slice(0, 7);
+  if (!dates.includes(curDate)) dates.unshift(curDate);
+
+  const toFetch = dates.filter(dt => dt !== curDate && !archiveCache[dt]);
+  if (toFetch.length && IS_STANDALONE_APP && location.protocol.startsWith("http")) {
+    panel.innerHTML = `<div style="font-size:12.4px;color:var(--muted);">⏳ 正在跨 ${dates.length} 天归档回溯「#${esc(ent)}」演进脉络...</div>`;
+    await Promise.allSettled(toFetch.map(async dt => {
+      try {
+        const r = await fetch(`./data/archive/${encodeURIComponent(dt)}.json`);
+        if (r.ok) {
+          const j = await r.json();
+          if (j && Array.isArray(j.events)) archiveCache[dt] = j.events;
+        }
+      } catch (_) {}
+    }));
+  }
+  if (!entityArcOpen || activeEntity !== ent) return;
+
+  const dayGroups = [];
+  let totalHits = 0;
+  const sortedDates = [...new Set(dates)].sort(); // chronological oldest -> newest
+  for (const dt of sortedDates) {
+    const evs = archiveCache[dt] || [];
+    const hits = evs.filter(ev => {
+      const ents = ev.entities || [];
+      if (ents.includes(ent)) return true;
+      const hay = `${ev.title} ${ev.title_zh || ""} ${ev.snippet_zh || ""}`.toLowerCase();
+      return matchExpandedTerm(hay, ent);
+    }).sort((a, b) => (a.published_ts || 0) - (b.published_ts || 0));
+    if (hits.length) {
+      totalHits += hits.length;
+      dayGroups.push({ date: dt, items: hits.slice(0, 6) });
+    }
+  }
+
+  if (!dayGroups.length) {
+    panel.innerHTML = `<div style="font-size:12.4px;color:var(--muted);">近 7 天归档中暂未检索到「#${esc(ent)}」的跨日演进记录。</div>`;
+    return;
+  }
+  const spanNote = sortedDates.length <= 1
+    ? "（已展示今日演进，系统每日零点自动累积至 7 天连续剧时间轴）"
+    : `（跨越 ${dayGroups.length} 个交易/新闻日 · 共 ${totalHits} 篇报道 · 从最早 → 最新）`;
+  panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <strong style="font-size:13px;color:var(--text);">🕰️ 「#${esc(ent)}」7 天话题连续剧时间轴</strong>
+      <span style="font-size:11.2px;color:var(--muted);">${esc(spanNote)}</span>
+    </div>
+    ${dayGroups.map(g => `
+      <div class="arc-day-grp">
+        <div class="arc-day-hd mono">📅 ${esc(g.date)}${g.date === curDate ? " · 今日" : ""} <span style="color:var(--muted);font-weight:600;">(${g.items.length} 条)</span></div>
+        <ol class="arc-list">
+          ${g.items.map(ev => {
+            const disp = getEventDisplay(ev);
+            return `<li class="arc-item ${ev.sentiment || "neutral"}"><span class="mono" style="font-size:11px;color:var(--muted);margin-right:6px;">${fmtHHMM(ev.published_ts)}</span><a class="arc-a" data-arc-open="${esc(ev.id)}">${esc(disp.primaryTitle)}</a> <span style="font-size:11px;color:var(--muted);">· ${esc(ev.source)}</span></li>`;
+          }).join("")}
+        </ol>
+      </div>
+    `).join("")}
+  `;
+  panel.querySelectorAll("[data-arc-open]").forEach(a => a.addEventListener("click", () => openReaderById(a.dataset.arcOpen)));
+}
+
 function toggleEntity(name) {
+  closeEntityArc();
   activeEntity = activeEntity === name ? "" : name;
   renderTicker();
   renderHeader();
@@ -1954,6 +2169,7 @@ function renderList(resetPage = false) {
           <h3 class="ev-title"><a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" data-ext-read="${esc(ev.id)}">${esc(disp.primaryTitle)} ↗</a></h3>
           ${disp.subTitle ? `<div class="ev-orig">${esc(disp.subTitle)}</div>` : ""}
           ${ev.impact_zh ? `<div class="impact-strip"><strong>💡 核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
+          ${ev.angles_zh ? `<div class="angle-strip"><strong>⚖️ 多源视角对比：</strong>${esc(ev.angles_zh)}</div>` : ""}
           ${heroBullets}
           ${!heroBullets && showSnip ? `<p class="${snipCls}">${esc(disp.snippet)}</p>` : ""}
           ${heroSources}
@@ -1994,7 +2210,36 @@ function renderList(resetPage = false) {
 }
 
 function findEventById(id) {
-  return D.events.find(e => e.id === id) || savedMap[id] || null;
+  const hit = D.events.find(e => e.id === id) || savedMap[id];
+  if (hit) return hit;
+  for (const evs of Object.values(archiveCache)) {
+    const found = (evs || []).find(e => e.id === id);
+    if (found) return found;
+  }
+  return null;
+}
+function loadReadStats() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(STATS_KEY) || "[]");
+    if (!Array.isArray(arr)) return [];
+    const cutoff = Date.now() - 7 * 86400000;
+    return arr.filter(x => x && x.id && (Number(x.ts || 0) >= cutoff));
+  } catch (_) { return []; }
+}
+function recordReadStat(ev) {
+  if (!ev || !ev.id) return;
+  try {
+    const arr = loadReadStats();
+    if (arr.some(x => x.id === ev.id)) return;
+    arr.push({
+      id: ev.id,
+      ts: Date.now(),
+      d: D.date || new Date().toISOString().slice(0, 10),
+      cat: ev.category || "world",
+      noise: Math.max(2, (ev.count || 1) * 3),
+    });
+    localStorage.setItem(STATS_KEY, JSON.stringify(arr.slice(-300)));
+  } catch (_) {}
 }
 function toggleSave(id) {
   if (savedMap[id]) { delete savedMap[id]; toast("已取消收藏"); }
@@ -2002,15 +2247,20 @@ function toggleSave(id) {
   saveSavedMap(); renderTabs(); renderList(false);
 }
 function markAsRead(id, rerenderList = true) {
-  if (!id || readIds.has(id)) return;
+  if (!id) return;
+  const ev = findEventById(id);
+  if (ev) recordReadStat(ev);
+  if (readIds.has(id)) return;
   readIds.add(id);
   localStorage.setItem("daily_brief_read_v1", JSON.stringify([...readIds]));
   renderTop5();
   if (rerenderList) renderList(false);
 }
 function toggleRead(id) {
-  if (readIds.has(id)) readIds.delete(id); else readIds.add(id);
+  if (readIds.has(id)) readIds.delete(id);
+  else { readIds.add(id); const ev = findEventById(id); if (ev) recordReadStat(ev); }
   localStorage.setItem("daily_brief_read_v1", JSON.stringify([...readIds]));
+  renderTop5();
   renderList(false);
 }
 
@@ -2032,9 +2282,105 @@ function buildAskAiPrompt(ev) {
   return lines.join("\n");
 }
 
+async function askInlineAi(ev, question) {
+  const q = String(question || "").trim();
+  if (!q) { toast("请输入追问内容"); return; }
+  if (aiAbortCtrl) { try { aiAbortCtrl.abort(); } catch (_) {} }
+  aiAbortCtrl = new AbortController();
+  const ctrl = aiAbortCtrl;
+
+  const outBox = document.getElementById("inlineAiOut");
+  const statusEl = document.getElementById("inlineAiStatus");
+  const bodyEl = document.getElementById("inlineAiBody");
+  const copyBtn = document.getElementById("inlineAiCopyBtn");
+  if (!outBox || !statusEl || !bodyEl) return;
+
+  outBox.classList.add("show");
+  statusEl.textContent = "⚡ AI 分析师实时推演中...";
+  bodyEl.textContent = "";
+  if (copyBtn) copyBtn.style.display = "none";
+
+  document.querySelectorAll("#readerContent [data-ai-q]").forEach(b => {
+    b.classList.toggle("active", b.dataset.aiQ === q);
+  });
+
+  const disp = getEventDisplay(ev);
+  let acc = "";
+  try {
+    const resp = await fetch(AI_WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        eventId: ev.id,
+        title: disp.primaryTitle,
+        titleOrig: ev.title,
+        source: ev.source,
+        impact: ev.impact_zh || "",
+        snippet: disp.snippet || "",
+        bullets: (ev.bullets_zh || []).slice(0, 3),
+        question: q,
+      }),
+    });
+    if (!resp.ok) {
+      let errMsg = `服务响应异常 (${resp.status})`;
+      try { const j = await resp.json(); if (j && j.error) errMsg = j.error; } catch (_) {}
+      statusEl.textContent = "⚠️ 暂无法完成实时推演";
+      bodyEl.textContent = errMsg;
+      return;
+    }
+    const isHit = resp.headers.get("X-Cache") === "HIT";
+    if (!resp.body) {
+      const txt = await resp.text();
+      bodyEl.textContent = txt.trim() || "暂无输出";
+      statusEl.textContent = "✅ 深度解析完成";
+      return;
+    }
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop() || "";
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line.startsWith("data:")) continue;
+        const dataStr = line.slice(5).trim();
+        if (!dataStr || dataStr === "[DONE]") continue;
+        try {
+          const parsed = JSON.parse(dataStr);
+          if (parsed && typeof parsed.delta === "string") {
+            acc += parsed.delta;
+            bodyEl.textContent = acc;
+          }
+        } catch (_) {}
+      }
+    }
+    if (acc.trim()) {
+      statusEl.textContent = isHit ? "⚡ 边缘缓存秒答 · 深度解析" : "✅ AI 分析师深度推演完成";
+      if (copyBtn) {
+        copyBtn.style.display = "inline-flex";
+        copyBtn.onclick = async () => {
+          try { await navigator.clipboard.writeText(`【${disp.primaryTitle}】\n追问：${q}\n\n${acc.trim()}`); toast("📋 已复制 AI 深度解析！"); } catch (_) {}
+        };
+      }
+    } else {
+      statusEl.textContent = "⚠️ 本次未返回有效内容，请换个问法重试";
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    statusEl.textContent = "⚠️ 网络连接暂不可达";
+    bodyEl.textContent = "无法连接站内 AI 分析通道，你可点击下方「复制词」或外链一键提问。";
+  }
+}
+
 function openReaderById(id) {
   const ev = findEventById(id);
   if (!ev) return;
+  if (aiAbortCtrl) { try { aiAbortCtrl.abort(); } catch (_) {} aiAbortCtrl = null; }
   openReaderId = id;
   markAsRead(id, false);
   const sig = computeSignal(ev, parseCustomKws(prefs.customKwRaw));
@@ -2079,6 +2425,7 @@ function openReaderById(id) {
     <h2 style="margin:4px 0 8px;font-size:19px;font-weight:900;line-height:1.38;">${esc(disp.primaryTitle)}</h2>
     ${ev.lang === "en" && ev.title_zh ? `<div style="font-size:12.8px;color:var(--muted);margin-bottom:10px;">${esc(ev.title)}</div>` : ""}
     ${ev.impact_zh ? `<div class="impact-strip" style="font-size:13.2px;"><strong>💡 核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
+    ${ev.angles_zh ? `<div class="angle-strip" style="font-size:12.8px;"><strong>⚖️ 多源视角对比：</strong>${esc(ev.angles_zh)}</div>` : ""}
     ${bullets}
     ${disp.snippet && disp.snippet !== disp.primaryTitle ? `<p style="font-size:14px;line-height:1.7;color:var(--text);margin:12px 0;">${esc(disp.snippet)}</p>` : ""}
     <div style="font-size:11.8px;color:var(--muted);padding:8px 10px;border-radius:8px;background:var(--code-bg);margin:10px 0;">📐 ${esc(sig.breakdown)}</div>
@@ -2089,17 +2436,40 @@ function openReaderById(id) {
       <button type="button" class="btn" id="rdrSpeakBtn">🎧 朗读本条</button>
     </div>
     <div class="ask-ai-box">
-      <div style="font-size:12.2px;font-weight:800;color:var(--text);">💬 深入追问 AI（一键带上下文提问）</div>
-      <div class="ask-ai-btns">
-        <button type="button" class="act-btn" id="askCopyBtn">📋 复制追问词</button>
-        <button type="button" class="act-btn" id="askDeepSeekBtn">🐋 问 DeepSeek ↗</button>
-        <button type="button" class="act-btn" id="askKimiBtn">🌙 问 Kimi ↗</button>
-        <a class="act-btn" style="text-decoration:none;" href="${pplxUrl}" target="_blank" rel="noopener noreferrer">🔎 问 Perplexity ↗</a>
+      <div style="font-size:12.6px;font-weight:900;color:var(--text);">🧠 站内 AI 深度追问（免跳转 · 实时流式推演）</div>
+      <div class="ai-preset-row">
+        <button type="button" class="ai-preset-btn" data-ai-q="这件事对相关产业链、核心公司与市场情绪有什么影响？">📊 产业链与市场影响</button>
+        <button type="button" class="ai-preset-btn" data-ai-q="请用通俗大白话讲清楚这件事的前因后果和底层逻辑。">💡 大白话讲清背景</button>
+        <button type="button" class="ai-preset-btn" data-ai-q="未来 1-3 个月围绕这件事最值得盯紧哪 3 个风向标或风险点？">🔭 后续 3 大观察点</button>
+      </div>
+      <div class="ai-q-row">
+        <input type="text" class="ai-q-input" id="inlineAiInput" placeholder="输入自定义追问（如：对美股/A股或竞争对手有何影响？）" />
+        <button type="button" class="btn accent" id="inlineAiSendBtn" style="padding:6px 12px;">提问</button>
+      </div>
+      <div class="ai-answer-box" id="inlineAiOut">
+        <div class="ai-answer-hd">
+          <span id="inlineAiStatus">⚡ AI 分析师实时推演中...</span>
+          <button type="button" class="act-btn" id="inlineAiCopyBtn" style="display:none;">📋 复制</button>
+        </div>
+        <div class="ai-answer-body" id="inlineAiBody"></div>
+      </div>
+      <div class="ai-fallback-row">
+        <span>外链深聊：</span>
+        <button type="button" class="act-btn" id="askCopyBtn">📋 复制词</button>
+        <button type="button" class="act-btn" id="askDeepSeekBtn">🐋 DeepSeek ↗</button>
+        <button type="button" class="act-btn" id="askKimiBtn">🌙 Kimi ↗</button>
+        <a class="act-btn" style="text-decoration:none;" href="${pplxUrl}" target="_blank" rel="noopener noreferrer">🔎 Perplexity ↗</a>
       </div>
     </div>
     ${timelineHtml}
   `;
   const aiPrompt = buildAskAiPrompt(ev);
+  document.querySelectorAll("#readerContent [data-ai-q]").forEach(b => {
+    b.addEventListener("click", () => askInlineAi(ev, b.dataset.aiQ));
+  });
+  const aiInput = document.getElementById("inlineAiInput");
+  document.getElementById("inlineAiSendBtn").addEventListener("click", () => askInlineAi(ev, aiInput.value));
+  aiInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); askInlineAi(ev, aiInput.value); } });
   document.getElementById("rdrPosterBtn").addEventListener("click", () => openSingleCardPoster(id));
   document.getElementById("rdrSaveBtn").addEventListener("click", () => { toggleSave(id); openReaderById(id); });
   document.getElementById("rdrSpeakBtn").addEventListener("click", () => startAudioPlaylist([{ title: disp.primaryTitle, text: `${disp.primaryTitle}。${ev.impact_zh ? "核心影响：" + ev.impact_zh + "。" : ""}${disp.snippet || ""}` }]));
@@ -2120,6 +2490,7 @@ function openReaderById(id) {
   document.getElementById("readerPanel").classList.add("open");
 }
 function closeReader() {
+  if (aiAbortCtrl) { try { aiAbortCtrl.abort(); } catch (_) {} aiAbortCtrl = null; }
   openReaderId = null;
   document.getElementById("readerMask").classList.remove("open");
   document.getElementById("readerPanel").classList.remove("open");
@@ -2146,7 +2517,8 @@ function buildCmdCommands() {
   const cmds = [
     { group: "⚡ 快捷操作", label: "🎧 语音播报今日早报", sub: hasStudioMp3() ? "真人AI主播" : "通勤播客", kw: "audio mp3 听 播客 朗读 语音", run: () => hasStudioMp3() ? startStudioMp3() : startAudioPlaylist(buildBriefPlaylist()) },
     { group: "⚡ 快捷操作", label: viewMode === "wire" ? "📰 切换至杂志卡片视图" : "⚡ 切换至 7×24 电报时间轴视图", sub: "视图", kw: "wire card 电报 杂志 视图", run: () => { viewMode = viewMode === "wire" ? "card" : "wire"; localStorage.setItem(VIEW_KEY, viewMode); renderList(true); } },
-    { group: "⚡ 快捷操作", label: "🖼️ 生成今日早报高清长图海报", sub: "分享", kw: "poster 海报 长图 微信", run: () => { posterMode = "brief"; posterLightMode = document.documentElement.getAttribute("data-theme") === "light"; renderActivePoster(); document.getElementById("posterModal").classList.add("open"); } },
+    { group: "⚡ 快捷操作", label: "🖼️ 生成今日早报高清长图海报", sub: "分享", kw: "poster 海报 长图 微信", run: () => { posterMode = "brief"; posterLightMode = themeMode !== "dark"; renderActivePoster(); document.getElementById("posterModal").classList.add("open"); } },
+    { group: "⚡ 快捷操作", label: "🏆 生成我的本周信息提纯战绩卡", sub: "战绩", kw: "stats card 战绩 提纯 阅读 报告 海报", run: openStatsPosterModal },
     { group: "⚡ 快捷操作", label: "🔤 切换标准 / 舒适大字号", sub: fontSize === "lg" ? "当前大字" : "当前标准", kw: "font 大字 字号 阅读", run: toggleFontSize },
     { group: "⚡ 快捷操作", label: "🌓 切换暗夜 / 纸感护眼 / 浅色主题", sub: "外观", kw: "theme dark light sepia 主题 深色 浅色 护眼 纸感", run: cycleTheme },
     { group: "⚡ 快捷操作", label: "📋 导出收藏夹 Markdown", sub: `${Object.keys(savedMap).length} 条`, kw: "export markdown 收藏 notion obsidian", run: () => document.getElementById("exportSavedMdBtn").click() },
@@ -2165,7 +2537,7 @@ function buildCmdCommands() {
   (D.hot_entities || []).slice(0, 8).forEach(r => {
     cmds.push({
       group: "🔥 追踪热词实体", label: `#${r.name}`, sub: `${r.count} 篇报道`, kw: `${r.name} 热词 实体 追踪`,
-      run: () => { activeEntity = r.name; renderTicker(); renderHeader(); renderList(true); },
+      run: () => { closeEntityArc(); activeEntity = r.name; renderTicker(); renderHeader(); renderList(true); },
     });
   });
   return cmds;
@@ -2538,7 +2910,156 @@ function openSingleCardPoster(id) {
   renderSingleCardPosterPng(ev);
   document.getElementById("posterModal").classList.add("open");
 }
+function renderStatsCardPosterPng() {
+  const logs = loadReadStats();
+  const st = D.stats || {};
+  const todayNoise = (st.ads_filtered || 0) + (st.duplicates_collapsed || 0);
+  const readCount = logs.length || readIds.size;
+  const personalNoise = logs.reduce((s, x) => s + Number(x.noise || 3), 0);
+  const totalNoiseBlocked = Math.max(todayNoise, personalNoise + todayNoise);
+  const minsSaved = Math.max(15, Math.round(totalNoiseBlocked * 0.16 + readCount * 2.5));
+  const savedCnt = Object.keys(savedMap).length;
+  const top5 = getVisibleEvents("signal", true).slice(0, 5);
+  const top5Done = top5.filter(({ ev }) => readIds.has(ev.id)).length;
+
+  // Build top 4 category distribution (from user's 7-day read log, or fallback to user's subscribed / top channels)
+  const catCounts = {};
+  for (const row of logs) catCounts[row.cat] = (catCounts[row.cat] || 0) + 1;
+  let catEntries = Object.entries(catCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  if (!catEntries.length) {
+    const fallbackCats = (prefs.favTopics && prefs.favTopics.length) ? prefs.favTopics.slice(0, 4) : ["finance", "ai_tech", "ev_auto", "world"];
+    catEntries = fallbackCats.map(c => [c, (D.events || []).filter(e => e.category === c).length || 12]);
+  }
+  const topCat = catEntries[0] ? catEntries[0][0] : "finance";
+  const PERSONA_MAP = {
+    finance: ["宏观资本捕手", "紧盯利率、汇率与全球核心资产定价权"],
+    ai_tech: ["AI 前沿哨兵", "抢先一步穿透算力、大模型与智能体浪潮"],
+    ev_auto: ["智驾硬核观察家", "聚焦新能源出海、电池迭代与端到端自动驾驶"],
+    dev_sec: ["全栈极客猎手", "一手掌握开源生态、架构演进与安全告警"],
+    startup: ["创投趋势捕手", "追踪全球独角兽融资与高增长出海航道"],
+    crypto: ["链上周期猎手", "用跨源信号过滤市场杂音与情绪波动"],
+    world: ["地缘战略观察家", "站在全球视野穿透宏大叙事与博弈脉络"],
+    science: ["硬核科学探索者", "跨越生命科学、深空探测与前沿突破"],
+    cn: ["中国商业洞察家", "把握产业链核心动向与一线商业变局"],
+    gadgets: ["效率数码玩家", "只关注真正能提升生产力的硬核好物"],
+    gaming: ["互动娱乐鉴赏家", "第一时间锁定大作动向与游戏产业风向"],
+    health: ["主动健康践行者", "基于循证研究迭代睡眠、营养与长寿策略"],
+    sports: ["焦点赛事资深粉", "一屏直击全球顶级联赛与关键战报"],
+  };
+  const [personaTitle, personaSub] = PERSONA_MAP[topCat] || ["高信号信息捕手", "拒绝算法投喂，用 3 分钟掌控全球核心动态"];
+
+  const W = 900, H = 1200, pad = 54, innerW = W - pad * 2;
+  const light = posterLightMode;
+  const C = light
+    ? { bg: "#f4f7fb", surface: "#ffffff", card2: "#f1f5f9", border: "#d7e2ef", text: "#0f172a", muted: "#52637d", accent: "#0284c7", purple: "#7e22ce", green: "#15803d", amber: "#b45309" }
+    : { bg: "#070b14", surface: "#0f172a", card2: "#162038", border: "#233152", text: "#eef3fb", muted: "#8b9ec0", accent: "#38bdf8", purple: "#a855f7", green: "#22c55e", amber: "#f59e0b" };
+  const fb = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif';
+  const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  const grad = ctx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, C.accent); grad.addColorStop(0.55, C.purple); grad.addColorStop(1, C.amber);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 14);
+
+  // Main Card Container
+  ctx.fillStyle = C.surface; ctx.strokeStyle = C.border; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(pad, 48, innerW, H - 178, 24); ctx.fill(); ctx.stroke();
+
+  let y = 104;
+  ctx.fillStyle = C.accent; ctx.font = `800 22px ${fb}`;
+  ctx.fillText("⚡ SIGNAL BRIEF  ·  个人每周信息提纯战绩卡", pad + 40, y);
+  y += 36;
+  ctx.fillStyle = C.muted; ctx.font = `600 19px ${fb}`;
+  ctx.fillText(`统计周期：近 7 天  ·  截至 ${D.date || new Date().toISOString().slice(0, 10)}  ·  今日必读 ${top5Done}/${top5.length || 5}`, pad + 40, y);
+
+  // Persona Banner
+  y += 42;
+  ctx.fillStyle = C.card2; ctx.strokeStyle = C.accent; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(pad + 36, y, innerW - 72, 134, 18); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.amber; ctx.font = `800 20px ${fb}`;
+  ctx.fillText("🏆 我的信息雷达画像", pad + 62, y + 38);
+  ctx.fillStyle = C.text; ctx.font = `900 42px ${fb}`;
+  ctx.fillText(personaTitle, pad + 62, y + 88);
+  ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
+  ctx.fillText(personaSub, pad + 62, y + 118);
+
+  // 3 KPI Boxes
+  y += 164;
+  const kpiW = (innerW - 72 - 28) / 3;
+  const kpis = [
+    { lbl: "近 7 天精读信号", val: `${readCount}`, unit: "篇", col: C.accent },
+    { lbl: "累计拦截重复/广告", val: `${totalNoiseBlocked}`, unit: "条", col: C.amber },
+    { lbl: "估算省下刷屏时间", val: `${minsSaved}`, unit: "分钟", col: C.green },
+  ];
+  kpis.forEach((k, i) => {
+    const x = pad + 36 + i * (kpiW + 14);
+    ctx.fillStyle = C.card2; ctx.strokeStyle = C.border; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x, y, kpiW, 136, 16); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.muted; ctx.font = `700 18px ${fb}`;
+    ctx.fillText(k.lbl, x + 20, y + 38);
+    ctx.fillStyle = k.col; ctx.font = `900 46px ${fb}`;
+    ctx.fillText(k.val, x + 20, y + 96);
+    const valW = ctx.measureText(k.val).width;
+    ctx.fillStyle = C.muted; ctx.font = `700 20px ${fb}`;
+    ctx.fillText(k.unit, x + 26 + valW, y + 94);
+  });
+
+  // Top 4 Category Radar Bars
+  y += 174;
+  ctx.fillStyle = C.text; ctx.font = `800 24px ${fb}`;
+  ctx.fillText(logs.length ? "📊 你的核心关注领域分布" : "📊 你的订阅频道信号分布", pad + 40, y);
+  y += 38;
+  const maxVal = Math.max(1, ...catEntries.map(x => x[1]));
+  const barColors = [C.accent, C.purple, C.green, C.amber];
+  catEntries.forEach(([cat, val], idx) => {
+    const label = (CAT_META[cat] && CAT_META[cat].label) || cat;
+    const barX = pad + 210;
+    const barMaxW = innerW - 320;
+    const fillW = Math.max(36, Math.round((val / maxVal) * barMaxW));
+    ctx.fillStyle = C.text; ctx.font = `700 20px ${fb}`;
+    ctx.fillText(label, pad + 40, y + 24);
+    ctx.fillStyle = C.card2;
+    ctx.beginPath(); ctx.roundRect(barX, y + 4, barMaxW, 28, 14); ctx.fill();
+    ctx.fillStyle = barColors[idx % barColors.length];
+    ctx.beginPath(); ctx.roundRect(barX, y + 4, fillW, 28, 14); ctx.fill();
+    ctx.fillStyle = C.muted; ctx.font = `700 19px ${fb}`;
+    ctx.fillText(`${val} ${logs.length ? "篇" : "条"}`, barX + barMaxW + 14, y + 25);
+    y += 52;
+  });
+
+  // Bottom editorial quote inside card
+  y = Math.max(y + 24, H - 275);
+  ctx.fillStyle = C.card2; ctx.strokeStyle = C.border; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(pad + 36, y, innerW - 72, 104, 16); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.text; ctx.font = `600 22px ${fb}`;
+  const quote = `“本轮已从 ${D.feeds_ok || 102} 个全球信源中压缩 ${(st.reduction_pct || 0).toFixed(1)}% 噪音 · 收藏夹已沉淀 ${savedCnt} 条高价值情报。”`;
+  const qLines = wrapCanvasText(ctx, quote, innerW - 124, 2);
+  qLines.forEach((ln, k) => ctx.fillText(ln, pad + 60, y + 42 + k * 34));
+
+  // Brand footer outside card
+  ctx.fillStyle = C.accent; ctx.font = `900 24px ${fb}`;
+  ctx.fillText("⚡ 信号早报 · 全球 102 源 13 板块实时双语精译", pad, H - 78);
+  ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
+  ctx.fillText("每天 3 分钟掌握高信号全球情报 👉 signal-brief-e8i.pages.dev", pad, H - 42);
+
+  const url = canvas.toDataURL("image/png");
+  document.getElementById("posterModalTitle").textContent = "🏆 我的每周信息提纯战绩卡（保存发朋友圈 / 小红书）";
+  document.getElementById("posterImg").src = url;
+  const dl = document.getElementById("posterDownloadLink");
+  dl.href = url; dl.download = `signal-stats-${D.date || "weekly"}.png`;
+}
+function openStatsPosterModal() {
+  posterMode = "stats";
+  posterLightMode = themeMode !== "dark";
+  renderStatsCardPosterPng();
+  document.getElementById("posterModal").classList.add("open");
+}
 function renderActivePoster() {
+  if (posterMode === "stats") {
+    renderStatsCardPosterPng();
+    return;
+  }
   if (posterMode === "card" && posterCardEventId) {
     const ev = findEventById(posterCardEventId);
     if (ev) { renderSingleCardPosterPng(ev); return; }
@@ -2707,6 +3228,9 @@ document.getElementById("refreshCfgBtn").addEventListener("click", () => documen
 document.getElementById("closePanelBtn").addEventListener("click", () => document.getElementById("refreshPanel").classList.remove("open"));
 document.getElementById("themeBtn").addEventListener("click", cycleTheme);
 
+document.getElementById("statsCardBtn").addEventListener("click", openStatsPosterModal);
+document.getElementById("top5StatsBtn").addEventListener("click", openStatsPosterModal);
+document.getElementById("toggleArcBtn").addEventListener("click", toggleEntityArc);
 document.getElementById("clearEntityBtn").addEventListener("click", () => toggleEntity(""));
 document.querySelectorAll("#viewGroup button").forEach(b => b.addEventListener("click", () => {
   viewMode = b.dataset.view;
@@ -3082,6 +3606,7 @@ if (IS_STANDALONE_APP && D._partial && location.protocol.startsWith("http")) {
       D = full;
       renderTabs();
       renderRadar();
+      renderCalendar();
       renderList(false);
     })
     .catch(() => {});

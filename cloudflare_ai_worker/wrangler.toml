@@ -1,0 +1,21 @@
+name = "signal-brief-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "QA_CACHE"
+id = "136fa05e062c4ac6a801923c3577ccb3"
+
+[vars]
+AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+AI_FALLBACK_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+RATE_LIMIT_PER_HOUR = "25"
