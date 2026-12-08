@@ -47,6 +47,7 @@ jobs:
             ~/.cache/daily_brief_trans_cache.json
             ~/.cache/daily_brief_feed_cache.json
             ~/.cache/daily_brief_market_cache.json
+            ~/.cache/daily_brief_img_cache.json
             brief_app/data/archive
           key: daily-brief-state-${{ github.run_id }}
           restore-keys: |
@@ -66,6 +67,7 @@ jobs:
           [ -f ~/.cache/daily_brief_trans_cache.json ] || echo '{}' > ~/.cache/daily_brief_trans_cache.json
           [ -f ~/.cache/daily_brief_feed_cache.json ] || echo '{}' > ~/.cache/daily_brief_feed_cache.json
           [ -f ~/.cache/daily_brief_market_cache.json ] || echo '{}' > ~/.cache/daily_brief_market_cache.json
+          [ -f ~/.cache/daily_brief_img_cache.json ] || echo '{}' > ~/.cache/daily_brief_img_cache.json
           python3 brief_runner/daily_brief.py \
             --no-seen \
             --hub-nav \
@@ -94,6 +96,7 @@ jobs:
             ~/.cache/daily_brief_trans_cache.json
             ~/.cache/daily_brief_feed_cache.json
             ~/.cache/daily_brief_market_cache.json
+            ~/.cache/daily_brief_img_cache.json
             brief_app/data/archive
           key: daily-brief-state-${{ github.run_id }}
 
@@ -116,11 +119,11 @@ jobs:
             echo "[push_webhook] Current GMT+8 time $HOUR_MIN is outside 08:20-08:45 morning slot; skipping."
           fi
 
-      - name: Copy optional side-by-side frontend design previews (/design-a, /design-b)
+      - name: Copy optional side-by-side frontend design previews (/design-a, /design-b, /design-yahoo)
         run: |
           if [ -d design_previews ]; then
             cp -r design_previews/* brief_app/
-            ls -lh brief_app/design-a/ brief_app/design-b/
+            ls -lh brief_app/design-a/ brief_app/design-b/ brief_app/design-yahoo/
           fi
 
       - name: Deploy Standalone Chinese PWA App to Cloudflare Pages (if configured)

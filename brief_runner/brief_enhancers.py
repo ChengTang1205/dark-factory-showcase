@@ -898,6 +898,8 @@ def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
                     ei["impact_zh"] = ej["impact_zh"]
                 if not ei.get("bullets_zh") and ej.get("bullets_zh"):
                     ei["bullets_zh"] = ej["bullets_zh"]
+                if not ei.get("image_url") and ej.get("image_url"):
+                    ei["image_url"] = ej["image_url"]
                 # Recompute resonance & baseline signal_score cleanly
                 ei["resonance"] = round(
                     1.0 + 1.15 * math.log2(ei["count"]) + 0.55 * max(0, ei["unique_sources"] - 1), 3

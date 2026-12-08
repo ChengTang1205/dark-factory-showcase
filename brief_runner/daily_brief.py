@@ -80,6 +80,189 @@ _NOISE_TITLE_RE = re.compile(
     r"上线.*(?:积分赛|交易赛|合约赛|狂欢|大奖)|瓜分.*(?:奖池|USDT|奖金)|"
     r"参与角逐.*大奖|有奖问答|邀请好友.*返佣|限时.*(?:抽奖|空投|福利))"
 )
+_IMG_SRC_RE = re.compile(r"""<img\b[^>]*?\bsrc=["'](https://[^"'\s<>]+)["']""", re.I)
+_OG_META_RES = [
+    re.compile(r"""<meta[^>]+(?:property|name)=["'](?:og:image:secure_url|og:image|twitter:image:src|twitter:image)["'][^>]+content=["'](https://[^"'\s<>]+)["']""", re.I),
+    re.compile(r"""<meta[^>]+content=["'](https://[^"'\s<>]+)["'][^>]+(?:property|name)=["'](?:og:image:secure_url|og:image|twitter:image:src|twitter:image)["']""", re.I),
+]
+_BAD_IMG_RE = re.compile(
+    r"(?i)(?:1x1|pixel|spacer|blank\.gif|gravatar|avatar|favicon|sprite|feedburner|"
+    r"doubleclick|scorecardresearch|smilies|emoji|badge|default[-_]?og|og[-_]?default|"
+    r"default[-_]?share|fallback|placeholder|site[-_]?icon|brand[-_]?logo|"
+    r"cnbc_logo|wsj[-_]?logo|reuters[-_]?default|bloomberg[-_]?logo|ft[-_]?logo|"
+    r"\.svg(?:\?|$)|\.ico(?:\?|$)|/logo(?:[-_.]|\b))"
+)
+
+
+def _clean_image_url(raw: str | None) -> str:
+    if not raw:
+        return ""
+    u = html.unescape(str(raw)).strip()
+    if u.startswith("//"):
+        u = "https:" + u
+    if not u.startswith("https://") or len(u) > 600:
+        return ""
+    if _BAD_IMG_RE.search(u):
+        return ""
+    return u
+
+
+def _extract_rss_image(el: ET.Element, raw_html_chunks: list[str]) -> str:
+    # 1. Explicit media:content / media:thumbnail / enclosure (including inside media:group)
+    candidates: list[tuple[int, str]] = []
+    for node in el.iter():
+        lt = _local_tag(node.tag)
+        if lt in ("content", "thumbnail", "enclosure"):
+            u = _clean_image_url(node.attrib.get("url") or node.attrib.get("href"))
+            if not u:
+                continue
+            mtype = (node.attrib.get("type") or "").lower()
+            medium = (node.attrib.get("medium") or "").lower()
+            if lt == "enclosure" and mtype and not mtype.startswith("image/"):
+                continue
+            if lt == "content" and medium and medium != "image" and not mtype.startswith("image/"):
+                continue
+            try:
+                w = int(str(node.attrib.get("width") or "0").replace("px", ""))
+            except ValueError:
+                w = 0
+            if 0 < w < 180:
+                continue
+            score = (w if w > 0 else 600) + (150 if lt == "content" else 0)
+            candidates.append((score, u))
+    if candidates:
+        candidates.sort(key=lambda x: -x[0])
+        return candidates[0][1]
+    # 2. Inline <img src="https://..."> inside description / content:encoded
+    for chunk in raw_html_chunks:
+        for m in _IMG_SRC_RE.finditer(chunk):
+            u = _clean_image_url(m.group(1))
+            if u:
+                return u
+    return ""
+
+
+def _fetch_og_image(url: str, timeout: int = 4) -> str:
+    if not url or not url.startswith("http"):
+        return ""
+    try:
+        proc = subprocess.run(
+            [
+                "curl",
+                "-fsSL",
+                "-L",
+                "--max-time",
+                str(timeout),
+                "--max-filesize",
+                "450000",
+                "-A",
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+                url,
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=timeout + 2,
+        )
+        head = proc.stdout[:70000].decode("utf-8", errors="ignore")
+    except Exception:
+        return ""
+    for pat in _OG_META_RES:
+        m = pat.search(head)
+        if m:
+            u = _clean_image_url(m.group(1))
+            if u:
+                return u
+    return ""
+
+
+def _enrich_top_event_images(events: list[dict], cache_path: Path, max_fetch: int = 48) -> None:
+    """Attach cached real og:image cover photos to Top hot/multi-source stories missing RSS images."""
+    now = time.time()
+    cache: dict[str, dict] = {}
+    if cache_path.exists():
+        try:
+            raw = json.loads(cache_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                for k, v in raw.items():
+                    if isinstance(v, dict) and now - float(v.get("ts", 0)) < 72 * 3600:
+                        # Negative cache expires faster (12h)
+                        if v.get("img") or (now - float(v.get("ts", 0)) < 12 * 3600):
+                            cache[k] = v
+        except Exception:
+            cache = {}
+
+    # Select priority events: Top 28 overall + Top 3 per vertical
+    targets: list[dict] = []
+    seen_ids: set[str] = set()
+    for ev in events[:28]:
+        if ev["id"] not in seen_ids:
+            targets.append(ev)
+            seen_ids.add(ev["id"])
+    per_cat: dict[str, int] = {}
+    for ev in events:
+        c = ev.get("category", "")
+        if per_cat.get(c, 0) < 3:
+            per_cat[c] = per_cat.get(c, 0) + 1
+            if ev["id"] not in seen_ids:
+                targets.append(ev)
+                seen_ids.add(ev["id"])
+
+    rss_cnt = sum(1 for ev in events if ev.get("image_url"))
+    cache_hits = 0
+    to_fetch: list[tuple[dict, list[str]]] = []
+    for ev in targets:
+        if ev.get("image_url"):
+            continue
+        urls = [ev.get("url", "")] + [o.get("url", "") for o in (ev.get("others") or [])[:2]]
+        urls = [u for u in urls if u and u.startswith("http")]
+        if not urls:
+            continue
+        # Check cache across primary + fallback URLs
+        found_cached = False
+        all_cached = True
+        for u in urls:
+            if u in cache:
+                if cache[u].get("img"):
+                    ev["image_url"] = cache[u]["img"]
+                    cache_hits += 1
+                    found_cached = True
+                    break
+            else:
+                all_cached = False
+        if not found_cached and not all_cached and len(to_fetch) < max_fetch:
+            to_fetch.append((ev, [u for u in urls if u not in cache]))
+
+    fetched_ok = 0
+    t0 = time.perf_counter()
+    if to_fetch:
+        def _resolve_one(pair: tuple[dict, list[str]]) -> tuple[dict, str, list[tuple[str, str]]]:
+            ev_obj, cand_urls = pair
+            updates: list[tuple[str, str]] = []
+            for cu in cand_urls[:2]:
+                img = _fetch_og_image(cu, timeout=4)
+                updates.append((cu, img))
+                if img:
+                    return ev_obj, img, updates
+            return ev_obj, "", updates
+
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            for ev_obj, img, updates in pool.map(_resolve_one, to_fetch):
+                for cu, cimg in updates:
+                    cache[cu] = {"img": cimg, "ts": round(now, 1)}
+                if img:
+                    ev_obj["image_url"] = img
+                    fetched_ok += 1
+
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    total_img = sum(1 for ev in events if ev.get("image_url"))
+    print(
+        f"[images] total_with_img={total_img} (rss={rss_cnt}, og_cache={cache_hits}, "
+        f"og_fetched={fetched_ok}/{len(to_fetch)}) in {time.perf_counter() - t0:.1f}s"
+    )
 
 
 def _trim_snippet_clean(raw: str, title: str = "", max_len: int = 230) -> str:
@@ -415,6 +598,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
                 if ts <= 0 or (now_hf - ts) > 36 * 3600:
                     ts = now_hf - 1800
                 link = f"https://huggingface.co/papers/{pid}"
+                img_u = _clean_image_url(row.get("thumbnail") or paper.get("thumbnail") or "")
                 uid = hashlib.sha256(f"{name}|{link}|{title}".encode("utf-8")).hexdigest()[:12]
                 out.append(
                     {
@@ -427,6 +611,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
                         "feed_weight": weight,
                         "feed_style": style,
                         "url": link,
+                        "image_url": img_u,
                         "published_ts": min(ts, time.time()) if ts > 0 else time.time(),
                     }
                 )
@@ -469,11 +654,13 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
         desc = ""
         link = ""
         ts = 0.0
+        raw_html_chunks: list[str] = []
         for ch in el:
             lt = _local_tag(ch.tag)
             if lt == "title" and ch.text and not title:
                 title = _clean_html(ch.text)
             elif lt in ("description", "summary", "content", "encoded") and ch.text:
+                raw_html_chunks.append(ch.text)
                 cleaned = _clean_html(ch.text)
                 if len(cleaned) > len(desc):
                     desc = cleaned
@@ -490,6 +677,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
 
         if not title:
             continue
+        img_u = _extract_rss_image(el, raw_html_chunks)
         if ts == 0.0 and chan_ts > 0.0:
             ts = chan_ts
         desc = _trim_snippet_clean(desc, title, max_len=480)
@@ -516,6 +704,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
                 "feed_weight": weight,
                 "feed_style": style,
                 "url": link or url,
+                "image_url": img_u,
                 "published_ts": ts,
             }
         )
@@ -705,6 +894,13 @@ def run_brief(
 
         others.sort(key=lambda o: (-o["published_ts"], o["source"]))
 
+        best_img = rep.get("image_url") or ""
+        if not best_img:
+            for m in sorted(members, key=lambda x: (-x.get("feed_weight", 1.0), -x.get("published_ts", 0))):
+                if m.get("image_url"):
+                    best_img = m["image_url"]
+                    break
+
         ev_lang = "zh" if _is_mostly_chinese(rep["title"]) else "en"
         events.append(
             {
@@ -722,6 +918,7 @@ def run_brief(
                 "feed_style": rep.get("feed_style") or feed_style_by_name.get(rep["source"], ""),
                 "topics": sorted(matched_topics),
                 "url": rep["url"],
+                "image_url": best_img,
                 "published_ts": round(newest_ts, 1),
                 "count": len(members),
                 "unique_sources": len(unique_sources),
@@ -821,6 +1018,9 @@ def run_brief(
 
         # Post-translation cross-lingual deduplication (merge CN + EN coverage of same event)
         final_events = merge_cross_lingual(final_events, now)
+
+    # Enrich Top hot / per-vertical events with cached real editorial og:image cover photos
+    _enrich_top_event_images(final_events, Path.home() / ".cache" / "daily_brief_img_cache.json")
 
     # Enrich all events with canonical entity tags, sentiment, flash/deep depth, and build Hot-Word Radar
     hot_entities = enrich_entities_sentiment_and_radar(final_events)

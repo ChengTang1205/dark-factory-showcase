@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="paper">
+<html lang="zh-CN" data-theme="paper" data-font="song">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>信号早报 · 方案 A（纸媒社论版 · UI/UX Pro Max）</title>
+<title>信号早报 · 方案 A（纸媒社论版 · 宋体/黑体可切）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet" />
 <style>
   /* Generated & adapted from ui-ux-pro-max-skill (Signal Brief Editorial MASTER.md)
      Principles: zero emoji chrome, high-contrast ink-on-newsprint, crisp 1px hairlines,
@@ -58,13 +58,43 @@
 
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
+  :root {
+    --font-song: "Songti SC", "STSong", "Noto Serif SC", "SimSun", "NSimSun", Georgia, serif;
+    --font-hei: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-active: var(--font-song);
+  }
+  [data-font="hei"] { --font-active: var(--font-hei); }
+  [data-font="song"] { --font-active: var(--font-song); }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    font-size: 15px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+    font-family: var(--font-active);
+    font-size: 15px; line-height: 1.7; -webkit-font-smoothing: antialiased;
   }
-  .serif { font-family: "Newsreader", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif; }
+  .serif { font-family: var(--font-active); }
   .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .lead-photo-wrap {
+    margin: 14px 0 16px; border: 1px solid var(--rule); background: var(--surface-subtle);
+    overflow: hidden; border-radius: 2px; position: relative;
+  }
+  .lead-photo-wrap img {
+    display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 380px; object-fit: cover;
+  }
+  .lead-photo-cap {
+    font-size: 11.5px; color: var(--muted); padding: 6px 10px; border-top: 1px solid var(--rule);
+    background: var(--surface); display: flex; justify-content: space-between;
+  }
+  .story-with-thumb {
+    display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 18px; align-items: start;
+  }
+  .story-thumb {
+    width: 168px; aspect-ratio: 16 / 10; object-fit: cover; display: block;
+    border: 1px solid var(--rule); border-radius: 2px; background: var(--surface-subtle);
+    margin-top: 2px; cursor: pointer;
+  }
+  @media (max-width: 640px) {
+    .story-with-thumb { grid-template-columns: minmax(0, 1fr) 108px; gap: 12px; }
+    .story-thumb { width: 108px; aspect-ratio: 4 / 3; }
+  }
   a { color: inherit; }
   button { font-family: inherit; }
 
@@ -431,8 +461,9 @@
 </head>
 <body>
 <div class="design-banner">
-  <span><strong>方案 A · 纸媒社论版</strong>（基于 <code>ui-ux-pro-max-skill</code> 设计系统 · 去 AI 模板感 · 零 Emoji 界面）</span>
-  <a href="../design-b/">对比方案 B（Onlook 瑞士精简版）→</a>
+  <span><strong>方案 A · 纸媒社论版</strong>（宋体/黑体可切 · 真实新闻配图）</span>
+  <a href="../design-yahoo/">对比雅虎财经版（Yahoo Finance 风格）→</a>
+  <a href="../design-b/">对比方案 B（Onlook 三栏）</a>
   <a href="../">返回现行生产版</a>
 </div>
 
@@ -451,6 +482,10 @@
       <div class="mast-en mono">Signal Brief · Global Intelligence</div>
     </div>
     <div class="mast-right">
+      <div class="seg-line" id="fontSeg" aria-label="切换宋体与黑体">
+        <button type="button" data-f="song" class="active">宋体</button>
+        <button type="button" data-f="hei">黑体</button>
+      </div>
       <button type="button" class="ed-btn" id="playAudioBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
         听双人播客
@@ -868,6 +903,7 @@ function renderMain() {
               ${trendText(ev)}
               <span class="mono">Signal ${Number(ev.signal_score || 0).toFixed(1)}</span>
             </div>
+            ${ev.image_url ? `<figure class="lead-photo-wrap"><img src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" onerror="this.parentElement.remove()" /><figcaption class="lead-photo-cap"><span>来源配图 · ${esc(ev.source)}</span><span class="mono">${esc(CAT_LABEL[ev.category] || ev.category)}</span></figcaption></figure>` : ""}
             ${(ev.impact_zh || ev.angles_zh) ? `<div class="ed-quote-grid">
               ${ev.impact_zh ? `<div><div class="ed-note-lbl">核心影响</div><p class="ed-note-body">${esc(ev.impact_zh)}</p></div>` : ""}
               ${ev.angles_zh ? `<div><div class="ed-note-lbl alt">多源视角对比</div><p class="ed-note-body">${esc(ev.angles_zh)}</p></div>` : ""}
@@ -901,11 +937,16 @@ function renderMain() {
                 <span class="mono" style="font-size:11.5px;">${Number(ev.signal_score || 0).toFixed(1)}</span>
               </div>
             </div>
-            <h3 class="story-h3 serif"><a href="${esc(ev.url)}" target="_blank" rel="noopener">${hl(d.title, inc)}</a></h3>
-            ${d.sub ? `<div class="orig-sub" style="margin-bottom:6px;font-size:12.2px;">${esc(d.sub)}</div>` : ""}
-            ${ev.impact_zh ? `<div class="story-insight"><strong>核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
-            ${ev.angles_zh ? `<div class="story-angle"><strong>视角对比：</strong>${esc(ev.angles_zh)}</div>` : ""}
-            ${!ev.impact_zh && d.snip && d.snip !== d.title ? `<p class="story-snip">${esc(d.snip.slice(0, 160))}</p>` : ""}
+            <div class="${ev.image_url ? "story-with-thumb" : ""}">
+              <div>
+                <h3 class="story-h3 serif"><a href="${esc(ev.url)}" target="_blank" rel="noopener">${hl(d.title, inc)}</a></h3>
+                ${d.sub ? `<div class="orig-sub" style="margin-bottom:6px;font-size:12.2px;">${esc(d.sub)}</div>` : ""}
+                ${ev.impact_zh ? `<div class="story-insight"><strong>核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
+                ${ev.angles_zh ? `<div class="story-angle"><strong>视角对比：</strong>${esc(ev.angles_zh)}</div>` : ""}
+                ${!ev.impact_zh && d.snip && d.snip !== d.title ? `<p class="story-snip">${esc(d.snip.slice(0, 160))}</p>` : ""}
+              </div>
+              ${ev.image_url ? `<img class="story-thumb" src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-open="${esc(ev.id)}" onerror="const p=this.parentElement;this.remove();if(p)p.classList.remove('story-with-thumb');" />` : ""}
+            </div>
             <div class="story-foot">
               <div class="tag-list">${(ev.entities || []).slice(0, 4).map(t => `<button type="button" class="tag-link" data-ent="${esc(t)}">#${esc(t)}</button>`).join("")}</div>
               <div class="act-links">
@@ -1005,6 +1046,7 @@ function openSheet(id) {
     </div>
     <h2 class="serif" style="margin:0 0 8px;font-size:24px;line-height:1.3;">${esc(d.title)}</h2>
     ${ev.lang === "en" && ev.title_zh ? `<p class="orig-sub">${esc(ev.title)}</p>` : ""}
+    ${ev.image_url ? `<div class="lead-photo-wrap" style="margin:12px 0 14px;"><img src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="max-height:240px;" onerror="this.parentElement.remove()" /></div>` : ""}
     ${ev.impact_zh ? `<div class="story-insight" style="margin:14px 0;"><strong>核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
     ${ev.angles_zh ? `<div class="story-angle" style="margin:10px 0;"><strong>多源视角对比：</strong>${esc(ev.angles_zh)}</div>` : ""}
     ${(ev.bullets_zh && ev.bullets_zh.length) ? `<div style="margin:16px 0;padding:14px 16px;background:var(--surface-card);border:1px solid var(--rule);"><div class="ed-note-lbl">30 秒核心事实要点</div><ul class="lead-bullets" style="margin-top:6px;">${ev.bullets_zh.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>` : ""}
@@ -1076,6 +1118,14 @@ document.getElementById("themeToggleBtn").addEventListener("click", () => {
   document.documentElement.setAttribute("data-theme", nxt);
   document.getElementById("themeToggleBtn").textContent = nxt === "ink" ? "纸感日间" : "墨夜模式";
 });
+const applyFont = f => {
+  const v = f === "hei" ? "hei" : "song";
+  document.documentElement.setAttribute("data-font", v);
+  document.querySelectorAll("#fontSeg button").forEach(b => b.classList.toggle("active", b.dataset.f === v));
+  try { localStorage.setItem("signal_brief_font_a", v); } catch {}
+};
+applyFont(localStorage.getItem("signal_brief_font_a") || "song");
+document.querySelectorAll("#fontSeg button").forEach(b => b.addEventListener("click", () => applyFont(b.dataset.f)));
 document.querySelectorAll("#viewSeg button").forEach(b => b.addEventListener("click", () => { viewMode = b.dataset.v; syncSegs(); renderMain(); }));
 document.querySelectorAll("#sortSeg button").forEach(b => b.addEventListener("click", () => { sortMode = b.dataset.s; syncSegs(); renderMain(); }));
 document.getElementById("transSel").addEventListener("change", e => { transMode = e.target.value; renderRail(); renderMain(); });
