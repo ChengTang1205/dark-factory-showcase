@@ -1454,10 +1454,12 @@ function renderHeader() {
   const fs = D.feed_status || [];
   const cached = fs.filter(x => x.cached).length;
   const failed = fs.filter(x => !x.ok).length;
-  document.getElementById("healthTitle").textContent = `📡 订阅源实时状态（${D.feeds_ok}/${D.feeds_total} 可用${cached ? ` · ${cached} 缓存兜底` : ""}${failed ? ` · ${failed} 异常` : ""}）`;
+  const cnOk = fs.filter(x => x.ok && x.lang === "zh").length;
+  const enOk = fs.filter(x => x.ok && x.lang !== "zh").length;
+  document.getElementById("healthTitle").textContent = `📡 订阅源实时状态（${D.feeds_ok}/${D.feeds_total} 可用 · 🇨🇳 ${cnOk} 中文源 + 🌐 ${enOk} 英文源${cached ? ` · ${cached} 兜底` : ""}${failed ? ` · ${failed} 异常` : ""}）`;
   document.getElementById("healthGrid").innerHTML = fs.map(x => `
     <div class="health-item ${x.ok ? "" : "bad"}">
-      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${x.cached ? "🟡" : (x.ok ? "🟢" : "🔴")} ${esc(x.name)}</span>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${x.cached ? "🟡" : (x.ok ? "🟢" : "🔴")} ${x.lang === "zh" ? "🇨🇳" : "🌐"} ${esc(x.name)}</span>
       <span class="mono" style="color:var(--muted);">${x.cached ? `兜底${x.count}` : (x.ok ? `${x.count}条` : esc(x.err || "超时"))}</span>
     </div>
   `).join("");

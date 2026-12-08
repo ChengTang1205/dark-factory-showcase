@@ -293,8 +293,8 @@ def _deepseek_cn_impacts_and_digest(
     """Generate (1) 💡 核心影响 for top 12 native CN events (cached) and (2) 🧠 60s Global Editor's Digest."""
     now = time.time()
 
-    # Part A: Incremental 💡 核心影响 for top 12 native Chinese events
-    cn_candidates = [ev for ev in events if ev.get("lang") == "zh"][:12]
+    # Part A: Incremental 💡 核心影响 for top 20 native Chinese events
+    cn_candidates = [ev for ev in events if ev.get("lang") == "zh"][:20]
     cn_misses: list[dict] = []
     for ev in cn_candidates:
         ck = "cnimp_" + _cache_key(ev["title"], "")
@@ -671,7 +671,7 @@ _PWA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
 _PWA_MANIFEST = {
     "name": "信号早报 · 全球多主题实时中文智能早报",
     "short_name": "信号早报",
-    "description": "每 30 分钟自动聚合 72 个全球 13 大领域实时信源（财经/AI/新能源/开发/创投/数码/游戏/健康/体育等），去重降噪与双语精译。",
+    "description": "每 30 分钟自动聚合 102 个全球 13 大领域中英文实时信源（46 中文源 + 56 英文精译源），去重降噪与双语精译。",
     "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#080d1a",

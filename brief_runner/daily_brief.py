@@ -421,7 +421,8 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
 
     # Safeguard: detect Chinese feeds emitting UTC+8 mislabeled as GMT/UTC and clamp minor future clock skew
     now = time.time()
-    if force_tz_offset is None and cat == "cn" and out:
+    is_cn_feed = bool(out) and sum(1 for a in out[:5] if _is_mostly_chinese(a["title"])) >= 3
+    if force_tz_offset is None and (cat == "cn" or is_cn_feed) and out:
         max_ts = max((a["published_ts"] for a in out), default=0.0)
         if max_ts > now + 1800 and (max_ts - 28800) <= now + 600:
             for a in out:
@@ -477,6 +478,7 @@ def run_brief(
     cfg = json.loads(feeds_path.read_text(encoding="utf-8"))
     feeds = cfg.get("feeds", [])
     feed_style_by_name = {f["name"]: str(f.get("style", "flash")) for f in feeds if f.get("name")}
+    feed_lang_by_name = {f["name"]: str(f.get("lang", "en")) for f in feeds if f.get("name")}
     max_per_feed = int(cfg.get("max_items_per_feed", 20))
     max_age_sec = float(cfg.get("max_age_hours", 48)) * 3600.0
     boost_patterns = [_compile_kw_pattern(k) for k in cfg.get("boost_keywords", []) if k.strip()]
@@ -493,7 +495,7 @@ def run_brief(
     feed_status: list[dict] = []
     feeds_ok = 0
     now_fetch = time.time()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=28) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=36) as ex:
         mkt_fut = ex.submit(fetch_market_ticker, Path.home() / ".cache" / "daily_brief_market_cache.json")
         futs = [ex.submit(_fetch_one_feed, f, max_per_feed) for f in feeds]
         for fut in concurrent.futures.as_completed(futs):
@@ -514,6 +516,7 @@ def run_brief(
                 {
                     "name": name,
                     "category": cat,
+                    "lang": feed_lang_by_name.get(name, "en"),
                     "ok": ok or used_cache,
                     "cached": used_cache,
                     "count": len(items),
@@ -523,7 +526,7 @@ def run_brief(
             )
         market_ticker = mkt_fut.result()
     save_feed_cache(f_cache_path, feed_cache)
-    feed_status.sort(key=lambda x: (x["ok"], not x.get("cached", False), x["category"], x["name"]))
+    feed_status.sort(key=lambda x: (not x["ok"], x.get("cached", False), x.get("lang", "en") != "zh", x["category"], x["name"]))
 
     now = time.time()
     ads_filtered = 0
@@ -646,9 +649,9 @@ def run_brief(
     for ev in events:
         ev.pop("_fp", None)
 
-    # Balanced per-channel reservation: guarantee top 24 events per category, then fill up to max(top_n, 540)
-    max_total = max(top_n, 540)
-    per_cat_min = 24
+    # Balanced per-channel reservation: guarantee top 26 events per category, then fill up to max(top_n, 580)
+    max_total = max(top_n, 580)
+    per_cat_min = 26
     reserved_ids: set[str] = set()
     cat_counts: dict[str, int] = {}
     final_events: list[dict] = []
