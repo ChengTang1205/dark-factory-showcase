@@ -73,9 +73,46 @@ _T2S_TABLE = str.maketrans(
         "詐": "诈", "騙": "骗", "賄": "贿", "賂": "赂", "貪": "贪", "調": "调", "監": "监", "執": "执",
         "團": "团", "決": "决", "聽": "听", "質": "质", "詢": "询", "內": "内", "閣": "阁", "貴": "贵",
         "憲": "宪", "餘": "余", "擺": "摆", "贊": "赞", "織": "织", "碩": "硕", "諾": "诺", "貝": "贝",
+        "廚": "厨", "傑": "杰", "財": "财", "裡": "里", "裏": "里", "麼": "么", "幹": "干", "啟": "启",
+        "雙": "双", "隻": "只", "歲": "岁", "響": "响", "線": "线", "結": "结", "絲": "丝", "繼": "继",
+        "續": "续", "維": "维", "緊": "紧", "緒": "绪", "緣": "缘", "緩": "缓", "締": "缔", "績": "绩",
+        "縱": "纵", "繞": "绕", "繪": "绘", "繳": "缴", "義": "义", "習": "习", "聰": "聪", "聲": "声",
+        "職": "职", "肅": "肃", "腸": "肠", "膚": "肤", "膠": "胶", "腳": "脚", "脫": "脱", "臉": "脸",
+        "臘": "腊", "興": "兴", "舊": "旧", "艱": "艰", "艷": "艳", "蓋": "盖", "蓮": "莲", "蔣": "蒋",
+        "蔥": "葱", "蔭": "荫", "藍": "蓝", "蘋": "苹", "虛": "虚", "號": "号", "蟲": "虫", "雖": "虽",
+        "裝": "装", "製": "制", "見": "见", "覺": "觉", "觀": "观", "觸": "触", "訂": "订", "討": "讨",
+        "託": "托", "訛": "讹", "許": "许", "診": "诊", "註": "注", "証": "证", "詞": "词", "詩": "诗",
+        "話": "话", "詳": "详", "誇": "夸", "誕": "诞", "誘": "诱", "誠": "诚", "誤": "误", "誰": "谁",
+        "課": "课", "誼": "谊", "談": "谈", "諒": "谅", "諸": "诸", "諺": "谚", "謂": "谓", "謊": "谎",
+        "謎": "谜", "謝": "谢", "謠": "谣", "謹": "谨", "識": "识", "譜": "谱", "譽": "誉", "變": "变",
+        "讚": "赞", "貞": "贞", "貢": "贡", "貧": "贫", "貨": "货", "販": "贩", "貫": "贯", "貯": "贮",
+        "貶": "贬", "賀": "贺", "賈": "贾", "賊": "贼", "賑": "赈", "賜": "赐", "賢": "贤", "賦": "赋",
+        "賭": "赌", "賴": "赖", "賺": "赚", "贅": "赘", "贈": "赠", "贏": "赢", "贖": "赎", "劉": "刘",
+        "張": "张", "陳": "陈", "楊": "杨", "趙": "赵", "黃": "黄", "吳": "吴", "孫": "孙", "鄭": "郑",
+        "鄧": "邓", "馮": "冯", "蕭": "萧", "呂": "吕", "盧": "卢", "鍾": "钟", "譚": "谭", "韋": "韦",
+        "鄒": "邹", "閻": "阎", "龍": "龙", "顧": "顾", "龔": "龚", "嚴": "严", "湯": "汤",
         "「": "“", "」": "”", "『": "‘", "』": "’",
     }
 )
+
+
+def load_feed_cache(cache_path: Path, ttl_hours: int = 24) -> dict[str, dict]:
+    if not cache_path.exists():
+        return {}
+    try:
+        data = json.loads(cache_path.read_text(encoding="utf-8"))
+        cutoff = time.time() - ttl_hours * 3600
+        return {k: v for k, v in data.items() if isinstance(v, dict) and float(v.get("ts", 0)) >= cutoff}
+    except Exception:
+        return {}
+
+
+def save_feed_cache(cache_path: Path, cache: dict[str, dict]) -> None:
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
 
 
 def trad_to_simp(text: str) -> str:
@@ -179,9 +216,9 @@ def _deepseek_translate_batch(
     api_key: str,
     base_url: str = "https://api.deepseek.com",
     model: str = "deepseek-chat",
-    timeout: int = 35,
+    timeout: int = 40,
 ) -> dict[str, dict]:
-    """Call DeepSeek chat/completions in JSON mode for editorial-grade Chinese translation + impact."""
+    """Call DeepSeek chat/completions in JSON mode for editorial-grade Chinese translation + impact + bullets."""
     sys_prompt = (
         "你是资深中文财经、科技与国际新闻主编。请将输入的英文新闻列表精准翻译为自然、专业、简洁的简体中文。\n"
         "严格要求：\n"
@@ -190,7 +227,8 @@ def _deepseek_translate_batch(
         "Nvidia 译“英伟达”、Jensen Huang 译“黄仁勋”、Fed 译“美联储”、Ethereum 译“以太坊”）。\n"
         "2. 摘要(s)流畅凝练；若输入未提供摘要则输出空字符串。\n"
         "3. 核心影响(i)：仅当 need_impact=true 时，用1句不超过42字的简体中文点明此事对市场、行业或读者的关键影响；否则输出空字符串。\n"
-        '4. 只返回合法 JSON 对象：{"items": [{"id": "...", "t": "中文标题", "s": "中文摘要", "i": "核心影响"}]}，保持每个 id 与输入完全一致。'
+        "4. 要点速读(b)：仅当 need_bullets=true 时，结合标题和摘要提炼2~3条简明中文事实要点（数组，每条≤32字），帮助无法访问外网的读者30秒读懂核心内容；否则输出空数组 []。\n"
+        '5. 只返回合法 JSON 对象：{"items": [{"id": "...", "t": "中文标题", "s": "中文摘要", "i": "核心影响", "b": ["要点1", "要点2"]}]}，保持每个 id 与输入完全一致。'
     )
     user_payload = json.dumps({"items": batch}, ensure_ascii=False)
     req_body = json.dumps(
@@ -225,25 +263,155 @@ def _deepseek_translate_batch(
         for item in parsed.get("items", []):
             iid = str(item.get("id", ""))
             if iid:
+                raw_b = item.get("b") or []
+                bullets = [trad_to_simp(str(x).strip()) for x in raw_b if str(x).strip()][:3]
                 out[iid] = {
                     "t": trad_to_simp(str(item.get("t", "")).strip()),
                     "s": trad_to_simp(str(item.get("s", "")).strip()),
                     "i": trad_to_simp(str(item.get("i", "")).strip()),
+                    "b": bullets,
                 }
         return out
     except Exception:
         return {}
 
 
+def _deepseek_cn_impacts_and_digest(
+    events: list[dict],
+    cache: dict[str, dict],
+    api_key: str,
+    base_url: str = "https://api.deepseek.com",
+    model: str = "deepseek-chat",
+) -> dict:
+    """Generate (1) 💡 核心影响 for top 12 native CN events (cached) and (2) 🧠 60s Global Editor's Digest."""
+    now = time.time()
+
+    # Part A: Incremental 💡 核心影响 for top 12 native Chinese events
+    cn_candidates = [ev for ev in events if ev.get("lang") == "zh"][:12]
+    cn_misses: list[dict] = []
+    for ev in cn_candidates:
+        ck = "cnimp_" + _cache_key(ev["title"], "")
+        hit = cache.get(ck)
+        if hit and hit.get("i"):
+            ev["impact_zh"] = hit["i"]
+            hit["ts"] = now
+        elif api_key:
+            cn_misses.append({"id": ck, "title": ev["title"], "snippet": (ev.get("snippet") or "")[:160]})
+
+    if api_key and cn_misses:
+        sys_p = (
+            "你是资深中文财经与科技主编。请为以下每条中文热点新闻写1句不超过42字的简体中文「核心影响」，"
+            '指出其对行业、市场或读者的实质意义。只返回JSON：{"items":[{"id":"...","i":"核心影响"}]}。'
+        )
+        body = json.dumps(
+            {
+                "model": model,
+                "temperature": 0.25,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": sys_p},
+                    {"role": "user", "content": json.dumps({"items": cn_misses}, ensure_ascii=False)},
+                ],
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+        try:
+            req = urllib.request.Request(
+                f"{base_url.rstrip('/')}/chat/completions",
+                data=body,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
+            for it in parsed.get("items", []):
+                ck = str(it.get("id", ""))
+                imp = trad_to_simp(str(it.get("i", "")).strip())
+                if ck and imp:
+                    cache[ck] = {"i": imp, "ts": now}
+            for ev in cn_candidates:
+                hit = cache.get("cnimp_" + _cache_key(ev["title"], ""))
+                if hit and hit.get("i"):
+                    ev["impact_zh"] = hit["i"]
+        except Exception:
+            pass
+
+    # Part B: Global 60-second Editor's Digest (cached by Top-10 fingerprint so zero waste if unchanged)
+    top15 = events[:15]
+    fp_raw = "|".join((ev.get("title_zh") or ev.get("title", ""))[:36] for ev in top15[:10])
+    d_key = "digest_" + hashlib.sha256(fp_raw.encode("utf-8")).hexdigest()[:14]
+    cached_digest = cache.get(d_key)
+    if cached_digest and cached_digest.get("summary"):
+        cached_digest["ts"] = now
+        return {
+            "headline": cached_digest.get("headline", ""),
+            "summary": cached_digest.get("summary", ""),
+            "themes": cached_digest.get("themes", []),
+            "source": "deepseek-cached",
+        }
+
+    if api_key and top15:
+        lines = [
+            f"{idx}. [{ev.get('category')}] {ev.get('title_zh') or ev.get('title')}"
+            + (f"（影响：{ev['impact_zh']}）" if ev.get("impact_zh") else "")
+            for idx, ev in enumerate(top15, 1)
+        ]
+        sys_d = (
+            "你是《信号早报》首席主编。请阅读以下今日高信号全球热点，用极凝练的简体中文撰写一份「60秒全局脉络总览」，"
+            "把金融、科技/AI、地缘、加密与中文商业中最具关联性的主线串联起来。\n"
+            '严格返回合法 JSON：{"headline":"18字以内今日一句话核心主题","summary":"120~170字全局总览（分2~3句，有因果与洞察，勿简单罗列标题）","themes":["主线标签1(≤10字)","主线标签2","主线标签3"]}。'
+        )
+        body = json.dumps(
+            {
+                "model": model,
+                "temperature": 0.3,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": sys_d},
+                    {"role": "user", "content": "\n".join(lines)},
+                ],
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+        try:
+            req = urllib.request.Request(
+                f"{base_url.rstrip('/')}/chat/completions",
+                data=body,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
+            dig = {
+                "headline": trad_to_simp(str(parsed.get("headline", "")).strip()),
+                "summary": trad_to_simp(str(parsed.get("summary", "")).strip()),
+                "themes": [trad_to_simp(str(x).strip()) for x in (parsed.get("themes") or []) if str(x).strip()][:4],
+                "ts": now,
+            }
+            if dig["summary"]:
+                cache[d_key] = dig
+                return {**dig, "source": "deepseek"}
+        except Exception:
+            pass
+
+    # Deterministic zero-token fallback digest when API key is not present
+    top_titles = [(ev.get("title_zh") or ev.get("title", "")) for ev in top15[:3]]
+    return {
+        "headline": "今日全球多主题核心焦点速览",
+        "summary": "今日重点关注：" + "；".join(t[:38] for t in top_titles if t) + "。",
+        "themes": ["跨源共振热点", "全球市场动态", "AI与前沿科技"],
+        "source": "rule-fallback",
+    }
+
+
 def translate_events_incremental_deepseek(
     events: list[dict],
     cache_path: Path,
     api_key: str | None = None,
-) -> tuple[int, int, str]:
-    """Populate title_zh / snippet_zh / impact_zh from cache + DeepSeek API for cache misses.
+) -> tuple[int, int, str, dict]:
+    """Populate title_zh / snippet_zh / impact_zh / bullets_zh from cache + DeepSeek + global 60s digest.
 
-    Returns (cache_hits, llm_translated, engine_tag).
-    Events not covered (e.g. no API key or transient error) remain empty so caller can fallback to local CT2.
+    Returns (cache_hits, llm_translated, engine_tag, daily_digest).
     """
     key = (api_key or os.environ.get("DEEPSEEK_API_KEY", "")).strip()
     cache = load_trans_cache(cache_path)
@@ -251,26 +419,43 @@ def translate_events_incremental_deepseek(
     cache_hits = 0
     llm_translated = 0
 
-    # 1. Apply existing cache hits first (even if API key missing, cached DeepSeek translations still apply!)
     misses: list[tuple[str, dict, bool]] = []
     seen_keys: set[str] = set()
+    en_rank = 0
     for rank, ev in enumerate(events):
         if ev.get("lang") == "en":
+            en_rank += 1
             snip = ev["snippet"] if (ev.get("snippet") and ev["snippet"] != ev["title"]) else ""
             ck = _cache_key(ev["title"], snip)
             need_impact = rank < 35 or ev.get("count", 1) >= 2
+            need_bullets = en_rank <= 15 and bool(snip)
             hit = cache.get(ck)
-            if hit and hit.get("t") and (not need_impact or hit.get("i") is not None):
+            has_needed_bullets = (not need_bullets) or ("b" in (hit or {}))
+            if hit and hit.get("t") and (not need_impact or hit.get("i") is not None) and has_needed_bullets:
                 ev["title_zh"] = hit["t"]
                 if hit.get("s"):
                     ev["snippet_zh"] = hit["s"]
                 if hit.get("i"):
                     ev["impact_zh"] = hit["i"]
+                if hit.get("b"):
+                    ev["bullets_zh"] = hit["b"]
                 hit["ts"] = now
                 cache_hits += 1
             elif key and ck not in seen_keys:
                 seen_keys.add(ck)
-                misses.append((ck, {"id": ck, "title": ev["title"], "snippet": snip[:220], "need_impact": need_impact}, True))
+                misses.append(
+                    (
+                        ck,
+                        {
+                            "id": ck,
+                            "title": ev["title"],
+                            "snippet": snip[:240],
+                            "need_impact": need_impact,
+                            "need_bullets": need_bullets,
+                        },
+                        True,
+                    )
+                )
         for o in ev.get("others", []):
             if not o.get("title_zh") and any("a" <= c.lower() <= "z" for c in o.get("title", "")):
                 ock = _cache_key(o["title"], "")
@@ -281,13 +466,12 @@ def translate_events_incremental_deepseek(
                     cache_hits += 1
                 elif key and ock not in seen_keys:
                     seen_keys.add(ock)
-                    misses.append((ock, {"id": ock, "title": o["title"], "snippet": "", "need_impact": False}, False))
+                    misses.append((ock, {"id": ock, "title": o["title"], "snippet": "", "need_impact": False, "need_bullets": False}, False))
 
-    if not key:
-        return cache_hits, 0, "cache-only" if cache_hits else "none"
+    base_url = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 
-    # 2. Batch-translate only brand-new cache misses via DeepSeek
-    if misses:
+    if key and misses:
         batches: list[list[dict]] = []
         cur: list[dict] = []
         for _, item, _ in misses:
@@ -298,18 +482,21 @@ def translate_events_incremental_deepseek(
         if cur:
             batches.append(cur)
 
-        base_url = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
-        model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
             futs = [ex.submit(_deepseek_translate_batch, b, key, base_url, model) for b in batches]
             for fut in concurrent.futures.as_completed(futs):
                 res = fut.result()
                 for ck, val in res.items():
                     if val.get("t"):
-                        cache[ck] = {"t": val["t"], "s": val.get("s", ""), "i": val.get("i", ""), "ts": now}
+                        cache[ck] = {
+                            "t": val["t"],
+                            "s": val.get("s", ""),
+                            "i": val.get("i", ""),
+                            "b": val.get("b", []),
+                            "ts": now,
+                        }
                         llm_translated += 1
 
-        # Apply newly fetched translations back onto events & folded others
         for ev in events:
             if ev.get("lang") == "en" and not ev.get("title_zh"):
                 snip = ev["snippet"] if (ev.get("snippet") and ev["snippet"] != ev["title"]) else ""
@@ -320,14 +507,19 @@ def translate_events_incremental_deepseek(
                         ev["snippet_zh"] = hit["s"]
                     if hit.get("i"):
                         ev["impact_zh"] = hit["i"]
+                    if hit.get("b"):
+                        ev["bullets_zh"] = hit["b"]
             for o in ev.get("others", []):
                 if not o.get("title_zh"):
                     ohit = cache.get(_cache_key(o["title"], ""))
                     if ohit and ohit.get("t"):
                         o["title_zh"] = ohit["t"]
 
-    save_trans_cache(cache_path, cache)
-    return cache_hits, llm_translated, "deepseek-cached"
+    daily_digest = _deepseek_cn_impacts_and_digest(events, cache, key, base_url, model)
+    if key:
+        save_trans_cache(cache_path, cache)
+        return cache_hits, llm_translated, "deepseek-cached", daily_digest
+    return cache_hits, 0, ("cache-only" if cache_hits else "none"), daily_digest
 
 
 _ENTITY_RE = re.compile(r"[A-Za-z][A-Za-z0-9&+-]{1,18}|\d+(?:\.\d+)?%?")
@@ -508,13 +700,55 @@ def write_rss_xml(path: Path, payload: dict, site_url: str = "") -> None:
     path.write_text(rss, encoding="utf-8")
 
 
+import struct
+import zlib
+
+
+def _make_og_cover_png(path: Path, width: int = 600, height: int = 315) -> None:
+    """Write a crisp zero-dep 600x315 dark-navy brand OG cover PNG for WeChat/Feishu/X cards."""
+    rows = bytearray()
+    cx, cy = 118, height // 2
+    for y in range(height):
+        rows.append(0)  # PNG filter type 0
+        fy = y / height
+        for x in range(width):
+            fx = x / width
+            # Deep navy gradient background (#080d1a -> #132245)
+            r = int(8 + 14 * fx + 8 * fy)
+            g = int(13 + 22 * fx + 14 * fy)
+            b = int(26 + 44 * fx + 22 * fy)
+            # Glowing badge circle on the left
+            dx, dy = x - cx, y - cy
+            d2 = dx * dx + dy * dy
+            if d2 < 5400:
+                blend = max(0.0, 1.0 - d2 / 5400.0)
+                r = min(255, int(r + 48 * blend))
+                g = min(255, int(g + 165 * blend))
+                b = min(255, int(b + 220 * blend))
+            # Crisp stylized signal bars on the right
+            if 220 <= x <= 545:
+                if (96 <= y <= 116 and x <= 480) or (142 <= y <= 156 and x <= 525) or (176 <= y <= 190 and x <= 445) or (210 <= y <= 224 and x <= 390):
+                    if y <= 116:
+                        r, g, b = 56, 189, 248
+                    else:
+                        r, g, b = 148, 178, 218
+            rows.extend((r, g, b))
+
+    def chunk(ctype: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(rows), 6)) + chunk(b"IEND", b"")
+    path.write_bytes(png)
+
+
 def write_pwa_app_bundle(
     app_dir: Path,
     payload: dict,
     html_standalone: str,
     keep_days: int = 7,
 ) -> list[str]:
-    """Write standalone PWA App + decoupled JSON + 7-day rolling archive + RSS."""
+    """Write standalone PWA App + decoupled JSON + 7-day rolling archive + OG PNG + RSS."""
     app_dir.mkdir(parents=True, exist_ok=True)
     data_dir = app_dir / "data"
     arch_dir = data_dir / "archive"
@@ -525,7 +759,6 @@ def write_pwa_app_bundle(
         json.dumps(payload, ensure_ascii=False), encoding="utf-8"
     )
 
-    # Prune archive to last keep_days days and emit dates.json
     arch_files = sorted(arch_dir.glob("????-??-??.json"), reverse=True)
     for old in arch_files[keep_days:]:
         old.unlink(missing_ok=True)
@@ -542,7 +775,8 @@ def write_pwa_app_bundle(
         json.dumps(_PWA_MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (app_dir / "icon.svg").write_text(_PWA_ICON_SVG, encoding="utf-8")
+    _make_og_cover_png(app_dir / "og-cover.png")
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
     (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
-    write_rss_xml(app_dir / "rss.xml", payload_with_dates)
+    write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url="https://signal-brief-e8i.pages.dev/")
     return dates

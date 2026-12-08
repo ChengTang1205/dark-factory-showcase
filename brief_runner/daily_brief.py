@@ -43,9 +43,11 @@ except ImportError:
     from news_dedup import EventCluster, NewsDeduplicator, NewsItem  # type: ignore
 
 from brief_enhancers import (
+    load_feed_cache,
     merge_cross_lingual,
     pick_best_representative,
     post_polish_ct2_zh,
+    save_feed_cache,
     trad_to_simp,
     translate_events_incremental_deepseek,
     write_pwa_app_bundle,
@@ -336,14 +338,21 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
     weight = float(feed_cfg.get("weight", 1.0))
     force_tz_offset = feed_cfg.get("force_tz_offset")
     t0 = time.perf_counter()
-    try:
-        raw = subprocess.check_output(
-            ["curl", "-fsSL", "--max-time", str(timeout), "-A", "Mozilla/5.0 DailySignalBrief/1.0", url],
-            stderr=subprocess.DEVNULL,
-        )
-        root = _parse_xml_tolerant(raw)
-    except Exception as exc:
-        return name, cat, [], f"{type(exc).__name__}", round((time.perf_counter() - t0) * 1000.0, 1)
+    root = None
+    last_err = ""
+    for attempt_timeout in (timeout, max(timeout + 4, 12)):
+        try:
+            raw = subprocess.check_output(
+                ["curl", "-fsSL", "--max-time", str(attempt_timeout), "-A", "Mozilla/5.0 DailySignalBrief/1.0", url],
+                stderr=subprocess.DEVNULL,
+            )
+            root = _parse_xml_tolerant(raw)
+            break
+        except Exception as exc:
+            last_err = f"{type(exc).__name__}"
+            time.sleep(0.8)
+    if root is None:
+        return name, cat, [], last_err, round((time.perf_counter() - t0) * 1000.0, 1)
 
     entries = root.findall(".//item") or root.findall(".//{http://www.w3.org/2005/Atom}entry")
     out: list[dict] = []
@@ -441,6 +450,31 @@ def _compile_kw_pattern(kw: str) -> re.Pattern[str]:
 def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_app: bool = False) -> str:
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     title_esc = html.escape(payload.get("title", "信号早报 · 全球多主题实时中文智能早报"))
+    dig = payload.get("daily_digest") or {}
+    og_title = html.escape(
+        f"信号早报 · {dig['headline']}" if dig.get("headline") else payload.get("title", "信号早报 · 全球多主题实时中文智能早报")
+    )
+    og_desc = html.escape(
+        (dig.get("summary") or "每30分钟自动聚合34个全球财经、AI科技、宏观、医药与Web3实时源，去重降噪与DeepSeek中文精译。")[:180]
+    )
+    og_head = (
+        f'<meta name="description" content="{og_desc}" />\n'
+        f'<meta property="og:type" content="website" />\n'
+        f'<meta property="og:title" content="{og_title}" />\n'
+        f'<meta property="og:description" content="{og_desc}" />\n'
+        f'<meta property="og:image" content="https://signal-brief-e8i.pages.dev/og-cover.png" />\n'
+        f'<meta property="og:url" content="https://signal-brief-e8i.pages.dev/" />\n'
+        f'<meta name="twitter:card" content="summary_large_image" />\n'
+        f'<meta name="twitter:title" content="{og_title}" />\n'
+        f'<meta name="twitter:description" content="{og_desc}" />\n'
+        f'<meta name="twitter:image" content="https://signal-brief-e8i.pages.dev/og-cover.png" />\n'
+    )
+    cf_beacon = (
+        '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+        'data-cf-beacon=\'{"token": "789d6f52c3f941ab9236ce8737907ff2"}\'></script>\n'
+        if standalone_app
+        else ""
+    )
     pwa_head = (
         '<link rel="manifest" href="./manifest.json" />\n'
         '<link rel="icon" href="./icon.svg" type="image/svg+xml" />\n'
@@ -458,7 +492,7 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>{title_esc}</title>
-{pwa_head}<style>
+{og_head}{pwa_head}{cf_beacon}<style>
   :root {{
     --bg: #080d1a; --surface: #11192e; --surface-2: #17223d; --border: #253456;
     --text: #eaf0fa; --muted: #8fa2c4; --accent: #38bdf8; --accent-soft: rgba(56,189,248,0.14);
@@ -723,6 +757,38 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
   }}
   .date-sel:focus {{ border-color: var(--accent); }}
   .card-actions {{ display: flex; gap: 6px; align-items: center; }}
+  .digest-panel {{
+    background: linear-gradient(135deg, rgba(56,189,248,0.12) 0%, rgba(168,85,247,0.10) 100%);
+    border: 1px solid rgba(56,189,248,0.45); border-radius: 15px;
+    padding: 15px 18px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }}
+  .digest-head {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }}
+  .digest-title {{ font-size: 16px; font-weight: 900; color: var(--text); margin: 2px 0 6px; }}
+  .digest-body {{ font-size: 13.6px; color: var(--text); line-height: 1.65; margin: 0; opacity: 0.94; }}
+  .digest-themes {{ display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }}
+  .stats-drawer {{ display: none; margin-bottom: 14px; }}
+  .stats-drawer.open {{ display: block; }}
+  .pref-extra {{ display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }}
+  .pref-extra.open {{ display: block; }}
+  .ev-bullets {{
+    margin: 4px 0 8px; padding: 6px 10px; border-radius: 9px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }}
+  .ev-bullets summary {{ cursor: pointer; font-size: 12.2px; font-weight: 700; color: var(--green); user-select: none; }}
+  .ev-bullets ul {{ margin: 6px 0 2px; padding-left: 18px; font-size: 12.6px; color: var(--text); line-height: 1.55; }}
+  .load-more-wrap {{ display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }}
+  .modal-mask {{
+    display: none; position: fixed; inset: 0; z-index: 999;
+    background: rgba(4, 8, 18, 0.78); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 16px;
+  }}
+  .modal-mask.open {{ display: flex; }}
+  .modal-box {{
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    max-width: 520px; width: 100%; max-height: 92vh; overflow-y: auto;
+    padding: 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }}
+  .poster-preview {{ width: 100%; border-radius: 12px; border: 1px solid var(--border); margin: 10px 0; display: block; }}
   @media (max-width: 680px) {{
     .wrap {{ padding: 14px 12px 52px; }}
     h1 {{ font-size: 20px; }}
@@ -758,13 +824,15 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
     </div>
     <div class="controls">
       <button class="btn accent" id="refreshNowBtn">🔄 刷新最新</button>
-      <button class="btn" id="refreshCfgBtn" title="管理员设置：配置一键即时抓取 Token">⚙️</button>
       <select class="date-sel" id="dateSelect" title="切换近 7 天历史归档" style="display:none;"></select>
-      {'<a class="btn" href="./rss.xml" target="_blank" rel="noopener noreferrer" title="RSS 订阅源">📡 RSS</a>' if standalone_app else '<a class="btn" href="app/index.html" title="打开无技术导航栏的纯净独立 App 版">📱 纯净 App 版</a>'}
-      <button class="btn" id="signalInfoBtn">ℹ️ 推荐分算法</button>
-      <button class="btn share" id="copyWechatBtn">📤 复制早报（微信/飞书）</button>
-      <button class="btn primary" id="copyLlmBtn">🤖 复制喂给 AI</button>
-      <button class="btn" id="themeBtn">浅色 Light</button>
+      <button class="btn share" id="posterBtn">🖼️ 生成海报</button>
+      <button class="btn" id="copyWechatBtn">📤 复制早报</button>
+      <button class="btn" id="statsToggleBtn" title="查看抓取与去重数据监控">📊 监控</button>
+      <button class="btn" id="signalInfoBtn" title="查看推荐分算法透明说明">ℹ️ 算法</button>
+      <button class="btn primary" id="copyLlmBtn" title="复制压缩版 Top 15 发给 AI 深度总结">🤖 喂给 AI</button>
+      {'<a class="btn" href="./rss.xml" target="_blank" rel="noopener noreferrer" title="RSS 订阅源">📡 RSS</a>' if standalone_app else '<a class="btn" href="app/index.html" title="打开无技术导航栏的纯净独立 App 版">📱 纯净 App</a>'}
+      <button class="btn" id="themeBtn">浅色</button>
+      <button class="btn" id="refreshCfgBtn" title="管理员设置：配置一键即时抓取 Token">⚙️</button>
     </div>
   </header>
 
@@ -841,12 +909,24 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
     </div>
   </section>
 
-  <section class="kpi-grid" id="kpiGrid"></section>
+  <div class="stats-drawer" id="statsDrawer">
+    <section class="kpi-grid" id="kpiGrid"></section>
+  </div>
+
+  <section class="digest-panel" id="digestPanel" style="display:none;">
+    <div class="digest-head">
+      <span class="pill blue">🧠 AI 主编 60 秒全局总览</span>
+      <span class="mono" id="digestSourceLbl" style="font-size:11.5px; color:var(--muted);"></span>
+    </div>
+    <div class="digest-title" id="digestTitle"></div>
+    <p class="digest-body" id="digestBody"></p>
+    <div class="digest-themes" id="digestThemes"></div>
+  </section>
 
   <section class="top5-panel" id="top5Panel">
     <div class="top5-head">
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <strong style="font-size:14.2px;">📌 30 秒速览 · 当前偏好今日 5 大必看</strong>
+        <strong style="font-size:14.2px;">📌 30 秒速览 · 今日 5 大必看</strong>
         <span class="pill amber" id="top5ContextPill">综合全景</span>
       </div>
       <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -858,30 +938,34 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
   </section>
 
   <section class="pref-panel" id="prefPanel">
-    <div class="pref-head">
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <strong style="font-size:13.8px;">🎯 个性化主题与推荐权重</strong>
-        <span class="pill blue" id="prefStatusPill">综合全景（均衡推荐）</span>
+    <div class="pref-head" style="margin-bottom:0;">
+      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; flex:1;">
+        <span class="pref-lbl" style="min-width:auto;">🎯 场景：</span>
+        <div id="presetGroup" style="display:flex; gap:5px; flex-wrap:wrap;"></div>
+        <span class="pill blue" id="prefStatusPill" style="font-size:11px;">综合全景</span>
       </div>
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+        <button class="btn" id="togglePrefExtraBtn" style="padding:3px 9px; font-size:11.8px;">⚙️ 定制主题与关注词 ▾</button>
+      </div>
+    </div>
+    <div class="pref-extra" id="prefExtra">
+      <div class="pref-row" style="margin-top:0;">
+        <span class="pref-lbl">重点主题：</span>
+        <div id="topicPrefGroup" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+      <div class="pref-row">
+        <span class="pref-lbl">关注词加权：</span>
+        <input class="kw-input" id="customKwInput" type="text" placeholder="输入关注的公司/话题（中英互通，逗号分隔，如: 英伟达, 美联储, 降息, 比特币, 黄金）→ +80% 推荐分" />
+      </div>
+      <div class="pref-row" style="justify-content:space-between;">
         <label style="font-size:12.3px; color:var(--muted); display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
           <input type="checkbox" id="onlyFavToggle" /> 仅看我关注的主题
         </label>
-        <button class="btn" id="copyPrefLinkBtn" style="padding:3px 9px; font-size:11.8px;" title="复制包含当前主题与关注词的专属链接发给同事">🔗 复制专属链接</button>
-        <button class="btn" id="resetPrefBtn" style="padding:3px 9px; font-size:11.8px;">↺ 重置默认</button>
+        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+          <button class="btn" id="copyPrefLinkBtn" style="padding:3px 9px; font-size:11.8px;" title="复制包含当前主题与关注词的专属链接发给同事">🔗 复制专属链接</button>
+          <button class="btn" id="resetPrefBtn" style="padding:3px 9px; font-size:11.8px;">↺ 重置默认</button>
+        </div>
       </div>
-    </div>
-    <div class="pref-row">
-      <span class="pref-lbl">场景预设：</span>
-      <div id="presetGroup" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-    </div>
-    <div class="pref-row">
-      <span class="pref-lbl">重点主题：</span>
-      <div id="topicPrefGroup" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-    </div>
-    <div class="pref-row">
-      <span class="pref-lbl">关注词加权：</span>
-      <input class="kw-input" id="customKwInput" type="text" placeholder="输入关注的公司/话题（中英自动互通，逗号分隔，如: 英伟达, 美联储, 降息, 比特币, 黄金）→ 实时 +80% 推荐分" />
     </div>
   </section>
 
@@ -921,6 +1005,21 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
   </section>
 
   <section class="list" id="eventList"></section>
+  <div class="load-more-wrap" id="loadMoreWrap"></div>
+</div>
+
+<div class="modal-mask" id="posterModal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <strong style="font-size:14.5px;">🖼️ 今日早报长图海报（长按或点击下载发群 / 朋友圈）</strong>
+      <button class="btn" id="closePosterBtn" style="padding:3px 9px; font-size:12px;">✕ 关闭</button>
+    </div>
+    <img class="poster-preview" id="posterImg" alt="信号早报海报预览" />
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+      <button class="btn" id="posterThemeToggleBtn">🌓 切换浅色/深色海报</button>
+      <a class="btn accent" id="posterDownloadLink" download="signal-brief-poster.png">⬇️ 下载高清海报 (PNG)</a>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -934,6 +1033,8 @@ let multiOnly = false;
 let timeWinHours = 0;
 let onlyNew = false;
 let hideRead = false;
+let displayLimit = 30;
+let posterLightMode = false;
 const SORT_KEY = "daily_brief_sort_v1";
 const PREF_KEY = "daily_brief_prefs_v1";
 const TRANS_KEY = "daily_brief_trans_v1";
@@ -1268,13 +1369,31 @@ function getVisibleEvents(overrideSort = null) {{
 function renderHealth() {{
   const fs = D.feed_status || [];
   const failed = fs.filter(x => !x.ok).length;
-  document.getElementById("healthTitle").textContent = `📡 订阅源健康面板（${{D.feeds_ok}} / ${{D.feeds_total}} 正常${{failed ? ` · ${{failed}} 个异常` : " · 全部在线"}}）`;
+  const cached = fs.filter(x => x.cached).length;
+  const note = failed ? ` · ${{failed}} 个异常` : (cached ? ` · ${{cached}} 个缓存兜底` : " · 全部实时在线");
+  document.getElementById("healthTitle").textContent = `📡 订阅源健康面板（${{D.feeds_ok}} / ${{D.feeds_total}} 可用${{note}}）`;
   document.getElementById("healthGrid").innerHTML = fs.map(x => `
     <div class="health-item ${{x.ok ? "" : "bad"}}">
-      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${{x.ok ? "🟢" : "🔴"}} ${{esc(x.name)}}</span>
-      <span class="mono" style="color:var(--muted); flex-shrink:0;">${{x.ok ? `${{x.count}}条` : esc(x.err || "超时")}}</span>
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${{x.cached ? "🟡" : (x.ok ? "🟢" : "🔴")}} ${{esc(x.name)}}</span>
+      <span class="mono" style="color:var(--muted); flex-shrink:0;">${{x.cached ? `兜底 ${{x.count}}条` : (x.ok ? `${{x.count}}条` : esc(x.err || "超时"))}}</span>
     </div>
   `).join("");
+}}
+
+function renderDigest() {{
+  const panel = document.getElementById("digestPanel");
+  const dig = D.daily_digest || {{}};
+  if (!dig.summary) {{
+    panel.style.display = "none";
+    return;
+  }}
+  panel.style.display = "block";
+  document.getElementById("digestTitle").textContent = dig.headline || "今日全球焦点总览";
+  document.getElementById("digestBody").textContent = dig.summary;
+  document.getElementById("digestSourceLbl").textContent =
+    (dig.source || "").includes("deepseek") ? "DeepSeek AI 主编实时串联" : "自动摘要";
+  document.getElementById("digestThemes").innerHTML = (dig.themes || [])
+    .map(t => `<span class="pill purple"># ${{esc(t)}}</span>`).join("");
 }}
 
 function renderDateSelector() {{
@@ -1307,6 +1426,7 @@ function renderHeader() {{
   if (hBtn) hBtn.addEventListener("click", () => document.getElementById("healthPanel").classList.toggle("open"));
   renderHealth();
   renderDateSelector();
+  renderDigest();
   const st = D.stats;
   document.getElementById("kpiGrid").innerHTML = `
     <div class="kpi">
@@ -1452,24 +1572,29 @@ function renderTabs() {{
     `<button class="tab ${{activeCat === k ? "active" : ""}}" data-c="${{k}}">${{CAT_META[k].label}} (${{counts[k]}})</button>`
   ).join("") + `<button class="tab ${{activeCat === "saved" ? "active" : ""}}" data-c="saved">⭐ 我的收藏 (${{savedCnt}})</button>`;
   document.getElementById("catTabs").innerHTML = tabHtml;
-  document.querySelectorAll("#catTabs .tab").forEach(b => b.addEventListener("click", () => {{ activeCat = b.dataset.c; renderTabs(); renderList(); }}));
+  document.querySelectorAll("#catTabs .tab").forEach(b => b.addEventListener("click", () => {{ activeCat = b.dataset.c; renderTabs(); renderList(true); }}));
 }}
 
-function renderList() {{
+function renderList(resetPage = false) {{
+  if (resetPage) displayLimit = 30;
   syncToolbarControls();
   renderTop5();
   const visible = getVisibleEvents();
+  const moreWrap = document.getElementById("loadMoreWrap");
 
   if (!visible.length) {{
     const emptyMsg = activeCat === "saved"
       ? "你还没有收藏任何资讯，点击卡片右上角「☆ 收藏」即可跨天永久保存。"
       : "当前筛选或关注主题条件下暂无匹配事件，可放宽时间范围、取消勾选「仅看新增 / 仅看我关注的主题」或切换频道。";
     document.getElementById("eventList").innerHTML = `<div class="ev-card" style="color:var(--muted);">${{emptyMsg}}</div>`;
+    if (moreWrap) moreWrap.innerHTML = "";
     return;
   }}
 
+  const shown = visible.slice(0, displayLimit);
+  const remaining = Math.max(0, visible.length - shown.length);
   const evById = new Map(visible.map(x => [x.ev.id, x.ev]));
-  document.getElementById("eventList").innerHTML = visible.map(({{ ev, sig }}, idx) => {{
+  document.getElementById("eventList").innerHTML = shown.map(({{ ev, sig }}, idx) => {{
     const isHot = (ev.count || 1) >= 2;
     const isRead = readIds.has(ev.id);
     const isSaved = !!savedMap[ev.id];
@@ -1483,6 +1608,13 @@ function renderList() {{
     if (sig.topicMatchType === "primary") prefBadges.push(`<span class="pill match-pill">⭐ 偏好主题 ×2.2</span>`);
     else if (sig.topicMatchType === "cross") prefBadges.push(`<span class="pill match-pill">⭐ 跨源主题命中 ×1.6</span>`);
     if (sig.matchedKws.length) prefBadges.push(`<span class="pill match-pill">🎯 命中: ${{esc(sig.matchedKws.slice(0, 3).join(", "))}}</span>`);
+
+    const bulletsHtml = (ev.bullets_zh && ev.bullets_zh.length) ? `
+      <details class="ev-bullets">
+        <summary>📖 要点速读（免跳转外网 · ${{ev.bullets_zh.length}} 条核心事实）</summary>
+        <ul>${{ev.bullets_zh.map(b => `<li>${{esc(b)}}</li>`).join("")}}</ul>
+      </details>
+    ` : "";
 
     const dupHtml = (ev.others && ev.others.length) ? `
       <details class="ev-more">
@@ -1518,11 +1650,25 @@ function renderList() {{
         <h3 class="ev-title"><a href="${{esc(ev.url)}}" target="_blank" rel="noopener noreferrer">${{esc(disp.primaryTitle)}} ↗</a></h3>
         ${{disp.subTitle ? `<div class="ev-orig">${{esc(disp.subTitle)}}</div>` : ""}}
         ${{ev.impact_zh ? `<div class="impact-box"><strong>💡 核心影响：</strong>${{esc(ev.impact_zh)}}</div>` : ""}}
+        ${{bulletsHtml}}
         ${{showSnip ? `<p class="ev-snip">${{esc(disp.snippet)}}</p>` : ""}}
         ${{dupHtml}}
       </article>
     `;
   }}).join("");
+
+  if (moreWrap) {{
+    if (remaining > 0) {{
+      moreWrap.innerHTML = `
+        <button class="btn accent" id="loadMoreBtn">👇 加载更多（剩余 ${{remaining}} 条）</button>
+        <button class="btn" id="loadAllBtn">展开全部 ${{visible.length}} 条</button>
+      `;
+      document.getElementById("loadMoreBtn").addEventListener("click", () => {{ displayLimit += 30; renderList(false); }});
+      document.getElementById("loadAllBtn").addEventListener("click", () => {{ displayLimit = visible.length; renderList(false); }});
+    }} else {{
+      moreWrap.innerHTML = `<span style="font-size:12px; color:var(--muted);">已展示全部 ${{visible.length}} 条精选事件</span>`;
+    }}
+  }}
 
   document.querySelectorAll("[data-save]").forEach(btn => {{
     btn.addEventListener("click", () => {{
@@ -1594,6 +1740,164 @@ document.getElementById("copyWechatBtn").addEventListener("click", async () => {
   const label = sortMode === "time" ? "最新热点早报 Top 10" : "高信号精选早报 Top 10";
   const txt = buildWechatShareText(items, label);
   try {{ await navigator.clipboard.writeText(txt); toast("📤 已复制微信/飞书排版早报 Top 10，直接粘贴即可发送！"); }} catch (_) {{}}
+}});
+
+document.getElementById("statsToggleBtn").addEventListener("click", () => {{
+  document.getElementById("statsDrawer").classList.toggle("open");
+}});
+document.getElementById("togglePrefExtraBtn").addEventListener("click", () => {{
+  const box = document.getElementById("prefExtra");
+  const open = box.classList.toggle("open");
+  document.getElementById("togglePrefExtraBtn").textContent = open ? "⚙️ 收起定制面板 ▴" : "⚙️ 定制主题与关注词 ▾";
+}});
+
+function wrapCanvasText(ctx, text, maxW, maxLines = 3) {{
+  const chars = Array.from(String(text || ""));
+  const lines = [];
+  let cur = "";
+  for (const ch of chars) {{
+    const test = cur + ch;
+    if (ctx.measureText(test).width > maxW && cur) {{
+      lines.push(cur);
+      cur = ch;
+      if (lines.length >= maxLines) break;
+    }} else {{
+      cur = test;
+    }}
+  }}
+  if (cur && lines.length < maxLines) lines.push(cur);
+  if (lines.length === maxLines && chars.length > lines.join("").length) {{
+    lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+  }}
+  return lines;
+}}
+
+function renderPosterPng() {{
+  const top5 = getVisibleEvents("signal").slice(0, 5);
+  const dig = D.daily_digest || {{}};
+  const W = 900;
+  const pad = 48;
+  const cardW = W - pad * 2;
+  const light = posterLightMode;
+  const C = light
+    ? {{ bg: "#f4f7fb", surface: "#ffffff", border: "#d7e2ef", text: "#0f172a", muted: "#52637d", accent: "#0284c7", amber: "#b45309", soft: "#e0f2fe" }}
+    : {{ bg: "#080d1a", surface: "#11192e", border: "#253456", text: "#eaf0fa", muted: "#8fa2c4", accent: "#38bdf8", amber: "#f59e0b", soft: "rgba(56,189,248,0.14)" }};
+
+  // Measure dynamic height first
+  const tmp = document.createElement("canvas").getContext("2d");
+  const fontBase = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif';
+  let y = 172;
+  let digLines = [];
+  if (dig.summary) {{
+    tmp.font = `500 22px ${{fontBase}}`;
+    digLines = wrapCanvasText(tmp, dig.summary, cardW - 44, 5);
+    y += 72 + digLines.length * 32 + 28;
+  }}
+  const itemLayouts = top5.map(({{ ev, sig }}) => {{
+    const title = (ev.lang === "en" && ev.title_zh) ? ev.title_zh : ev.title;
+    tmp.font = `800 25px ${{fontBase}}`;
+    const tLines = wrapCanvasText(tmp, title, cardW - 68, 2);
+    tmp.font = `500 20px ${{fontBase}}`;
+    const iLines = ev.impact_zh ? wrapCanvasText(tmp, "💡 " + ev.impact_zh, cardW - 68, 2) : [];
+    const h = 34 + tLines.length * 35 + (iLines.length ? iLines.length * 28 + 10 : 0) + 34;
+    y += h + 16;
+    return {{ ev, sig, tLines, iLines, h }};
+  }});
+  const H = Math.max(820, y + 115);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Header brand
+  ctx.fillStyle = C.accent;
+  ctx.font = `800 20px ${{fontBase}}`;
+  ctx.fillText("⚡ SIGNAL BRIEF · 全球多主题实时中文早报", pad, 64);
+  ctx.fillStyle = C.text;
+  ctx.font = `900 40px ${{fontBase}}`;
+  ctx.fillText(dig.headline ? dig.headline.slice(0, 20) : "今日高信号早报速览", pad, 114);
+  ctx.fillStyle = C.muted;
+  ctx.font = `600 20px ${{fontBase}}`;
+  ctx.fillText(`${{D.generated_at}} (GMT+8)  ·  34 源去重精译  ·  6 大主题`, pad, 148);
+
+  let curY = 172;
+  if (digLines.length) {{
+    const boxH = 56 + digLines.length * 32 + 16;
+    ctx.fillStyle = C.soft;
+    ctx.strokeStyle = C.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(pad, curY, cardW, boxH, 16); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.accent;
+    ctx.font = `800 20px ${{fontBase}}`;
+    ctx.fillText("🧠 AI 主编 60 秒全局脉络", pad + 22, curY + 34);
+    ctx.fillStyle = C.text;
+    ctx.font = `500 22px ${{fontBase}}`;
+    digLines.forEach((ln, k) => ctx.fillText(ln, pad + 22, curY + 68 + k * 32));
+    curY += boxH + 22;
+  }}
+
+  itemLayouts.forEach((it, idx) => {{
+    ctx.fillStyle = C.surface;
+    ctx.strokeStyle = C.border;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(pad, curY, cardW, it.h, 16); ctx.fill(); ctx.stroke();
+    // Rank pill
+    ctx.fillStyle = C.amber;
+    ctx.font = `900 26px ${{fontBase}}`;
+    ctx.fillText(String(idx + 1).padStart(2, "0"), pad + 18, curY + 42);
+    // Title
+    ctx.fillStyle = C.text;
+    ctx.font = `800 25px ${{fontBase}}`;
+    it.tLines.forEach((ln, k) => ctx.fillText(ln, pad + 56, curY + 42 + k * 35));
+    let subY = curY + 42 + it.tLines.length * 35 + 4;
+    if (it.iLines.length) {{
+      ctx.fillStyle = C.accent;
+      ctx.font = `600 20px ${{fontBase}}`;
+      it.iLines.forEach((ln, k) => ctx.fillText(ln, pad + 56, subY + k * 28));
+      subY += it.iLines.length * 28 + 6;
+    }}
+    ctx.fillStyle = C.muted;
+    ctx.font = `600 18px ${{fontBase}}`;
+    const meta = CAT_META[it.ev.category] || {{ short: it.ev.category }};
+    const hot = (it.ev.count || 1) >= 2 ? `  ·  🔥 ${{it.ev.count}}篇/${{it.ev.unique_sources}}源` : "";
+    ctx.fillText(`${{meta.short}}  ·  ${{it.ev.source}}${{hot}}  ·  推荐分 ${{it.sig.score.toFixed(1)}}`, pad + 56, subY + 12);
+    curY += it.h + 16;
+  }});
+
+  // Footer
+  ctx.fillStyle = C.border;
+  ctx.fillRect(pad, curY + 12, cardW, 1.5);
+  ctx.fillStyle = C.accent;
+  ctx.font = `800 22px ${{fontBase}}`;
+  ctx.fillText("👉 实时双语交互版：signal-brief-e8i.pages.dev", pad, curY + 52);
+  ctx.fillStyle = C.muted;
+  ctx.font = `500 18px ${{fontBase}}`;
+  ctx.fillText("每 30 分钟自动更新 · 手机浏览器打开可「添加到主屏幕」", pad, curY + 82);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  document.getElementById("posterImg").src = dataUrl;
+  const dl = document.getElementById("posterDownloadLink");
+  dl.href = dataUrl;
+  dl.download = `signal-brief-${{D.date || "today"}}.png`;
+}}
+
+document.getElementById("posterBtn").addEventListener("click", () => {{
+  posterLightMode = document.documentElement.getAttribute("data-theme") === "light";
+  renderPosterPng();
+  document.getElementById("posterModal").classList.add("open");
+}});
+document.getElementById("closePosterBtn").addEventListener("click", () => {{
+  document.getElementById("posterModal").classList.remove("open");
+}});
+document.getElementById("posterModal").addEventListener("click", e => {{
+  if (e.target.id === "posterModal") e.target.classList.remove("open");
+}});
+document.getElementById("posterThemeToggleBtn").addEventListener("click", () => {{
+  posterLightMode = !posterLightMode;
+  renderPosterPng();
 }});
 
 document.getElementById("closeHealthBtn").addEventListener("click", () => {{
@@ -1949,6 +2253,7 @@ def run_brief(
     translate: bool = True,
     app_dir: Path | None = None,
     trans_cache_path: Path | None = None,
+    feed_cache_path: Path | None = None,
 ) -> dict:
     cfg = json.loads(feeds_path.read_text(encoding="utf-8"))
     feeds = cfg.get("feeds", [])
@@ -1961,21 +2266,42 @@ def run_brief(
     }
     mute_kws = [k.lower() for k in cfg.get("mute_keywords", [])]
 
+    f_cache_path = feed_cache_path or (Path.home() / ".cache" / "daily_brief_feed_cache.json")
+    feed_cache = load_feed_cache(f_cache_path, ttl_hours=24)
+
     raw_articles: list[dict] = []
     feed_status: list[dict] = []
     feeds_ok = 0
+    now_fetch = time.time()
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         futs = [ex.submit(_fetch_one_feed, f, max_per_feed) for f in feeds]
         for fut in concurrent.futures.as_completed(futs):
             name, cat, items, err, ms = fut.result()
             ok = not err and bool(items)
-            feed_status.append(
-                {"name": name, "category": cat, "ok": ok, "count": len(items), "ms": ms, "err": err or ""}
-            )
+            used_cache = False
             if ok:
                 feeds_ok += 1
                 raw_articles.extend(items)
-    feed_status.sort(key=lambda x: (x["ok"], x["category"], x["name"]))
+                feed_cache[name] = {"ts": now_fetch, "items": items}
+            elif name in feed_cache and feed_cache[name].get("items"):
+                cached_items = feed_cache[name]["items"]
+                raw_articles.extend(cached_items)
+                feeds_ok += 1
+                used_cache = True
+                items = cached_items
+            feed_status.append(
+                {
+                    "name": name,
+                    "category": cat,
+                    "ok": ok or used_cache,
+                    "cached": used_cache,
+                    "count": len(items),
+                    "ms": ms,
+                    "err": "" if ok else (f"缓存兜底({err})" if used_cache else (err or "empty")),
+                }
+            )
+    save_feed_cache(f_cache_path, feed_cache)
+    feed_status.sort(key=lambda x: (x["ok"], not x.get("cached", False), x["category"], x["name"]))
 
     now = time.time()
     ads_filtered = 0
@@ -2057,6 +2383,7 @@ def run_brief(
                 "snippet": rep["snippet"][:260],
                 "snippet_zh": "",
                 "impact_zh": "",
+                "bullets_zh": [],
                 "lang": ev_lang,
                 "source": rep["source"],
                 "category": rep["category"],
@@ -2104,10 +2431,11 @@ def run_brief(
     cache_hits = 0
     llm_translated = 0
     translate_engine = "none"
+    daily_digest: dict = {}
     if translate and final_events:
         t_tr = time.perf_counter()
         c_path = trans_cache_path or (Path.home() / ".cache" / "daily_brief_trans_cache.json")
-        cache_hits, llm_translated, ds_engine = translate_events_incremental_deepseek(final_events, c_path)
+        cache_hits, llm_translated, ds_engine, daily_digest = translate_events_incremental_deepseek(final_events, c_path)
 
         # Local CTranslate2 fallback for any remaining untranslated English strings
         to_trans: list[str] = []
@@ -2162,6 +2490,7 @@ def run_brief(
         "cache_hits": cache_hits,
         "llm_translated": llm_translated,
         "translate_engine": translate_engine,
+        "daily_digest": daily_digest,
         "stats": {
             "raw_fetched": raw_total,
             "ads_filtered": ads_filtered,
@@ -2217,6 +2546,7 @@ def main() -> int:
     p.add_argument("-o", "--output", default=str(HERE / "brief_today.html"), help="Output HTML path")
     p.add_argument("--app-dir", help="Optional standalone PWA App output directory (with JSON, 7-day archive & RSS)")
     p.add_argument("--trans-cache", help="Optional incremental translation cache JSON path")
+    p.add_argument("--feed-cache", help="Optional 24h per-feed fallback cache JSON path")
     p.add_argument("--markdown", help="Optional Markdown output path")
     p.add_argument("--no-seen", action="store_true", help="Do not read/update cross-day seen cache")
     p.add_argument("--no-translate", action="store_true", help="Skip automatic EN->ZH batch translation")
@@ -2228,6 +2558,7 @@ def main() -> int:
     out_md = Path(args.markdown).resolve() if args.markdown else None
     app_dir = Path(args.app_dir).resolve() if args.app_dir else None
     trans_cache = Path(args.trans_cache).resolve() if args.trans_cache else None
+    feed_cache = Path(args.feed_cache).resolve() if args.feed_cache else None
     payload = run_brief(
         Path(args.feeds),
         out_html,
@@ -2237,6 +2568,7 @@ def main() -> int:
         translate=not args.no_translate,
         app_dir=app_dir,
         trans_cache_path=trans_cache,
+        feed_cache_path=feed_cache,
     )
     st = payload["stats"]
     print(

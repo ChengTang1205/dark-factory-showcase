@@ -40,11 +40,12 @@ jobs:
             ~/.cache/pip
           key: daily-brief-ct2-en-zh-v1
 
-      - name: Restore incremental translation cache & 7-day brief archive
+      - name: Restore incremental translation cache, feed fallback cache & 7-day archive
         uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cache/daily_brief_trans_cache.json
+            ~/.cache/daily_brief_feed_cache.json
             brief_app/data/archive
           key: daily-brief-state-${{ github.run_id }}
           restore-keys: |
@@ -60,21 +61,37 @@ jobs:
         run: |
           mkdir -p ~/.cache
           [ -f ~/.cache/daily_brief_trans_cache.json ] || echo '{}' > ~/.cache/daily_brief_trans_cache.json
+          [ -f ~/.cache/daily_brief_feed_cache.json ] || echo '{}' > ~/.cache/daily_brief_feed_cache.json
           python3 brief_runner/daily_brief.py \
             --no-seen \
             --hub-nav \
             --feeds brief_runner/feeds.json \
             --trans-cache ~/.cache/daily_brief_trans_cache.json \
+            --feed-cache ~/.cache/daily_brief_feed_cache.json \
             --app-dir brief_app \
             -o brief-sample.html
 
-      - name: Save incremental translation cache & 7-day archive
+      - name: Save incremental translation cache, feed cache & 7-day archive
         uses: actions/cache/save@v4
         with:
           path: |
             ~/.cache/daily_brief_trans_cache.json
+            ~/.cache/daily_brief_feed_cache.json
             brief_app/data/archive
           key: daily-brief-state-${{ github.run_id }}
+
+      - name: Optional 08:30 Morning Push to Feishu / WeCom Webhook
+        env:
+          TZ: Asia/Shanghai
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
+        run: |
+          HOUR_MIN=$(date +%-H%M)
+          if [ "$HOUR_MIN" -ge 820 ] && [ "$HOUR_MIN" -le 845 ]; then
+            python3 brief_runner/push_webhook.py --data brief_app/data/latest.json
+          else
+            echo "[push_webhook] Current GMT+8 time $HOUR_MIN is outside 08:20-08:45 morning slot; skipping."
+          fi
 
       - name: Deploy Standalone Chinese PWA App to Cloudflare Pages (if configured)
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
