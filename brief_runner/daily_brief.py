@@ -45,6 +45,7 @@ except ImportError:
 from brief_enhancers import (
     enrich_entities_sentiment_and_radar,
     fetch_market_ticker,
+    generate_daily_audio_mp3,
     load_feed_cache,
     merge_cross_lingual,
     pick_best_representative,
@@ -508,6 +509,11 @@ def run_brief(
                 feed_cache[name] = {"ts": now_fetch, "items": items}
             elif name in feed_cache and feed_cache[name].get("items"):
                 cached_items = feed_cache[name]["items"]
+                for ci in cached_items:
+                    if _is_mostly_chinese(ci.get("title", "")):
+                        ci["title"] = trad_to_simp(ci["title"])
+                        if ci.get("snippet"):
+                            ci["snippet"] = trad_to_simp(ci["snippet"])
                 raw_articles.extend(cached_items)
                 feeds_ok += 1
                 used_cache = True
@@ -760,6 +766,9 @@ def run_brief(
         existing_dates = sorted([f.stem for f in arch_dir.glob("????-??-??.json")], reverse=True) if arch_dir.exists() else []
         dates_preview = sorted(set([today_date] + existing_dates), reverse=True)[:7]
         payload["archive_dates"] = dates_preview
+        audio_meta = generate_daily_audio_mp3(payload, app_dir)
+        if audio_meta:
+            payload.update(audio_meta)
         html_standalone = render_brief_html(payload, show_hub_nav=False, standalone_app=True)
         write_pwa_app_bundle(app_dir, payload, html_standalone, keep_days=7)
 

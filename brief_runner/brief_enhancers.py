@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import concurrent.futures
 import hashlib
 import html
@@ -16,6 +17,7 @@ import json
 import math
 import os
 import re
+import shutil
 import struct
 import subprocess
 import time
@@ -118,8 +120,35 @@ def save_feed_cache(cache_path: Path, cache: dict[str, dict]) -> None:
         pass
 
 
+_OPENCC_CONVERTER = None
+_OPENCC_INIT = False
+
+
 def trad_to_simp(text: str) -> str:
-    return text.translate(_T2S_TABLE) if text else text
+    """Convert Traditional Chinese to Mainland Simplified Chinese (OpenCC tw2sp primary, built-in fallback)."""
+    global _OPENCC_CONVERTER, _OPENCC_INIT
+    if not text:
+        return text
+    if not _OPENCC_INIT:
+        _OPENCC_INIT = True
+        try:
+            from opencc import OpenCC  # type: ignore
+
+            _OPENCC_CONVERTER = OpenCC("tw2sp")
+        except Exception:
+            _OPENCC_CONVERTER = None
+    if _OPENCC_CONVERTER is not None:
+        try:
+            return (
+                _OPENCC_CONVERTER.convert(text)
+                .replace("「", "“")
+                .replace("」", "”")
+                .replace("『", "‘")
+                .replace("』", "’")
+            )
+        except Exception:
+            pass
+    return text.translate(_T2S_TABLE)
 
 
 _SOFT_PREFIX_RE = re.compile(
@@ -293,22 +322,32 @@ def _deepseek_cn_impacts_and_digest(
     """Generate (1) 💡 核心影响 for top 12 native CN events (cached) and (2) 🧠 60s Global Editor's Digest."""
     now = time.time()
 
-    # Part A: Incremental 💡 核心影响 for top 20 native Chinese events
+    # Part A: Incremental 💡 核心影响 + 📖 30秒要点速读 for top 20 native Chinese events
     cn_candidates = [ev for ev in events if ev.get("lang") == "zh"][:20]
     cn_misses: list[dict] = []
     for ev in cn_candidates:
-        ck = "cnimp_" + _cache_key(ev["title"], "")
+        snip = (ev.get("snippet") or "").strip()
+        need_b = bool(snip and snip != ev["title"] and len(snip) >= 45)
+        ck = "cnimp2_" + _cache_key(ev["title"], "")
         hit = cache.get(ck)
-        if hit and hit.get("i"):
-            ev["impact_zh"] = hit["i"]
+        if hit and hit.get("i") and (not need_b or "b" in hit):
+            ev["impact_zh"] = trad_to_simp(hit["i"])
+            if hit.get("b"):
+                ev["bullets_zh"] = [trad_to_simp(x) for x in hit["b"]][:3]
             hit["ts"] = now
         elif api_key:
-            cn_misses.append({"id": ck, "title": ev["title"], "snippet": (ev.get("snippet") or "")[:160]})
+            cn_misses.append({"id": ck, "title": ev["title"], "snippet": snip[:220], "need_b": need_b})
+        else:
+            old_hit = cache.get("cnimp_" + _cache_key(ev["title"], ""))
+            if old_hit and old_hit.get("i"):
+                ev["impact_zh"] = trad_to_simp(old_hit["i"])
 
     if api_key and cn_misses:
         sys_p = (
-            "你是资深中文财经与科技主编。请为以下每条中文热点新闻写1句不超过42字的简体中文「核心影响」，"
-            '指出其对行业、市场或读者的实质意义。只返回JSON：{"items":[{"id":"...","i":"核心影响"}]}。'
+            "你是资深中文财经与科技主编。请为以下每条中文热点新闻：\n"
+            "1. 写1句不超过42字的简体中文「核心影响」(i)，指出其对行业、市场或读者的实质意义。\n"
+            "2. 当 need_b=true 时，结合标题与摘要提炼2~3条简明中文事实要点(b数组，每条≤32字)；否则输出 []。\n"
+            '只返回合法JSON：{"items":[{"id":"...","i":"核心影响","b":["要点1","要点2"]}]}。'
         )
         body = json.dumps(
             {
@@ -329,17 +368,21 @@ def _deepseek_cn_impacts_and_digest(
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=35) as resp:
                 parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
             for it in parsed.get("items", []):
                 ck = str(it.get("id", ""))
                 imp = trad_to_simp(str(it.get("i", "")).strip())
+                raw_b = it.get("b") or []
+                bullets = [trad_to_simp(str(x).strip()) for x in raw_b if str(x).strip()][:3]
                 if ck and imp:
-                    cache[ck] = {"i": imp, "ts": now}
+                    cache[ck] = {"i": imp, "b": bullets, "ts": now}
             for ev in cn_candidates:
-                hit = cache.get("cnimp_" + _cache_key(ev["title"], ""))
+                hit = cache.get("cnimp2_" + _cache_key(ev["title"], ""))
                 if hit and hit.get("i"):
                     ev["impact_zh"] = hit["i"]
+                    if hit.get("b"):
+                        ev["bullets_zh"] = hit["b"]
         except Exception:
             pass
 
@@ -465,8 +508,8 @@ def translate_events_incremental_deepseek(
             en_rank += 1
             snip = ev["snippet"] if (ev.get("snippet") and ev["snippet"] != ev["title"]) else ""
             ck = _cache_key(ev["title"], snip)
-            need_impact = rank < 35 or ev.get("count", 1) >= 2
-            need_bullets = en_rank <= 15 and bool(snip)
+            need_impact = rank < 45 or ev.get("count", 1) >= 2
+            need_bullets = en_rank <= 30 and bool(snip)
             hit = cache.get(ck)
             has_needed_bullets = (not need_bullets) or ("b" in (hit or {}))
             if hit and hit.get("t") and (not need_impact or hit.get("i") is not None) and has_needed_bullets:
@@ -579,8 +622,28 @@ def _zh_bigrams(text: str) -> set[str]:
     return grams
 
 
+_GENERIC_ENT_STOP = {
+    "ai", "us", "uk", "eu", "cn", "ceo", "cfo", "cto", "new", "top", "big", "pro", "max",
+    "app", "web", "api", "2024", "2025", "2026", "2027", "10", "11", "12", "20", "30", "50", "100",
+    "the", "for", "and", "with", "from", "into", "over", "after", "more", "first", "next", "year",
+}
+_HIGH_SIGNAL_SHORT_ENTS = {"btc", "eth", "fsd", "cve", "fed", "fomc", "cpi", "gdp", "ipo", "etf", "byd", "fda", "nba", "f1", "ios", "ps5"}
+
+
 def _entities(text: str) -> set[str]:
     return {m.lower() for m in _ENTITY_RE.findall(text) if len(m) >= 2}
+
+
+def _anchor_entities(text: str) -> set[str]:
+    anchors = {
+        e for e in _entities(text)
+        if e not in _GENERIC_ENT_STOP
+        and (len(e) >= 4 or any(c.isdigit() for c in e) or e in _HIGH_SIGNAL_SHORT_ENTS)
+    }
+    for label, pat in _ENTITY_RULES:
+        if pat.search(text):
+            anchors.add(f"ent:{label}")
+    return anchors
 
 
 def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
@@ -591,6 +654,7 @@ def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
     zh_texts = [(ev.get("title_zh") or ev.get("title", "")) for ev in events]
     bg_list = [_zh_bigrams(t) for t in zh_texts]
     ent_list = [_entities(f"{ev.get('title','')} {ev.get('title_zh','')}") for ev in events]
+    anchor_list = [_anchor_entities(f"{ev.get('title','')} {ev.get('title_zh','')}") for ev in events]
 
     merged_into: dict[int, int] = {}
     for i in range(len(events)):
@@ -599,6 +663,7 @@ def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
         ei = events[i]
         bgi = bg_list[i]
         enti = ent_list[i]
+        anci = anchor_list[i]
         if len(bgi) < 4:
             continue
         for j in range(i + 1, len(events)):
@@ -615,11 +680,17 @@ def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
             if len(bgj) < 4:
                 continue
             inter = len(bgi & bgj)
-            if inter < 3:
+            if inter < 2:
                 continue
             overlap = inter / min(len(bgi), len(bgj))
             ent_inter = len(enti & ent_list[j])
-            if overlap >= 0.56 or (overlap >= 0.42 and ent_inter >= 2):
+            anc_inter = len(anci & anchor_list[j])
+            should_merge = (
+                (inter >= 3 and overlap >= 0.54)
+                or (inter >= 3 and overlap >= 0.38 and ent_inter >= 2)
+                or (inter >= 2 and overlap >= 0.24 and anc_inter >= 2)
+            )
+            if should_merge:
                 # Merge j into i (prefer keeping higher-signal event as primary)
                 merged_into[j] = i
                 ei["others"].append(
@@ -640,6 +711,8 @@ def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
                 ei["published_ts"] = max(ei.get("published_ts", 0), ej.get("published_ts", 0))
                 if not ei.get("impact_zh") and ej.get("impact_zh"):
                     ei["impact_zh"] = ej["impact_zh"]
+                if not ei.get("bullets_zh") and ej.get("bullets_zh"):
+                    ei["bullets_zh"] = ej["bullets_zh"]
                 # Recompute resonance & baseline signal_score cleanly
                 ei["resonance"] = round(
                     1.0 + 1.15 * math.log2(ei["count"]) + 0.55 * max(0, ei["unique_sources"] - 1), 3
@@ -707,9 +780,36 @@ self.addEventListener("fetch", e => {
 """
 
 
-def write_rss_xml(path: Path, payload: dict, site_url: str = "") -> None:
+_CHANNEL_RSS_META: dict[str, str] = {
+    "finance": "金融宏观",
+    "ai_tech": "AI科技",
+    "ev_auto": "新能源智驾",
+    "dev_sec": "开发安全",
+    "startup": "创投出海",
+    "world": "全球要闻",
+    "science": "科学医药",
+    "crypto": "Web3加密",
+    "cn": "中文商业",
+    "gadgets": "数码效率",
+    "gaming": "游戏影音",
+    "health": "健康长寿",
+    "sports": "体育焦点",
+}
+
+
+def write_rss_xml(
+    path: Path,
+    payload: dict,
+    site_url: str = "",
+    *,
+    category: str | None = None,
+    channel_label: str = "",
+) -> None:
+    evs = payload.get("events", [])
+    if category:
+        evs = [e for e in evs if e.get("category") == category]
     items_xml = []
-    for ev in payload.get("events", [])[:25]:
+    for ev in evs[:25]:
         title = ev.get("title_zh") or ev.get("title", "")
         snip = ev.get("snippet_zh") or ev.get("snippet", "")
         impact = ev.get("impact_zh", "")
@@ -729,18 +829,172 @@ def write_rss_xml(path: Path, payload: dict, site_url: str = "") -> None:
             f"      <description>{html.escape(' | '.join(desc_parts))}</description>\n"
             "    </item>"
         )
+    ch_title = f"信号早报 · {channel_label}" if channel_label else payload.get("title", "信号早报")
+    ch_link = f"{site_url.rstrip('/')}/?cat={category}" if (site_url and category) else (site_url or "https://signal-brief-e8i.pages.dev/")
+    ch_desc = (
+        f"信号早报「{channel_label}」垂直频道实时中文精译 RSS（自动去重降噪 · 每30分钟更新）"
+        if channel_label
+        else f"全球 13 大领域实时中文高纯度早报（自动去重降噪 · {payload.get('feeds_total', 102)} 源双语）"
+    )
     rss = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0">\n'
         "  <channel>\n"
-        f"    <title>{html.escape(payload.get('title', '信号早报'))}</title>\n"
-        f"    <link>{html.escape(site_url or 'https://chengtang1205.github.io/dark-factory-showcase/app/')}</link>\n"
-        f"    <description>全球 13 大领域实时中文高纯度早报（自动去重降噪 · {payload.get('feeds_total', 72)} 源双语）</description>\n"
+        f"    <title>{html.escape(ch_title)}</title>\n"
+        f"    <link>{html.escape(ch_link)}</link>\n"
+        f"    <description>{html.escape(ch_desc)}</description>\n"
         "    <language>zh-CN</language>\n"
         + "\n".join(items_xml)
         + "\n  </channel>\n</rss>\n"
     )
     path.write_text(rss, encoding="utf-8")
+
+
+def _build_audio_broadcast_script(payload: dict) -> str:
+    """Build a crisp ~2.5-minute natural radio anchor script for Microsoft Neural TTS."""
+    gen_at = payload.get("generated_at", "")
+    hm = gen_at.split(" ")[-1] if " " in gen_at else gen_at
+    parts = [f"你好，欢迎收听信号早报，现在是北京时间 {hm}。"]
+
+    mkt = payload.get("market_ticker") or []
+    mkt_bits = []
+    for sym in ("^GSPC", "000001.SS", "GC=F", "BTC-USD"):
+        m = next((x for x in mkt if x.get("symbol") == sym), None)
+        if m:
+            d = "上涨" if float(m.get("pct", 0)) >= 0 else "下跌"
+            mkt_bits.append(f"{m['label']}{d}百分之{abs(float(m['pct'])):.1f}")
+    if mkt_bits:
+        parts.append("先看全球行情脉搏：" + "，".join(mkt_bits) + "。")
+
+    dig = payload.get("daily_digest") or {}
+    if dig.get("summary"):
+        hl = dig.get("headline", "")
+        parts.append(f"今日核心主题：{hl}。{dig['summary']}")
+
+    evs = payload.get("events") or []
+    parts.append("接下来为你播报今日 6 条最高信号热点。")
+    for idx, ev in enumerate(evs[:6], 1):
+        t = (ev.get("title_zh") or ev.get("title", "")).strip()
+        imp = (ev.get("impact_zh") or "").strip()
+        line = f"第 {idx} 条，{t}。"
+        if imp:
+            line += f"核心影响：{imp}"
+            if not line.endswith(("。", "！", "？")):
+                line += "。"
+        parts.append(line)
+
+    parts.append("以上就是本期信号早报核心速览，感谢收听，祝你高效顺心。")
+    return "\n".join(parts)
+
+
+def generate_daily_audio_mp3(
+    payload: dict,
+    app_dir: Path,
+    voice: str = "zh-CN-XiaoxiaoNeural",
+    rate: str = "+6%",
+) -> dict:
+    """Synthesize (or reuse cached) studio-grade daily MP3 anchor audio via Microsoft edge-tts."""
+    try:
+        import edge_tts  # type: ignore
+    except ImportError:
+        return {}
+
+    script = _build_audio_broadcast_script(payload)
+    script_hash = hashlib.sha256(f"{voice}|{rate}|{script}".encode("utf-8")).hexdigest()[:16]
+    data_dir = app_dir / "data"
+    arch_dir = data_dir / "archive"
+    arch_dir.mkdir(parents=True, exist_ok=True)
+    cache_mp3 = arch_dir / "audio_latest.mp3"
+    cache_meta = arch_dir / "audio_latest.meta.json"
+    out_mp3 = data_dir / "daily_brief.mp3"
+
+    # Reuse cached MP3 in 0ms if top stories & digest are unchanged
+    if cache_mp3.exists() and cache_meta.exists() and cache_mp3.stat().st_size > 10000:
+        try:
+            m = json.loads(cache_meta.read_text(encoding="utf-8"))
+            if m.get("audio_hash") == script_hash:
+                shutil.copy2(cache_mp3, out_mp3)
+                return {
+                    "audio_mp3": "./data/daily_brief.mp3",
+                    "audio_bytes": int(out_mp3.stat().st_size),
+                    "audio_duration_sec": int(m.get("audio_duration_sec", 120)),
+                    "audio_voice": "微软晓晓 AI 主播",
+                    "audio_hash": script_hash,
+                }
+        except Exception:
+            pass
+
+    async def _run() -> None:
+        comm = edge_tts.Communicate(script, voice=voice, rate=rate)
+        await asyncio.wait_for(comm.save(str(out_mp3)), timeout=35.0)
+
+    try:
+        asyncio.run(_run())
+        if out_mp3.exists() and out_mp3.stat().st_size > 10000:
+            sz = int(out_mp3.stat().st_size)
+            # edge-tts outputs 48 kbps mono MP3 (~6000 bytes/sec)
+            dur = max(15, round(sz / 6000.0))
+            meta = {
+                "audio_mp3": "./data/daily_brief.mp3",
+                "audio_bytes": sz,
+                "audio_duration_sec": dur,
+                "audio_voice": "微软晓晓 AI 主播",
+                "audio_hash": script_hash,
+                "generated_at": payload.get("generated_at", ""),
+            }
+            shutil.copy2(out_mp3, cache_mp3)
+            cache_meta.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+            return {k: meta[k] for k in ("audio_mp3", "audio_bytes", "audio_duration_sec", "audio_voice", "audio_hash")}
+    except Exception:
+        # Fallback to previous cached MP3 if synthesis transiently fails
+        if cache_mp3.exists() and cache_mp3.stat().st_size > 10000:
+            shutil.copy2(cache_mp3, out_mp3)
+            sz = int(out_mp3.stat().st_size)
+            return {
+                "audio_mp3": "./data/daily_brief.mp3",
+                "audio_bytes": sz,
+                "audio_duration_sec": max(15, round(sz / 6000.0)),
+                "audio_voice": "微软晓晓 AI 主播",
+                "audio_hash": script_hash,
+            }
+    return {}
+
+
+def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal-brief-e8i.pages.dev/") -> None:
+    """Write an Apple Podcasts / Xiaoyuzhou compatible Podcast RSS feed for the daily AI audio brief."""
+    if not payload.get("audio_mp3") or not payload.get("audio_bytes"):
+        return
+    base = site_url.rstrip("/")
+    mp3_url = f"{base}/data/daily_brief.mp3?v={payload.get('audio_hash', '1')}"
+    dig = payload.get("daily_digest") or {}
+    ep_title = f"信号早报 ({payload.get('generated_at', '')}) · {dig.get('headline') or '全球高信号热点速览'}"
+    ep_desc = dig.get("summary") or "全球 13 大领域高信号实时中文 AI 语音早报。"
+    pub_dt = datetime.fromtimestamp(payload.get("generated_ts") or time.time(), tz=timezone.utc)
+    dur = int(payload.get("audio_duration_sec") or 120)
+    dur_str = f"{dur // 60:02d}:{dur % 60:02d}"
+    xml_txt = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">\n'
+        "  <channel>\n"
+        "    <title>信号早报 · 每日 3 分钟 AI 语音早报</title>\n"
+        f"    <link>{html.escape(base + '/')}</link>\n"
+        "    <language>zh-CN</language>\n"
+        "    <description>聚合全球 102 个中英文一手信源、13 大垂直板块，由 DeepSeek 主编提炼并由微软真人级神经语音播报。</description>\n"
+        "    <itunes:author>信号早报 AI 主编</itunes:author>\n"
+        f'    <itunes:image href="{html.escape(base + "/og-cover.png")}" />\n'
+        "    <itunes:explicit>false</itunes:explicit>\n"
+        "    <item>\n"
+        f"      <title>{html.escape(ep_title)}</title>\n"
+        f"      <description>{html.escape(ep_desc)}</description>\n"
+        f'      <guid isPermaLink="false">signal-brief-audio-{html.escape(str(payload.get("audio_hash", "latest")))}</guid>\n'
+        f"      <pubDate>{format_datetime(pub_dt)}</pubDate>\n"
+        f'      <enclosure url="{html.escape(mp3_url)}" length="{int(payload.get("audio_bytes", 0))}" type="audio/mpeg" />\n'
+        f"      <itunes:duration>{dur_str}</itunes:duration>\n"
+        "    </item>\n"
+        "  </channel>\n"
+        "</rss>\n"
+    )
+    path.write_text(xml_txt, encoding="utf-8")
 
 
 _MARKET_SYMBOLS: list[tuple[str, str, str, int]] = [
@@ -847,9 +1101,13 @@ _ENTITY_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("SpaceX太空", re.compile(r"\bspacex\b|\bnasa\b|星舰|航天|太空", re.I)),
     ("网络安全", re.compile(r"encryption|cryptography|zero-day|\bcve\b|ransomware|hack|breach|漏洞|密码学|攻击|安全风险", re.I)),
     ("任天堂", re.compile(r"\bnintendo\b|switch\s*2?|任天堂", re.I)),
-    ("NBA", re.compile(r"(?<![a-z])nba(?![a-z])|\blakers\b|\bwarriors\b|\bceltics\b", re.I)),
-    ("F1赛车", re.compile(r"formula\s*1|(?<![a-z])f1(?![a-z])|verstappen|hamilton|ferrari", re.I)),
-    ("睡眠健康", re.compile(r"\bsleep\b|longevity|nutrition|mental health|睡眠|抗衰|长寿|心理健康", re.I)),
+    ("Steam游戏", re.compile(r"\bsteam\b|\bvalve\b|playstation|\bps5\b|\bxbox\b|主机游戏", re.I)),
+    ("影音流媒体", re.compile(r"\bnetflix\b|\bdisney\b|box office|电影|票房|动画|流媒体", re.I)),
+    ("GitHub开源", re.compile(r"\bgithub\b|\blinux\b|\bopen\s*source\b|开源", re.I)),
+    ("NBA", re.compile(r"(?<![a-z])nba(?![a-z])|\blakers\b|\bwarriors\b|\bceltics\b|篮球", re.I)),
+    ("足球英超", re.compile(r"premier league|champions league|\bfifa\b|英超|欧冠|足球", re.I)),
+    ("F1赛车", re.compile(r"formula\s*1|(?<![a-z])f1(?![a-z])|verstappen|hamilton|ferrari|赛车", re.I)),
+    ("睡眠健康", re.compile(r"\bsleep\b|longevity|nutrition|mental health|obesity|睡眠|抗衰|长寿|心理|减重|肥胖", re.I)),
 ]
 
 _MARKET_SCOPE_RE = re.compile(
@@ -1018,4 +1276,13 @@ def write_pwa_app_bundle(
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
     (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
     write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url="https://signal-brief-e8i.pages.dev/")
+    for ch_id, ch_lbl in _CHANNEL_RSS_META.items():
+        write_rss_xml(
+            app_dir / f"rss-{ch_id}.xml",
+            payload_with_dates,
+            site_url="https://signal-brief-e8i.pages.dev/",
+            category=ch_id,
+            channel_label=ch_lbl,
+        )
+    write_podcast_xml(app_dir / "podcast.xml", payload_with_dates, site_url="https://signal-brief-e8i.pages.dev/")
     return dates

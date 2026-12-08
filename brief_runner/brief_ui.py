@@ -613,15 +613,19 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
     font-size: 11px; color: var(--muted); background: var(--code-bg);
   }
 
-  /* Floating Commute Audio Brief Bar */
+  /* Floating Commute Audio Brief Bar (Dual-Mode: Studio MP3 + Web Speech TTS) */
   .audio-bar {
     display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 80;
-    width: min(640px, calc(100vw - 24px)); background: var(--surface); border: 1.5px solid var(--accent);
+    width: min(680px, calc(100vw - 24px)); background: var(--surface); border: 1.5px solid var(--accent);
     border-radius: 14px; padding: 10px 14px; box-shadow: 0 18px 46px rgba(0,0,0,0.52);
-    align-items: center; gap: 10px; flex-wrap: wrap;
+    flex-direction: column; gap: 7px;
   }
   .audio-bar.open { display: flex; }
-  .audio-info { flex: 1; min-width: 180px; overflow: hidden; }
+  .audio-top-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+  .audio-prog-row { display: none; align-items: center; gap: 8px; width: 100%; font-size: 11px; color: var(--muted); }
+  .audio-prog-row.show { display: flex; }
+  .audio-seek { flex: 1; accent-color: var(--accent); cursor: pointer; height: 4px; }
+  .audio-info { flex: 1; min-width: 150px; overflow: hidden; }
   .audio-track { font-size: 12.6px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .audio-sub { font-size: 11px; color: var(--accent); }
 
@@ -820,6 +824,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
           <button type="button" class="preset-btn" data-chpack="geek">🛠️ 极客开发包</button>
           <button type="button" class="preset-btn" data-chpack="life">🎉 生活破圈包</button>
           <button type="button" class="act-btn" id="shareCurChBtn" style="margin-left:auto;">🔗 复制当前频道链接</button>
+          <a class="act-btn" id="curChRssLink" style="text-decoration:none; display:none;" href="./rss.xml" target="_blank" rel="noopener noreferrer">📡 本频道 RSS</a>
         </div>
         <div class="ch-mgr-grid" id="chMgrGrid"></div>
       </div>
@@ -894,8 +899,8 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
 
       <section class="side-card m-side-extra" id="radarPanel" style="display:none;">
         <div class="side-head">
-          <span class="side-title">🔥 今日热词雷达</span>
-          <span style="font-size:11px; color:var(--muted);">点击追踪全天脉络</span>
+          <span class="side-title" id="radarTitle">🔥 今日热词雷达</span>
+          <span style="font-size:11px; color:var(--muted);">点击追踪脉络</span>
         </div>
         <div class="radar-wrap" id="radarWrap"></div>
       </section>
@@ -962,30 +967,39 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   </div>
 </div>
 
-<!-- Floating Commute Audio Bar -->
+<!-- Floating Commute Audio Bar (Studio MP3 Anchor + Web Speech TTS) -->
+<audio id="briefAudioEl" preload="none"></audio>
 <div class="audio-bar" id="audioBar">
-  <button class="btn accent" id="audioPlayPauseBtn" style="padding:5px 11px;">⏸ 暂停</button>
-  <button class="btn" id="audioPrevBtn" style="padding:5px 8px;">⏮</button>
-  <button class="btn" id="audioNextBtn" style="padding:5px 8px;">⏭</button>
-  <div class="audio-info">
-    <div class="audio-track" id="audioTrackTitle">准备播报今日早报...</div>
-    <div class="audio-sub" id="audioTrackSub">通勤语音播客 · 浏览器本地合成</div>
+  <div class="audio-top-row">
+    <button class="btn accent" id="audioPlayPauseBtn" style="padding:5px 11px;">⏸ 暂停</button>
+    <button class="btn" id="audioPrevBtn" style="padding:5px 8px;" title="后退15秒 / 上一条">⏮</button>
+    <button class="btn" id="audioNextBtn" style="padding:5px 8px;" title="前进15秒 / 下一条">⏭</button>
+    <div class="audio-info">
+      <div class="audio-track" id="audioTrackTitle">准备播报今日早报...</div>
+      <div class="audio-sub" id="audioTrackSub">通勤语音播客</div>
+    </div>
+    <button class="btn" id="audioModeBtn" style="padding:4px 8px; font-size:11.2px; display:none;" title="切换真人主播 MP3 或逐条朗读">📋 逐条</button>
+    <button class="btn mono" id="audioRateBtn" style="padding:4px 8px; font-size:11.5px;">1.15×</button>
+    <button class="btn" id="audioCloseBtn" style="padding:4px 8px; font-size:11.5px;">✕</button>
   </div>
-  <button class="btn mono" id="audioRateBtn" style="padding:4px 8px; font-size:11.5px;">1.15×</button>
-  <button class="btn" id="audioCloseBtn" style="padding:4px 8px; font-size:11.5px;">✕</button>
+  <div class="audio-prog-row" id="audioProgRow">
+    <span class="mono" id="audioCurTime">00:00</span>
+    <input type="range" class="audio-seek" id="audioSeek" min="0" max="100" value="0" step="0.5" />
+    <span class="mono" id="audioDurTime">00:00</span>
+  </div>
 </div>
 
-<!-- Poster Modal -->
+<!-- Poster Modal (Supports 5-Story Brief Poster & Single-Story 3:4 Social Card) -->
 <div class="modal-mask" id="posterModal">
   <div class="modal-box">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <strong style="font-size:14px;">🖼️ 今日早报长图海报（保存发微信群 / 朋友圈）</strong>
+      <strong style="font-size:14px;" id="posterModalTitle">🖼️ 今日早报长图海报（保存发微信群 / 朋友圈）</strong>
       <button class="btn" id="closePosterBtn" style="padding:3px 9px; font-size:12px;">✕</button>
     </div>
     <img class="poster-preview" id="posterImg" alt="信号早报海报" />
     <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
       <button class="btn" id="posterThemeToggleBtn">🌓 深浅切换</button>
-      <a class="btn accent" id="posterDownloadLink" download="signal-brief-poster.png">⬇️ 下载高清长图</a>
+      <a class="btn accent" id="posterDownloadLink" download="signal-brief-poster.png">⬇️ 下载高清卡片</a>
     </div>
   </div>
 </div>
@@ -1484,9 +1498,36 @@ function renderHeader() {
   }
 
   renderDigest();
+  renderRadar();
+}
 
-  const radar = D.hot_entities || [];
+function renderRadar() {
   const rPanel = document.getElementById("radarPanel");
+  const titleEl = document.getElementById("radarTitle");
+  let radar = [];
+  if (activeCat !== "all" && activeCat !== "saved" && CAT_META[activeCat]) {
+    const map = {};
+    for (const ev of D.events) {
+      if (ev.category !== activeCat) continue;
+      for (const ent of (ev.entities || [])) {
+        if (!map[ent]) map[ent] = { name: ent, count: 0, score: 0, bullish: 0, bearish: 0, risk: 0 };
+        map[ent].count++;
+        map[ent].score += Number(ev.signal_score || 1);
+        if (ev.sentiment === "bullish" || ev.sentiment === "bearish" || ev.sentiment === "risk") map[ent][ev.sentiment]++;
+      }
+    }
+    const chRadar = Object.values(map).sort((a, b) => (b.count - a.count) || (b.score - a.score)).slice(0, 10);
+    if (chRadar.length >= 2) {
+      radar = chRadar;
+      if (titleEl) titleEl.textContent = `🔥 ${CAT_META[activeCat].short}热词雷达`;
+    } else {
+      radar = D.hot_entities || [];
+      if (titleEl) titleEl.textContent = "🔥 今日热词雷达";
+    }
+  } else {
+    radar = D.hot_entities || [];
+    if (titleEl) titleEl.textContent = "🔥 今日热词雷达";
+  }
   if (radar.length) {
     rPanel.style.display = "block";
     document.getElementById("radarWrap").innerHTML = radar.map(r => {
@@ -1601,8 +1642,22 @@ function renderTabs() {
     forceGlobalDigest = false;
     renderTabs();
     renderDigest();
+    renderRadar();
     renderList(true);
   }));
+
+  // Sync dynamic per-channel RSS link in Channel Manager & More Menu
+  const chRss = document.getElementById("curChRssLink");
+  if (chRss) {
+    if (IS_STANDALONE_APP) {
+      chRss.style.display = "inline-flex";
+      const isSpecific = activeCat !== "all" && activeCat !== "saved" && CAT_META[activeCat];
+      chRss.href = isSpecific ? `./rss-${activeCat}.xml` : "./rss.xml";
+      chRss.textContent = isSpecific ? `📡 订阅「${CAT_META[activeCat].short}」RSS` : "📡 订阅全站 RSS";
+    } else {
+      chRss.style.display = "none";
+    }
+  }
 
   // Update Channel Manager button & grid
   const visibleChCnt = TOPIC_ORDER.length - hiddenSet.size;
@@ -1770,6 +1825,7 @@ function renderList(resetPage = false) {
             </div>
             <div class="act-row">
               <button type="button" class="act-btn" data-open-id="${esc(ev.id)}">📖 速读${hasMoreDetail ? ` (${(ev.bullets_zh||[]).length ? "要点" : `${(ev.others||[]).length+1}源`})` : ""}</button>
+              <button type="button" class="act-btn" data-card-poster="${esc(ev.id)}" title="生成 3:4 小红书/朋友圈精美单条卡片海报">🖼️</button>
               <button type="button" class="act-btn ${isSaved ? "on" : ""}" data-save="${esc(ev.id)}">${isSaved ? "★" : "☆"}</button>
               <button type="button" class="act-btn" data-read="${esc(ev.id)}">${isRead ? "↺" : "✓"}</button>
             </div>
@@ -1780,6 +1836,7 @@ function renderList(resetPage = false) {
   }
 
   listEl.querySelectorAll("[data-open-id]").forEach(el => el.addEventListener("click", () => openReaderById(el.dataset.openId)));
+  listEl.querySelectorAll("[data-card-poster]").forEach(el => el.addEventListener("click", () => openSingleCardPoster(el.dataset.cardPoster)));
   listEl.querySelectorAll("[data-ent]").forEach(el => el.addEventListener("click", () => toggleEntity(el.dataset.ent)));
   listEl.querySelectorAll("[data-save]").forEach(btn => btn.addEventListener("click", () => toggleSave(btn.dataset.save)));
   listEl.querySelectorAll("[data-read]").forEach(btn => btn.addEventListener("click", () => toggleRead(btn.dataset.read)));
@@ -1879,6 +1936,7 @@ function openReaderById(id) {
     <div style="font-size:11.8px;color:var(--muted);padding:8px 10px;border-radius:8px;background:var(--code-bg);margin:10px 0;">📐 ${esc(sig.breakdown)}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
       <a class="btn accent" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">↗ 阅读原文</a>
+      <button type="button" class="btn share" id="rdrPosterBtn">🖼️ 分享卡片</button>
       <button type="button" class="btn ${isSaved ? "saved-on" : ""}" id="rdrSaveBtn">${isSaved ? "★ 已收藏" : "☆ 收藏"}</button>
       <button type="button" class="btn" id="rdrSpeakBtn">🎧 朗读本条</button>
     </div>
@@ -1894,6 +1952,7 @@ function openReaderById(id) {
     ${timelineHtml}
   `;
   const aiPrompt = buildAskAiPrompt(ev);
+  document.getElementById("rdrPosterBtn").addEventListener("click", () => openSingleCardPoster(id));
   document.getElementById("rdrSaveBtn").addEventListener("click", () => { toggleSave(id); openReaderById(id); });
   document.getElementById("rdrSpeakBtn").addEventListener("click", () => startAudioPlaylist([{ title: disp.primaryTitle, text: `${disp.primaryTitle}。${ev.impact_zh ? "核心影响：" + ev.impact_zh + "。" : ""}${disp.snippet || ""}` }]));
   document.getElementById("askCopyBtn").addEventListener("click", async () => {
@@ -1937,9 +1996,9 @@ function closeCmdPalette() {
 }
 function buildCmdCommands() {
   const cmds = [
-    { group: "⚡ 快捷操作", label: "🎧 语音播报今日早报", sub: "通勤播客", kw: "audio 听 播客 朗读 语音", run: () => startAudioPlaylist(buildBriefPlaylist()) },
+    { group: "⚡ 快捷操作", label: "🎧 语音播报今日早报", sub: hasStudioMp3() ? "真人AI主播" : "通勤播客", kw: "audio mp3 听 播客 朗读 语音", run: () => hasStudioMp3() ? startStudioMp3() : startAudioPlaylist(buildBriefPlaylist()) },
     { group: "⚡ 快捷操作", label: viewMode === "wire" ? "📰 切换至杂志卡片视图" : "⚡ 切换至 7×24 电报时间轴视图", sub: "视图", kw: "wire card 电报 杂志 视图", run: () => { viewMode = viewMode === "wire" ? "card" : "wire"; localStorage.setItem(VIEW_KEY, viewMode); renderList(true); } },
-    { group: "⚡ 快捷操作", label: "🖼️ 生成今日早报高清长图海报", sub: "分享", kw: "poster 海报 长图 微信", run: () => { posterLightMode = document.documentElement.getAttribute("data-theme") === "light"; renderPosterPng(); document.getElementById("posterModal").classList.add("open"); } },
+    { group: "⚡ 快捷操作", label: "🖼️ 生成今日早报高清长图海报", sub: "分享", kw: "poster 海报 长图 微信", run: () => { posterMode = "brief"; posterLightMode = document.documentElement.getAttribute("data-theme") === "light"; renderActivePoster(); document.getElementById("posterModal").classList.add("open"); } },
     { group: "⚡ 快捷操作", label: "🔤 切换标准 / 舒适大字号", sub: fontSize === "lg" ? "当前大字" : "当前标准", kw: "font 大字 字号 阅读", run: toggleFontSize },
     { group: "⚡ 快捷操作", label: "🌓 切换深色 / 浅色主题", sub: "外观", kw: "theme dark light 主题 深色 浅色", run: () => { const c = document.documentElement.getAttribute("data-theme"); document.documentElement.setAttribute("data-theme", c === "dark" ? "light" : "dark"); } },
     { group: "⚡ 快捷操作", label: "📋 导出收藏夹 Markdown", sub: `${Object.keys(savedMap).length} 条`, kw: "export markdown 收藏 notion obsidian", run: () => document.getElementById("exportSavedMdBtn").click() },
@@ -1948,7 +2007,7 @@ function buildCmdCommands() {
   for (const k of ["all", ...TOPIC_ORDER]) {
     cmds.push({
       group: "📂 切换频道", label: CAT_META[k].label, sub: "频道", kw: `${k} ${CAT_META[k].label} ${CAT_META[k].short} 频道`,
-      run: () => { activeCat = k; forceGlobalDigest = false; renderTabs(); renderDigest(); renderList(true); },
+      run: () => { activeCat = k; forceGlobalDigest = false; renderTabs(); renderDigest(); renderRadar(); renderList(true); },
     });
   }
   cmds.push({
@@ -2030,10 +2089,19 @@ document.getElementById("cmdInput").addEventListener("keydown", e => {
   else if (e.key === "Escape") { e.preventDefault(); closeCmdPalette(); }
 });
 
-/* ---- Floating Commute Audio Podcast Player (Web Speech API) ---- */
+/* ---- Dual-Mode Commute Audio Player (Studio Microsoft Neural MP3 + Web Speech TTS) ---- */
+const audioEl = document.getElementById("briefAudioEl");
+let audioMode = "tts"; // "mp3" | "tts"
 let audioQueue = [], audioIdx = 0, audioPlaying = false, audioRate = 1.15;
 const RATES = [1.0, 1.15, 1.35, 1.5];
 
+function fmtMMSS(sec) {
+  const s = Math.max(0, Math.floor(Number(sec || 0)));
+  return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
+}
+function hasStudioMp3() {
+  return !!(IS_STANDALONE_APP && D.audio_mp3 && location.protocol.startsWith("http"));
+}
 function buildBriefPlaylist() {
   const list = [];
   const dig = getActiveDigest();
@@ -2047,15 +2115,53 @@ function buildBriefPlaylist() {
   });
   return list;
 }
+function setupMediaSession() {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: `信号早报 · ${(D.daily_digest && D.daily_digest.headline) || "今日 3 分钟语音早报"}`,
+      artist: D.audio_voice || "微软晓晓 AI 主播",
+      album: `${D.generated_at || ""} · 信号早报`,
+      artwork: [{ src: "./og-cover.png", sizes: "600x315", type: "image/png" }],
+    });
+    navigator.mediaSession.setActionHandler("play", () => { audioEl.play().catch(() => {}); });
+    navigator.mediaSession.setActionHandler("pause", () => { audioEl.pause(); });
+    navigator.mediaSession.setActionHandler("seekbackward", () => { audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 15); });
+    navigator.mediaSession.setActionHandler("seekforward", () => { audioEl.currentTime = Math.min(audioEl.duration || 0, (audioEl.currentTime || 0) + 15); });
+  } catch (_) {}
+}
+function startStudioMp3() {
+  if (!hasStudioMp3()) { startAudioPlaylist(buildBriefPlaylist()); return; }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  audioMode = "mp3";
+  audioQueue = [];
+  const srcUrl = `${D.audio_mp3}?v=${encodeURIComponent(D.audio_hash || String(D.generated_ts || 1))}`;
+  if (!audioEl.dataset.loadedSrc || audioEl.dataset.loadedSrc !== srcUrl) {
+    audioEl.src = srcUrl;
+    audioEl.dataset.loadedSrc = srcUrl;
+  }
+  audioEl.playbackRate = audioRate;
+  setupMediaSession();
+  audioEl.play().then(() => {
+    audioPlaying = true;
+    syncAudioUI();
+  }).catch(() => {
+    toast("⚠️ 音频加载中或被拦截，已切换浏览器本地朗读");
+    startAudioPlaylist(buildBriefPlaylist());
+  });
+  syncAudioUI();
+}
 function speakCurrent() {
   if (!("speechSynthesis" in window)) { toast("⚠️ 当前浏览器不支持语音播报"); return; }
+  audioEl.pause();
+  audioMode = "tts";
   window.speechSynthesis.cancel();
   if (audioIdx < 0 || audioIdx >= audioQueue.length) { stopAudio(); return; }
   const item = audioQueue[audioIdx];
   const u = new SpeechSynthesisUtterance(item.text);
   u.lang = "zh-CN";
   u.rate = audioRate;
-  u.onend = () => { if (audioPlaying && audioIdx + 1 < audioQueue.length) { audioIdx++; speakCurrent(); } else if (audioPlaying) { stopAudio(); toast("✅ 今日早报语音播报完毕"); } };
+  u.onend = () => { if (audioMode === "tts" && audioPlaying && audioIdx + 1 < audioQueue.length) { audioIdx++; speakCurrent(); } else if (audioMode === "tts" && audioPlaying) { stopAudio(); toast("✅ 今日早报语音播报完毕"); } };
   u.onerror = () => { audioPlaying = false; syncAudioUI(); };
   audioPlaying = true;
   syncAudioUI();
@@ -2064,29 +2170,68 @@ function speakCurrent() {
 function syncAudioUI() {
   const bar = document.getElementById("audioBar");
   const btn = document.getElementById("audioBtn");
-  const item = audioQueue[audioIdx];
-  bar.classList.toggle("open", audioQueue.length > 0);
+  const progRow = document.getElementById("audioProgRow");
+  const modeBtn = document.getElementById("audioModeBtn");
+  const isOpen = (audioMode === "mp3" && (audioPlaying || !!audioEl.dataset.loadedSrc)) || audioQueue.length > 0;
+  bar.classList.toggle("open", isOpen);
   btn.classList.toggle("audio-on", audioPlaying);
   btn.textContent = audioPlaying ? "🔊 播报中" : "🎧 听早报";
   document.getElementById("audioPlayPauseBtn").textContent = audioPlaying ? "⏸ 暂停" : "▶ 继续";
   document.getElementById("audioRateBtn").textContent = `${audioRate}×`;
-  if (item) {
-    document.getElementById("audioTrackTitle").textContent = item.title;
-    document.getElementById("audioTrackSub").textContent = `通勤播客 · 第 ${audioIdx + 1} / ${audioQueue.length} 段`;
+  modeBtn.style.display = hasStudioMp3() ? "inline-flex" : "none";
+
+  if (audioMode === "mp3") {
+    progRow.classList.add("show");
+    modeBtn.textContent = "📋 逐条";
+    const hl = (D.daily_digest && D.daily_digest.headline) ? D.daily_digest.headline : "今日 3 分钟全局早报";
+    document.getElementById("audioTrackTitle").textContent = `🎙️ ${hl}`;
+    document.getElementById("audioTrackSub").textContent = `${D.audio_voice || "微软晓晓 AI 主播"} · 支持手机锁屏后台播放`;
+    const dur = isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : (D.audio_duration_sec || 120);
+    const cur = audioEl.currentTime || 0;
+    document.getElementById("audioCurTime").textContent = fmtMMSS(cur);
+    document.getElementById("audioDurTime").textContent = fmtMMSS(dur);
+    document.getElementById("audioSeek").value = dur > 0 ? String((cur / dur) * 100) : "0";
+  } else {
+    progRow.classList.remove("show");
+    modeBtn.textContent = "🎙️ 主播";
+    const item = audioQueue[audioIdx];
+    if (item) {
+      document.getElementById("audioTrackTitle").textContent = item.title;
+      document.getElementById("audioTrackSub").textContent = `逐条朗读 · 第 ${audioIdx + 1} / ${audioQueue.length} 段`;
+    }
   }
 }
 function startAudioPlaylist(list) {
   if (!list.length) { toast("暂无可播报内容"); return; }
+  audioEl.pause();
+  audioMode = "tts";
   audioQueue = list; audioIdx = 0; speakCurrent();
 }
 function stopAudio() {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  audioEl.pause();
+  audioEl.currentTime = 0;
+  delete audioEl.dataset.loadedSrc;
   audioPlaying = false; audioQueue = []; audioIdx = 0; syncAudioUI();
 }
 
+audioEl.addEventListener("timeupdate", () => { if (audioMode === "mp3") syncAudioUI(); });
+audioEl.addEventListener("play", () => { if (audioMode === "mp3") { audioPlaying = true; syncAudioUI(); } });
+audioEl.addEventListener("pause", () => { if (audioMode === "mp3") { audioPlaying = false; syncAudioUI(); } });
+audioEl.addEventListener("ended", () => { if (audioMode === "mp3") { audioPlaying = false; syncAudioUI(); toast("✅ 今日 AI 语音早报播报完毕"); } });
+document.getElementById("audioSeek").addEventListener("input", e => {
+  if (audioMode === "mp3" && isFinite(audioEl.duration) && audioEl.duration > 0) {
+    audioEl.currentTime = (Number(e.target.value) / 100) * audioEl.duration;
+  }
+});
+document.getElementById("audioModeBtn").addEventListener("click", () => {
+  if (audioMode === "mp3") startAudioPlaylist(buildBriefPlaylist());
+  else startStudioMp3();
+});
 document.getElementById("audioBtn").addEventListener("click", () => {
-  if (audioQueue.length) { document.getElementById("audioBar").classList.add("open"); return; }
-  startAudioPlaylist(buildBriefPlaylist());
+  if (audioPlaying) { document.getElementById("audioBar").classList.add("open"); return; }
+  if (hasStudioMp3()) startStudioMp3();
+  else startAudioPlaylist(buildBriefPlaylist());
 });
 document.getElementById("playDigestBtn").addEventListener("click", () => {
   const dig = getActiveDigest();
@@ -2097,20 +2242,35 @@ document.getElementById("digestScopeBtn").addEventListener("click", () => {
   renderDigest();
 });
 document.getElementById("audioPlayPauseBtn").addEventListener("click", () => {
+  if (audioMode === "mp3") {
+    if (audioEl.paused) audioEl.play().catch(() => {}); else audioEl.pause();
+    return;
+  }
   if (!("speechSynthesis" in window)) return;
   if (audioPlaying) { window.speechSynthesis.pause(); audioPlaying = false; syncAudioUI(); }
   else if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); audioPlaying = true; syncAudioUI(); }
   else { speakCurrent(); }
 });
-document.getElementById("audioPrevBtn").addEventListener("click", () => { if (audioIdx > 0) { audioIdx--; speakCurrent(); } });
-document.getElementById("audioNextBtn").addEventListener("click", () => { if (audioIdx + 1 < audioQueue.length) { audioIdx++; speakCurrent(); } });
+document.getElementById("audioPrevBtn").addEventListener("click", () => {
+  if (audioMode === "mp3") { audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 15); syncAudioUI(); return; }
+  if (audioIdx > 0) { audioIdx--; speakCurrent(); }
+});
+document.getElementById("audioNextBtn").addEventListener("click", () => {
+  if (audioMode === "mp3") { audioEl.currentTime = Math.min(audioEl.duration || 0, (audioEl.currentTime || 0) + 15); syncAudioUI(); return; }
+  if (audioIdx + 1 < audioQueue.length) { audioIdx++; speakCurrent(); }
+});
 document.getElementById("audioRateBtn").addEventListener("click", () => {
   audioRate = RATES[(RATES.indexOf(audioRate) + 1) % RATES.length];
-  if (audioPlaying) speakCurrent(); else syncAudioUI();
+  if (audioMode === "mp3") { audioEl.playbackRate = audioRate; syncAudioUI(); }
+  else if (audioPlaying) speakCurrent();
+  else syncAudioUI();
 });
 document.getElementById("audioCloseBtn").addEventListener("click", stopAudio);
 
-/* ---- Canvas High-Res Poster Generator ---- */
+/* ---- Canvas High-Res Poster Generator (5-Story Brief + 3:4 Single-Story Social Card) ---- */
+let posterMode = "brief"; // "brief" | "card"
+let posterCardEventId = null;
+
 function wrapCanvasText(ctx, text, maxW, maxLines = 3) {
   const chars = Array.from(String(text || ""));
   const lines = []; let cur = "";
@@ -2123,6 +2283,121 @@ function wrapCanvasText(ctx, text, maxW, maxLines = 3) {
   if (cur && lines.length < maxLines) lines.push(cur);
   if (lines.length === maxLines && chars.length > lines.join("").length) lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
   return lines;
+}
+function renderSingleCardPosterPng(ev) {
+  const disp = getEventDisplay(ev);
+  const sig = computeSignal(ev, parseCustomKws(prefs.customKwRaw));
+  const meta = CAT_META[ev.category] || { label: ev.category, short: ev.category };
+  const W = 900, H = 1200, pad = 54, innerW = W - pad * 2;
+  const light = posterLightMode;
+  const C = light
+    ? { bg: "#f4f7fb", surface: "#ffffff", border: "#d7e2ef", text: "#0f172a", muted: "#52637d", accent: "#0284c7", purple: "#7e22ce", amber: "#b45309", soft: "#e0f2fe", up: "#dc2626", down: "#15803d" }
+    : { bg: "#070b14", surface: "#0f172a", border: "#233152", text: "#eef3fb", muted: "#8b9ec0", accent: "#38bdf8", purple: "#a855f7", amber: "#f59e0b", soft: "rgba(56,189,248,0.13)", up: "#f43f5e", down: "#22c55e" };
+  const fb = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif';
+  const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  // Top brand gradient ribbon
+  const grad = ctx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, C.accent); grad.addColorStop(1, C.purple);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 12);
+
+  // Main editorial card frame
+  ctx.fillStyle = C.surface; ctx.strokeStyle = C.border; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(pad, 48, innerW, H - 180, 24); ctx.fill(); ctx.stroke();
+
+  let y = 104;
+  // Category + Sentiment + Time pill row
+  ctx.fillStyle = C.accent; ctx.font = `800 22px ${fb}`;
+  const sentTxt = ev.sentiment === "bullish" ? "  ·  📈 偏利好" : (ev.sentiment === "bearish" ? "  ·  📉 偏利空" : (ev.sentiment === "risk" ? "  ·  ⚠️ 风险警示" : ""));
+  ctx.fillText(`⚡ 信号早报  ·  ${meta.label}${sentTxt}`, pad + 40, y);
+  y += 38;
+  ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
+  ctx.fillText(`${ev.source}  ·  ${fmtExactTime(ev.published_ts) || D.generated_at} (GMT+8)${(ev.count || 1) >= 2 ? `  ·  🔥 ${ev.count} 篇跨源交叉验证` : ""}`, pad + 40, y);
+
+  y += 56;
+  // Bold headline (up to 3 lines)
+  ctx.fillStyle = C.text; ctx.font = `900 40px ${fb}`;
+  const titleLines = wrapCanvasText(ctx, disp.primaryTitle, innerW - 80, 3);
+  titleLines.forEach(ln => { ctx.fillText(ln, pad + 40, y); y += 56; });
+
+  // Original EN subtitle if available
+  if (ev.lang === "en" && ev.title_zh && ev.title) {
+    y += 4;
+    ctx.fillStyle = C.muted; ctx.font = `500 21px ${fb}`;
+    const enLines = wrapCanvasText(ctx, ev.title, innerW - 80, 2);
+    enLines.forEach(ln => { ctx.fillText(ln, pad + 40, y); y += 30; });
+  }
+
+  // Highlighted Impact Callout Box
+  if (ev.impact_zh) {
+    y += 22;
+    ctx.font = `700 25px ${fb}`;
+    const impLines = wrapCanvasText(ctx, ev.impact_zh, innerW - 120, 3);
+    const boxH = 54 + impLines.length * 36 + 18;
+    ctx.fillStyle = C.soft; ctx.strokeStyle = C.accent; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(pad + 36, y, innerW - 72, boxH, 16); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.accent; ctx.font = `800 21px ${fb}`;
+    ctx.fillText("💡 核心影响", pad + 60, y + 36);
+    ctx.fillStyle = C.text; ctx.font = `700 25px ${fb}`;
+    impLines.forEach((ln, k) => ctx.fillText(ln, pad + 60, y + 76 + k * 36));
+    y += boxH + 26;
+  } else {
+    y += 24;
+  }
+
+  // Bullets or Editorial Snippet
+  if (ev.bullets_zh && ev.bullets_zh.length) {
+    ctx.fillStyle = C.accent; ctx.font = `800 21px ${fb}`;
+    ctx.fillText("📖 30 秒核心事实要点", pad + 40, y);
+    y += 38;
+    ctx.fillStyle = C.text; ctx.font = `500 24px ${fb}`;
+    ev.bullets_zh.slice(0, 3).forEach((b, idx) => {
+      const bLines = wrapCanvasText(ctx, `${idx + 1}. ${b}`, innerW - 88, 2);
+      bLines.forEach(ln => { if (y < H - 210) { ctx.fillText(ln, pad + 44, y); y += 36; } });
+      y += 10;
+    });
+  } else if (disp.snippet && disp.snippet !== disp.primaryTitle) {
+    ctx.fillStyle = C.muted; ctx.font = `500 24px ${fb}`;
+    const sLines = wrapCanvasText(ctx, disp.snippet, innerW - 84, 6);
+    sLines.forEach(ln => { if (y < H - 210) { ctx.fillText(ln, pad + 40, y); y += 38; } });
+  }
+
+  // Bottom tags inside card
+  const ents = (ev.entities || []).slice(0, 4).map(e => `#${e}`).join("   ");
+  ctx.fillStyle = C.muted; ctx.font = `700 20px ${fb}`;
+  ctx.fillText(`${ents ? ents + "   ·   " : ""}推荐分 Signal ${sig.score.toFixed(1)}`, pad + 40, H - 165);
+
+  // Brand footer outside card
+  ctx.fillStyle = C.accent; ctx.font = `900 24px ${fb}`;
+  ctx.fillText("⚡ 信号早报 · 全球 102 源 13 板块实时双语精译", pad, H - 78);
+  ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
+  ctx.fillText("完整原文与 AI 语音早报 👉 signal-brief-e8i.pages.dev", pad, H - 42);
+
+  const url = canvas.toDataURL("image/png");
+  document.getElementById("posterModalTitle").textContent = "🃏 单条热点 3:4 社交卡片（保存发小红书 / 朋友圈 / 微信群）";
+  document.getElementById("posterImg").src = url;
+  const dl = document.getElementById("posterDownloadLink");
+  dl.href = url; dl.download = `signal-card-${ev.id}.png`;
+}
+function openSingleCardPoster(id) {
+  const ev = findEventById(id);
+  if (!ev) return;
+  posterMode = "card";
+  posterCardEventId = id;
+  posterLightMode = document.documentElement.getAttribute("data-theme") === "light";
+  renderSingleCardPosterPng(ev);
+  document.getElementById("posterModal").classList.add("open");
+}
+function renderActivePoster() {
+  if (posterMode === "card" && posterCardEventId) {
+    const ev = findEventById(posterCardEventId);
+    if (ev) { renderSingleCardPosterPng(ev); return; }
+  }
+  posterMode = "brief";
+  document.getElementById("posterModalTitle").textContent = "🖼️ 今日早报长图海报（保存发微信群 / 朋友圈）";
+  renderPosterPng();
 }
 function renderPosterPng() {
   const top5 = getVisibleEvents("signal").slice(0, 5);
@@ -2244,12 +2519,13 @@ document.getElementById("prefCustomToggle").addEventListener("click", () => {
 });
 
 document.getElementById("posterBtn").addEventListener("click", () => {
+  posterMode = "brief";
   posterLightMode = document.documentElement.getAttribute("data-theme") === "light";
-  renderPosterPng(); document.getElementById("posterModal").classList.add("open");
+  renderActivePoster(); document.getElementById("posterModal").classList.add("open");
 });
 document.getElementById("closePosterBtn").addEventListener("click", () => document.getElementById("posterModal").classList.remove("open"));
 document.getElementById("posterModal").addEventListener("click", e => { if (e.target.id === "posterModal") e.target.classList.remove("open"); });
-document.getElementById("posterThemeToggleBtn").addEventListener("click", () => { posterLightMode = !posterLightMode; renderPosterPng(); });
+document.getElementById("posterThemeToggleBtn").addEventListener("click", () => { posterLightMode = !posterLightMode; renderActivePoster(); });
 
 document.getElementById("copyTop5Btn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(buildWechatShareText(getVisibleEvents("signal", true).slice(0, 5), "今日 5 大必看早报")); toast("📤 已复制 5 大必看，直接粘贴发群！"); } catch (_) {}
@@ -2645,13 +2921,55 @@ renderHeader();
 renderPrefs();
 renderTabs();
 renderList(true);
+
+/* ---- Fast-Boot Slim Hydration (loads full 570+ events silently right after instant first paint) ---- */
+if (IS_STANDALONE_APP && D._partial && location.protocol.startsWith("http")) {
+  fetch(`./data/latest.json?v=${encodeURIComponent(String(D.generated_ts || Date.now()))}`)
+    .then(r => r.ok ? r.json() : null)
+    .then(full => {
+      if (!full || !Array.isArray(full.events) || full.events.length <= (D.events || []).length) return;
+      D = full;
+      renderTabs();
+      renderRadar();
+      renderList(false);
+    })
+    .catch(() => {});
+}
 </script>
 </body>
 </html>"""
 
 
+def _build_slim_bootstrap_payload(payload: dict) -> dict:
+    """Create a ~90 KB bootstrap payload (top 3 per channel + global top 30) for instant mobile first paint."""
+    evs = payload.get("events") or []
+    if len(evs) <= 65:
+        return payload
+    picked: list[dict] = []
+    seen: set[str] = set()
+    cat_cnt: dict[str, int] = {}
+    for ev in evs:
+        c = ev.get("category", "")
+        if cat_cnt.get(c, 0) < 3:
+            picked.append(ev)
+            seen.add(ev["id"])
+            cat_cnt[c] = cat_cnt.get(c, 0) + 1
+    for ev in evs:
+        if len(picked) >= 65:
+            break
+        if ev["id"] not in seen:
+            picked.append(ev)
+            seen.add(ev["id"])
+    picked.sort(key=lambda e: (-float(e.get("signal_score", 0)), -float(e.get("published_ts", 0))))
+    slim = dict(payload)
+    slim["events"] = picked
+    slim["_partial"] = True
+    return slim
+
+
 def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_app: bool = False) -> str:
-    safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    embed = _build_slim_bootstrap_payload(payload) if standalone_app else payload
+    safe_json = json.dumps(embed, ensure_ascii=False).replace("</", "<\\/")
     title_esc = html.escape(payload.get("title", "信号早报 · 全球多主题实时中文智能早报"))
     dig = payload.get("daily_digest") or {}
     og_title = html.escape(
@@ -2690,7 +3008,8 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
         else ""
     )
     app_link_item = (
-        '<a class="menu-item" href="./rss.xml" target="_blank" rel="noopener noreferrer">📡 RSS 订阅源</a>'
+        '<a class="menu-item" href="./rss.xml" target="_blank" rel="noopener noreferrer">📡 全站 RSS 订阅源</a>\n'
+        '          <a class="menu-item" href="./podcast.xml" target="_blank" rel="noopener noreferrer">🎙️ 播客订阅 (podcast.xml)</a>'
         if standalone_app
         else '<a class="menu-item" href="app/index.html">📱 打开纯净独立 App 版</a>'
     )
