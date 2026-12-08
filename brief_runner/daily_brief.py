@@ -245,7 +245,7 @@ def _enrich_top_event_images(events: list[dict], cache_path: Path, max_fetch: in
                     return ev_obj, img, updates
             return ev_obj, "", updates
 
-        with ThreadPoolExecutor(max_workers=12) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
             for ev_obj, img, updates in pool.map(_resolve_one, to_fetch):
                 for cu, cimg in updates:
                     cache[cu] = {"img": cimg, "ts": round(now, 1)}
