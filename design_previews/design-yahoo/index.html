@@ -95,6 +95,62 @@
   [data-font="hei"] { --font-active: var(--font-hei); }
   [data-font="song"] { --font-active: var(--font-song); }
 
+  /* Optional CN/A-Share Market Color Convention (Red Up / Green Down) */
+  [data-mktcolor="cn"] {
+    --up: #D60A22;
+    --up-bg: rgba(214, 10, 34, 0.09);
+    --down: #00873C;
+    --down-bg: rgba(0, 135, 60, 0.10);
+  }
+  [data-theme="paper"][data-mktcolor="cn"] {
+    --up: #B42318;
+    --up-bg: rgba(180, 35, 24, 0.10);
+    --down: #166534;
+    --down-bg: rgba(22, 101, 52, 0.10);
+  }
+  [data-theme="dark"][data-mktcolor="cn"] {
+    --up: #FB7185;
+    --up-bg: rgba(251, 113, 133, 0.15);
+    --down: #4ADE80;
+    --down-bg: rgba(74, 222, 128, 0.14);
+  }
+
+  /* Settings Popover */
+  .settings-wrap { position: relative; }
+  .settings-pop {
+    display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 55;
+    width: min(316px, calc(100vw - 24px)); background: var(--surface);
+    border: 1px solid var(--rule); border-radius: 6px; box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .settings-pop.open { display: block; }
+  @media (max-width: 520px) {
+    .settings-pop { position: fixed; top: 82px; left: 12px; right: 12px; width: auto; }
+  }
+  .set-hd {
+    padding: 10px 14px; border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .set-hd strong { font-size: 13px; font-weight: 800; color: var(--ink); }
+  .set-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 13px; }
+  .set-row { display: flex; flex-direction: column; gap: 6px; }
+  .set-lbl {
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .set-row .seg { width: 100%; display: flex; }
+  .set-row .seg button { flex: 1; height: 32px; font-size: 12.5px; }
+  .set-foot {
+    padding: 9px 14px; border-top: 1px solid var(--rule); background: var(--surface-subtle);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--muted);
+  }
+  .set-reset {
+    border: none; background: none; color: var(--brand); font-size: 11.5px; font-weight: 700;
+    cursor: pointer; padding: 0;
+  }
+  .set-reset:hover { text-decoration: underline; }
+
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
@@ -665,19 +721,58 @@
       <button type="button" class="btn mob-only" id="mobSearchBtn" aria-label="展开搜索">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
-      <div class="seg" id="fontSeg" aria-label="字体切换">
-        <button type="button" data-f="hei" class="active">黑<span class="hide-xs">体</span></button>
-        <button type="button" data-f="song">宋<span class="hide-xs">体</span></button>
-      </div>
-      <div class="seg" id="themeSeg" aria-label="主题切换">
-        <button type="button" data-t="yahoo" class="active"><span class="hide-xs">纯</span>白</button>
-        <button type="button" data-t="paper"><span class="hide-xs">暖</span>纸</button>
-        <button type="button" data-t="dark"><span class="hide-xs">暗</span>夜</button>
-      </div>
       <button type="button" class="btn" id="playAudioBtn" aria-label="收听双人早报">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
         <span id="audioBtnTxt" class="hide-xs">听早报</span>
       </button>
+      <div class="settings-wrap" id="settingsWrap">
+        <button type="button" class="btn" id="settingsBtn" aria-expanded="false" aria-controls="settingsPop" aria-label="阅读与外观设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>
+          <span class="hide-xs">设置</span>
+        </button>
+        <div class="settings-pop" id="settingsPop" role="dialog" aria-label="阅读偏好设置">
+          <div class="set-hd">
+            <strong>阅读与外观设置</strong>
+            <button type="button" class="set-reset" id="closeSettingsBtn" style="color:var(--muted);">关闭</button>
+          </div>
+          <div class="set-body">
+            <div class="set-row">
+              <div class="set-lbl"><span>外观主题</span><span class="mono" id="themeCurLbl">纯白财经</span></div>
+              <div class="seg" id="themeSeg" aria-label="主题切换">
+                <button type="button" data-t="yahoo" class="active">纯白</button>
+                <button type="button" data-t="paper">暖纸</button>
+                <button type="button" data-t="dark">暗夜</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div class="set-lbl"><span>正文字体</span><span class="mono" id="fontCurLbl">黑体</span></div>
+              <div class="seg" id="fontSeg" aria-label="字体切换">
+                <button type="button" data-f="hei" class="active">黑体</button>
+                <button type="button" data-f="song">宋体</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div class="set-lbl"><span>行情涨跌色</span><span class="mono" id="mktColorLbl">绿涨红跌</span></div>
+              <div class="seg" id="mktColorSeg" aria-label="行情涨跌配色">
+                <button type="button" data-mc="intl" class="active">国际（绿涨红跌）</button>
+                <button type="button" data-mc="cn">A 股（红涨绿跌）</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div class="set-lbl"><span>外文显示方式</span></div>
+              <div class="seg" id="transSeg" aria-label="语言切换">
+                <button type="button" data-tr="bi" class="active">中英双语</button>
+                <button type="button" data-tr="zh">纯中文</button>
+                <button type="button" data-tr="orig">仅原文</button>
+              </div>
+            </div>
+          </div>
+          <div class="set-foot">
+            <span>偏好自动保存于本地</span>
+            <button type="button" class="set-reset" id="resetSettingsBtn">恢复默认</button>
+          </div>
+        </div>
+      </div>
       <a class="btn primary" href="#subCard" id="subJumpBtn">订阅</a>
     </div>
   </div>
@@ -1641,11 +1736,30 @@ function renderAll() {
   renderHeroAndFeed();
 }
 
-// Wire Font & Theme Switchers
+// Wire Settings Popover (Theme, Font, Market Color, Language)
+const settingsBtn = document.getElementById("settingsBtn");
+const settingsPop = document.getElementById("settingsPop");
+const closeSettings = () => {
+  settingsPop.classList.remove("open");
+  settingsBtn.setAttribute("aria-expanded", "false");
+};
+settingsBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  const open = settingsPop.classList.toggle("open");
+  settingsBtn.setAttribute("aria-expanded", String(open));
+});
+document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
+document.addEventListener("click", e => {
+  if (settingsPop.classList.contains("open") && !e.target.closest("#settingsWrap")) closeSettings();
+});
+
+const THEME_NAMES = { yahoo: "纯白财经", paper: "暖纸报刊", dark: "极简暗夜" };
 const applyFont = f => {
   const v = f === "song" ? "song" : "hei";
   document.documentElement.setAttribute("data-font", v);
   document.querySelectorAll("#fontSeg button").forEach(b => b.classList.toggle("active", b.dataset.f === v));
+  const lbl = document.getElementById("fontCurLbl");
+  if (lbl) lbl.textContent = v === "song" ? "宋体" : "黑体";
   try { localStorage.setItem("signal_brief_font_y", v); } catch {}
 };
 applyFont(localStorage.getItem("signal_brief_font_y") || "hei");
@@ -1655,10 +1769,39 @@ const applyTheme = t => {
   const v = ["yahoo", "paper", "dark"].includes(t) ? t : "yahoo";
   document.documentElement.setAttribute("data-theme", v);
   document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("active", b.dataset.t === v));
+  const lbl = document.getElementById("themeCurLbl");
+  if (lbl) lbl.textContent = THEME_NAMES[v];
   try { localStorage.setItem("signal_brief_theme_y_v2", v); } catch {}
 };
 applyTheme(localStorage.getItem("signal_brief_theme_y_v2") || "yahoo");
 document.querySelectorAll("#themeSeg button").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.t)));
+
+const applyMktColor = mc => {
+  const v = mc === "cn" ? "cn" : "intl";
+  document.documentElement.setAttribute("data-mktcolor", v);
+  document.querySelectorAll("#mktColorSeg button").forEach(b => b.classList.toggle("active", b.dataset.mc === v));
+  const lbl = document.getElementById("mktColorLbl");
+  if (lbl) lbl.textContent = v === "cn" ? "红涨绿跌" : "绿涨红跌";
+  try { localStorage.setItem("signal_brief_mktcolor_y", v); } catch {}
+};
+applyMktColor(localStorage.getItem("signal_brief_mktcolor_y") || "intl");
+document.querySelectorAll("#mktColorSeg button").forEach(b => b.addEventListener("click", () => applyMktColor(b.dataset.mc)));
+
+const applyTrans = tr => {
+  const v = ["bi", "zh", "orig"].includes(tr) ? tr : "bi";
+  transMode = v;
+  document.getElementById("transSel").value = v;
+  document.querySelectorAll("#transSeg button").forEach(b => b.classList.toggle("active", b.dataset.tr === v));
+  try { localStorage.setItem("signal_brief_trans_y", v); } catch {}
+  if (D) { renderMustRead(); renderHeroAndFeed(); }
+};
+applyTrans(localStorage.getItem("signal_brief_trans_y") || "bi");
+document.querySelectorAll("#transSeg button").forEach(b => b.addEventListener("click", () => applyTrans(b.dataset.tr)));
+
+document.getElementById("resetSettingsBtn").addEventListener("click", () => {
+  applyTheme("yahoo"); applyFont("hei"); applyMktColor("intl"); applyTrans("bi");
+  toast("已恢复默认阅读设置");
+});
 
 // Brand home reset
 document.getElementById("brandHome").addEventListener("click", () => {
@@ -1690,7 +1833,7 @@ document.getElementById("searchGoBtn").addEventListener("click", () => {
   searchRaw = document.getElementById("searchInput").value; syncSearchClear(); renderHeroAndFeed();
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") closeSheet();
+  if (e.key === "Escape") { closeSheet(); closeSettings(); }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
@@ -1721,7 +1864,7 @@ document.querySelectorAll("#mktTabs button").forEach(b => b.addEventListener("cl
   document.querySelectorAll("#mktTabs button").forEach(x => x.classList.toggle("active", x.dataset.k === activeMktTab));
   renderTapeAndMarket();
 }));
-document.getElementById("transSel").addEventListener("change", e => { transMode = e.target.value; renderMustRead(); renderHeroAndFeed(); });
+document.getElementById("transSel").addEventListener("change", e => applyTrans(e.target.value));
 document.getElementById("multiChk").addEventListener("change", e => { multiOnly = e.target.checked; renderHeroAndFeed(); });
 document.getElementById("clearEntBtn").addEventListener("click", () => setEntity("", false));
 
