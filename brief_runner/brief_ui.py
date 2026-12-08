@@ -1,0 +1,1801 @@
+"""Flagship Editorial UI renderer for Signal Brief (信号早报).
+
+Features:
+- Live Global Market Ticker Bar (with CN red-up / intl green-up toggle)
+- Desktop 2-Column Editorial Newsroom Layout (Main Feed + Sticky Intelligence Sidebar)
+- De-pilled magazine cards + Ultra-compact 7x24 Flash Wire View
+- Floating Commute Audio Brief Player (Web Speech API, 0 cost)
+- Slide-over Quick-Reader Drawer + J/K/S/Esc keyboard shortcuts
+- Hot-Word Entity Radar + Entity Tracking Banner + Bilingual Synonyms
+- Bookmarks + Markdown Export (Notion/Obsidian/Feishu) + 7-day Archive
+- Pure Frontend Canvas Poster Generator + Mobile Fixed Bottom Tab Bar
+"""
+
+from __future__ import annotations
+
+import html
+import json
+
+
+_HTML_TEMPLATE = r"""<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>__TITLE_ESC__</title>
+__OG_HEAD____PWA_HEAD____CF_BEACON__<style>
+  :root {
+    --bg: #070b14; --surface: #0f172a; --surface-2: #162038; --border: #233152;
+    --text: #eef3fb; --muted: #8b9ec0; --muted-2: #64789c;
+    --accent: #38bdf8; --accent-soft: rgba(56,189,248,0.13);
+    --green: #22c55e; --green-soft: rgba(34,197,94,0.14);
+    --amber: #f59e0b; --amber-soft: rgba(245,158,11,0.14);
+    --purple: #a855f7; --purple-soft: rgba(168,85,247,0.14);
+    --red: #f43f5e; --red-soft: rgba(244,63,94,0.14);
+    --teal: #2dd4bf; --teal-soft: rgba(45,212,191,0.13);
+    --code-bg: #0a1020; --shadow: 0 10px 28px rgba(0,0,0,0.34);
+    --up: #f43f5e; --down: #22c55e;
+  }
+  [data-theme="light"] {
+    --bg: #f5f7fb; --surface: #ffffff; --surface-2: #f1f5f9; --border: #dce4f0;
+    --text: #0f172a; --muted: #52637d; --muted-2: #7b8ca6;
+    --accent: #0284c7; --accent-soft: rgba(2,132,199,0.09);
+    --green: #15803d; --green-soft: rgba(21,128,61,0.10);
+    --amber: #b45309; --amber-soft: rgba(180,83,9,0.10);
+    --purple: #7e22ce; --purple-soft: rgba(126,34,206,0.10);
+    --red: #dc2626; --red-soft: rgba(220,38,38,0.10);
+    --teal: #0f766e; --teal-soft: rgba(15,118,110,0.10);
+    --code-bg: #f8fafc; --shadow: 0 6px 20px rgba(15,23,42,0.06);
+    --up: #dc2626; --down: #15803d;
+  }
+  [data-mkt-scheme="intl"] { --up: var(--green); --down: var(--red); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.56; -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Live Market Ticker Strip */
+  .ticker-wrap {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 40;
+  }
+  .ticker-inner {
+    max-width: 1320px; margin: 0 auto; padding: 7px 18px;
+    display: flex; align-items: center; gap: 14px; overflow-x: auto; scrollbar-width: none;
+  }
+  .ticker-inner::-webkit-scrollbar { display: none; }
+  .tk-item {
+    display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap;
+    font-size: 12px; padding-right: 12px; border-right: 1px solid var(--border);
+  }
+  .tk-item:last-of-type { border-right: none; }
+  .tk-lbl { color: var(--muted); font-weight: 700; }
+  .tk-px { color: var(--text); font-weight: 800; }
+  .tk-pct { font-weight: 800; font-size: 11.5px; }
+  .tk-pct.up { color: var(--up); }
+  .tk-pct.down { color: var(--down); }
+  .tk-scheme-btn {
+    margin-left: auto; flex-shrink: 0; cursor: pointer; font-size: 11px; font-weight: 700;
+    background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 6px; padding: 2px 7px; white-space: nowrap;
+  }
+  .tk-scheme-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 16px 20px 76px; }
+  .demo-nav {
+    display: flex; gap: 7px; flex-wrap: wrap; align-items: center; padding: 8px 12px;
+    margin-bottom: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
+  }
+  .demo-nav a {
+    text-decoration: none; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .demo-nav a:hover { border-color: var(--accent); color: var(--accent); }
+  .demo-nav a.active { background: var(--accent); color: #061320; border-color: transparent; }
+
+  /* Clean Editorial Header */
+  header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand-logo {
+    width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; font-size: 18px; font-weight: 900; flex-shrink: 0;
+  }
+  h1 { margin: 0; font-size: 21px; font-weight: 900; letter-spacing: -0.02em; }
+  .meta-strip { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 3px; font-size: 12px; color: var(--muted); }
+  .meta-btn {
+    cursor: pointer; background: none; border: none; padding: 0; color: var(--green);
+    font-size: 12px; font-weight: 700; font-family: inherit;
+  }
+  .meta-btn:hover { text-decoration: underline; }
+  .controls { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; position: relative; }
+  .btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.accent { background: var(--accent); color: #051320; border-color: transparent; font-weight: 800; }
+  .btn.accent:hover { filter: brightness(1.08); color: #051320; }
+  .btn.audio-on { background: var(--green); color: #041d0f; border-color: transparent; }
+  .btn.share { background: var(--purple); color: #fff; border-color: transparent; }
+  .btn.share:hover { filter: brightness(1.1); color: #fff; }
+  .btn.saved-on { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+  .btn:disabled { opacity: 0.6; cursor: wait; }
+
+  /* Elegant More Dropdown */
+  .more-wrap { position: relative; }
+  .more-menu {
+    display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+    min-width: 225px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 6px; box-shadow: 0 18px 42px rgba(0,0,0,0.45);
+  }
+  .more-menu.open { display: flex; flex-direction: column; gap: 3px; }
+  .menu-item {
+    cursor: pointer; width: 100%; text-align: left; background: transparent; color: var(--text);
+    border: none; border-radius: 8px; padding: 8px 10px; font-size: 12.6px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px; text-decoration: none; font-family: inherit;
+  }
+  .menu-item:hover { background: var(--surface-2); color: var(--accent); }
+  .menu-sep { height: 1px; background: var(--border); margin: 4px 6px; }
+  .date-sel {
+    width: 100%; background: var(--code-bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Status & Collapsible Drawers */
+  .status-bar {
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 11px;
+    padding: 9px 13px; margin-bottom: 14px; font-size: 12.8px; font-weight: 700; color: var(--accent);
+  }
+  .status-bar.show { display: flex; }
+  .drawer-box {
+    display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }
+  .drawer-box.open { display: block; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+  .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px; }
+  .kpi-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .kpi-val { font-size: 21px; font-weight: 900; margin: 2px 0; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); }
+  .health-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 6px; margin-top: 10px; }
+  .health-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding: 5px 9px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--border); font-size: 11.5px;
+  }
+  .health-item.bad { border-color: var(--red); color: var(--red); }
+  .formula-box {
+    margin: 9px 0; padding: 9px 12px; border-radius: 9px; background: var(--code-bg);
+    border: 1px solid var(--border); font-size: 12.5px; font-weight: 700; color: var(--accent); overflow-x: auto;
+  }
+  .factor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; }
+  .factor-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 12px; color: var(--muted); }
+  .factor-card strong { display: block; color: var(--text); margin-bottom: 3px; }
+  .tok-input {
+    flex: 1; min-width: 220px; background: var(--code-bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; font-size: 12.2px; outline: none;
+  }
+
+  /* Desktop 2-Column Editorial Newsroom Layout */
+  .newsroom { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 18px; align-items: start; }
+  .main-col { min-width: 0; }
+  .side-col { position: sticky; top: 52px; display: flex; flex-direction: column; gap: 13px; }
+
+  /* Side Intelligence Cards */
+  .side-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 15px; box-shadow: var(--shadow);
+  }
+  .side-card.digest-accent {
+    background: linear-gradient(145deg, rgba(56,189,248,0.11) 0%, rgba(168,85,247,0.08) 100%);
+    border-color: rgba(56,189,248,0.42);
+  }
+  .side-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .side-title { font-size: 13.2px; font-weight: 900; color: var(--text); display: inline-flex; align-items: center; gap: 5px; }
+  .digest-hl { font-size: 15px; font-weight: 900; margin: 2px 0 6px; color: var(--text); line-height: 1.38; }
+  .digest-p { font-size: 12.8px; color: var(--text); opacity: 0.92; margin: 0; line-height: 1.62; }
+  .theme-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .tag-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11.2px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .tag-chip.accent { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+  .tag-chip.purple { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+
+  /* Hot-Word Entity Radar */
+  .radar-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .radar-pill {
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--code-bg); color: var(--text); border: 1px solid var(--border); transition: all 0.14s ease;
+  }
+  .radar-pill:hover, .radar-pill.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .radar-cnt { font-size: 10.8px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  .sdot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .sdot.bullish { background: var(--up); }
+  .sdot.bearish { background: var(--down); }
+  .sdot.risk { background: var(--amber); }
+  .sdot.neutral { background: var(--muted-2); }
+
+  /* Compact Top 5 in Sidebar */
+  .top5-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .top5-item { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .top5-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .top5-num { font-size: 11.5px; font-weight: 900; color: var(--amber); min-width: 16px; }
+  .top5-a {
+    cursor: pointer; color: var(--text); text-decoration: none; font-size: 12.8px; font-weight: 700; line-height: 1.4;
+    display: block;
+  }
+  .top5-a:hover { color: var(--accent); }
+  .top5-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Sidebar Preferences */
+  .preset-grid { display: flex; gap: 5px; flex-wrap: wrap; }
+  .preset-btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--code-bg); color: var(--text);
+    padding: 4px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 700;
+  }
+  .preset-btn.active { background: var(--purple-soft); color: var(--purple); border-color: var(--purple); }
+  .topic-chip {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  }
+  .topic-chip.fav { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+  .kw-input {
+    width: 100%; background: var(--code-bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 9px; font-size: 12px; outline: none; margin-top: 7px;
+  }
+  .kw-input:focus { border-color: var(--accent); }
+
+  /* Main Column Filter Toolbar */
+  .tabs-bar {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none;
+  }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tab {
+    cursor: pointer; white-space: nowrap; border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 12.4px; font-weight: 700; transition: all 0.14s ease;
+  }
+  .tab:hover { color: var(--text); border-color: var(--accent); }
+  .tab.active { background: var(--accent); color: #051320; border-color: transparent; font-weight: 800; }
+
+  .filter-bar {
+    display: flex; gap: 7px; flex-wrap: wrap; align-items: center;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 10px; margin-bottom: 12px;
+  }
+  .seg {
+    display: inline-flex; padding: 2px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--border); gap: 2px;
+  }
+  .seg button {
+    cursor: pointer; border: none; background: transparent; color: var(--muted);
+    padding: 4px 8px; border-radius: 6px; font-size: 11.8px; font-weight: 700; font-family: inherit;
+  }
+  .seg button.active { background: var(--accent); color: #051320; }
+  .mini-sel {
+    background: var(--code-bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 7px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .search-box {
+    flex: 1; min-width: 170px; background: var(--code-bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font-size: 12.5px; outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .chk-pill {
+    font-size: 11.8px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; cursor: pointer; font-weight: 600;
+  }
+
+  /* Entity Tracking Active Banner */
+  .entity-banner {
+    display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    background: var(--purple-soft); border: 1px solid var(--purple); border-radius: 11px;
+    padding: 9px 13px; margin-bottom: 12px; font-size: 12.6px; font-weight: 700;
+  }
+  .entity-banner.show { display: flex; }
+
+  /* De-Pilled Editorial Magazine Cards */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .ev-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+    padding: 14px 16px; transition: border-color 0.14s ease, opacity 0.14s ease, transform 0.12s ease;
+  }
+  .ev-card:hover { border-color: var(--accent); }
+  .ev-card.hot { border-left: 3.5px solid var(--amber); }
+  .ev-card.pref-hit { box-shadow: inset 0 0 0 1px rgba(56,189,248,0.28); }
+  .ev-card.kbd-focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ev-card.read { opacity: 0.48; }
+  .ev-meta-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 11.8px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ev-meta-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ev-src { color: var(--text); font-weight: 700; opacity: 0.88; }
+  .ev-fresh { color: var(--green); font-weight: 700; }
+  .ev-hot-txt { color: var(--amber); font-weight: 800; }
+  .ev-new-dot {
+    background: var(--green); color: #041d0f; font-size: 10px; font-weight: 900;
+    padding: 1px 5px; border-radius: 4px;
+  }
+  .ev-sent {
+    font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 5px;
+  }
+  .ev-sent.bullish { color: var(--up); background: rgba(244,63,94,0.12); }
+  [data-mkt-scheme="intl"] .ev-sent.bullish { background: var(--green-soft); }
+  .ev-sent.bearish { color: var(--down); background: rgba(34,197,94,0.12); }
+  [data-mkt-scheme="intl"] .ev-sent.bearish { background: var(--red-soft); }
+  .ev-sent.risk { color: var(--amber); background: var(--amber-soft); }
+  .sig-chip {
+    cursor: pointer; font-size: 11px; font-weight: 700; color: var(--muted);
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px;
+  }
+  .sig-chip:hover { color: var(--accent); border-color: var(--accent); }
+  .sig-chip.high { color: var(--amber); border-color: rgba(245,158,11,0.35); }
+  .ev-title { margin: 2px 0 5px; font-size: 16.5px; font-weight: 850; line-height: 1.4; letter-spacing: -0.01em; }
+  .ev-title a { color: var(--text); text-decoration: none; }
+  .ev-title a:hover { color: var(--accent); }
+  .ev-orig { font-size: 12px; color: var(--muted-2); margin: -2px 0 6px; line-height: 1.38; }
+  .impact-strip {
+    margin: 5px 0 7px; padding: 6px 10px; border-radius: 8px;
+    background: var(--accent-soft); border-left: 3px solid var(--accent);
+    font-size: 12.6px; color: var(--text); line-height: 1.48;
+  }
+  .impact-strip strong { color: var(--accent); }
+  .ev-snip { font-size: 13px; color: var(--muted); margin: 0 0 7px; line-height: 1.54; }
+  .ev-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(139,158,192,0.18);
+  }
+  .ent-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .ent-tag {
+    cursor: pointer; font-size: 11.2px; font-weight: 700; color: var(--accent);
+    background: transparent; border: none; padding: 1px 4px; border-radius: 4px; font-family: inherit;
+  }
+  .ent-tag:hover { background: var(--accent-soft); text-decoration: underline; }
+  .depth-badge { font-size: 10.8px; color: var(--muted-2); font-weight: 700; }
+  .act-row { display: flex; gap: 5px; align-items: center; }
+  .act-btn {
+    cursor: pointer; background: transparent; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 7px; padding: 2px 8px; font-size: 11.5px; font-weight: 700; font-family: inherit;
+  }
+  .act-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .act-btn.on { color: var(--amber); border-color: var(--amber); background: var(--amber-soft); }
+
+  /* Ultra-Compact 7x24 Flash Wire View */
+  .list.wire-mode { gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 13px; overflow: hidden; }
+  .wire-row {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: baseline;
+    padding: 9px 14px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s ease;
+  }
+  .wire-row:last-child { border-bottom: none; }
+  .wire-row:hover { background: var(--surface-2); }
+  .wire-row.read { opacity: 0.45; }
+  .wire-row.kbd-focus { background: var(--accent-soft); }
+  .wire-time { font-size: 11.8px; color: var(--accent); font-weight: 700; }
+  .wire-title { font-size: 13.8px; font-weight: 700; color: var(--text); line-height: 1.4; }
+  .wire-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .wire-right { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .load-more-wrap { display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+  /* Slide-Over Quick-Reader Drawer */
+  .drawer-mask {
+    display: none; position: fixed; inset: 0; z-index: 90; background: rgba(3,7,16,0.68); backdrop-filter: blur(3px);
+  }
+  .drawer-mask.open { display: block; }
+  .reader-panel {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 96vw); z-index: 95;
+    background: var(--surface); border-left: 1px solid var(--border); padding: 18px 20px 28px;
+    overflow-y: auto; transform: translateX(100%); transition: transform 0.22s ease;
+    box-shadow: -16px 0 42px rgba(0,0,0,0.45);
+  }
+  .reader-panel.open { transform: translateX(0); }
+  .reader-bullets {
+    margin: 12px 0; padding: 11px 14px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .reader-bullets ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.4px; line-height: 1.62; }
+  .dup-list { margin: 8px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 7px; font-size: 12.6px; }
+  .dup-list a { color: var(--text); text-decoration: none; }
+  .dup-list a:hover { color: var(--accent); text-decoration: underline; }
+
+  /* Floating Commute Audio Brief Bar */
+  .audio-bar {
+    display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 80;
+    width: min(640px, calc(100vw - 24px)); background: var(--surface); border: 1.5px solid var(--accent);
+    border-radius: 14px; padding: 10px 14px; box-shadow: 0 18px 46px rgba(0,0,0,0.52);
+    align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .audio-bar.open { display: flex; }
+  .audio-info { flex: 1; min-width: 180px; overflow: hidden; }
+  .audio-track { font-size: 12.6px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .audio-sub { font-size: 11px; color: var(--accent); }
+
+  /* Poster Modal */
+  .modal-mask {
+    display: none; position: fixed; inset: 0; z-index: 98; background: rgba(4,8,18,0.78);
+    backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    max-width: 500px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 15px;
+  }
+  .poster-preview { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin: 10px 0; display: block; }
+
+  .toast {
+    position: fixed; top: 54px; right: 18px; z-index: 120; background: var(--green); color: #041d0f;
+    font-weight: 800; padding: 9px 15px; border-radius: 11px; font-size: 12.8px;
+    opacity: 0; transform: translateY(-8px); transition: all 0.2s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Mobile Fixed Bottom Native Tab Bar */
+  .mobile-nav {
+    display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(4, 1fr); gap: 4px;
+  }
+  .mnav-btn {
+    cursor: pointer; background: transparent; border: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11px; font-weight: 700; padding: 4px 0; border-radius: 8px; font-family: inherit;
+  }
+  .mnav-btn span.ico { font-size: 16px; line-height: 1; }
+  .mnav-btn.active { color: var(--accent); background: var(--accent-soft); }
+
+  @media (max-width: 1060px) {
+    .newsroom { grid-template-columns: 1fr; }
+    .side-col { position: static; order: -1; }
+  }
+  @media (max-width: 720px) {
+    .wrap { padding: 12px 12px 92px; }
+    h1 { font-size: 18.5px; }
+    .ev-title { font-size: 15.5px; }
+    .mobile-nav { display: grid; }
+    .audio-bar { bottom: 68px; }
+    .wire-row { grid-template-columns: 44px minmax(0, 1fr); }
+    .wire-right { display: none; }
+    .side-col.m-hide { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="ticker-wrap" id="tickerWrap" style="display:none;">
+  <div class="ticker-inner" id="tickerInner"></div>
+</div>
+
+<div class="wrap">
+  <nav class="demo-nav" id="hubNav" style="display:__HUB_NAV_DISPLAY__;">
+    <a href="index.html">🏠 总览首页</a>
+    <a href="markdown-it.html">Demo 1: markdown-it</a>
+    <a href="rag-fiqa.html">Demo 2: 词法 RAG</a>
+    <a href="hybrid-rag-fiqa.html">Demo 3: Hybrid RAG</a>
+    <a href="pii-redactor.html">Demo 4: 隐私脱敏</a>
+    <a href="news-dedup.html">Demo 5: 资讯去重评测</a>
+    <a href="redact.html">🛡️ 脱敏工具</a>
+    <a href="brief-sample.html" class="active">📰 信号早报</a>
+  </nav>
+
+  <header>
+    <div>
+      <div class="brand-row">
+        <span class="brand-logo">⚡</span>
+        <div>
+          <h1 id="pageTitle">信号早报</h1>
+          <div class="meta-strip" id="pageSub"></div>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="audioBtn" title="语音播报今日总览与5大必看">🎧 听早报</button>
+      <button class="btn share" id="posterBtn">🖼️ 海报</button>
+      <button class="btn accent" id="refreshNowBtn">🔄 刷新</button>
+      <div class="more-wrap">
+        <button class="btn" id="moreBtn" aria-label="更多功能">⋯ 更多</button>
+        <div class="more-menu" id="moreMenu">
+          <div id="dateMenuSlot" style="padding:4px 6px; display:none;">
+            <select class="date-sel" id="dateSelect" title="切换近 7 天历史归档"></select>
+          </div>
+          <button class="menu-item" id="copyWechatBtn">📤 复制早报（微信/飞书群）</button>
+          <button class="menu-item" id="copyLlmBtn">🤖 复制 Top 15 喂给 AI 总结</button>
+          <button class="menu-item" id="exportSavedMdBtn">📋 导出收藏夹 Markdown</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="statsToggleBtn">📊 数据抓取与去重监控</button>
+          <button class="menu-item" id="signalInfoBtn">ℹ️ 推荐分 (Signal) 算法说明</button>
+          <button class="menu-item" id="themeBtn">🌓 切换浅色 / 深色主题</button>
+          __APP_LINK_ITEM__
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="refreshCfgBtn">⚙️ 管理员即时抓取设置</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="status-bar" id="refreshStatusBar">
+    <span id="refreshStatusText">⏳ 正在检查最新早报...</span>
+    <span class="mono" id="refreshTimer" style="font-size:11.5px;"></span>
+  </div>
+
+  <section class="drawer-box" id="statsDrawer">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:13.5px;">📊 实时抓取与去重压缩监控</strong>
+      <button class="btn" id="closeStatsBtn" style="padding:2px 8px; font-size:11.5px;">✕</button>
+    </div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+  </section>
+
+  <section class="drawer-box" id="healthPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:13.5px;" id="healthTitle">📡 订阅源实时健康状态</strong>
+      <button class="btn" id="closeHealthBtn" style="padding:2px 8px; font-size:11.5px;">✕</button>
+    </div>
+    <div class="health-grid" id="healthGrid"></div>
+  </section>
+
+  <section class="drawer-box" id="signalInfoPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:13.8px;">📐 什么是「推荐分（Signal）」？—— 透明算法拆解</strong>
+      <button class="btn" id="closeInfoBtn" style="padding:2px 8px; font-size:11.5px;">✕</button>
+    </div>
+    <div class="formula-box mono">推荐分 (Signal) = 多源共振 × 媒体权威权重 × (核心词 + 你的主题/关注词偏好) × 时间新鲜度</div>
+    <div class="factor-grid">
+      <div class="factor-card"><strong>1. 🔥 多源共振</strong>同一事件被越多不同媒体报道，分值指数放大（单源 1.0×，6 源 15 篇可达 8.2×）。</div>
+      <div class="factor-card"><strong>2. 🏛️ 媒体权威</strong>美联储 1.40、WSJ/NYT/BBC/FT中文/华尔街见闻 1.35、社区源 0.90。</div>
+      <div class="factor-card"><strong>3. 🎯 个人动态偏好</strong>右侧勾选重点主题主频道 ×2.2、跨源语义 ×1.6；自定义关注词中英互通 +80%。</div>
+      <div class="factor-card"><strong>4. ⏱️ 时间新鲜度</strong>突发满分 1.00×，随时间平滑衰减至保底 0.65×；鼠标悬停任意推荐分可看逐项拆解。</div>
+    </div>
+  </section>
+
+  <section class="drawer-box" id="refreshPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:13.5px;">⚙️ 管理员即时抓取配置（仅存本地浏览器）</strong>
+      <button class="btn" id="closePanelBtn" style="padding:2px 8px; font-size:11.5px;">✕</button>
+    </div>
+    <div style="font-size:12px; color:var(--muted); margin:6px 0 8px;">
+      普通读者无需配置，系统每 30 分钟准点更新。管理员可粘贴仅限 <code>dark-factory-showcase</code> <code>Actions: Read and write</code> 权限的 GitHub Fine-Grained Token 随时一键触发。
+    </div>
+    <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+      <input class="tok-input mono" id="patInput" type="password" placeholder="github_pat_..." />
+      <button class="btn accent" id="saveAndRunBtn">💾 保存并抓取</button>
+      <button class="btn" id="clearPatBtn">🗑️ 清除</button>
+      <button class="btn" id="hardReloadBtn">♻️ 强刷缓存</button>
+    </div>
+  </section>
+
+  <div class="newsroom">
+    <main class="main-col" id="mainCol">
+      <div class="tabs-bar" id="catTabs"></div>
+      <div class="filter-bar">
+        <div class="seg" id="viewGroup" title="切换阅读视图">
+          <button data-view="card">📰 杂志</button>
+          <button data-view="wire">⚡ 电报</button>
+        </div>
+        <div class="seg" id="sortGroup" title="切换排序方式">
+          <button data-sort="time">🕒 最新</button>
+          <button data-sort="signal">🔥 推荐</button>
+        </div>
+        <div class="seg" id="depthGroup" title="按篇幅筛选">
+          <button data-depth="all">全部</button>
+          <button data-depth="flash">⚡快讯</button>
+          <button data-depth="deep">📚深文</button>
+        </div>
+        <select class="mini-sel" id="transSel" title="译文模式">
+          <option value="bi">译 双语</option>
+          <option value="zh">中 纯中文</option>
+          <option value="orig">EN 原文</option>
+        </select>
+        <select class="mini-sel" id="srcLangSel" title="来源语言">
+          <option value="all">🌐 全部源</option>
+          <option value="zh">🇨🇳 仅中文源</option>
+          <option value="en">🇺🇸 仅英文源</option>
+        </select>
+        <select class="mini-sel" id="timeWinSel" title="时间范围">
+          <option value="0">48h 内</option>
+          <option value="2">⚡ 近 2h</option>
+          <option value="12">🕒 近 12h</option>
+        </select>
+        <label class="chk-pill"><input type="checkbox" id="onlyNewToggle" /><span id="onlyNewLbl">🆕新增</span></label>
+        <label class="chk-pill"><input type="checkbox" id="hideReadToggle" />隐藏已读</label>
+        <label class="chk-pill"><input type="checkbox" id="multiOnly" />多源</label>
+        <input class="search-box" id="searchBox" type="search" placeholder="搜中英文（英伟达/降息/BTC 自动互通）..." />
+      </div>
+
+      <div class="entity-banner" id="entityBanner">
+        <span id="entityBannerText"></span>
+        <button class="btn" id="clearEntityBtn" style="padding:2px 9px; font-size:11.5px;">✕ 退出追踪</button>
+      </div>
+
+      <section class="list" id="eventList"></section>
+      <div class="load-more-wrap" id="loadMoreWrap"></div>
+    </main>
+
+    <aside class="side-col" id="sideCol">
+      <section class="side-card digest-accent" id="digestPanel" style="display:none;">
+        <div class="side-head">
+          <span class="side-title">🧠 AI 主编 60 秒总览</span>
+          <button class="act-btn" id="playDigestBtn" title="语音朗读这段总览">🎧 朗读</button>
+        </div>
+        <div class="digest-hl" id="digestTitle"></div>
+        <p class="digest-p" id="digestBody"></p>
+        <div class="theme-tags" id="digestThemes"></div>
+      </section>
+
+      <section class="side-card" id="radarPanel" style="display:none;">
+        <div class="side-head">
+          <span class="side-title">🔥 今日热词雷达</span>
+          <span style="font-size:11px; color:var(--muted);">点击追踪全天脉络</span>
+        </div>
+        <div class="radar-wrap" id="radarWrap"></div>
+      </section>
+
+      <section class="side-card" id="top5Panel">
+        <div class="side-head">
+          <span class="side-title">📌 今日 5 大必看</span>
+          <button class="act-btn" id="copyTop5Btn">📤 复制</button>
+        </div>
+        <ol class="top5-list" id="top5List"></ol>
+      </section>
+
+      <section class="side-card" id="prefPanel">
+        <div class="side-head">
+          <span class="side-title">🎯 场景与关注偏好</span>
+          <button class="act-btn" id="copyPrefLinkBtn" title="复制当前定制频道链接">🔗 分享</button>
+        </div>
+        <div class="preset-grid" id="presetGroup"></div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:8px;" id="topicPrefGroup"></div>
+        <input class="kw-input" id="customKwInput" type="text" placeholder="关注词加权（中英互通：英伟达, 降息, 黄金）" />
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:7px;">
+          <label class="chk-pill"><input type="checkbox" id="onlyFavToggle" /> 仅看关注主题</label>
+          <button class="act-btn" id="resetPrefBtn">↺ 重置</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- Slide-over Quick-Reader Drawer -->
+<div class="drawer-mask" id="readerMask"></div>
+<aside class="reader-panel" id="readerPanel" aria-label="文章速读抽屉">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+    <span style="font-size:12px; color:var(--muted); font-weight:700;">📖 零跳转速读 · 快捷键 J/K 切条 · S 收藏 · Esc 关闭</span>
+    <button class="btn" id="closeReaderBtn" style="padding:3px 9px; font-size:12px;">✕ 关闭</button>
+  </div>
+  <div id="readerContent"></div>
+</aside>
+
+<!-- Floating Commute Audio Bar -->
+<div class="audio-bar" id="audioBar">
+  <button class="btn accent" id="audioPlayPauseBtn" style="padding:5px 11px;">⏸ 暂停</button>
+  <button class="btn" id="audioPrevBtn" style="padding:5px 8px;">⏮</button>
+  <button class="btn" id="audioNextBtn" style="padding:5px 8px;">⏭</button>
+  <div class="audio-info">
+    <div class="audio-track" id="audioTrackTitle">准备播报今日早报...</div>
+    <div class="audio-sub" id="audioTrackSub">通勤语音播客 · 浏览器本地合成</div>
+  </div>
+  <button class="btn mono" id="audioRateBtn" style="padding:4px 8px; font-size:11.5px;">1.15×</button>
+  <button class="btn" id="audioCloseBtn" style="padding:4px 8px; font-size:11.5px;">✕</button>
+</div>
+
+<!-- Poster Modal -->
+<div class="modal-mask" id="posterModal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <strong style="font-size:14px;">🖼️ 今日早报长图海报（保存发微信群 / 朋友圈）</strong>
+      <button class="btn" id="closePosterBtn" style="padding:3px 9px; font-size:12px;">✕</button>
+    </div>
+    <img class="poster-preview" id="posterImg" alt="信号早报海报" />
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+      <button class="btn" id="posterThemeToggleBtn">🌓 深浅切换</button>
+      <a class="btn accent" id="posterDownloadLink" download="signal-brief-poster.png">⬇️ 下载高清长图</a>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Fixed Bottom Navigation -->
+<nav class="mobile-nav" id="mobileNav">
+  <button class="mnav-btn active" data-mnav="home"><span class="ico">📰</span>头条</button>
+  <button class="mnav-btn" data-mnav="wire"><span class="ico">⚡</span>电报</button>
+  <button class="mnav-btn" data-mnav="saved"><span class="ico">⭐</span>收藏</button>
+  <button class="mnav-btn" data-mnav="prefs"><span class="ico">🎯</span>总览/偏好</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script id="brief-data" type="application/json">__SAFE_JSON__</script>
+<script>
+const IS_STANDALONE_APP = __STANDALONE_BOOL__;
+let D = JSON.parse(document.getElementById("brief-data").textContent);
+
+const SORT_KEY = "daily_brief_sort_v1";
+const PREF_KEY = "daily_brief_prefs_v1";
+const TRANS_KEY = "daily_brief_trans_v1";
+const VIEW_KEY = "daily_brief_view_v2";
+const MKT_KEY = "daily_brief_mkt_scheme_v1";
+const SAVED_KEY = "daily_brief_saved_v1";
+const LAST_VISIT_KEY = "daily_brief_last_visit_v1";
+const PAT_KEY = "daily_brief_gh_pat_v1";
+
+let activeCat = "all";
+let activeEntity = "";
+let query = "";
+let multiOnly = false;
+let depthFilter = "all";
+let timeWinHours = 0;
+let onlyNew = false;
+let hideRead = false;
+let displayLimit = 30;
+let focusedIdx = -1;
+let currentVisible = [];
+let posterLightMode = false;
+
+let sortMode = localStorage.getItem(SORT_KEY) === "signal" ? "signal" : "time";
+let transMode = ["bi", "zh", "orig"].includes(localStorage.getItem(TRANS_KEY)) ? localStorage.getItem(TRANS_KEY) : "bi";
+let viewMode = localStorage.getItem(VIEW_KEY) === "wire" ? "wire" : "card";
+let mktScheme = localStorage.getItem(MKT_KEY) === "intl" ? "intl" : "cn";
+let srcLang = "all";
+
+document.documentElement.setAttribute("data-mkt-scheme", mktScheme);
+const readIds = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
+const prevVisitTs = Number(localStorage.getItem(LAST_VISIT_KEY) || "0");
+localStorage.setItem(LAST_VISIT_KEY, String(Math.floor(Date.now() / 1000)));
+
+function loadSavedMap() {
+  try { const o = JSON.parse(localStorage.getItem(SAVED_KEY) || "{}"); return (o && typeof o === "object") ? o : {}; }
+  catch (_) { return {}; }
+}
+let savedMap = loadSavedMap();
+function saveSavedMap() { localStorage.setItem(SAVED_KEY, JSON.stringify(savedMap)); }
+function isEventNew(ev) { return prevVisitTs > 0 && (ev.published_ts || 0) > prevVisitTs; }
+
+const TOPIC_ORDER = ["finance", "ai_tech", "world", "science", "crypto", "cn"];
+const CAT_META = {
+  all:     { label: "🔥 全部", short: "全部" },
+  finance: { label: "📈 金融宏观", short: "金融" },
+  ai_tech: { label: "🤖 AI科技", short: "AI科技" },
+  world:   { label: "🌍 全球要闻", short: "国际" },
+  science: { label: "🧬 科学医药", short: "科学" },
+  crypto:  { label: "🪙 Web3加密", short: "Web3" },
+  cn:      { label: "🇨🇳 中文商业", short: "中文" },
+};
+const PRESETS = [
+  { id: "all",     label: "✨ 综合全景", topics: [] },
+  { id: "finance", label: "💼 金融投研", topics: ["finance", "world", "cn"] },
+  { id: "ai",      label: "🤖 AI硬科技", topics: ["ai_tech", "science"] },
+  { id: "crypto",  label: "🪙 Web3加密", topics: ["crypto", "finance"] },
+  { id: "science", label: "🧬 科学医药", topics: ["science", "ai_tech"] },
+  { id: "cn",      label: "🇨🇳 中文焦点", topics: ["cn", "finance", "ai_tech"] },
+];
+
+const SYNONYM_GROUPS = [
+  ["英伟达", "nvidia", "nvda"], ["黄仁勋", "jensen huang", "jensen"],
+  ["美联储", "fed", "federal reserve", "fomc"], ["鲍威尔", "powell"],
+  ["降息", "rate cut", "cut rates", "easing"], ["加息", "rate hike", "hike rates"],
+  ["通胀", "inflation", "cpi", "pce"], ["美股", "wall street", "s&p", "nasdaq", "dow", "stocks"],
+  ["黄金", "gold"], ["原油", "石油", "oil", "crude", "opec"],
+  ["美元", "dollar", "usd"], ["美债", "国债", "收益率", "treasury", "bond", "yield"],
+  ["财报", "业绩", "营收", "earnings", "revenue"], ["关税", "贸易战", "tariff", "tariffs"],
+  ["比特币", "bitcoin", "btc"], ["以太坊", "ethereum", "eth"],
+  ["加密货币", "加密", "crypto", "cryptocurrency"], ["稳定币", "stablecoin", "usdt", "usdc"],
+  ["币安", "binance"], ["人工智能", "ai", "artificial intelligence"],
+  ["大模型", "llm", "gpt"], ["智能体", "agent", "agents"],
+  ["芯片", "半导体", "算力", "ai芯片", "chip", "chips", "semiconductor", "gpu"],
+  ["苹果", "apple"], ["微软", "microsoft"], ["谷歌", "google", "alphabet", "gemini"],
+  ["特斯拉", "tesla"], ["马斯克", "musk", "elon musk"], ["亚马逊", "amazon", "aws"],
+  ["脸书", "meta", "zuckerberg"], ["特朗普", "川普", "trump"],
+  ["量子", "量子计算", "quantum"], ["癌症", "抗癌", "cancer"],
+  ["医药", "制药", "fda医药", "pharma", "biotech", "fda"], ["太空", "spacex太空", "space", "nasa", "spacex"],
+  ["网络安全", "加密", "encryption", "cryptography", "hack", "漏洞"],
+];
+
+function expandTerm(rawTerm) {
+  const t = String(rawTerm || "").trim().toLowerCase();
+  if (!t) return [];
+  const out = new Set([t]);
+  for (const grp of SYNONYM_GROUPS) {
+    if (grp.some(w => w === t || (t.length >= 2 && w.includes(t)) || (w.length >= 2 && t.includes(w)))) {
+      for (const w of grp) out.add(w);
+    }
+  }
+  return [...out];
+}
+function parseCustomKws(raw) {
+  return String(raw || "").split(/[,，、;；\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 15);
+}
+function matchKeyword(textLower, kw) {
+  if (/^[a-z0-9_.\-&+]+$/i.test(kw) && kw.length <= 4) {
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "i").test(textLower);
+  }
+  return textLower.includes(kw);
+}
+function matchExpandedTerm(textLower, term) {
+  return expandTerm(term).some(v => matchKeyword(textLower, v));
+}
+
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
+    return {
+      favTopics: Array.isArray(p.favTopics) ? p.favTopics.filter(t => TOPIC_ORDER.includes(t)) : [],
+      onlyFav: !!p.onlyFav,
+      customKwRaw: typeof p.customKwRaw === "string" ? p.customKwRaw : "",
+      preset: typeof p.preset === "string" ? p.preset : "all",
+    };
+  } catch (_) { return { favTopics: [], onlyFav: false, customKwRaw: "", preset: "all" }; }
+}
+let prefs = loadPrefs();
+function savePrefs() { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+function toast(msg) {
+  const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function pad2(n) { return String(n).padStart(2, "0"); }
+function fmtExactTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  return `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function fmtHHMM(ts) {
+  if (!ts) return "--:--";
+  const d = new Date(ts * 1000);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function fmtRelTime(ts) {
+  if (!ts) return "时间未知";
+  const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
+  const diff = Math.max(0, Math.floor(nowSec - ts));
+  if (diff < 60) return "刚刚";
+  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`;
+  return `${Math.floor(diff / 86400)} 天前`;
+}
+
+function getEventDisplay(ev) {
+  const hasZh = ev.lang === "en" && !!(ev.title_zh && ev.title_zh.trim());
+  const hasSnipZh = ev.lang === "en" && !!(ev.snippet_zh && ev.snippet_zh.trim());
+  if (transMode === "orig" || !hasZh) {
+    return { primaryTitle: ev.title, subTitle: "", snippet: (transMode !== "orig" && hasSnipZh) ? ev.snippet_zh : ev.snippet };
+  }
+  if (transMode === "zh") {
+    return { primaryTitle: ev.title_zh, subTitle: "", snippet: hasSnipZh ? ev.snippet_zh : ev.snippet };
+  }
+  return { primaryTitle: ev.title_zh, subTitle: ev.title, snippet: hasSnipZh ? ev.snippet_zh : ev.snippet };
+}
+
+function computeSignal(ev, customKws) {
+  const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
+  const ageH = ev.published_ts > 0 ? Math.max(0, (nowSec - ev.published_ts) / 3600) : 12;
+  const freshFactor = 0.65 + 0.35 / (1.0 + ageH / 24.0);
+  const resonance = ev.resonance || 1.0;
+  const avgWeight = ev.avg_weight || 1.0;
+  const baseKwFactor = 1.0 + Math.min(0.6, (ev.base_kw_hits || 0) * 0.12);
+
+  const evTopics = (ev.topics && ev.topics.length) ? ev.topics : [ev.category];
+  let topicFactor = 1.0, topicMatchType = "none";
+  if (prefs.favTopics.length > 0) {
+    if (prefs.favTopics.includes(ev.category)) { topicFactor = 2.20; topicMatchType = "primary"; }
+    else if (evTopics.some(t => prefs.favTopics.includes(t))) { topicFactor = 1.60; topicMatchType = "cross"; }
+    else { topicFactor = 0.40; }
+  }
+  const matchedKws = [];
+  if (customKws.length > 0) {
+    const hay = `${ev.title} ${ev.title_zh || ""} ${ev.snippet} ${ev.snippet_zh || ""}`.toLowerCase();
+    for (const kw of customKws) if (matchExpandedTerm(hay, kw)) matchedKws.push(kw);
+  }
+  const userKwFactor = 1.0 + Math.min(2.0, matchedKws.length * 0.80);
+  const seenFactor = (ev.seen_before && (ev.count || 1) < 3) ? 0.45 : 1.0;
+  const score = resonance * avgWeight * baseKwFactor * topicFactor * userKwFactor * freshFactor * seenFactor;
+  const parts = [`共振 ${resonance.toFixed(2)}`, `权威 ${avgWeight.toFixed(2)}`, `词权 ${baseKwFactor.toFixed(2)}`];
+  if (prefs.favTopics.length > 0) parts.push(`主题 ${topicFactor.toFixed(2)}`);
+  if (matchedKws.length > 0) parts.push(`关注词 ${userKwFactor.toFixed(2)}`);
+  parts.push(`新鲜 ${freshFactor.toFixed(2)}`);
+  return {
+    score, topicMatchType, matchedKws,
+    breakdown: `推荐分 ${score.toFixed(1)} = ${parts.join(" × ")}`,
+    isPrefHit: topicMatchType !== "none" || matchedKws.length > 0,
+  };
+}
+
+function getVisibleEvents(overrideSort = null, ignoreEntity = false) {
+  const q = query.trim().toLowerCase();
+  const qTokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const customKws = parseCustomKws(prefs.customKwRaw);
+  const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
+  const pool = activeCat === "saved" ? Object.values(savedMap) : D.events;
+  const scored = [];
+  for (const ev of pool) {
+    if (activeCat !== "all" && activeCat !== "saved" && ev.category !== activeCat) continue;
+    if (srcLang !== "all" && (ev.lang || "en") !== srcLang) continue;
+    if (depthFilter !== "all" && (ev.content_type || "flash") !== depthFilter) continue;
+    if (multiOnly && (ev.count || 1) < 2) continue;
+    if (hideRead && readIds.has(ev.id)) continue;
+    if (onlyNew && activeCat !== "saved" && !isEventNew(ev)) continue;
+    if (timeWinHours > 0 && activeCat !== "saved") {
+      const ts = ev.published_ts || 0;
+      if (!ts || (nowSec - ts) > timeWinHours * 3600) continue;
+    }
+    if (!ignoreEntity && activeEntity) {
+      const ents = ev.entities || [];
+      const hay = `${ev.title} ${ev.title_zh || ""} ${ev.snippet_zh || ""}`.toLowerCase();
+      if (!ents.includes(activeEntity) && !matchExpandedTerm(hay, activeEntity)) continue;
+    }
+    const sig = computeSignal(ev, customKws);
+    if (activeCat !== "saved" && !activeEntity && prefs.onlyFav && prefs.favTopics.length > 0 && !sig.isPrefHit) continue;
+    if (qTokens.length) {
+      const hay = `${ev.title} ${ev.title_zh || ""} ${ev.snippet} ${ev.snippet_zh || ""} ${ev.impact_zh || ""} ${(ev.sources || []).join(" ")} ${(ev.entities || []).join(" ")}`.toLowerCase();
+      if (!qTokens.every(tok => matchExpandedTerm(hay, tok))) continue;
+    }
+    scored.push({ ev, sig });
+  }
+  const mode = overrideSort || sortMode;
+  scored.sort((a, b) => {
+    if (mode === "time") {
+      const ta = a.ev.published_ts || 0, tb = b.ev.published_ts || 0;
+      if (tb !== ta) return tb - ta;
+      return b.sig.score - a.sig.score;
+    }
+    if (Math.abs(b.sig.score - a.sig.score) > 1e-6) return b.sig.score - a.sig.score;
+    return (b.ev.published_ts || 0) - (a.ev.published_ts || 0);
+  });
+  return scored;
+}
+
+function renderTicker() {
+  const mkt = D.market_ticker || [];
+  const wrap = document.getElementById("tickerWrap");
+  if (!mkt.length) { wrap.style.display = "none"; return; }
+  wrap.style.display = "block";
+  const items = mkt.map(m => {
+    const dir = m.pct >= 0 ? "up" : "down";
+    const arrow = m.pct >= 0 ? "▲" : "▼";
+    const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals || 0, maximumFractionDigits: m.decimals || 2 });
+    return `<span class="tk-item"><span class="tk-lbl">${esc(m.label)}</span><span class="tk-px mono">${px}</span><span class="tk-pct mono ${dir}">${arrow}${Math.abs(m.pct).toFixed(2)}%</span></span>`;
+  }).join("");
+  document.getElementById("tickerInner").innerHTML = items +
+    `<button class="tk-scheme-btn" id="mktSchemeBtn" title="切换涨跌色系">${mktScheme === "cn" ? "红涨绿跌" : "绿涨红跌"}</button>`;
+  document.getElementById("mktSchemeBtn").addEventListener("click", () => {
+    mktScheme = mktScheme === "cn" ? "intl" : "cn";
+    localStorage.setItem(MKT_KEY, mktScheme);
+    document.documentElement.setAttribute("data-mkt-scheme", mktScheme);
+    renderTicker();
+  });
+}
+
+function renderHeader() {
+  document.getElementById("pageTitle").textContent = D.title || "信号早报";
+  const newCnt = D.events.filter(isEventNew).length;
+  const eng = (D.translate_engine || "").includes("deepseek") ? "DeepSeek 精译" : "本地神经翻译";
+  document.getElementById("pageSub").innerHTML = `
+    <span class="mono">${esc(D.generated_at)} (GMT+8)</span>
+    <span>·</span>
+    <button type="button" class="meta-btn" id="healthTogglePill">${D.feeds_ok}/${D.feeds_total} 源在线 ▾</button>
+    <span>· ${eng}</span>
+    ${prevVisitTs > 0 && newCnt > 0 ? `<span class="ev-new-dot">🆕 +${newCnt} 新</span>` : `<span>· 每30分准点更新</span>`}
+  `;
+  document.getElementById("healthTogglePill").addEventListener("click", () => document.getElementById("healthPanel").classList.toggle("open"));
+
+  // Health & Stats
+  const fs = D.feed_status || [];
+  const cached = fs.filter(x => x.cached).length;
+  const failed = fs.filter(x => !x.ok).length;
+  document.getElementById("healthTitle").textContent = `📡 订阅源实时状态（${D.feeds_ok}/${D.feeds_total} 可用${cached ? ` · ${cached} 缓存兜底` : ""}${failed ? ` · ${failed} 异常` : ""}）`;
+  document.getElementById("healthGrid").innerHTML = fs.map(x => `
+    <div class="health-item ${x.ok ? "" : "bad"}">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${x.cached ? "🟡" : (x.ok ? "🟢" : "🔴")} ${esc(x.name)}</span>
+      <span class="mono" style="color:var(--muted);">${x.cached ? `兜底${x.count}` : (x.ok ? `${x.count}条` : esc(x.err || "超时"))}</span>
+    </div>
+  `).join("");
+
+  const st = D.stats || {};
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi"><div class="kpi-lbl">原始抓取 Raw</div><div class="kpi-val mono">${st.raw_fetched || 0}</div><div class="kpi-sub">跨 ${D.feeds_ok} 个中英文实时源</div></div>
+    <div class="kpi"><div class="kpi-lbl">剔除噪音 Filtered</div><div class="kpi-val mono" style="color:var(--amber);">${(st.ads_filtered || 0) + (st.duplicates_collapsed || 0)}</div><div class="kpi-sub">广告 ${st.ads_filtered || 0} · 折叠重复 ${st.duplicates_collapsed || 0}</div></div>
+    <div class="kpi"><div class="kpi-lbl">独立事件 Unique</div><div class="kpi-val mono" style="color:var(--green);">${st.unique_events || 0}</div><div class="kpi-sub">压缩 -${(st.reduction_pct || 0).toFixed(1)}% · 去重 ${(D.dedup_ms || 0).toFixed(0)}ms</div></div>
+    <div class="kpi"><div class="kpi-lbl">DeepSeek 缓存效率</div><div class="kpi-val mono" style="color:var(--accent);">${D.cache_hits || 0} / ${(D.cache_hits || 0) + (D.llm_translated || 0)}</div><div class="kpi-sub">本轮仅新译 ${D.llm_translated || 0} 条</div></div>
+  `;
+
+  // Date selector in More menu
+  const dates = D.archive_dates || [];
+  const slot = document.getElementById("dateMenuSlot");
+  const sel = document.getElementById("dateSelect");
+  if (IS_STANDALONE_APP && dates.length > 1) {
+    slot.style.display = "block";
+    const cur = D.date || dates[0];
+    sel.innerHTML = dates.map((dt, i) => `<option value="${esc(dt)}" ${dt === cur ? "selected" : ""}>${i === 0 ? `📅 今日 (${dt})` : `📅 ${dt} 归档`}</option>`).join("");
+  } else {
+    slot.style.display = "none";
+  }
+
+  // Digest
+  const dig = D.daily_digest || {};
+  const dPanel = document.getElementById("digestPanel");
+  if (dig.summary) {
+    dPanel.style.display = "block";
+    document.getElementById("digestTitle").textContent = dig.headline || "今日全球主线";
+    document.getElementById("digestBody").textContent = dig.summary;
+    document.getElementById("digestThemes").innerHTML = (dig.themes || []).map(t => `<span class="tag-chip purple"># ${esc(t)}</span>`).join("");
+  } else { dPanel.style.display = "none"; }
+
+  // Hot-Word Entity Radar
+  const radar = D.hot_entities || [];
+  const rPanel = document.getElementById("radarPanel");
+  if (radar.length) {
+    rPanel.style.display = "block";
+    document.getElementById("radarWrap").innerHTML = radar.map(r => {
+      const dom = r.risk >= Math.max(r.bullish, r.bearish) && r.risk > 0 ? "risk"
+        : (r.bullish > r.bearish ? "bullish" : (r.bearish > r.bullish ? "bearish" : "neutral"));
+      return `<button type="button" class="radar-pill ${activeEntity === r.name ? "active" : ""}" data-ent="${esc(r.name)}"><span class="sdot ${dom}"></span>${esc(r.name)}<span class="radar-cnt">${r.count}</span></button>`;
+    }).join("");
+    document.querySelectorAll("#radarWrap [data-ent]").forEach(b => b.addEventListener("click", () => toggleEntity(b.dataset.ent)));
+  } else { rPanel.style.display = "none"; }
+}
+
+function toggleEntity(name) {
+  activeEntity = activeEntity === name ? "" : name;
+  renderHeader();
+  renderList(true);
+}
+
+function renderTop5() {
+  const top5 = getVisibleEvents("signal", true).slice(0, 5);
+  document.getElementById("top5List").innerHTML = top5.map(({ ev, sig }, idx) => {
+    const disp = getEventDisplay(ev);
+    const meta = CAT_META[ev.category] || { short: ev.category };
+    return `
+      <li class="top5-item">
+        <span class="top5-num mono">${idx + 1}</span>
+        <div style="min-width:0;flex:1;">
+          <a class="top5-a" data-open-id="${esc(ev.id)}">${esc(disp.primaryTitle)}</a>
+          <div class="top5-sub">${meta.short} · ${esc(ev.source)} · ${fmtRelTime(ev.published_ts)}${(ev.count || 1) >= 2 ? ` · 🔥${ev.count}篇` : ""}</div>
+        </div>
+      </li>
+    `;
+  }).join("") || `<li style="font-size:12px;color:var(--muted);">暂无条目</li>`;
+  document.querySelectorAll("#top5List [data-open-id]").forEach(a => a.addEventListener("click", () => openReaderById(a.dataset.openId)));
+}
+
+function renderPrefs() {
+  document.getElementById("presetGroup").innerHTML = PRESETS.map(p =>
+    `<button class="preset-btn ${prefs.preset === p.id ? "active" : ""}" data-preset="${p.id}">${p.label}</button>`
+  ).join("");
+  document.getElementById("topicPrefGroup").innerHTML = TOPIC_ORDER.map(t => {
+    const fav = prefs.favTopics.includes(t);
+    return `<button class="topic-chip ${fav ? "fav" : ""}" data-topic="${t}">${fav ? "⭐ " : ""}${CAT_META[t].short}</button>`;
+  }).join("");
+  document.getElementById("onlyFavToggle").checked = prefs.onlyFav;
+  const kwEl = document.getElementById("customKwInput");
+  if (kwEl.value !== prefs.customKwRaw) kwEl.value = prefs.customKwRaw;
+
+  document.querySelectorAll("#presetGroup .preset-btn").forEach(b => b.addEventListener("click", () => {
+    const p = PRESETS.find(x => x.id === b.dataset.preset);
+    if (!p) return;
+    prefs.preset = p.id; prefs.favTopics = [...p.topics];
+    if (p.id === "all") prefs.onlyFav = false;
+    else { sortMode = "signal"; localStorage.setItem(SORT_KEY, sortMode); toast(`🎯 已切换「${p.label}」动态重排`); }
+    savePrefs(); renderPrefs(); renderList(true);
+  }));
+  document.querySelectorAll("#topicPrefGroup .topic-chip").forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.topic, i = prefs.favTopics.indexOf(t);
+    if (i >= 0) prefs.favTopics.splice(i, 1); else prefs.favTopics.push(t);
+    prefs.preset = prefs.favTopics.length ? "custom" : "all";
+    savePrefs(); renderPrefs(); renderList(true);
+  }));
+}
+
+function renderTabs() {
+  const counts = { all: 0 };
+  for (const t of TOPIC_ORDER) counts[t] = 0;
+  for (const ev of D.events) {
+    if (srcLang !== "all" && (ev.lang || "en") !== srcLang) continue;
+    counts.all++;
+    if (counts[ev.category] != null) counts[ev.category]++;
+  }
+  const savedCnt = Object.keys(savedMap).length;
+  document.getElementById("catTabs").innerHTML = ["all", ...TOPIC_ORDER].map(k =>
+    `<button class="tab ${activeCat === k ? "active" : ""}" data-c="${k}">${CAT_META[k].label} <span class="mono" style="opacity:0.72;font-size:11px;">${counts[k]}</span></button>`
+  ).join("") + `<button class="tab ${activeCat === "saved" ? "active" : ""}" data-c="saved">⭐ 收藏 <span class="mono" style="opacity:0.72;font-size:11px;">${savedCnt}</span></button>`;
+  document.querySelectorAll("#catTabs .tab").forEach(b => b.addEventListener("click", () => {
+    activeCat = b.dataset.c; renderTabs(); renderList(true);
+  }));
+}
+
+function sentBadge(sent) {
+  if (sent === "bullish") return `<span class="ev-sent bullish">📈 偏利好</span>`;
+  if (sent === "bearish") return `<span class="ev-sent bearish">📉 偏利空</span>`;
+  if (sent === "risk") return `<span class="ev-sent risk">⚠️ 风险警示</span>`;
+  return "";
+}
+
+function syncToolbar() {
+  document.querySelectorAll("#viewGroup button").forEach(b => b.classList.toggle("active", b.dataset.view === viewMode));
+  document.querySelectorAll("#sortGroup button").forEach(b => b.classList.toggle("active", b.dataset.sort === sortMode));
+  document.querySelectorAll("#depthGroup button").forEach(b => b.classList.toggle("active", b.dataset.depth === depthFilter));
+  document.getElementById("transSel").value = transMode;
+  document.getElementById("srcLangSel").value = srcLang;
+  document.getElementById("timeWinSel").value = String(timeWinHours);
+  const newCnt = D.events.filter(isEventNew).length;
+  document.getElementById("onlyNewLbl").textContent = prevVisitTs > 0 ? `🆕新增(${newCnt})` : "🆕新增";
+}
+
+function renderList(resetPage = false) {
+  if (resetPage) { displayLimit = viewMode === "wire" ? 50 : 30; focusedIdx = -1; }
+  syncToolbar();
+  renderTop5();
+
+  const visible = getVisibleEvents();
+  currentVisible = visible;
+  const listEl = document.getElementById("eventList");
+  const moreWrap = document.getElementById("loadMoreWrap");
+
+  // Entity tracking banner
+  const eb = document.getElementById("entityBanner");
+  if (activeEntity) {
+    const bull = visible.filter(x => x.ev.sentiment === "bullish").length;
+    const bear = visible.filter(x => x.ev.sentiment === "bearish").length;
+    const risk = visible.filter(x => x.ev.sentiment === "risk").length;
+    document.getElementById("entityBannerText").textContent =
+      `🎯 实体追踪「#${activeEntity}」· 命中 ${visible.length} 篇报道（📈偏利好 ${bull} · 📉偏利空 ${bear} · ⚠️警示 ${risk}）`;
+    eb.classList.add("show");
+  } else { eb.classList.remove("show"); }
+
+  listEl.className = viewMode === "wire" ? "list wire-mode" : "list";
+  if (!visible.length) {
+    listEl.className = "list";
+    listEl.innerHTML = `<div class="ev-card" style="color:var(--muted);">${activeCat === "saved" ? "暂无收藏，点击卡片「☆ 收藏」即可跨天保留并支持导出 Markdown。" : "当前筛选条件下暂无匹配事件，请放宽筛选或退出实体追踪。"}</div>`;
+    moreWrap.innerHTML = "";
+    return;
+  }
+
+  const shown = visible.slice(0, displayLimit);
+  const remaining = Math.max(0, visible.length - shown.length);
+
+  if (viewMode === "wire") {
+    listEl.innerHTML = shown.map(({ ev, sig }, idx) => {
+      const disp = getEventDisplay(ev);
+      const isRead = readIds.has(ev.id);
+      const sDot = `<span class="sdot ${ev.sentiment || "neutral"}" style="margin-right:5px;"></span>`;
+      return `
+        <div class="wire-row ${isRead ? "read" : ""} ${idx === focusedIdx ? "kbd-focus" : ""}" data-open-id="${esc(ev.id)}">
+          <span class="wire-time mono">${fmtHHMM(ev.published_ts)}</span>
+          <div style="min-width:0;">
+            <div class="wire-title">${sDot}${esc(disp.primaryTitle)}</div>
+            ${ev.impact_zh ? `<div class="wire-sub">💡 ${esc(ev.impact_zh)}</div>` : ""}
+          </div>
+          <div class="wire-right">
+            <span>${esc(ev.source)}</span>
+            ${(ev.count || 1) >= 2 ? `<span style="color:var(--amber);font-weight:800;">🔥${ev.count}</span>` : ""}
+            <span class="mono">${sig.score.toFixed(1)}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } else {
+    listEl.innerHTML = shown.map(({ ev, sig }, idx) => {
+      const disp = getEventDisplay(ev);
+      const isHot = (ev.count || 1) >= 2;
+      const isRead = readIds.has(ev.id);
+      const isSaved = !!savedMap[ev.id];
+      const isNew = activeCat !== "saved" && isEventNew(ev);
+      const meta = CAT_META[ev.category] || { short: ev.category };
+      const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
+      const freshCls = (ev.published_ts && (nowSec - ev.published_ts) <= 3600) ? "ev-fresh" : "";
+      const showSnip = !!(disp.snippet && disp.snippet.trim() && disp.snippet.trim() !== disp.primaryTitle.trim() && disp.snippet.trim() !== ev.title.trim());
+      const ents = (ev.entities || []).slice(0, 4);
+      const hasMoreDetail = (ev.bullets_zh && ev.bullets_zh.length) || (ev.others && ev.others.length);
+      return `
+        <article class="ev-card ${isHot ? "hot" : ""} ${sig.isPrefHit ? "pref-hit" : ""} ${isRead ? "read" : ""} ${idx === focusedIdx ? "kbd-focus" : ""}">
+          <div class="ev-meta-row">
+            <div class="ev-meta-left">
+              ${isNew ? `<span class="ev-new-dot">新</span>` : ""}
+              <span class="ev-src">${esc(ev.source)}</span>
+              <span>·</span>
+              <span class="${freshCls} js-time" data-ts="${ev.published_ts || 0}">${fmtRelTime(ev.published_ts)}</span>
+              <span>· ${meta.short}</span>
+              ${isHot ? `<span class="ev-hot-txt">· 🔥 ${ev.count} 篇 (${ev.unique_sources} 源)</span>` : ""}
+              ${sig.matchedKws.length ? `<span style="color:var(--green);font-weight:800;">· 🎯 ${esc(sig.matchedKws[0])}</span>` : ""}
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              ${sentBadge(ev.sentiment)}
+              <button type="button" class="sig-chip mono ${sig.score >= 6 ? "high" : ""}" data-sig-help="1" title="${esc(sig.breakdown)}">${sig.score.toFixed(1)} ⓘ</button>
+            </div>
+          </div>
+          <h3 class="ev-title"><a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">${esc(disp.primaryTitle)} ↗</a></h3>
+          ${disp.subTitle ? `<div class="ev-orig">${esc(disp.subTitle)}</div>` : ""}
+          ${ev.impact_zh ? `<div class="impact-strip"><strong>💡 核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
+          ${showSnip ? `<p class="ev-snip">${esc(disp.snippet)}</p>` : ""}
+          <div class="ev-foot">
+            <div class="ent-row">
+              <span class="depth-badge">${ev.content_type === "deep" ? "📚深文" : "⚡快讯"}</span>
+              ${ents.map(e => `<button type="button" class="ent-tag" data-ent="${esc(e)}">#${esc(e)}</button>`).join("")}
+            </div>
+            <div class="act-row">
+              <button type="button" class="act-btn" data-open-id="${esc(ev.id)}">📖 速读${hasMoreDetail ? ` (${(ev.bullets_zh||[]).length ? "要点" : `${(ev.others||[]).length+1}源`})` : ""}</button>
+              <button type="button" class="act-btn ${isSaved ? "on" : ""}" data-save="${esc(ev.id)}">${isSaved ? "★" : "☆"}</button>
+              <button type="button" class="act-btn" data-read="${esc(ev.id)}">${isRead ? "↺" : "✓"}</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  // Bind card actions
+  listEl.querySelectorAll("[data-open-id]").forEach(el => el.addEventListener("click", () => openReaderById(el.dataset.openId)));
+  listEl.querySelectorAll("[data-ent]").forEach(el => el.addEventListener("click", () => toggleEntity(el.dataset.ent)));
+  listEl.querySelectorAll("[data-save]").forEach(btn => btn.addEventListener("click", () => toggleSave(btn.dataset.save)));
+  listEl.querySelectorAll("[data-read]").forEach(btn => btn.addEventListener("click", () => toggleRead(btn.dataset.read)));
+  listEl.querySelectorAll("[data-sig-help]").forEach(btn => btn.addEventListener("click", () => {
+    const p = document.getElementById("signalInfoPanel"); p.classList.add("open"); p.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }));
+
+  if (remaining > 0) {
+    moreWrap.innerHTML = `<button class="btn accent" id="loadMoreBtn">👇 加载更多（剩余 ${remaining} 条）</button><button class="btn" id="loadAllBtn">展开全部 ${visible.length} 条</button>`;
+    document.getElementById("loadMoreBtn").addEventListener("click", () => { displayLimit += 30; renderList(false); });
+    document.getElementById("loadAllBtn").addEventListener("click", () => { displayLimit = visible.length; renderList(false); });
+  } else {
+    moreWrap.innerHTML = `<span style="font-size:11.8px;color:var(--muted);">已展示全部 ${visible.length} 条事件 · 快捷键 J/K 切条 · Enter 速读</span>`;
+  }
+}
+
+function findEventById(id) {
+  return D.events.find(e => e.id === id) || savedMap[id] || null;
+}
+function toggleSave(id) {
+  if (savedMap[id]) { delete savedMap[id]; toast("已取消收藏"); }
+  else { const ev = findEventById(id); if (ev) savedMap[id] = ev; toast("⭐ 已加入收藏（支持导出 Markdown）"); }
+  saveSavedMap(); renderTabs(); renderList(false);
+}
+function toggleRead(id) {
+  if (readIds.has(id)) readIds.delete(id); else readIds.add(id);
+  localStorage.setItem("daily_brief_read_v1", JSON.stringify([...readIds]));
+  renderList(false);
+}
+
+/* ---- Slide-Over Quick-Reader Drawer ---- */
+let openReaderId = null;
+function openReaderById(id) {
+  const ev = findEventById(id);
+  if (!ev) return;
+  openReaderId = id;
+  const sig = computeSignal(ev, parseCustomKws(prefs.customKwRaw));
+  const disp = getEventDisplay(ev);
+  const isSaved = !!savedMap[id];
+  const meta = CAT_META[ev.category] || { short: ev.category };
+  const bullets = (ev.bullets_zh && ev.bullets_zh.length)
+    ? `<div class="reader-bullets"><strong style="font-size:12.6px;color:var(--green);">📖 30 秒核心事实要点（免翻墙速读）</strong><ul>${ev.bullets_zh.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`
+    : "";
+  const others = (ev.others && ev.others.length)
+    ? `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);"><strong style="font-size:12.8px;color:var(--accent);">🔥 同事件多源报道对比（共 ${ev.count} 篇 · ${ev.unique_sources} 源）</strong><ul class="dup-list">${ev.others.map(o => `<li><span class="mono" style="color:var(--muted);font-size:11px;">${fmtExactTime(o.published_ts)}</span> <strong>${esc(o.source)}</strong> · <a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">${esc((transMode !== "orig" && o.title_zh) ? o.title_zh : o.title)} ↗</a></li>`).join("")}</ul></div>`
+    : "";
+
+  document.getElementById("readerContent").innerHTML = `
+    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px;color:var(--muted);">
+      <span class="tag-chip accent">${meta.short}</span>
+      <strong>${esc(ev.source)}</strong>
+      <span>· ${fmtRelTime(ev.published_ts)} (${fmtExactTime(ev.published_ts)})</span>
+      ${sentBadge(ev.sentiment)}
+    </div>
+    <h2 style="margin:4px 0 8px;font-size:19px;font-weight:900;line-height:1.38;">${esc(disp.primaryTitle)}</h2>
+    ${ev.lang === "en" && ev.title_zh ? `<div style="font-size:12.8px;color:var(--muted);margin-bottom:10px;">${esc(ev.title)}</div>` : ""}
+    ${ev.impact_zh ? `<div class="impact-strip" style="font-size:13.2px;"><strong>💡 核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
+    ${bullets}
+    ${disp.snippet && disp.snippet !== disp.primaryTitle ? `<p style="font-size:14px;line-height:1.7;color:var(--text);margin:12px 0;">${esc(disp.snippet)}</p>` : ""}
+    <div style="font-size:11.8px;color:var(--muted);padding:8px 10px;border-radius:8px;background:var(--code-bg);margin:10px 0;">📐 ${esc(sig.breakdown)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <a class="btn accent" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">↗ 阅读原文</a>
+      <button class="btn ${isSaved ? "saved-on" : ""}" id="rdrSaveBtn">${isSaved ? "★ 已收藏" : "☆ 收藏"}</button>
+      <button class="btn" id="rdrSpeakBtn">🎧 朗读本条</button>
+    </div>
+    ${others}
+  `;
+  document.getElementById("rdrSaveBtn").addEventListener("click", () => { toggleSave(id); openReaderById(id); });
+  document.getElementById("rdrSpeakBtn").addEventListener("click", () => startAudioPlaylist([{ title: disp.primaryTitle, text: `${disp.primaryTitle}。${ev.impact_zh ? "核心影响：" + ev.impact_zh + "。" : ""}${disp.snippet || ""}` }]));
+  document.getElementById("readerMask").classList.add("open");
+  document.getElementById("readerPanel").classList.add("open");
+}
+function closeReader() {
+  openReaderId = null;
+  document.getElementById("readerMask").classList.remove("open");
+  document.getElementById("readerPanel").classList.remove("open");
+}
+document.getElementById("readerMask").addEventListener("click", closeReader);
+document.getElementById("closeReaderBtn").addEventListener("click", closeReader);
+
+/* ---- Floating Commute Audio Podcast Player (Web Speech API) ---- */
+let audioQueue = [], audioIdx = 0, audioPlaying = false, audioRate = 1.15;
+const RATES = [1.0, 1.15, 1.35, 1.5];
+
+function buildBriefPlaylist() {
+  const list = [];
+  const dig = D.daily_digest || {};
+  if (dig.summary) {
+    list.push({ title: `AI 主编总览：${dig.headline || "今日脉络"}`, text: `欢迎收听信号早报。今日全球核心脉络：${dig.headline || ""}。${dig.summary}` });
+  }
+  getVisibleEvents("signal").slice(0, 8).forEach(({ ev }, i) => {
+    const t = (ev.lang === "en" && ev.title_zh) ? ev.title_zh : ev.title;
+    const imp = ev.impact_zh ? `核心影响：${ev.impact_zh}。` : "";
+    list.push({ title: `${i + 1}. ${t}`, text: `第${i + 1}条，来自${ev.source}。${t}。${imp}` });
+  });
+  return list;
+}
+function speakCurrent() {
+  if (!("speechSynthesis" in window)) { toast("⚠️ 当前浏览器不支持语音播报"); return; }
+  window.speechSynthesis.cancel();
+  if (audioIdx < 0 || audioIdx >= audioQueue.length) { stopAudio(); return; }
+  const item = audioQueue[audioIdx];
+  const u = new SpeechSynthesisUtterance(item.text);
+  u.lang = "zh-CN";
+  u.rate = audioRate;
+  u.onend = () => { if (audioPlaying && audioIdx + 1 < audioQueue.length) { audioIdx++; speakCurrent(); } else if (audioPlaying) { stopAudio(); toast("✅ 今日早报语音播报完毕"); } };
+  u.onerror = () => { audioPlaying = false; syncAudioUI(); };
+  audioPlaying = true;
+  syncAudioUI();
+  window.speechSynthesis.speak(u);
+}
+function syncAudioUI() {
+  const bar = document.getElementById("audioBar");
+  const btn = document.getElementById("audioBtn");
+  const item = audioQueue[audioIdx];
+  bar.classList.toggle("open", audioQueue.length > 0);
+  btn.classList.toggle("audio-on", audioPlaying);
+  btn.textContent = audioPlaying ? "🔊 播报中" : "🎧 听早报";
+  document.getElementById("audioPlayPauseBtn").textContent = audioPlaying ? "⏸ 暂停" : "▶ 继续";
+  document.getElementById("audioRateBtn").textContent = `${audioRate}×`;
+  if (item) {
+    document.getElementById("audioTrackTitle").textContent = item.title;
+    document.getElementById("audioTrackSub").textContent = `通勤播客 · 第 ${audioIdx + 1} / ${audioQueue.length} 段`;
+  }
+}
+function startAudioPlaylist(list) {
+  if (!list.length) { toast("暂无可播报内容"); return; }
+  audioQueue = list; audioIdx = 0; speakCurrent();
+}
+function stopAudio() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  audioPlaying = false; audioQueue = []; audioIdx = 0; syncAudioUI();
+}
+
+document.getElementById("audioBtn").addEventListener("click", () => {
+  if (audioQueue.length) { document.getElementById("audioBar").classList.add("open"); return; }
+  startAudioPlaylist(buildBriefPlaylist());
+});
+document.getElementById("playDigestBtn").addEventListener("click", () => {
+  const dig = D.daily_digest || {};
+  if (dig.summary) startAudioPlaylist([{ title: `AI 总览：${dig.headline}`, text: `${dig.headline}。${dig.summary}` }]);
+});
+document.getElementById("audioPlayPauseBtn").addEventListener("click", () => {
+  if (!("speechSynthesis" in window)) return;
+  if (audioPlaying) { window.speechSynthesis.pause(); audioPlaying = false; syncAudioUI(); }
+  else if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); audioPlaying = true; syncAudioUI(); }
+  else { speakCurrent(); }
+});
+document.getElementById("audioPrevBtn").addEventListener("click", () => { if (audioIdx > 0) { audioIdx--; speakCurrent(); } });
+document.getElementById("audioNextBtn").addEventListener("click", () => { if (audioIdx + 1 < audioQueue.length) { audioIdx++; speakCurrent(); } });
+document.getElementById("audioRateBtn").addEventListener("click", () => {
+  audioRate = RATES[(RATES.indexOf(audioRate) + 1) % RATES.length];
+  if (audioPlaying) speakCurrent(); else syncAudioUI();
+});
+document.getElementById("audioCloseBtn").addEventListener("click", stopAudio);
+
+/* ---- Canvas High-Res Poster Generator (Includes Market Ticker + AI Digest + Top 5) ---- */
+function wrapCanvasText(ctx, text, maxW, maxLines = 3) {
+  const chars = Array.from(String(text || ""));
+  const lines = []; let cur = "";
+  for (const ch of chars) {
+    if (ctx.measureText(cur + ch).width > maxW && cur) {
+      lines.push(cur); cur = ch;
+      if (lines.length >= maxLines) break;
+    } else cur += ch;
+  }
+  if (cur && lines.length < maxLines) lines.push(cur);
+  if (lines.length === maxLines && chars.length > lines.join("").length) lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+  return lines;
+}
+function renderPosterPng() {
+  const top5 = getVisibleEvents("signal").slice(0, 5);
+  const dig = D.daily_digest || {};
+  const mkt = (D.market_ticker || []).slice(0, 6);
+  const W = 900, pad = 46, cardW = W - pad * 2;
+  const light = posterLightMode;
+  const C = light
+    ? { bg: "#f4f7fb", surface: "#ffffff", border: "#d7e2ef", text: "#0f172a", muted: "#52637d", accent: "#0284c7", amber: "#b45309", soft: "#e0f2fe", up: "#dc2626", down: "#15803d" }
+    : { bg: "#070b14", surface: "#0f172a", border: "#233152", text: "#eef3fb", muted: "#8b9ec0", accent: "#38bdf8", amber: "#f59e0b", soft: "rgba(56,189,248,0.13)", up: "#f43f5e", down: "#22c55e" };
+
+  const tmp = document.createElement("canvas").getContext("2d");
+  const fb = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif';
+  let y = mkt.length ? 236 : 172;
+  let digLines = [];
+  if (dig.summary) { tmp.font = `500 22px ${fb}`; digLines = wrapCanvasText(tmp, dig.summary, cardW - 44, 5); y += 72 + digLines.length * 32 + 24; }
+  const layouts = top5.map(({ ev, sig }) => {
+    const title = (ev.lang === "en" && ev.title_zh) ? ev.title_zh : ev.title;
+    tmp.font = `800 24px ${fb}`; const tLines = wrapCanvasText(tmp, title, cardW - 68, 2);
+    tmp.font = `500 19px ${fb}`; const iLines = ev.impact_zh ? wrapCanvasText(tmp, "💡 " + ev.impact_zh, cardW - 68, 2) : [];
+    const h = 34 + tLines.length * 34 + (iLines.length ? iLines.length * 27 + 8 : 0) + 32;
+    y += h + 14; return { ev, sig, tLines, iLines, h };
+  });
+  const H = Math.max(840, y + 110);
+  const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = C.accent; ctx.font = `800 19px ${fb}`; ctx.fillText("⚡ SIGNAL BRIEF · 全球多主题实时中文早报", pad, 60);
+  ctx.fillStyle = C.text; ctx.font = `900 38px ${fb}`; ctx.fillText(dig.headline ? dig.headline.slice(0, 20) : "今日高信号早报速览", pad, 108);
+  ctx.fillStyle = C.muted; ctx.font = `600 19px ${fb}`; ctx.fillText(`${D.generated_at} (GMT+8)  ·  ${D.feeds_ok} 实时源  ·  DeepSeek 精译`, pad, 142);
+
+  let curY = 166;
+  if (mkt.length) {
+    ctx.fillStyle = C.surface; ctx.strokeStyle = C.border; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(pad, curY, cardW, 52, 12); ctx.fill(); ctx.stroke();
+    const step = cardW / mkt.length;
+    mkt.forEach((m, i) => {
+      const mx = pad + i * step + 12;
+      ctx.fillStyle = C.muted; ctx.font = `700 14px ${fb}`; ctx.fillText(m.label, mx, curY + 21);
+      ctx.fillStyle = m.pct >= 0 ? C.up : C.down; ctx.font = `800 16px ${fb}`;
+      ctx.fillText(`${m.pct >= 0 ? "▲" : "▼"}${Math.abs(m.pct).toFixed(2)}%`, mx, curY + 42);
+    });
+    curY += 68;
+  }
+  if (digLines.length) {
+    const bh = 54 + digLines.length * 32 + 14;
+    ctx.fillStyle = C.soft; ctx.strokeStyle = C.accent; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(pad, curY, cardW, bh, 15); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.accent; ctx.font = `800 19px ${fb}`; ctx.fillText("🧠 AI 主编 60 秒全局脉络", pad + 20, curY + 33);
+    ctx.fillStyle = C.text; ctx.font = `500 22px ${fb}`;
+    digLines.forEach((ln, k) => ctx.fillText(ln, pad + 20, curY + 66 + k * 32));
+    curY += bh + 20;
+  }
+  layouts.forEach((it, idx) => {
+    ctx.fillStyle = C.surface; ctx.strokeStyle = C.border; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(pad, curY, cardW, it.h, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.amber; ctx.font = `900 24px ${fb}`; ctx.fillText(String(idx + 1).padStart(2, "0"), pad + 18, curY + 40);
+    ctx.fillStyle = C.text; ctx.font = `800 24px ${fb}`;
+    it.tLines.forEach((ln, k) => ctx.fillText(ln, pad + 56, curY + 40 + k * 34));
+    let sy = curY + 40 + it.tLines.length * 34 + 3;
+    if (it.iLines.length) {
+      ctx.fillStyle = C.accent; ctx.font = `600 19px ${fb}`;
+      it.iLines.forEach((ln, k) => ctx.fillText(ln, pad + 56, sy + k * 27));
+      sy += it.iLines.length * 27 + 5;
+    }
+    ctx.fillStyle = C.muted; ctx.font = `600 17px ${fb}`;
+    const meta = CAT_META[it.ev.category] || { short: it.ev.category };
+    ctx.fillText(`${meta.short} · ${it.ev.source}${(it.ev.count || 1) >= 2 ? ` · 🔥${it.ev.count}篇` : ""} · 推荐分 ${it.sig.score.toFixed(1)}`, pad + 56, sy + 12);
+    curY += it.h + 14;
+  });
+  ctx.fillStyle = C.border; ctx.fillRect(pad, curY + 10, cardW, 1.5);
+  ctx.fillStyle = C.accent; ctx.font = `800 21px ${fb}`; ctx.fillText("👉 实时双语交互版：signal-brief-e8i.pages.dev", pad, curY + 48);
+  ctx.fillStyle = C.muted; ctx.font = `500 17px ${fb}`; ctx.fillText("每 30 分钟准点更新 · 支持语音播报 & 手机添加主屏幕", pad, curY + 78);
+
+  const url = canvas.toDataURL("image/png");
+  document.getElementById("posterImg").src = url;
+  const dl = document.getElementById("posterDownloadLink");
+  dl.href = url; dl.download = `signal-brief-${D.date || "today"}.png`;
+}
+
+/* ---- Share, Export & Menu Events ---- */
+function buildWechatShareText(items, heading) {
+  const dig = D.daily_digest || {};
+  const lines = [`📰 ${heading}（${D.generated_at}）`, `━━━━━━━━━━━━━━━━`];
+  if (dig.summary) lines.push(`🧠 60秒总览：${dig.summary}`, ``);
+  items.forEach(({ ev }, i) => {
+    const meta = CAT_META[ev.category] || { short: ev.category };
+    const t = (ev.lang === "en" && ev.title_zh) ? ev.title_zh : ev.title;
+    lines.push(`${i + 1}. 【${meta.short}】${t}${(ev.count || 1) >= 2 ? ` 🔥${ev.count}篇` : ""}`);
+    if (ev.impact_zh) lines.push(`   💡 ${ev.impact_zh}`);
+    lines.push(`   来源：${ev.source} | ${ev.url}`);
+  });
+  lines.push(`━━━━━━━━━━━━━━━━`, `👉 完整双语版：https://signal-brief-e8i.pages.dev/`);
+  return lines.join("\n");
+}
+
+const moreMenu = document.getElementById("moreMenu");
+document.getElementById("moreBtn").addEventListener("click", e => { e.stopPropagation(); moreMenu.classList.toggle("open"); });
+document.addEventListener("click", () => moreMenu.classList.remove("open"));
+moreMenu.addEventListener("click", e => { if (e.target.tagName !== "SELECT") moreMenu.classList.remove("open"); });
+
+document.getElementById("posterBtn").addEventListener("click", () => {
+  posterLightMode = document.documentElement.getAttribute("data-theme") === "light";
+  renderPosterPng(); document.getElementById("posterModal").classList.add("open");
+});
+document.getElementById("closePosterBtn").addEventListener("click", () => document.getElementById("posterModal").classList.remove("open"));
+document.getElementById("posterModal").addEventListener("click", e => { if (e.target.id === "posterModal") e.target.classList.remove("open"); });
+document.getElementById("posterThemeToggleBtn").addEventListener("click", () => { posterLightMode = !posterLightMode; renderPosterPng(); });
+
+document.getElementById("copyTop5Btn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(buildWechatShareText(getVisibleEvents("signal", true).slice(0, 5), "今日 5 大必看早报")); toast("📤 已复制 5 大必看，直接粘贴发群！"); } catch (_) {}
+});
+document.getElementById("copyWechatBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(buildWechatShareText(getVisibleEvents().slice(0, 10), "信号早报精选 Top 10")); toast("📤 已复制微信/飞书群早报 Top 10！"); } catch (_) {}
+});
+document.getElementById("copyLlmBtn").addEventListener("click", async () => {
+  const top15 = getVisibleEvents().slice(0, 15).map(({ ev, sig }, i) => {
+    const t = (ev.lang === "en" && ev.title_zh) ? `${ev.title_zh} (${ev.title})` : ev.title;
+    return `${i + 1}. [${ev.source} | ${sig.score.toFixed(1)}] ${t}\n   ${ev.impact_zh || ev.snippet_zh || ev.snippet}`;
+  }).join("\n");
+  try { await navigator.clipboard.writeText("请基于以下去重后的今日 Top 15 高信号事件，生成一份 300 字以内的核心投资与行业观察：\n\n" + top15); toast("🤖 已复制 Top 15 提示词，发给 AI 省 95% Token！"); } catch (_) {}
+});
+document.getElementById("exportSavedMdBtn").addEventListener("click", async () => {
+  const items = Object.values(savedMap);
+  if (!items.length) { toast("收藏夹目前为空，先点卡片上的 ☆ 收藏吧"); return; }
+  const md = [`# 信号早报 · 我的收藏 (${new Date().toISOString().slice(0, 10)})`, ""].concat(
+    items.map((ev, i) => `${i + 1}. **[${ev.source}] [${ev.title_zh || ev.title}](${ev.url})**` + (ev.impact_zh ? `\n   - 💡 ${ev.impact_zh}` : ""))
+  ).join("\n");
+  try { await navigator.clipboard.writeText(md); toast(`📋 已导出 ${items.length} 条收藏为 Markdown，可直接贴进 Notion / Obsidian！`); } catch (_) {}
+});
+
+document.getElementById("statsToggleBtn").addEventListener("click", () => document.getElementById("statsDrawer").classList.toggle("open"));
+document.getElementById("closeStatsBtn").addEventListener("click", () => document.getElementById("statsDrawer").classList.remove("open"));
+document.getElementById("closeHealthBtn").addEventListener("click", () => document.getElementById("healthPanel").classList.remove("open"));
+document.getElementById("signalInfoBtn").addEventListener("click", () => document.getElementById("signalInfoPanel").classList.toggle("open"));
+document.getElementById("closeInfoBtn").addEventListener("click", () => document.getElementById("signalInfoPanel").classList.remove("open"));
+document.getElementById("refreshCfgBtn").addEventListener("click", () => document.getElementById("refreshPanel").classList.toggle("open"));
+document.getElementById("closePanelBtn").addEventListener("click", () => document.getElementById("refreshPanel").classList.remove("open"));
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+});
+
+document.getElementById("clearEntityBtn").addEventListener("click", () => toggleEntity(""));
+document.querySelectorAll("#viewGroup button").forEach(b => b.addEventListener("click", () => {
+  viewMode = b.dataset.view; localStorage.setItem(VIEW_KEY, viewMode); renderList(true);
+}));
+document.querySelectorAll("#sortGroup button").forEach(b => b.addEventListener("click", () => {
+  sortMode = b.dataset.sort; localStorage.setItem(SORT_KEY, sortMode); renderList(true);
+}));
+document.querySelectorAll("#depthGroup button").forEach(b => b.addEventListener("click", () => {
+  depthFilter = b.dataset.depth; renderList(true);
+}));
+document.getElementById("transSel").addEventListener("change", e => { transMode = e.target.value; localStorage.setItem(TRANS_KEY, transMode); renderList(false); });
+document.getElementById("srcLangSel").addEventListener("change", e => { srcLang = e.target.value; renderTabs(); renderList(true); });
+document.getElementById("timeWinSel").addEventListener("change", e => { timeWinHours = Number(e.target.value || 0); renderList(true); });
+document.getElementById("onlyNewToggle").addEventListener("change", e => { onlyNew = e.target.checked; renderList(true); });
+document.getElementById("hideReadToggle").addEventListener("change", e => { hideRead = e.target.checked; renderList(true); });
+document.getElementById("multiOnly").addEventListener("change", e => { multiOnly = e.target.checked; renderList(true); });
+document.getElementById("searchBox").addEventListener("input", e => { query = e.target.value; renderList(true); });
+
+document.getElementById("onlyFavToggle").addEventListener("change", e => { prefs.onlyFav = e.target.checked; savePrefs(); renderList(true); });
+document.getElementById("customKwInput").addEventListener("input", e => { prefs.customKwRaw = e.target.value; savePrefs(); renderList(true); });
+document.getElementById("resetPrefBtn").addEventListener("click", () => {
+  prefs = { favTopics: [], onlyFav: false, customKwRaw: "", preset: "all" };
+  savePrefs(); renderPrefs(); renderList(true); toast("↺ 已恢复综合全景");
+});
+document.getElementById("copyPrefLinkBtn").addEventListener("click", async () => {
+  const u = new URL(location.href.split("?")[0]);
+  if (prefs.preset !== "all") u.searchParams.set("preset", prefs.preset);
+  if (prefs.favTopics.length) u.searchParams.set("topics", prefs.favTopics.join(","));
+  if (prefs.onlyFav) u.searchParams.set("onlyFav", "1");
+  if (prefs.customKwRaw.trim()) u.searchParams.set("kw", prefs.customKwRaw.trim());
+  if (sortMode !== "time") u.searchParams.set("sort", sortMode);
+  try { await navigator.clipboard.writeText(u.toString()); toast("🔗 已复制专属频道链接！"); } catch (_) {}
+});
+document.getElementById("dateSelect").addEventListener("change", async e => {
+  const dt = e.target.value, dates = D.archive_dates || [];
+  const url = dt === dates[0] ? `./data/latest.json?_t=${Date.now()}` : `./data/archive/${dt}.json`;
+  try {
+    const r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error();
+    const nxt = await r.json(); nxt.archive_dates = dates; D = nxt;
+    renderTicker(); renderHeader(); renderTabs(); renderList(true);
+    toast(`📅 已切换至 ${dt} 归档`);
+  } catch (_) { toast("⚠️ 暂无法加载该日期归档"); }
+});
+
+/* ---- Mobile Native Bottom Tab Navigation ---- */
+document.querySelectorAll("#mobileNav .mnav-btn").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#mobileNav .mnav-btn").forEach(x => x.classList.remove("active"));
+  btn.classList.add("active");
+  const target = btn.dataset.mnav;
+  const side = document.getElementById("sideCol");
+  if (target === "home") {
+    activeCat = "all"; viewMode = "card"; side.classList.add("m-hide");
+    renderTabs(); renderList(true); window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (target === "wire") {
+    activeCat = "all"; viewMode = "wire"; sortMode = "time"; side.classList.add("m-hide");
+    renderTabs(); renderList(true); window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (target === "saved") {
+    activeCat = "saved"; viewMode = "card"; side.classList.add("m-hide");
+    renderTabs(); renderList(true); window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (target === "prefs") {
+    side.classList.remove("m-hide");
+    side.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}));
+
+/* ---- Desktop Keyboard Shortcuts (J/K navigate, Enter quick-read, S bookmark, Esc close) ---- */
+document.addEventListener("keydown", e => {
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  if (e.key === "Escape") {
+    closeReader();
+    document.getElementById("posterModal").classList.remove("open");
+    moreMenu.classList.remove("open");
+    return;
+  }
+  if (!currentVisible.length) return;
+  if (e.key === "j" || e.key === "J") {
+    focusedIdx = Math.min(Math.min(displayLimit, currentVisible.length) - 1, focusedIdx + 1);
+    renderList(false);
+    document.querySelector(".kbd-focus")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (e.key === "k" || e.key === "K") {
+    focusedIdx = Math.max(0, focusedIdx - 1);
+    renderList(false);
+    document.querySelector(".kbd-focus")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (e.key === "Enter" && focusedIdx >= 0 && currentVisible[focusedIdx]) {
+    openReaderById(currentVisible[focusedIdx].ev.id);
+  } else if ((e.key === "s" || e.key === "S") && focusedIdx >= 0 && currentVisible[focusedIdx]) {
+    toggleSave(currentVisible[focusedIdx].ev.id);
+  }
+});
+
+/* ---- Refresh & Admin Cloud Trigger ---- */
+const GH_OWNER = "ChengTang1205", GH_REPO = "dark-factory-showcase", GH_WORKFLOW = "update-brief.yml";
+const RUNS_API = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${GH_WORKFLOW}/runs?per_page=1`;
+const DISPATCH_API = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${GH_WORKFLOW}/dispatches`;
+function setRefreshStatus(msg, show = true) {
+  document.getElementById("refreshStatusText").textContent = msg;
+  document.getElementById("refreshStatusBar").classList.toggle("show", show);
+}
+async function getLatestRun(pat) {
+  const h = { Accept: "application/vnd.github+json" }; if (pat) h.Authorization = `Bearer ${pat}`;
+  const r = await fetch(`${RUNS_API}&_t=${Date.now()}`, { headers: h, cache: "no-store" });
+  if (!r.ok) return null; const d = await r.json(); return d.workflow_runs?.[0] || null;
+}
+async function triggerCloudRefresh(pat) {
+  const btn = document.getElementById("refreshNowBtn"); btn.disabled = true;
+  setRefreshStatus("🚀 正在触发云端抓取与 DeepSeek 增量精译...");
+  try {
+    const prev = await getLatestRun(pat), prevId = prev ? prev.id : null;
+    const resp = await fetch(DISPATCH_API, {
+      method: "POST",
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${pat}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main" }),
+    });
+    if (resp.status === 204 || resp.ok) {
+      document.getElementById("refreshPanel").classList.remove("open");
+      toast("🚀 已触发云端刷新，约 40 秒后自动更新！");
+      const startMs = Date.now();
+      const tid = setInterval(() => { document.getElementById("refreshTimer").textContent = `${Math.floor((Date.now() - startMs) / 1000)}s`; }, 1000);
+      let targetId = null;
+      try {
+        for (let i = 0; i < 45; i++) {
+          await new Promise(r => setTimeout(r, 3000));
+          const run = await getLatestRun(pat); if (!run) continue;
+          if (!targetId && run.id !== prevId) targetId = run.id;
+          if (targetId && run.id === targetId && run.status === "completed") {
+            clearInterval(tid);
+            if (run.conclusion === "success") { location.replace(`${location.href.split("?")[0]}?_r=${Date.now()}`); return; }
+            setRefreshStatus(`⚠️ 任务状态：${run.conclusion}`); return;
+          }
+        }
+      } finally { clearInterval(tid); }
+    } else {
+      setRefreshStatus(`❌ 触发失败 (HTTP ${resp.status})，请检查管理员 Token 权限。`);
+      document.getElementById("refreshPanel").classList.add("open");
+    }
+  } catch (e) { setRefreshStatus(`⚠️ 网络失败：${e.message}`); }
+  finally { btn.disabled = false; }
+}
+async function checkVisitorLatest() {
+  const btn = document.getElementById("refreshNowBtn"); btn.disabled = true;
+  setRefreshStatus("🔄 正在检查线上最新早报...");
+  try {
+    const base = location.href.split("?")[0];
+    if (location.protocol.startsWith("http")) {
+      const checkUrl = IS_STANDALONE_APP ? `./data/latest.json?_chk=${Date.now()}` : `${base}?_chk=${Date.now()}`;
+      const r = await fetch(checkUrl, { cache: "no-store" });
+      if (r.ok) {
+        const txt = await r.text();
+        const m = txt.match(/"generated_ts"\s*:\s*([0-9.]+)/);
+        if (m && Number(m[1]) > (D.generated_ts || 0) + 5) { location.replace(`${base}?_r=${Date.now()}`); return; }
+      }
+    }
+    const mins = Math.max(0, Math.floor((Date.now() / 1000 - (D.generated_ts || 0)) / 60));
+    setRefreshStatus(`✅ 当前已是最新早报（${D.generated_at} · 距下次准点更新约 ${Math.max(1, 30 - (mins % 30))} 分钟）`);
+    toast("✅ 已是最新早报");
+  } catch (_) { setRefreshStatus(`✅ 早报生成于 ${D.generated_at}（每 30 分钟准点更新）`); }
+  finally { btn.disabled = false; }
+}
+
+document.getElementById("refreshNowBtn").addEventListener("click", () => {
+  const pat = (localStorage.getItem(PAT_KEY) || "").trim();
+  if (pat) triggerCloudRefresh(pat); else checkVisitorLatest();
+});
+document.getElementById("saveAndRunBtn").addEventListener("click", () => {
+  const pat = document.getElementById("patInput").value.trim();
+  if (!pat) { toast("请粘贴 GitHub Token"); return; }
+  localStorage.setItem(PAT_KEY, pat); triggerCloudRefresh(pat);
+});
+document.getElementById("clearPatBtn").addEventListener("click", () => { localStorage.removeItem(PAT_KEY); document.getElementById("patInput").value = ""; toast("已清除本地 Token"); });
+document.getElementById("hardReloadBtn").addEventListener("click", () => location.replace(`${location.href.split("?")[0]}?_r=${Date.now()}`));
+document.getElementById("patInput").value = localStorage.getItem(PAT_KEY) || "";
+
+function applyUrlParams() {
+  const sp = new URLSearchParams(location.search);
+  let changed = false;
+  if (sp.has("preset")) { const p = PRESETS.find(x => x.id === sp.get("preset")); if (p) { prefs.preset = p.id; prefs.favTopics = [...p.topics]; changed = true; } }
+  if (sp.has("topics")) { prefs.favTopics = sp.get("topics").split(",").filter(t => TOPIC_ORDER.includes(t)); prefs.preset = prefs.favTopics.length ? "custom" : "all"; changed = true; }
+  if (sp.get("onlyFav") === "1") { prefs.onlyFav = true; changed = true; }
+  if (sp.has("kw")) { prefs.customKwRaw = sp.get("kw"); changed = true; }
+  if (["signal", "time"].includes(sp.get("sort"))) sortMode = sp.get("sort");
+  if (["card", "wire"].includes(sp.get("view"))) viewMode = sp.get("view");
+  if (changed) savePrefs();
+}
+applyUrlParams();
+
+setInterval(() => {
+  document.querySelectorAll(".js-time").forEach(el => { const ts = Number(el.dataset.ts || 0); if (ts) el.textContent = fmtRelTime(ts); });
+}, 60000);
+if (IS_STANDALONE_APP && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+renderTicker();
+renderHeader();
+renderPrefs();
+renderTabs();
+renderList(true);
+</script>
+</body>
+</html>"""
+
+
+def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_app: bool = False) -> str:
+    safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    title_esc = html.escape(payload.get("title", "信号早报 · 全球多主题实时中文智能早报"))
+    dig = payload.get("daily_digest") or {}
+    og_title = html.escape(
+        f"信号早报 · {dig['headline']}" if dig.get("headline") else payload.get("title", "信号早报 · 全球多主题实时中文智能早报")
+    )
+    og_desc = html.escape(
+        (dig.get("summary") or "每30分钟自动聚合全球财经、AI科技、宏观、医药与Web3实时源，去重降噪与DeepSeek中文精译。")[:180]
+    )
+    og_head = (
+        f'<meta name="description" content="{og_desc}" />\n'
+        f'<meta property="og:type" content="website" />\n'
+        f'<meta property="og:title" content="{og_title}" />\n'
+        f'<meta property="og:description" content="{og_desc}" />\n'
+        f'<meta property="og:image" content="https://signal-brief-e8i.pages.dev/og-cover.png" />\n'
+        f'<meta property="og:url" content="https://signal-brief-e8i.pages.dev/" />\n'
+        f'<meta name="twitter:card" content="summary_large_image" />\n'
+        f'<meta name="twitter:title" content="{og_title}" />\n'
+        f'<meta name="twitter:description" content="{og_desc}" />\n'
+        f'<meta name="twitter:image" content="https://signal-brief-e8i.pages.dev/og-cover.png" />\n'
+    )
+    pwa_head = (
+        '<link rel="manifest" href="./manifest.json" />\n'
+        '<link rel="icon" href="./icon.svg" type="image/svg+xml" />\n'
+        '<meta name="theme-color" content="#080d1a" />\n'
+        '<meta name="apple-mobile-web-app-capable" content="yes" />\n'
+        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n'
+        '<meta name="apple-mobile-web-app-title" content="信号早报" />\n'
+        '<link rel="alternate" type="application/rss+xml" title="信号早报 RSS" href="./rss.xml" />\n'
+        if standalone_app
+        else ""
+    )
+    cf_beacon = (
+        '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+        'data-cf-beacon=\'{"token": "789d6f52c3f941ab9236ce8737907ff2"}\'></script>\n'
+        if standalone_app
+        else ""
+    )
+    app_link_item = (
+        '<a class="menu-item" href="./rss.xml" target="_blank" rel="noopener noreferrer">📡 RSS 订阅源</a>'
+        if standalone_app
+        else '<a class="menu-item" href="app/index.html">📱 打开纯净独立 App 版</a>'
+    )
+
+    return (
+        _HTML_TEMPLATE.replace("__TITLE_ESC__", title_esc)
+        .replace("__OG_HEAD__", og_head)
+        .replace("__PWA_HEAD__", pwa_head)
+        .replace("__CF_BEACON__", cf_beacon)
+        .replace("__HUB_NAV_DISPLAY__", "flex" if show_hub_nav else "none")
+        .replace("__APP_LINK_ITEM__", app_link_item)
+        .replace("__STANDALONE_BOOL__", "true" if standalone_app else "false")
+        .replace("__SAFE_JSON__", safe_json)
+    )

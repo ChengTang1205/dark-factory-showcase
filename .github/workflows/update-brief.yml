@@ -40,12 +40,13 @@ jobs:
             ~/.cache/pip
           key: daily-brief-ct2-en-zh-v1
 
-      - name: Restore incremental translation cache, feed fallback cache & 7-day archive
+      - name: Restore incremental translation cache, feed/market cache & 7-day archive
         uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cache/daily_brief_trans_cache.json
             ~/.cache/daily_brief_feed_cache.json
+            ~/.cache/daily_brief_market_cache.json
             brief_app/data/archive
           key: daily-brief-state-${{ github.run_id }}
           restore-keys: |
@@ -54,7 +55,7 @@ jobs:
       - name: Install lightweight CPU NMT fallback runtime (3 MB, 0 PyTorch)
         run: python3 -m pip install --quiet ctranslate2 sentencepiece
 
-      - name: Fetch 34 feeds, deduplicate, DeepSeek incremental translate & build PWA App
+      - name: Fetch 41 feeds, market ticker, deduplicate, DeepSeek translate & build PWA App
         env:
           TZ: Asia/Shanghai
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
@@ -62,6 +63,7 @@ jobs:
           mkdir -p ~/.cache
           [ -f ~/.cache/daily_brief_trans_cache.json ] || echo '{}' > ~/.cache/daily_brief_trans_cache.json
           [ -f ~/.cache/daily_brief_feed_cache.json ] || echo '{}' > ~/.cache/daily_brief_feed_cache.json
+          [ -f ~/.cache/daily_brief_market_cache.json ] || echo '{}' > ~/.cache/daily_brief_market_cache.json
           python3 brief_runner/daily_brief.py \
             --no-seen \
             --hub-nav \
@@ -71,12 +73,13 @@ jobs:
             --app-dir brief_app \
             -o brief-sample.html
 
-      - name: Save incremental translation cache, feed cache & 7-day archive
+      - name: Save incremental translation cache, feed/market cache & 7-day archive
         uses: actions/cache/save@v4
         with:
           path: |
             ~/.cache/daily_brief_trans_cache.json
             ~/.cache/daily_brief_feed_cache.json
+            ~/.cache/daily_brief_market_cache.json
             brief_app/data/archive
           key: daily-brief-state-${{ github.run_id }}
 

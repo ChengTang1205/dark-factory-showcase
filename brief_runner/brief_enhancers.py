@@ -16,8 +16,11 @@ import json
 import math
 import os
 import re
+import struct
+import subprocess
 import time
 import urllib.request
+import zlib
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -700,8 +703,173 @@ def write_rss_xml(path: Path, payload: dict, site_url: str = "") -> None:
     path.write_text(rss, encoding="utf-8")
 
 
-import struct
-import zlib
+_MARKET_SYMBOLS: list[tuple[str, str, str, int]] = [
+    ("^GSPC", "标普500", "index", 1),
+    ("^IXIC", "纳斯达克", "index", 1),
+    ("^HSI", "恒生指数", "index", 0),
+    ("000001.SS", "上证指数", "index", 1),
+    ("GC=F", "现货黄金", "cmdty", 1),
+    ("BZ=F", "布伦特原油", "cmdty", 2),
+    ("CNH=X", "美元/离岸RMB", "fx", 4),
+    ("BTC-USD", "BTC", "crypto", 0),
+    ("ETH-USD", "ETH", "crypto", 0),
+]
+
+
+def fetch_market_ticker(cache_path: Path | None = None) -> list[dict]:
+    """Fetch 9 live global market indicators from Yahoo Finance public chart API with 24h fallback."""
+    cached: dict[str, dict] = {}
+    if cache_path and cache_path.exists():
+        try:
+            raw_c = json.loads(cache_path.read_text(encoding="utf-8"))
+            if isinstance(raw_c, dict):
+                cached = raw_c
+        except Exception:
+            pass
+
+    def _one(item: tuple[str, str, str, int]) -> dict | None:
+        sym, label, kind, dec = item
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2d&interval=1d"
+        try:
+            raw = subprocess.check_output(
+                ["curl", "-fsSL", "--max-time", "6", "-A", "Mozilla/5.0 DailySignalBrief/2.0", url],
+                stderr=subprocess.DEVNULL,
+            )
+            m = json.loads(raw)["chart"]["result"][0]["meta"]
+            price = float(m.get("regularMarketPrice") or 0)
+            prev = float(m.get("chartPreviousClose") or m.get("previousClose") or 0)
+            if price <= 0:
+                return None
+            pct = ((price - prev) / prev * 100.0) if prev > 0 else 0.0
+            return {
+                "symbol": sym,
+                "label": label,
+                "kind": kind,
+                "price": round(price, dec),
+                "decimals": dec,
+                "pct": round(pct, 2),
+            }
+        except Exception:
+            return None
+
+    out: list[dict] = []
+    now = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=9) as ex:
+        results = list(ex.map(_one, _MARKET_SYMBOLS))
+    for item, res in zip(_MARKET_SYMBOLS, results):
+        sym = item[0]
+        if res is not None:
+            out.append(res)
+            cached[sym] = {**res, "ts": now}
+        elif sym in cached and (now - float(cached[sym].get("ts", 0))) < 86400:
+            c = dict(cached[sym])
+            c.pop("ts", None)
+            out.append(c)
+
+    if cache_path and cached:
+        try:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_path.write_text(json.dumps(cached, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+    return out
+
+
+_ENTITY_RULES: list[tuple[str, re.Pattern[str]]] = [
+    ("英伟达", re.compile(r"(?<![a-z])nvidia(?![a-z])|英伟达|黄仁勋|jensen huang", re.I)),
+    ("OpenAI", re.compile(r"\bopenai\b|chatgpt|sam altman|奥特曼", re.I)),
+    ("Anthropic", re.compile(r"\banthropic\b|\bclaude\b", re.I)),
+    ("谷歌", re.compile(r"\bgoogle\b|\balphabet\b|\bgemini\b|谷歌", re.I)),
+    ("苹果", re.compile(r"\bapple\b|\biphone\b|苹果", re.I)),
+    ("微软", re.compile(r"\bmicrosoft\b|微软", re.I)),
+    ("特斯拉", re.compile(r"\btesla\b|\bmusk\b|特斯拉|马斯克", re.I)),
+    ("Meta", re.compile(r"(?<![a-z])meta(?![a-z])|扎克伯格|zuckerberg", re.I)),
+    ("亚马逊", re.compile(r"\bamazon\b|\baws\b|亚马逊", re.I)),
+    ("美联储", re.compile(r"(?<![a-z])fed(?![a-z])|federal reserve|\bfomc\b|\bpowell\b|美联储|鲍威尔", re.I)),
+    ("比特币", re.compile(r"\bbitcoin\b|(?<![a-z])btc(?![a-z])|比特币", re.I)),
+    ("以太坊", re.compile(r"\bethereum\b|(?<![a-z])eth(?![a-z])|以太坊", re.I)),
+    ("币安", re.compile(r"\bbinance\b|币安", re.I)),
+    ("量子计算", re.compile(r"quantum|量子", re.I)),
+    ("AI芯片", re.compile(r"\bgpu\b|semiconductor|(?<![a-z])chips?(?![a-z])|芯片|半导体|算力", re.I)),
+    ("特朗普", re.compile(r"\btrump\b|特朗普|川普", re.I)),
+    ("关税贸易", re.compile(r"\btariffs?\b|trade war|关税|贸易战", re.I)),
+    ("美股", re.compile(r"wall street|\bs&p\b|\bnasdaq\b|\bdow\b|u\.s\. stocks|美股|纳斯达克|标普", re.I)),
+    ("黄金", re.compile(r"(?<![a-z])gold(?![a-z])|黄金|金价", re.I)),
+    ("原油能源", re.compile(r"\bcrude\b|\bopec\b|(?<![a-z])oil(?![a-z])|原油|石油", re.I)),
+    ("FDA医药", re.compile(r"\bfda\b|\bbiotech\b|\bpharma\b|clinical trial|医药|临床|抗癌|疫苗", re.I)),
+    ("中国市场", re.compile(r"a股|港股|央行|人民币|出海|国产大模型", re.I)),
+    ("华为", re.compile(r"\bhuawei\b|华为", re.I)),
+    ("DeepSeek", re.compile(r"deepseek", re.I)),
+    ("SpaceX太空", re.compile(r"\bspacex\b|\bnasa\b|星舰|航天|太空", re.I)),
+    ("网络安全", re.compile(r"encryption|cryptography|hack|breach|漏洞|密码学|攻击|安全风险", re.I)),
+]
+
+_BULLISH_RE = re.compile(
+    r"大涨|飙升|突破|新高|获批|批准|增持|抄底|利好|超预期|增长|加速|开源|发布|合作|签署|融资|获奖|surge|soar|rally|jump|beat|approv|record high|raises \$|acquir|boost|upgrade|launch",
+    re.I,
+)
+_BEARISH_RE = re.compile(
+    r"暴跌|大跌|下跌|续跌|抛售|退潮|崩盘|流出|裁员|亏损|拖累|破裂|失速|萎缩|停摆|下挫|滑坡|plunge|plummet|fall|drop|sink|slide|selloff|outflow|layoff|loss|cut|delay|collapse|slump",
+    re.I,
+)
+_RISK_RE = re.compile(
+    r"警告|警示|风险|缺陷|漏洞|攻击|被盗|制裁|调查|起诉|监管|收紧|冲突|遇害|袭击|绯闻|危机|恐慌|warn|flaw|risk|attack|hack|sanction|probe|lawsuit|restrict|crisis|fear|threat|halt|breach",
+    re.I,
+)
+
+_DEEP_SOURCES = {
+    "WSJ Markets", "Federal Reserve Press", "FT中文网", "The Verge AI", "Ars Technica Tech",
+    "MIT Tech Review", "OpenAI News", "arXiv cs.AI", "量子位", "NYT World", "纽约时报中文",
+    "STAT News", "Ars Technica Science", "Quanta Magazine", "MIT News Research", "BioPharma Dive",
+    "Decrypt", "钛媒体", "InfoQ 中文", "爱范儿 (ifanr)", "少数派 (sspai)",
+}
+
+
+def enrich_entities_sentiment_and_radar(events: list[dict]) -> list[dict]:
+    """Attach canonical entity tags, bullish/bearish/risk sentiment, flash/deep depth, and build Hot-Word Radar."""
+    radar: dict[str, dict] = {}
+    for ev in events:
+        text = f"{ev.get('title', '')} {ev.get('title_zh', '')} {ev.get('impact_zh', '')}"
+        ents: list[str] = []
+        for label, pat in _ENTITY_RULES:
+            if pat.search(text):
+                ents.append(label)
+                if len(ents) >= 4:
+                    break
+        ev["entities"] = ents
+
+        # Content depth tag: deep vs flash
+        src = ev.get("source", "")
+        snip = ev.get("snippet_zh") or ev.get("snippet") or ""
+        is_deep = src in _DEEP_SOURCES or (len(snip) >= 130 and snip != ev.get("title"))
+        ev["content_type"] = "deep" if is_deep else "flash"
+
+        # Sentiment / Market direction (respect existing DeepSeek sentiment if already set)
+        sent = ev.get("sentiment") or ""
+        if sent not in ("bullish", "bearish", "risk", "neutral"):
+            if _RISK_RE.search(text):
+                sent = "risk"
+            elif _BEARISH_RE.search(text) and not _BULLISH_RE.search(text):
+                sent = "bearish"
+            elif _BULLISH_RE.search(text) and not _BEARISH_RE.search(text):
+                sent = "bullish"
+            elif _BEARISH_RE.search(text):
+                sent = "bearish"
+            else:
+                sent = "neutral"
+            ev["sentiment"] = sent
+
+        for ent in ents:
+            slot = radar.setdefault(ent, {"name": ent, "count": 0, "score": 0.0, "bullish": 0, "bearish": 0, "risk": 0})
+            slot["count"] += 1
+            slot["score"] += float(ev.get("signal_score", 1.0))
+            if sent in ("bullish", "bearish", "risk"):
+                slot[sent] += 1
+
+    top_radar = sorted(radar.values(), key=lambda x: (-x["count"], -x["score"]))[:12]
+    for r in top_radar:
+        r["score"] = round(r["score"], 1)
+    return top_radar
 
 
 def _make_og_cover_png(path: Path, width: int = 600, height: int = 315) -> None:
