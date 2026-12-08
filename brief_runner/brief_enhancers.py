@@ -230,8 +230,9 @@ def _deepseek_translate_batch(
         "Nvidia 译“英伟达”、Jensen Huang 译“黄仁勋”、Fed 译“美联储”、Ethereum 译“以太坊”）。\n"
         "2. 摘要(s)流畅凝练；若输入未提供摘要则输出空字符串。\n"
         "3. 核心影响(i)：仅当 need_impact=true 时，用1句不超过42字的简体中文点明此事对市场、行业或读者的关键影响；否则输出空字符串。\n"
-        "4. 要点速读(b)：仅当 need_bullets=true 时，结合标题和摘要提炼2~3条简明中文事实要点（数组，每条≤32字），帮助无法访问外网的读者30秒读懂核心内容；否则输出空数组 []。\n"
-        '5. 只返回合法 JSON 对象：{"items": [{"id": "...", "t": "中文标题", "s": "中文摘要", "i": "核心影响", "b": ["要点1", "要点2"]}]}，保持每个 id 与输入完全一致。'
+        "4. 要点速读(b)：仅当 need_bullets=true 时，结合标题和摘要提炼2~3条简明中文事实要点（数组，每条≤32字）；否则输出空数组 []。\n"
+        '5. 市场情绪(m)：仅对金融/宏观/加密/商业公司事件评估影响方向，取 "bullish"(明确利好)、"bearish"(明确利空)、"risk"(风险警示) 或 "neutral"(纯资讯/科研/开源工具/不确定一律给 neutral，宁缺毋滥)。\n'
+        '6. 只返回合法 JSON 对象：{"items": [{"id": "...", "t": "中文标题", "s": "中文摘要", "i": "核心影响", "b": ["要点1"], "m": "neutral"}]}，保持每个 id 与输入完全一致。'
     )
     user_payload = json.dumps({"items": batch}, ensure_ascii=False)
     req_body = json.dumps(
@@ -268,11 +269,14 @@ def _deepseek_translate_batch(
             if iid:
                 raw_b = item.get("b") or []
                 bullets = [trad_to_simp(str(x).strip()) for x in raw_b if str(x).strip()][:3]
+                raw_m = str(item.get("m", "")).strip().lower()
+                mood = raw_m if raw_m in ("bullish", "bearish", "risk", "neutral") else ""
                 out[iid] = {
                     "t": trad_to_simp(str(item.get("t", "")).strip()),
                     "s": trad_to_simp(str(item.get("s", "")).strip()),
                     "i": trad_to_simp(str(item.get("i", "")).strip()),
                     "b": bullets,
+                    "m": mood,
                 }
         return out
     except Exception:
@@ -339,10 +343,10 @@ def _deepseek_cn_impacts_and_digest(
         except Exception:
             pass
 
-    # Part B: Global 60-second Editor's Digest (cached by Top-10 fingerprint so zero waste if unchanged)
+    # Part B: Global 60-second Editor's Digest + Channel-Specific Briefings (cached together by Top-10 fp)
     top15 = events[:15]
     fp_raw = "|".join((ev.get("title_zh") or ev.get("title", ""))[:36] for ev in top15[:10])
-    d_key = "digest_" + hashlib.sha256(fp_raw.encode("utf-8")).hexdigest()[:14]
+    d_key = "digestv7_" + hashlib.sha256(fp_raw.encode("utf-8")).hexdigest()[:14]
     cached_digest = cache.get(d_key)
     if cached_digest and cached_digest.get("summary"):
         cached_digest["ts"] = now
@@ -350,6 +354,7 @@ def _deepseek_cn_impacts_and_digest(
             "headline": cached_digest.get("headline", ""),
             "summary": cached_digest.get("summary", ""),
             "themes": cached_digest.get("themes", []),
+            "channels": cached_digest.get("channels", {}),
             "source": "deepseek-cached",
         }
 
@@ -359,11 +364,23 @@ def _deepseek_cn_impacts_and_digest(
             + (f"（影响：{ev['impact_zh']}）" if ev.get("impact_zh") else "")
             for idx, ev in enumerate(top15, 1)
         ]
+        # Add top 3 per channel so channel briefs are rich even when global top15 is dominated by 2 sectors
+        per_ch_lines = []
+        for ch_id in ("finance", "ai_tech", "crypto", "world", "science", "cn"):
+            ch_evs = [e for e in events if e.get("category") == ch_id][:3]
+            if ch_evs:
+                per_ch_lines.append(
+                    f"[{ch_id}] " + " / ".join((e.get("title_zh") or e.get("title", ""))[:42] for e in ch_evs)
+                )
         sys_d = (
-            "你是《信号早报》首席主编。请阅读以下今日高信号全球热点，用极凝练的简体中文撰写一份「60秒全局脉络总览」，"
-            "把金融、科技/AI、地缘、加密与中文商业中最具关联性的主线串联起来。\n"
-            '严格返回合法 JSON：{"headline":"18字以内今日一句话核心主题","summary":"120~170字全局总览（分2~3句，有因果与洞察，勿简单罗列标题）","themes":["主线标签1(≤10字)","主线标签2","主线标签3"]}。'
+            "你是《信号早报》首席主编。请根据今日高信号热点，生成「全局60秒总览」以及 6 个垂直频道各自的2句极简精要。\n"
+            "严格返回合法 JSON：\n"
+            '{"headline":"18字内今日核心主题","summary":"120~160字全局脉络总览（有因果洞察，勿简单罗列）",'
+            '"themes":["主线1(≤8字)","主线2","主线3"],'
+            '"channels":{"finance":"金融宏观精要(≤75字)","ai_tech":"AI科技精要(≤75字)","crypto":"Web3加密精要(≤75字)",'
+            '"world":"全球要闻精要(≤75字)","science":"科学医药精要(≤75字)","cn":"中文商业精要(≤75字)"}}'
         )
+        user_msg = "【全局 Top 15】\n" + "\n".join(lines) + "\n\n【各频道焦点】\n" + "\n".join(per_ch_lines)
         body = json.dumps(
             {
                 "model": model,
@@ -371,7 +388,7 @@ def _deepseek_cn_impacts_and_digest(
                 "response_format": {"type": "json_object"},
                 "messages": [
                     {"role": "system", "content": sys_d},
-                    {"role": "user", "content": "\n".join(lines)},
+                    {"role": "user", "content": user_msg},
                 ],
             },
             ensure_ascii=False,
@@ -383,12 +400,19 @@ def _deepseek_cn_impacts_and_digest(
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=35) as resp:
                 parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
+            raw_ch = parsed.get("channels") or {}
+            clean_ch = {
+                k: trad_to_simp(str(v).strip())
+                for k, v in raw_ch.items()
+                if k in ("finance", "ai_tech", "crypto", "world", "science", "cn") and str(v).strip()
+            }
             dig = {
                 "headline": trad_to_simp(str(parsed.get("headline", "")).strip()),
                 "summary": trad_to_simp(str(parsed.get("summary", "")).strip()),
                 "themes": [trad_to_simp(str(x).strip()) for x in (parsed.get("themes") or []) if str(x).strip()][:4],
+                "channels": clean_ch,
                 "ts": now,
             }
             if dig["summary"]:
@@ -397,12 +421,17 @@ def _deepseek_cn_impacts_and_digest(
         except Exception:
             pass
 
-    # Deterministic zero-token fallback digest when API key is not present
     top_titles = [(ev.get("title_zh") or ev.get("title", "")) for ev in top15[:3]]
+    ch_fb = {}
+    for ch_id in ("finance", "ai_tech", "crypto", "world", "science", "cn"):
+        ts = [(e.get("title_zh") or e.get("title", ""))[:34] for e in events if e.get("category") == ch_id][:2]
+        if ts:
+            ch_fb[ch_id] = "重点关注：" + "；".join(ts) + "。"
     return {
         "headline": "今日全球多主题核心焦点速览",
         "summary": "今日重点关注：" + "；".join(t[:38] for t in top_titles if t) + "。",
         "themes": ["跨源共振热点", "全球市场动态", "AI与前沿科技"],
+        "channels": ch_fb,
         "source": "rule-fallback",
     }
 
@@ -442,6 +471,8 @@ def translate_events_incremental_deepseek(
                     ev["impact_zh"] = hit["i"]
                 if hit.get("b"):
                     ev["bullets_zh"] = hit["b"]
+                if hit.get("m"):
+                    ev["sentiment"] = hit["m"]
                 hit["ts"] = now
                 cache_hits += 1
             elif key and ck not in seen_keys:
@@ -496,6 +527,7 @@ def translate_events_incremental_deepseek(
                             "s": val.get("s", ""),
                             "i": val.get("i", ""),
                             "b": val.get("b", []),
+                            "m": val.get("m", ""),
                             "ts": now,
                         }
                         llm_translated += 1
@@ -512,6 +544,8 @@ def translate_events_incremental_deepseek(
                         ev["impact_zh"] = hit["i"]
                     if hit.get("b"):
                         ev["bullets_zh"] = hit["b"]
+                    if hit.get("m"):
+                        ev["sentiment"] = hit["m"]
             for o in ev.get("others", []):
                 if not o.get("title_zh"):
                     ohit = cache.get(_cache_key(o["title"], ""))
@@ -631,7 +665,7 @@ _PWA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
 _PWA_MANIFEST = {
     "name": "信号早报 · 全球多主题实时中文智能早报",
     "short_name": "信号早报",
-    "description": "每 30 分钟自动聚合 34 个全球财经、AI 科技、宏观、医药与 Web3 实时源，去重降噪与双语翻译。",
+    "description": "每 30 分钟自动聚合 41 个全球财经、AI 科技、宏观、医药与 Web3 实时源，去重降噪与双语翻译。",
     "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#080d1a",
@@ -695,7 +729,7 @@ def write_rss_xml(path: Path, payload: dict, site_url: str = "") -> None:
         "  <channel>\n"
         f"    <title>{html.escape(payload.get('title', '信号早报'))}</title>\n"
         f"    <link>{html.escape(site_url or 'https://chengtang1205.github.io/dark-factory-showcase/app/')}</link>\n"
-        "    <description>全球多主题实时中文高纯度早报（自动去重降噪 · 34 源双语）</description>\n"
+        "    <description>全球多主题实时中文高纯度早报（自动去重降噪 · 41 源双语）</description>\n"
         "    <language>zh-CN</language>\n"
         + "\n".join(items_xml)
         + "\n  </channel>\n</rss>\n"
@@ -804,32 +838,38 @@ _ENTITY_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("网络安全", re.compile(r"encryption|cryptography|hack|breach|漏洞|密码学|攻击|安全风险", re.I)),
 ]
 
+_MARKET_SCOPE_RE = re.compile(
+    r"股市|美股|港股|A股|股价|债市|国债|汇率|金价|黄金|原油|期货|降息|加息|通胀|美联储|央行|财报|营收|利润|估值|融资|上市|增持|减持|抛售|流出|流入|套现|市值|做空|创业板|科创50|恒指|恒科指|标普|纳斯达克|比特币|以太坊|加密|(?<![a-z])(?:stock|stocks|market|markets|etf|btc|bitcoin|eth|ethereum|fed|fomc|interest rate|rate cut|rate hike|earnings|revenue|ipo|funding|shares|futures|bond|yield|crude|oil price|gold price|wall street|nasdaq|s&p|dow|tariff|tariffs|crypto|valuation)(?![a-z])",
+    re.I,
+)
+_NON_MARKET_PREFIX_RE = re.compile(r"^\s*(?:Show HN|Ask HN|Launch HN|Tell HN)\b", re.I)
 _BULLISH_RE = re.compile(
-    r"大涨|飙升|突破|新高|获批|批准|增持|抄底|利好|超预期|增长|加速|开源|发布|合作|签署|融资|获奖|surge|soar|rally|jump|beat|approv|record high|raises \$|acquir|boost|upgrade|launch",
+    r"大涨|飙升|反弹|走高|创新高|获批|增持|抄底|利好|超预期|净流入|盈利大增|融资\d|股指期货上涨|涨超\d|拉升\d|(?<![a-z])(?:surge|surges|soar|soars|rally|rallies|rebound|rebounds|record high|inflow|inflows|beat estimates?|raises \$|boosts guidance|shares jump|shares rise|futures rise|futures climb|stocks rise|stocks climb)(?![a-z])",
     re.I,
 )
 _BEARISH_RE = re.compile(
-    r"暴跌|大跌|下跌|续跌|抛售|退潮|崩盘|流出|裁员|亏损|拖累|破裂|失速|萎缩|停摆|下挫|滑坡|plunge|plummet|fall|drop|sink|slide|selloff|outflow|layoff|loss|cut|delay|collapse|slump",
+    r"暴跌|大跌|收跌|续跌|抛售|退潮|崩盘|净流出|裁员|亏损|拖累|谈判破裂|失速|萎缩|下挫|滑坡|减持|缩减\d|(?<![a-z])(?:plunge|plunges|plummet|plummets|tumble|tumbles|selloff|sell-off|outflow|outflows|layoff|layoffs|slump|slumps|collapse|shares fall|shares drop)(?![a-z])",
     re.I,
 )
 _RISK_RE = re.compile(
-    r"警告|警示|风险|缺陷|漏洞|攻击|被盗|制裁|调查|起诉|监管|收紧|冲突|遇害|袭击|绯闻|危机|恐慌|warn|flaw|risk|attack|hack|sanction|probe|lawsuit|restrict|crisis|fear|threat|halt|breach",
+    r"警告|警示|重大缺陷|安全漏洞|遭攻击|被盗|制裁|反垄断|起诉|监管收紧|内控缺陷|绯闻|危机|恐慌|停牌|(?<![a-z])(?:halted|warns|warning|critical flaw|vulnerability|hacked|exploit|sanctions?|lawsuit|antitrust|crisis|data breach)(?![a-z])",
     re.I,
 )
 
-_DEEP_SOURCES = {
-    "WSJ Markets", "Federal Reserve Press", "FT中文网", "The Verge AI", "Ars Technica Tech",
-    "MIT Tech Review", "OpenAI News", "arXiv cs.AI", "量子位", "NYT World", "纽约时报中文",
-    "STAT News", "Ars Technica Science", "Quanta Magazine", "MIT News Research", "BioPharma Dive",
-    "Decrypt", "钛媒体", "InfoQ 中文", "爱范儿 (ifanr)", "少数派 (sspai)",
+_FLASH_WIRE_SOURCES = {
+    "CNBC Top News", "CNBC Markets", "MarketWatch Top Stories", "Seeking Alpha Market News",
+    "Investing.com Macro", "Hacker News Frontpage", "TechCrunch AI", "Solidot",
+    "BBC World", "NPR News", "BBC中文", "ScienceDaily Top", "Phys.org Breaking",
+    "The Block", "Cointelegraph", "PANews 中文", "深潮 TechFlow", "华尔街见闻", "V2EX 热门",
 }
 
 
 def enrich_entities_sentiment_and_radar(events: list[dict]) -> list[dict]:
-    """Attach canonical entity tags, bullish/bearish/risk sentiment, flash/deep depth, and build Hot-Word Radar."""
+    """Attach canonical entity tags, precision sentiment, strict flash/deep depth, and build Hot-Word Radar."""
     radar: dict[str, dict] = {}
     for ev in events:
-        text = f"{ev.get('title', '')} {ev.get('title_zh', '')} {ev.get('impact_zh', '')}"
+        title_txt = f"{ev.get('title', '')} {ev.get('title_zh', '')}"
+        text = f"{title_txt} {ev.get('impact_zh', '')}"
         ents: list[str] = []
         for label, pat in _ENTITY_RULES:
             if pat.search(text):
@@ -838,25 +878,42 @@ def enrich_entities_sentiment_and_radar(events: list[dict]) -> list[dict]:
                     break
         ev["entities"] = ents
 
-        # Content depth tag: deep vs flash
+        # Strict flash vs deep depth (respect feed style; never mislabel wire flashes as deep!)
         src = ev.get("source", "")
-        snip = ev.get("snippet_zh") or ev.get("snippet") or ""
-        is_deep = src in _DEEP_SOURCES or (len(snip) >= 130 and snip != ev.get("title"))
-        ev["content_type"] = "deep" if is_deep else "flash"
+        explicit_style = ev.get("feed_style")
+        if explicit_style in ("flash", "deep"):
+            ev["content_type"] = explicit_style
+        elif src in _FLASH_WIRE_SOURCES:
+            ev["content_type"] = "flash"
+        else:
+            ev["content_type"] = "deep"
 
-        # Sentiment / Market direction (respect existing DeepSeek sentiment if already set)
+        # Precision Sentiment: trust DeepSeek if provided; fallback ONLY on market/business-relevant events
         sent = ev.get("sentiment") or ""
-        if sent not in ("bullish", "bearish", "risk", "neutral"):
-            if _RISK_RE.search(text):
+        if _NON_MARKET_PREFIX_RE.search(ev.get("title", "")):
+            sent = "neutral"
+            ev["sentiment"] = sent
+        elif sent not in ("bullish", "bearish", "risk", "neutral"):
+            is_mkt = ev.get("category") in ("finance", "crypto") or bool(_MARKET_SCOPE_RE.search(text))
+            if not is_mkt:
+                sent = "risk" if _RISK_RE.search(title_txt) and ev.get("category") == "world" else "neutral"
+            elif _RISK_RE.search(text):
                 sent = "risk"
-            elif _BEARISH_RE.search(text) and not _BULLISH_RE.search(text):
-                sent = "bearish"
-            elif _BULLISH_RE.search(text) and not _BEARISH_RE.search(text):
-                sent = "bullish"
-            elif _BEARISH_RE.search(text):
-                sent = "bearish"
             else:
-                sent = "neutral"
+                b_hit = _BULLISH_RE.search(text)
+                d_hit = _BEARISH_RE.search(text)
+                if b_hit and d_hit:
+                    # English "X rises after Y sell-off" states main direction BEFORE "after"; Chinese states result LATER
+                    if ev.get("lang") == "en" and " after " in ev.get("title", "").lower():
+                        sent = "bullish" if b_hit.start() < d_hit.start() else "bearish"
+                    else:
+                        sent = "bullish" if b_hit.start() > d_hit.start() else "bearish"
+                elif d_hit:
+                    sent = "bearish"
+                elif b_hit:
+                    sent = "bullish"
+                else:
+                    sent = "neutral"
             ev["sentiment"] = sent
 
         for ent in ents:

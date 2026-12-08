@@ -62,7 +62,7 @@
     { "name": "PANews 中文", "category": "crypto", "weight": 1.25, "style": "flash", "url": "https://www.panewslab.com/rss.xml" },
     { "name": "深潮 TechFlow", "category": "crypto", "weight": 1.25, "style": "flash", "url": "https://www.techflowpost.com/rss.aspx" },
 
-    { "name": "华尔街见闻", "category": "cn", "weight": 1.35, "style": "flash", "url": "https://dedicated.wallstreetcn.com/rss.xml" },
+    { "name": "华尔街见闻", "category": "cn", "weight": 1.35, "style": "flash", "timeout": 18, "url": "https://dedicated.wallstreetcn.com/rss.xml" },
     { "name": "钛媒体", "category": "cn", "weight": 1.15, "style": "deep", "url": "https://www.tmtpost.com/feed" },
     { "name": "InfoQ 中文", "category": "cn", "weight": 1.15, "style": "deep", "force_tz_offset": 8, "url": "https://www.infoq.cn/feed" },
     { "name": "爱范儿 (ifanr)", "category": "cn", "weight": 1.10, "style": "deep", "url": "https://www.ifanr.com/feed" },

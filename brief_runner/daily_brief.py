@@ -339,14 +339,26 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
     url = feed_cfg["url"]
     cat = feed_cfg.get("category", "general")
     weight = float(feed_cfg.get("weight", 1.0))
+    style = str(feed_cfg.get("style", "flash"))
+    feed_timeout = int(feed_cfg.get("timeout", timeout))
     force_tz_offset = feed_cfg.get("force_tz_offset")
     t0 = time.perf_counter()
     root = None
     last_err = ""
-    for attempt_timeout in (timeout, max(timeout + 4, 12)):
+    for attempt_timeout in (feed_timeout, max(feed_timeout + 4, 14)):
         try:
             raw = subprocess.check_output(
-                ["curl", "-fsSL", "--max-time", str(attempt_timeout), "-A", "Mozilla/5.0 DailySignalBrief/1.0", url],
+                [
+                    "curl",
+                    "-fsSL",
+                    "--max-time",
+                    str(attempt_timeout),
+                    "-A",
+                    "Mozilla/5.0 DailySignalBrief/2.0",
+                    "-H",
+                    "Accept: application/rss+xml, application/xml, text/xml, */*",
+                    url,
+                ],
                 stderr=subprocess.DEVNULL,
             )
             root = _parse_xml_tolerant(raw)
@@ -401,6 +413,7 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
                 "source": name,
                 "category": cat,
                 "feed_weight": weight,
+                "feed_style": style,
                 "url": link or url,
                 "published_ts": ts,
             }
@@ -463,6 +476,7 @@ def run_brief(
 ) -> dict:
     cfg = json.loads(feeds_path.read_text(encoding="utf-8"))
     feeds = cfg.get("feeds", [])
+    feed_style_by_name = {f["name"]: str(f.get("style", "flash")) for f in feeds if f.get("name")}
     max_per_feed = int(cfg.get("max_items_per_feed", 20))
     max_age_sec = float(cfg.get("max_age_hours", 48)) * 3600.0
     boost_patterns = [_compile_kw_pattern(k) for k in cfg.get("boost_keywords", []) if k.strip()]
@@ -595,6 +609,7 @@ def run_brief(
                 "lang": ev_lang,
                 "source": rep["source"],
                 "category": rep["category"],
+                "feed_style": rep.get("feed_style") or feed_style_by_name.get(rep["source"], ""),
                 "topics": sorted(matched_topics),
                 "url": rep["url"],
                 "published_ts": round(newest_ts, 1),
@@ -681,6 +696,8 @@ def run_brief(
 
     # Enrich all events with canonical entity tags, sentiment, flash/deep depth, and build Hot-Word Radar
     hot_entities = enrich_entities_sentiment_and_radar(final_events)
+    for ev in final_events:
+        ev.pop("feed_style", None)
 
     raw_total = len(raw_articles)
     dups_collapsed = max(0, len(clean_articles) - len(final_events))
