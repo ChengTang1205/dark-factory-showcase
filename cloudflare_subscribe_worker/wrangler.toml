@@ -1,0 +1,23 @@
+name = "signal-brief-subscribe"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "signal-brief-subscribers"
+database_id = "3c8cc3f9-fe6a-416b-b3a9-805708bb25ac"
+
+[triggers]
+# 00:00 UTC = 08:00 GMT+8 every morning
+crons = ["0 0 * * *"]
+
+[vars]
+SITE_BASE_URL = "https://signal-brief-e8i.pages.dev"
+FROM_EMAIL = "信号早报 <brief@resend.dev>"
+EXTRA_ALLOWED_ORIGINS = ""

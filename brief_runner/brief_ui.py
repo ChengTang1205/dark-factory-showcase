@@ -17,6 +17,10 @@ from __future__ import annotations
 
 import html
 import json
+import os
+from urllib.parse import urlparse
+
+from brief_seo import get_site_base_url
 
 
 _HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -569,6 +573,23 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
     display: inline-block; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 4px;
     background: var(--accent-soft); color: var(--accent); margin-right: 4px;
   }
+  .sub-inline-form { display: flex; gap: 6px; margin-top: 8px; }
+  .sub-inline-input {
+    flex: 1; min-width: 0; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--code-bg); color: var(--text); font-size: 12.2px; outline: none; font-family: inherit;
+  }
+  .sub-inline-input:focus { border-color: var(--accent); }
+  .sub-hub-tabs { display: flex; gap: 6px; margin: 4px 0 6px; }
+  .sub-tab-btn {
+    flex: 1; cursor: pointer; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted); font-size: 12.6px; font-weight: 800; font-family: inherit;
+  }
+  .sub-tab-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .sub-topic-grid { display: flex; gap: 5px; flex-wrap: wrap; margin: 8px 0; }
+  .sub-ch-card {
+    padding: 11px 12px; border-radius: 10px; background: var(--code-bg); border: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
   .ev-snip { font-size: 13px; color: var(--muted); margin: 0 0 7px; line-height: 1.54; }
   .ev-snip.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .ev-snip.clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -851,6 +872,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
       </div>
     </div>
     <div class="controls">
+      <button class="btn" id="openSubBtn" title="免费订阅每日 08:00 邮件晨报 / Telegram / RSS">📬 订阅</button>
       <button class="btn" id="audioBtn" title="语音播报今日总览与重点资讯">🎧 听早报</button>
       <button class="btn share" id="posterBtn">🖼️ 海报</button>
       <button class="btn accent" id="refreshNowBtn">🔄 刷新</button>
@@ -861,6 +883,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
             <select class="date-sel" id="dateSelect" title="切换近 7 天历史归档"></select>
           </div>
           <button class="menu-item" id="cmdMenuBtn">⌘ 全局搜索与命令面板 (⌘K)</button>
+          <button class="menu-item" id="subMenuBtn">📬 订阅每日邮件晨报 / Telegram</button>
           <button class="menu-item" id="copyWechatBtn">📤 复制早报（微信/飞书群）</button>
           <button class="menu-item" id="copyLlmBtn">🤖 复制 Top 15 喂给 AI 总结</button>
           <button class="menu-item" id="exportSavedMdBtn">📋 导出收藏夹 Markdown</button>
@@ -1094,6 +1117,23 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
           </div>
         </div>
       </section>
+
+      <section class="side-card m-side-extra" id="subscribeSideCard">
+        <div class="side-head">
+          <span class="side-title">📬 每日 08:00 邮件晨报</span>
+          <span id="subCountBadge" style="font-size:11px; color:var(--accent); font-weight:700;">免费订阅</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); line-height:1.5;">高信号双语精选 + 核心影响 + 重磅日程，每天早上准点送达邮箱。</div>
+        <form class="sub-inline-form" id="sideSubForm">
+          <input class="sub-inline-input" id="sideSubEmail" type="email" required placeholder="输入你的邮箱..." />
+          <button type="submit" class="btn accent" id="sideSubBtn" style="padding:5px 11px; font-size:12px;">订阅</button>
+        </form>
+        <div id="sideSubMsg" style="font-size:11.4px; color:var(--accent); margin-top:5px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:7px; font-size:11.4px;">
+          <a href="https://signal-brief-subscribe.signal-brief-ctang.workers.dev/preview" target="_blank" rel="noopener noreferrer" style="color:var(--muted); text-decoration:none;">👀 预览今日邮件 ↗</a>
+          <button type="button" class="act-btn" id="openSubMoreBtn">✈️ TG / RSS / 定制</button>
+        </div>
+      </section>
     </aside>
   </div>
 </div>
@@ -1161,6 +1201,63 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   </div>
 </div>
 
+<!-- Multi-Channel Subscription Hub Modal (Email D1+Resend / Telegram / RSS / Podcast / SEO Daily) -->
+<div class="modal-mask" id="subModal">
+  <div class="modal-box" style="width:min(540px, 100%);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <strong style="font-size:15px;">📬 订阅信号早报 · 不错过全球一手高信号</strong>
+      <button class="btn" id="closeSubBtn" style="padding:3px 9px; font-size:12px;">✕</button>
+    </div>
+    <div class="sub-hub-tabs">
+      <button type="button" class="sub-tab-btn active" data-subtab="email">✉️ 每日 08:00 邮件晨报</button>
+      <button type="button" class="sub-tab-btn" data-subtab="channels">✈️ Telegram / RSS / 播客</button>
+    </div>
+    <div id="subPaneEmail">
+      <div style="font-size:12.6px; color:var(--muted); line-height:1.58;">
+        每天早上 08:00 (GMT+8) 准点发送：行情脉冲 + 60 秒全局总览 + 高信号双语精选 + 近期催化日程，随时一键退订。
+      </div>
+      <div style="font-size:12px; font-weight:800; color:var(--text); margin-top:10px;">🎯 选择你希望重点接收的板块（不选则默认全 13 频道综合）：</div>
+      <div class="sub-topic-grid" id="subTopicGrid"></div>
+      <form id="modalSubForm" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <input class="sub-inline-input" id="modalSubEmail" type="email" required placeholder="输入接收晨报的邮箱（如 name@domain.com）" style="padding:9px 11px; font-size:13.5px;" />
+        <button type="submit" class="btn accent" id="modalSubBtn" style="padding:9px 16px;">免费订阅</button>
+      </form>
+      <div id="modalSubMsg" style="font-size:12.4px; color:var(--accent); margin-top:8px; line-height:1.5;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); font-size:12px;">
+        <a class="act-btn" style="text-decoration:none;" href="https://signal-brief-subscribe.signal-brief-ctang.workers.dev/preview" target="_blank" rel="noopener noreferrer">👀 实时预览今日邮件样式 ↗</a>
+        <span style="color:var(--muted);">零广告 · 随时一键退订</span>
+      </div>
+    </div>
+    <div id="subPaneChannels" style="display:none; flex-direction:column; gap:9px;">
+      <div class="sub-ch-card" id="subTgCard"></div>
+      <div class="sub-ch-card">
+        <div>
+          <strong style="font-size:13px;">📡 全站 / 单频道 RSS 订阅源</strong>
+          <div style="font-size:11.6px; color:var(--muted);">支持 Follow、Inoreader、Reeder、NetNewsWire，覆盖全部 13 个独立频道。</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <a class="btn accent" href="./rss.xml" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">全站 RSS ↗</a>
+          <a class="btn" id="subModalCurRss" href="./rss.xml" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px; display:none;">当前频道 RSS ↗</a>
+        </div>
+      </div>
+      <div class="sub-ch-card">
+        <div>
+          <strong style="font-size:13px;">🎙️ 3 分钟 AI 语音播客 (Podcast)</strong>
+          <div style="font-size:11.6px; color:var(--muted);">支持 Apple Podcasts / 小宇宙 / Pocket Casts 添加 RSS 收听每日通勤语音早报。</div>
+        </div>
+        <a class="btn" href="./podcast.xml" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">podcast.xml ↗</a>
+      </div>
+      <div class="sub-ch-card">
+        <div>
+          <strong style="font-size:13px;">📚 每日静态日刊归档（SEO / 永久链接）</strong>
+          <div style="font-size:11.6px; color:var(--muted);">免 JS 极速静态 HTML 归档页与 13 领域专题页，适合收藏、转发与搜索引擎检索。</div>
+        </div>
+        <a class="btn" href="./daily/index.html" target="_blank" rel="noopener noreferrer" style="padding:5px 10px; font-size:12px;">浏览日刊归档 ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Mobile Fixed Bottom Navigation -->
 <nav class="mobile-nav" id="mobileNav">
   <button class="mnav-btn active" data-mnav="home"><span class="ico">📰</span>头条</button>
@@ -1190,10 +1287,15 @@ const THEME_KEY = "daily_brief_theme_v1";
 const ONBOARD_KEY = "daily_brief_onboarded_v1";
 const TK_PAUSE_KEY = "daily_brief_tk_paused_v1";
 const STATS_KEY = "daily_brief_stats_v1";
+const SITE_BASE_URL = "__SITE_BASE_URL__";
+const SITE_HOST = "__SITE_HOST__";
+const TELEGRAM_CHANNEL_URL = "__TG_CHANNEL_URL__";
 const AI_WORKER_URL = "https://signal-brief-ai.signal-brief-ctang.workers.dev/ask";
+const SUBSCRIBE_API_BASE = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev";
 const archiveCache = {};
 let entityArcOpen = false;
 let aiAbortCtrl = null;
+let subSelectedTopics = [];
 
 let activeCat = "all";
 let activeEntity = "";
@@ -2519,6 +2621,8 @@ function buildCmdCommands() {
     { group: "⚡ 快捷操作", label: viewMode === "wire" ? "📰 切换至杂志卡片视图" : "⚡ 切换至 7×24 电报时间轴视图", sub: "视图", kw: "wire card 电报 杂志 视图", run: () => { viewMode = viewMode === "wire" ? "card" : "wire"; localStorage.setItem(VIEW_KEY, viewMode); renderList(true); } },
     { group: "⚡ 快捷操作", label: "🖼️ 生成今日早报高清长图海报", sub: "分享", kw: "poster 海报 长图 微信", run: () => { posterMode = "brief"; posterLightMode = themeMode !== "dark"; renderActivePoster(); document.getElementById("posterModal").classList.add("open"); } },
     { group: "⚡ 快捷操作", label: "🏆 生成我的本周信息提纯战绩卡", sub: "战绩", kw: "stats card 战绩 提纯 阅读 报告 海报", run: openStatsPosterModal },
+    { group: "⚡ 快捷操作", label: "📬 订阅每日 08:00 邮件晨报 / Telegram / RSS", sub: "订阅", kw: "subscribe email newsletter telegram rss 订阅 邮件 晨报", run: () => openSubModal("email") },
+    { group: "⚡ 快捷操作", label: "📚 浏览每日静态日刊归档（SEO 版）", sub: "日刊", kw: "daily archive seo 日刊 归档", run: () => window.open("./daily/index.html", "_blank", "noopener,noreferrer") },
     { group: "⚡ 快捷操作", label: "🔤 切换标准 / 舒适大字号", sub: fontSize === "lg" ? "当前大字" : "当前标准", kw: "font 大字 字号 阅读", run: toggleFontSize },
     { group: "⚡ 快捷操作", label: "🌓 切换暗夜 / 纸感护眼 / 浅色主题", sub: "外观", kw: "theme dark light sepia 主题 深色 浅色 护眼 纸感", run: cycleTheme },
     { group: "⚡ 快捷操作", label: "📋 导出收藏夹 Markdown", sub: `${Object.keys(savedMap).length} 条`, kw: "export markdown 收藏 notion obsidian", run: () => document.getElementById("exportSavedMdBtn").click() },
@@ -2893,7 +2997,7 @@ function renderSingleCardPosterPng(ev) {
   ctx.fillStyle = C.accent; ctx.font = `900 24px ${fb}`;
   ctx.fillText("⚡ 信号早报 · 全球 102 源 13 板块实时双语精译", pad, H - 78);
   ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
-  ctx.fillText("完整原文与 AI 语音早报 👉 signal-brief-e8i.pages.dev", pad, H - 42);
+  ctx.fillText(`完整原文与 AI 语音早报 👉 ${SITE_HOST}`, pad, H - 42);
 
   const url = canvas.toDataURL("image/png");
   document.getElementById("posterModalTitle").textContent = "🃏 单条热点 3:4 社交卡片（保存发小红书 / 朋友圈 / 微信群）";
@@ -3041,7 +3145,7 @@ function renderStatsCardPosterPng() {
   ctx.fillStyle = C.accent; ctx.font = `900 24px ${fb}`;
   ctx.fillText("⚡ 信号早报 · 全球 102 源 13 板块实时双语精译", pad, H - 78);
   ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
-  ctx.fillText("每天 3 分钟掌握高信号全球情报 👉 signal-brief-e8i.pages.dev", pad, H - 42);
+  ctx.fillText(`每天 3 分钟掌握高信号全球情报 👉 ${SITE_HOST}`, pad, H - 42);
 
   const url = canvas.toDataURL("image/png");
   document.getElementById("posterModalTitle").textContent = "🏆 我的每周信息提纯战绩卡（保存发朋友圈 / 小红书）";
@@ -3139,7 +3243,7 @@ function renderPosterPng() {
     curY += it.h + 14;
   });
   ctx.fillStyle = C.border; ctx.fillRect(pad, curY + 10, cardW, 1.5);
-  ctx.fillStyle = C.accent; ctx.font = `800 21px ${fb}`; ctx.fillText("👉 实时双语交互版：signal-brief-e8i.pages.dev", pad, curY + 48);
+  ctx.fillStyle = C.accent; ctx.font = `800 21px ${fb}`; ctx.fillText(`👉 实时双语交互版：${SITE_HOST}`, pad, curY + 48);
   ctx.fillStyle = C.muted; ctx.font = `500 17px ${fb}`; ctx.fillText("每 30 分钟准点更新 · 支持语音播报 & 手机添加主屏幕", pad, curY + 78);
 
   const url = canvas.toDataURL("image/png");
@@ -3160,7 +3264,7 @@ function buildWechatShareText(items, heading) {
     if (ev.impact_zh) lines.push(`   💡 ${ev.impact_zh}`);
     lines.push(`   来源：${ev.source} | ${ev.url}`);
   });
-  lines.push(`━━━━━━━━━━━━━━━━`, `👉 完整双语版：https://signal-brief-e8i.pages.dev/`);
+  lines.push(`━━━━━━━━━━━━━━━━`, `👉 完整双语版：${SITE_BASE_URL}/`);
   return lines.join("\n");
 }
 
@@ -3195,6 +3299,147 @@ document.getElementById("posterBtn").addEventListener("click", () => {
 document.getElementById("closePosterBtn").addEventListener("click", () => document.getElementById("posterModal").classList.remove("open"));
 document.getElementById("posterModal").addEventListener("click", e => { if (e.target.id === "posterModal") e.target.classList.remove("open"); });
 document.getElementById("posterThemeToggleBtn").addEventListener("click", () => { posterLightMode = !posterLightMode; renderActivePoster(); });
+
+/* ---- Multi-Channel Subscription Hub (Cloudflare D1 + Resend / Telegram / RSS / Podcast) ---- */
+function renderSubTopicGrid() {
+  const grid = document.getElementById("subTopicGrid");
+  if (!grid) return;
+  const allOn = subSelectedTopics.length === 0;
+  grid.innerHTML = `<button type="button" class="topic-chip ${allOn ? "fav" : ""}" data-sub-t="all">${allOn ? "✓ " : ""}🌐 全 13 频道综合</button>` +
+    TOPIC_ORDER.map(t => {
+      const on = subSelectedTopics.includes(t);
+      return `<button type="button" class="topic-chip ${on ? "fav" : ""}" data-sub-t="${t}">${on ? "✓ " : ""}${CAT_META[t].short}</button>`;
+    }).join("");
+  grid.querySelectorAll("[data-sub-t]").forEach(btn => btn.addEventListener("click", () => {
+    const t = btn.dataset.subT;
+    if (t === "all") subSelectedTopics = [];
+    else {
+      const idx = subSelectedTopics.indexOf(t);
+      if (idx >= 0) subSelectedTopics.splice(idx, 1); else subSelectedTopics.push(t);
+    }
+    renderSubTopicGrid();
+  }));
+}
+function renderSubTgCard() {
+  const card = document.getElementById("subTgCard");
+  if (!card) return;
+  if (TELEGRAM_CHANNEL_URL) {
+    card.innerHTML = `
+      <div>
+        <strong style="font-size:13px;">✈️ Telegram 实时快讯与语音频道</strong>
+        <div style="font-size:11.6px;color:var(--muted);">每 30 分钟多源突发快讯 + 每日 08:30 图文晨报与 3 分钟 MP3 语音播报。</div>
+      </div>
+      <a class="btn accent" href="${esc(TELEGRAM_CHANNEL_URL)}" target="_blank" rel="noopener noreferrer" style="padding:5px 12px;font-size:12px;">加入频道 ↗</a>
+    `;
+  } else {
+    card.innerHTML = `
+      <div>
+        <strong style="font-size:13px;">✈️ Telegram 频道实时推送（就绪）</strong>
+        <div style="font-size:11.6px;color:var(--muted);">支持每 30 分钟多源突发快讯 + 每日 08:30 图文及 MP3 语音早报推送（配置公开频道链接后此处自动点亮直达按钮）。</div>
+      </div>
+      <span class="tag-chip accent">已接入引擎</span>
+    `;
+  }
+  const curRss = document.getElementById("subModalCurRss");
+  if (curRss) {
+    if (activeCat !== "all" && activeCat !== "saved" && CAT_META[activeCat]) {
+      curRss.style.display = "inline-flex";
+      curRss.href = `./rss-${activeCat}.xml`;
+      curRss.textContent = `${CAT_META[activeCat].short} RSS ↗`;
+    } else {
+      curRss.style.display = "none";
+    }
+  }
+}
+function switchSubTab(tab) {
+  document.querySelectorAll("#subModal [data-subtab]").forEach(b => b.classList.toggle("active", b.dataset.subtab === tab));
+  document.getElementById("subPaneEmail").style.display = tab === "email" ? "block" : "none";
+  document.getElementById("subPaneChannels").style.display = tab === "channels" ? "flex" : "none";
+}
+function openSubModal(tab = "email") {
+  subSelectedTopics = [...(prefs.favTopics || [])];
+  renderSubTopicGrid();
+  renderSubTgCard();
+  switchSubTab(tab);
+  document.getElementById("modalSubMsg").textContent = "";
+  document.getElementById("subModal").classList.add("open");
+}
+function closeSubModal() {
+  document.getElementById("subModal").classList.remove("open");
+}
+async function submitEmailSubscription(email, topicsArr, source, msgEl, btnEl) {
+  const clean = String(email || "").trim();
+  if (!clean || !clean.includes("@")) {
+    if (msgEl) msgEl.textContent = "⚠️ 请输入有效的电子邮箱地址";
+    return;
+  }
+  if (btnEl) btnEl.disabled = true;
+  if (msgEl) msgEl.textContent = "⏳ 正在安全登记订阅...";
+  try {
+    const resp = await fetch(`${SUBSCRIBE_API_BASE}/subscribe`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: clean,
+        topics: (topicsArr && topicsArr.length) ? topicsArr : "all",
+        lang: transMode,
+        source,
+      }),
+    });
+    const j = await resp.json().catch(() => ({}));
+    if (resp.ok && j.ok) {
+      if (msgEl) msgEl.textContent = j.message || "✅ 订阅成功！";
+      toast("📬 订阅成功！每日 08:00 准点送达");
+      if (Number(j.active_subscribers || 0) > 0) {
+        const badge = document.getElementById("subCountBadge");
+        if (badge) badge.textContent = `${j.active_subscribers} 位读者已订`;
+      }
+    } else {
+      if (msgEl) msgEl.textContent = `⚠️ ${j.error || "订阅暂不可用，请稍后重试"}`;
+    }
+  } catch (_) {
+    if (msgEl) msgEl.textContent = "⚠️ 网络暂不可达，请稍后再试";
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+document.getElementById("openSubBtn").addEventListener("click", () => openSubModal("email"));
+document.getElementById("subMenuBtn").addEventListener("click", () => openSubModal("email"));
+document.getElementById("openSubMoreBtn").addEventListener("click", () => openSubModal("channels"));
+document.getElementById("closeSubBtn").addEventListener("click", closeSubModal);
+document.getElementById("subModal").addEventListener("click", e => { if (e.target.id === "subModal") closeSubModal(); });
+document.querySelectorAll("#subModal [data-subtab]").forEach(b => b.addEventListener("click", () => switchSubTab(b.dataset.subtab)));
+document.getElementById("sideSubForm").addEventListener("submit", e => {
+  e.preventDefault();
+  submitEmailSubscription(
+    document.getElementById("sideSubEmail").value,
+    prefs.favTopics || [],
+    "sidebar",
+    document.getElementById("sideSubMsg"),
+    document.getElementById("sideSubBtn")
+  );
+});
+document.getElementById("modalSubForm").addEventListener("submit", e => {
+  e.preventDefault();
+  submitEmailSubscription(
+    document.getElementById("modalSubEmail").value,
+    subSelectedTopics,
+    "modal",
+    document.getElementById("modalSubMsg"),
+    document.getElementById("modalSubBtn")
+  );
+});
+if (IS_STANDALONE_APP && location.protocol.startsWith("http")) {
+  fetch(`${SUBSCRIBE_API_BASE}/health`)
+    .then(r => r.ok ? r.json() : null)
+    .then(j => {
+      if (j && Number(j.active_subscribers || 0) > 0) {
+        const badge = document.getElementById("subCountBadge");
+        if (badge) badge.textContent = `${j.active_subscribers} 位读者已订`;
+      }
+    })
+    .catch(() => {});
+}
 
 document.getElementById("copyTop5Btn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(buildWechatShareText(getVisibleEvents("signal", true).slice(0, 5), "今日 5 大必看早报")); toast("📤 已复制 5 大必看，直接粘贴发群！"); } catch (_) {}
@@ -3439,6 +3684,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     if (cmdOpen) { closeCmdPalette(); return; }
     closeReader();
+    closeSubModal();
     document.getElementById("posterModal").classList.remove("open");
     moreMenu.classList.remove("open");
     return;
@@ -3654,20 +3900,24 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
     og_desc = html.escape(
         (dig.get("summary") or "每30分钟自动聚合全球13大领域中英文一手信源，去重降噪与实时双语精译。")[:180]
     )
-    og_ver = html.escape(str(payload.get("date") or payload.get("generated_ts") or "v9"))
+    og_ver = html.escape(str(payload.get("date") or payload.get("generated_ts") or "v10"))
+    site_base = get_site_base_url()
+    site_host = urlparse(site_base).netloc or "signal-brief-e8i.pages.dev"
+    tg_channel_url = os.environ.get("TELEGRAM_CHANNEL_URL", "").strip()
     og_head = (
         f'<meta name="description" content="{og_desc}" />\n'
+        f'<link rel="canonical" href="{html.escape(site_base)}/" />\n'
         f'<meta property="og:type" content="website" />\n'
         f'<meta property="og:title" content="{og_title}" />\n'
         f'<meta property="og:description" content="{og_desc}" />\n'
-        f'<meta property="og:image" content="https://signal-brief-e8i.pages.dev/og-cover.png?v={og_ver}" />\n'
+        f'<meta property="og:image" content="{html.escape(site_base)}/og-cover.png?v={og_ver}" />\n'
         f'<meta property="og:image:width" content="1200" />\n'
         f'<meta property="og:image:height" content="630" />\n'
-        f'<meta property="og:url" content="https://signal-brief-e8i.pages.dev/" />\n'
+        f'<meta property="og:url" content="{html.escape(site_base)}/" />\n'
         f'<meta name="twitter:card" content="summary_large_image" />\n'
         f'<meta name="twitter:title" content="{og_title}" />\n'
         f'<meta name="twitter:description" content="{og_desc}" />\n'
-        f'<meta name="twitter:image" content="https://signal-brief-e8i.pages.dev/og-cover.png?v={og_ver}" />\n'
+        f'<meta name="twitter:image" content="{html.escape(site_base)}/og-cover.png?v={og_ver}" />\n'
     )
     pwa_head = (
         '<link rel="manifest" href="./manifest.json" />\n'
@@ -3687,7 +3937,8 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
         else ""
     )
     app_link_item = (
-        '<a class="menu-item" href="./rss.xml" target="_blank" rel="noopener noreferrer">📡 全站 RSS 订阅源</a>\n'
+        '<a class="menu-item" href="./daily/index.html" target="_blank" rel="noopener noreferrer">📚 静态日刊归档（SEO）</a>\n'
+        '          <a class="menu-item" href="./rss.xml" target="_blank" rel="noopener noreferrer">📡 全站 RSS 订阅源</a>\n'
         '          <a class="menu-item" href="./podcast.xml" target="_blank" rel="noopener noreferrer">🎙️ 播客订阅 (podcast.xml)</a>'
         if standalone_app
         else '<a class="menu-item" href="app/index.html">📱 打开纯净独立 App 版</a>'
@@ -3701,5 +3952,8 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
         .replace("__HUB_NAV_DISPLAY__", "flex" if show_hub_nav else "none")
         .replace("__APP_LINK_ITEM__", app_link_item)
         .replace("__STANDALONE_BOOL__", "true" if standalone_app else "false")
+        .replace("__SITE_BASE_URL__", site_base.replace('"', ""))
+        .replace("__SITE_HOST__", site_host.replace('"', ""))
+        .replace("__TG_CHANNEL_URL__", tg_channel_url.replace('"', ""))
         .replace("__SAFE_JSON__", safe_json)
     )

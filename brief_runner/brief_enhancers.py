@@ -21,11 +21,14 @@ import shutil
 import struct
 import subprocess
 import time
+import urllib.parse
 import urllib.request
 import zlib
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
+
+from brief_seo import get_site_base_url, write_seo_static_bundle
 
 # High-frequency journalistic Traditional -> Simplified Chinese map
 _TRAD_CHARS = (
@@ -1600,7 +1603,8 @@ def _make_og_cover_png(path: Path, payload: dict | None = None, width: int = 120
         sign = "+" if pct >= 0 else "-"
         draw_text(f"{sign}{abs(pct):.2f}%", bx + 20, card_y + 70, 5, bar_col)
 
-    draw_text("SIGNAL-BRIEF-E8I.PAGES.DEV  |  30M LIVE", 68, 558, 4, (100, 120, 156))
+    site_host = (urllib.parse.urlparse(get_site_base_url()).netloc or "signal-brief-e8i.pages.dev").upper()
+    draw_text(f"{site_host}  |  30M LIVE", 68, 558, 4, (100, 120, 156))
 
     # Encode RGB buffer to PNG
     raw_rows = bytearray()
@@ -1646,6 +1650,8 @@ def write_pwa_app_bundle(
         json.dumps(payload_with_dates, ensure_ascii=False), encoding="utf-8"
     )
 
+    site_base = get_site_base_url()
+    site_slash = f"{site_base}/"
     (app_dir / "manifest.json").write_text(
         json.dumps(_PWA_MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -1653,14 +1659,15 @@ def write_pwa_app_bundle(
     _make_og_cover_png(app_dir / "og-cover.png", payload_with_dates)
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
     (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
-    write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url="https://signal-brief-e8i.pages.dev/")
+    write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url=site_slash)
     for ch_id, ch_lbl in _CHANNEL_RSS_META.items():
         write_rss_xml(
             app_dir / f"rss-{ch_id}.xml",
             payload_with_dates,
-            site_url="https://signal-brief-e8i.pages.dev/",
+            site_url=site_slash,
             category=ch_id,
             channel_label=ch_lbl,
         )
-    write_podcast_xml(app_dir / "podcast.xml", payload_with_dates, site_url="https://signal-brief-e8i.pages.dev/")
+    write_podcast_xml(app_dir / "podcast.xml", payload_with_dates, site_url=site_slash)
+    write_seo_static_bundle(app_dir, payload_with_dates, site_url=site_base, arch_dir=arch_dir)
     return dates

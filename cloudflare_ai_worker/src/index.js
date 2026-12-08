@@ -19,8 +19,11 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:8000",
 ]);
 
-function corsHeaders(origin) {
-  const allow = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://signal-brief-e8i.pages.dev";
+function corsHeaders(origin, env) {
+  const allowed = new Set(ALLOWED_ORIGINS);
+  const extra = String((env && env.EXTRA_ALLOWED_ORIGINS) || "").split(",").map((s) => s.trim()).filter(Boolean);
+  for (const o of extra) allowed.add(o);
+  const allow = origin && allowed.has(origin) ? origin : "https://signal-brief-e8i.pages.dev";
   return {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -80,7 +83,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    const cors = corsHeaders(origin);
+    const cors = corsHeaders(origin, env);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors });
