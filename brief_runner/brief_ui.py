@@ -590,6 +590,81 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
     padding: 11px 12px; border-radius: 10px; background: var(--code-bg); border: 1px solid var(--border);
     display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
   }
+  /* v11.0 Risk Temperature Pulse + Cross-Domain Convergence + Trend Badges + Spotlight + Bento Grid */
+  .risk-pulse-bar {
+    display: none; margin: 0 0 11px; padding: 9px 13px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .risk-pulse-bar.show { display: flex; }
+  .risk-left { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
+  .risk-pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 900;
+    padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .risk-pill.risk_off { color: var(--up); border-color: rgba(244,63,94,0.45); background: rgba(244,63,94,0.12); }
+  .risk-pill.tense { color: var(--amber); border-color: rgba(245,158,11,0.45); background: var(--amber-soft); }
+  .risk-pill.neutral { color: var(--accent); border-color: rgba(56,189,248,0.4); background: var(--accent-soft); }
+  .risk-pill.risk_on { color: var(--green); border-color: rgba(34,197,94,0.45); background: var(--green-soft); }
+  .risk-track {
+    position: relative; width: 78px; height: 6px; border-radius: 99px;
+    background: linear-gradient(90deg, #22c55e 0%, #eab308 50%, #f43f5e 100%);
+    flex-shrink: 0;
+  }
+  .risk-needle {
+    position: absolute; top: -3px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--text); border: 2px solid var(--surface); transform: translateX(-50%);
+    box-shadow: 0 0 8px rgba(0,0,0,0.45);
+  }
+  .conv-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .conv-pill {
+    cursor: pointer; font-size: 11.2px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid rgba(168,85,247,0.38); background: rgba(168,85,247,0.10); color: var(--text);
+    font-family: inherit; transition: all 0.14s ease;
+  }
+  .conv-pill:hover { border-color: var(--purple); background: rgba(168,85,247,0.22); color: var(--purple); }
+  .trend-badge {
+    display: inline-flex; align-items: center; gap: 2px; font-size: 10.6px; font-weight: 800;
+    padding: 1px 6px; border-radius: 999px; line-height: 1.35;
+  }
+  .trend-badge.burst { background: rgba(244,63,94,0.14); color: var(--up); }
+  .trend-badge.rising { background: var(--amber-soft); color: var(--amber); }
+  .trend-badge.sustained { background: rgba(168,85,247,0.14); color: var(--purple); }
+  .radar-delta { font-size: 10px; font-weight: 900; color: var(--amber); margin-left: 2px; }
+  mark.spot-hl {
+    background: rgba(245,158,11,0.24); color: inherit; border-bottom: 1.5px solid var(--amber);
+    border-radius: 3px; padding: 0 2px; font-weight: inherit;
+  }
+  .brief-chat-box {
+    display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+  }
+  .brief-chat-box.open { display: block; }
+  .newsroom.bento-wide { grid-template-columns: minmax(0, 1fr); }
+  .newsroom.bento-wide .side-col { position: static; max-height: none; overflow: visible; padding-right: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+  .list.bento-mode {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start;
+  }
+  .bento-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .bento-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 9px 13px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  }
+  .bento-head-title { font-size: 13.2px; font-weight: 900; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .bento-list { list-style: none; margin: 0; padding: 4px 0; }
+  .bento-row {
+    display: flex; gap: 8px; align-items: flex-start; padding: 7px 12px;
+    border-bottom: 1px dashed rgba(139,158,192,0.16); cursor: pointer; transition: background 0.12s ease;
+  }
+  .bento-row:last-child { border-bottom: none; }
+  .bento-row:hover { background: var(--surface-2); }
+  .bento-row.read { opacity: 0.48; }
+  .bento-num { font-size: 11px; font-weight: 900; color: var(--muted); min-width: 15px; padding-top: 2px; }
+  .bento-row:nth-child(1) .bento-num { color: var(--amber); }
+  .bento-title { font-size: 12.8px; font-weight: 700; color: var(--text); line-height: 1.42; }
+  .bento-meta { font-size: 10.8px; color: var(--muted); margin-top: 2px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   .ev-snip { font-size: 13px; color: var(--muted); margin: 0 0 7px; line-height: 1.54; }
   .ev-snip.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .ev-snip.clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -998,6 +1073,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
         <div class="seg" id="viewGroup" title="切换阅读视图">
           <button data-view="card">📰 杂志</button>
           <button data-view="wire">⚡ 电报</button>
+          <button data-view="bento">🧩 看板</button>
         </div>
         <div class="seg" id="sortGroup" title="切换排序方式">
           <button data-sort="signal">✨ 精选</button>
@@ -1035,6 +1111,15 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
         <button type="button" class="act-btn" id="clearFiltersBtn" style="margin-left:auto; display:none;">↺ 清空筛选</button>
       </div>
 
+      <div class="risk-pulse-bar" id="riskPulseBar">
+        <div class="risk-left">
+          <span class="risk-pill neutral" id="riskPill">🟡 震荡中性 · 50</span>
+          <div class="risk-track" title="全球市场与舆情风险温度（0 偏暖乐观 → 100 避险警戒）"><div class="risk-needle" id="riskNeedle" style="left:50%;"></div></div>
+          <span style="font-size:11.6px; color:var(--muted);" id="riskSummary"></span>
+        </div>
+        <div class="conv-row" id="convRow"></div>
+      </div>
+
       <div class="entity-banner" id="entityBanner">
         <span id="entityBannerText"></span>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -1054,12 +1139,32 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
           <span class="side-title" id="digestHeading">🧠 AI 主编 60 秒总览</span>
           <div style="display:flex; gap:5px; align-items:center;">
             <button class="act-btn" id="digestScopeBtn" style="display:none;">🌐 全局</button>
+            <button class="act-btn" id="briefChatToggleBtn" title="就今日全站或当前频道直接向 AI 总编提问">💬 问总编</button>
             <button class="act-btn" id="playDigestBtn" title="语音朗读这段总览">🎧 朗读</button>
           </div>
         </div>
         <div class="digest-hl" id="digestTitle"></div>
         <p class="digest-p" id="digestBody"></p>
         <div class="theme-tags" id="digestThemes"></div>
+        <div class="brief-chat-box" id="briefChatBox">
+          <div style="font-size:11.8px; font-weight:800; color:var(--accent);" id="briefChatScopeLbl">💬 向 AI 总编追问当前全局脉络（实时流式推演）</div>
+          <div class="ai-preset-row" style="margin-top:6px;">
+            <button type="button" class="ai-preset-btn" data-brief-q="请提炼当前这批新闻背后最核心的 3 条主线和潜在联动影响。">🧭 3 大核心主线</button>
+            <button type="button" class="ai-preset-btn" data-brief-q="综合今天这批新闻，目前市场偏利好和偏风险的领域分别集中在哪些方向？">⚖️ 多空机会与风险</button>
+            <button type="button" class="ai-preset-btn" data-brief-q="作为投资者或行业从业者，基于今天的新闻接下来最该盯紧哪 3 件事？">🎯 后续观察清单</button>
+          </div>
+          <div class="ai-q-row">
+            <input type="text" class="ai-q-input" id="briefAiInput" placeholder="问总编（如：今天AI芯片消息汇总？）" />
+            <button type="button" class="btn accent" id="briefAiSendBtn" style="padding:5px 10px; font-size:12px;">问</button>
+          </div>
+          <div class="ai-answer-box" id="briefAiOut">
+            <div class="ai-answer-hd">
+              <span id="briefAiStatus">⚡ AI 总编串联推演中...</span>
+              <button type="button" class="act-btn" id="briefAiCopyBtn" style="display:none;">📋 复制</button>
+            </div>
+            <div class="ai-answer-body" id="briefAiBody"></div>
+          </div>
+        </div>
       </section>
 
       <section class="side-card m-side-extra" id="radarPanel" style="display:none;">
@@ -1105,7 +1210,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
         </button>
         <div class="pref-custom-body" id="prefCustomBody">
           <div style="display:flex; gap:5px; flex-wrap:wrap;" id="topicPrefGroup"></div>
-          <input class="kw-input" id="customKwInput" type="text" placeholder="关注词加权（中英互通：英伟达, 降息, 黄金）" />
+          <input class="kw-input" id="customKwInput" type="text" placeholder="语法：英伟达(加权), +降息(必含), !NBA(屏蔽)" />
           <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <label class="chk-pill"><input type="checkbox" id="onlyFavToggle" /> 仅看关注主题</label>
@@ -1295,7 +1400,9 @@ const SUBSCRIBE_API_BASE = "https://signal-brief-subscribe.signal-brief-ctang.wo
 const archiveCache = {};
 let entityArcOpen = false;
 let aiAbortCtrl = null;
+let briefAiAbortCtrl = null;
 let subSelectedTopics = [];
+let lastExcludedCount = 0;
 
 let activeCat = "all";
 let activeEntity = "";
@@ -1313,7 +1420,7 @@ let forceGlobalDigest = false;
 let pendingUpdatePayload = null;
 let lastSilentPollMs = Date.now();
 
-let viewMode = localStorage.getItem(VIEW_KEY) === "wire" ? "wire" : "card";
+let viewMode = ["card", "wire", "bento"].includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : "card";
 let sortMode = localStorage.getItem(SORT_KEY)
   ? (localStorage.getItem(SORT_KEY) === "time" ? "time" : "signal")
   : (viewMode === "wire" ? "time" : "signal");
@@ -1428,8 +1535,45 @@ function expandTerm(rawTerm) {
   }
   return [...out];
 }
+function parseWatchRules(raw) {
+  const tokens = String(raw || "").split(/[,，、;；\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 20);
+  const boosts = [], musts = [], excludes = [];
+  for (const tok of tokens) {
+    if ((tok.startsWith("!") || tok.startsWith("！") || tok.startsWith("-")) && tok.length > 1) {
+      excludes.push(tok.slice(1).trim());
+    } else if ((tok.startsWith("+") || tok.startsWith("＋")) && tok.length > 1) {
+      musts.push(tok.slice(1).trim());
+    } else {
+      boosts.push(tok);
+    }
+  }
+  return { boosts: boosts.filter(Boolean), musts: musts.filter(Boolean), excludes: excludes.filter(Boolean) };
+}
 function parseCustomKws(raw) {
-  return String(raw || "").split(/[,，、;；\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 15);
+  const r = parseWatchRules(raw);
+  return [...r.boosts, ...r.musts];
+}
+function getSpotlightTerms() {
+  const rules = parseWatchRules(prefs.customKwRaw);
+  const qToks = query.trim() ? query.trim().split(/\s+/).filter(Boolean) : [];
+  const raw = [...rules.boosts, ...rules.musts, ...qToks].filter(t => t.length >= 2);
+  const expanded = new Set();
+  for (const t of raw.slice(0, 8)) {
+    expanded.add(t);
+    for (const syn of expandTerm(t).slice(0, 3)) if (syn.length >= 2) expanded.add(syn);
+  }
+  return [...expanded].sort((a, b) => b.length - a.length).slice(0, 14);
+}
+function hlText(rawText, terms) {
+  const safe = esc(rawText);
+  if (!terms || !terms.length) return safe;
+  try {
+    const pat = terms.map(t => esc(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).filter(Boolean).join("|");
+    if (!pat) return safe;
+    return safe.replace(new RegExp(`(${pat})`, "gi"), `<mark class="spot-hl">$1</mark>`);
+  } catch (_) {
+    return safe;
+  }
 }
 function matchKeyword(textLower, kw) {
   if (/^[a-z0-9_.\-&+]+$/i.test(kw) && kw.length <= 4) {
@@ -1601,10 +1745,12 @@ function computeSignal(ev, customKws) {
 function getVisibleEvents(overrideSort = null, ignoreEntity = false) {
   const q = query.trim().toLowerCase();
   const qTokens = q ? q.split(/\s+/).filter(Boolean) : [];
-  const customKws = parseCustomKws(prefs.customKwRaw);
+  const rules = parseWatchRules(prefs.customKwRaw);
+  const customKws = [...rules.boosts, ...rules.musts];
   const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
   const pool = activeCat === "saved" ? Object.values(savedMap) : D.events;
   const scored = [];
+  let mutedCnt = 0;
   for (const ev of pool) {
     if (activeCat === "all" && (prefs.hiddenCats || []).includes(ev.category)) continue;
     if (activeCat !== "all" && activeCat !== "saved" && ev.category !== activeCat) continue;
@@ -1617,6 +1763,16 @@ function getVisibleEvents(overrideSort = null, ignoreEntity = false) {
       const ts = ev.published_ts || 0;
       if (!ts || (nowSec - ts) > timeWinHours * 3600) continue;
     }
+    const fullHay = (rules.excludes.length || rules.musts.length || qTokens.length)
+      ? `${ev.title} ${ev.title_zh || ""} ${ev.snippet} ${ev.snippet_zh || ""} ${ev.impact_zh || ""} ${(ev.sources || []).join(" ")} ${(ev.entities || []).join(" ")}`.toLowerCase()
+      : "";
+    if (activeCat !== "saved" && rules.excludes.length && rules.excludes.some(ex => matchExpandedTerm(fullHay, ex))) {
+      mutedCnt++;
+      continue;
+    }
+    if (activeCat !== "saved" && rules.musts.length && !rules.musts.every(ms => matchExpandedTerm(fullHay, ms))) {
+      continue;
+    }
     if (!ignoreEntity && activeEntity) {
       const ents = ev.entities || [];
       const hay = `${ev.title} ${ev.title_zh || ""} ${ev.snippet_zh || ""}`.toLowerCase();
@@ -1624,12 +1780,10 @@ function getVisibleEvents(overrideSort = null, ignoreEntity = false) {
     }
     const sig = computeSignal(ev, customKws);
     if (activeCat !== "saved" && !activeEntity && prefs.onlyFav && prefs.favTopics.length > 0 && !sig.isPrefHit) continue;
-    if (qTokens.length) {
-      const hay = `${ev.title} ${ev.title_zh || ""} ${ev.snippet} ${ev.snippet_zh || ""} ${ev.impact_zh || ""} ${(ev.sources || []).join(" ")} ${(ev.entities || []).join(" ")}`.toLowerCase();
-      if (!qTokens.every(tok => matchExpandedTerm(hay, tok))) continue;
-    }
+    if (qTokens.length && !qTokens.every(tok => matchExpandedTerm(fullHay, tok))) continue;
     scored.push({ ev, sig });
   }
+  if (!ignoreEntity) lastExcludedCount = mutedCnt;
   const mode = overrideSort || sortMode;
   scored.sort((a, b) => {
     if (mode === "time") {
@@ -1815,6 +1969,32 @@ function renderHeader() {
   renderDigest();
   renderRadar();
   renderCalendar();
+  renderRiskPulse();
+}
+
+function renderRiskPulse() {
+  const bar = document.getElementById("riskPulseBar");
+  if (!bar) return;
+  const rp = D.risk_pulse;
+  if (!rp || typeof rp.score !== "number") { bar.classList.remove("show"); return; }
+  bar.classList.add("show");
+  const pill = document.getElementById("riskPill");
+  pill.className = `risk-pill ${rp.level || "neutral"}`;
+  pill.textContent = `${rp.emoji || "🟡"} 全球风险温度：${rp.label || "中性"} ${rp.score}/100`;
+  const needle = document.getElementById("riskNeedle");
+  if (needle) needle.style.left = `${Math.max(4, Math.min(96, rp.score))}%`;
+  const sumEl = document.getElementById("riskSummary");
+  if (sumEl) sumEl.textContent = rp.summary || "";
+  const convRow = document.getElementById("convRow");
+  const convs = Array.isArray(rp.convergence) ? rp.convergence : [];
+  if (convRow) {
+    convRow.innerHTML = convs.length
+      ? `<span style="font-size:11px;color:var(--muted);font-weight:700;">⚡ 跨领域共振：</span>` + convs.slice(0, 3).map(c =>
+          `<button type="button" class="conv-pill" data-conv-ent="${esc(c.entity)}" title="跨 ${(c.cat_labels || []).join(" × ")} 共 ${c.count} 篇报道">#${esc(c.entity)} <span style="opacity:0.75;font-size:10.4px;">${esc((c.cat_labels || []).slice(0, 2).join("×"))}</span></button>`
+        ).join("")
+      : "";
+    convRow.querySelectorAll("[data-conv-ent]").forEach(b => b.addEventListener("click", () => toggleEntity(b.dataset.convEnt)));
+  }
 }
 
 function renderCalendar() {
@@ -1881,7 +2061,7 @@ function renderRadar() {
     document.getElementById("radarWrap").innerHTML = radar.map(r => {
       const dom = r.risk >= Math.max(r.bullish, r.bearish) && r.risk > 0 ? "risk"
         : (r.bullish > r.bearish ? "bullish" : (r.bearish > r.bullish ? "bearish" : "neutral"));
-      return `<button type="button" class="radar-pill ${activeEntity === r.name ? "active" : ""}" data-ent="${esc(r.name)}"><span class="sdot ${dom}"></span>${esc(r.name)}<span class="radar-cnt">${r.count}</span></button>`;
+      return `<button type="button" class="radar-pill ${activeEntity === r.name ? "active" : ""}" data-ent="${esc(r.name)}"><span class="sdot ${dom}"></span>${esc(r.name)}<span class="radar-cnt">${r.count}</span>${(r.delta || 0) >= 2 ? `<span class="radar-delta mono">↑+${r.delta}</span>` : ""}</button>`;
     }).join("");
     document.querySelectorAll("#radarWrap [data-ent]").forEach(b => b.addEventListener("click", () => toggleEntity(b.dataset.ent)));
   } else { rPanel.style.display = "none"; }
@@ -2043,9 +2223,11 @@ function renderPrefs() {
   const kwEl = document.getElementById("customKwInput");
   if (kwEl.value !== prefs.customKwRaw) kwEl.value = prefs.customKwRaw;
 
-  const kwCnt = parseCustomKws(prefs.customKwRaw).length;
+  const wRules = parseWatchRules(prefs.customKwRaw);
+  const kwCnt = wRules.boosts.length + wRules.musts.length;
   const extraParts = [];
   if (kwCnt > 0) extraParts.push(`${kwCnt} 关注词`);
+  if (wRules.excludes.length > 0) extraParts.push(`${wRules.excludes.length} 屏蔽词`);
   if (prefs.onlyFav) extraParts.push("仅关注");
   if (prefs.notifyWatch) extraParts.push("🔔提醒开");
   document.getElementById("prefCustomLbl").textContent = extraParts.length
@@ -2137,6 +2319,13 @@ function sentBadge(sent) {
   if (sent === "risk") return `<span class="ev-sent risk">⚠️ 风险警示</span>`;
   return "";
 }
+function trendBadge(ev) {
+  const t = ev.trend_tag || "";
+  if (t === "rising" && (ev.trend_delta || 0) > 0) return `<span class="trend-badge rising">📈 升温 +${ev.trend_delta}</span>`;
+  if (t === "burst") return `<span class="trend-badge burst">🆕 刚爆发</span>`;
+  if (t === "sustained") return `<span class="trend-badge sustained">🔥 持续发酵</span>`;
+  return "";
+}
 
 function syncToolbar() {
   document.querySelectorAll("#viewGroup button").forEach(b => b.classList.toggle("active", b.dataset.view === viewMode));
@@ -2177,6 +2366,9 @@ function renderList(resetPage = false) {
   currentVisible = visible;
   const listEl = document.getElementById("eventList");
   const moreWrap = document.getElementById("loadMoreWrap");
+  const nrEl = document.querySelector(".newsroom");
+  if (nrEl) nrEl.classList.toggle("bento-wide", viewMode === "bento");
+  const spotTerms = getSpotlightTerms();
 
   const eb = document.getElementById("entityBanner");
   if (activeEntity) {
@@ -2188,10 +2380,10 @@ function renderList(resetPage = false) {
     eb.classList.add("show");
   } else { eb.classList.remove("show"); }
 
-  listEl.className = viewMode === "wire" ? "list wire-mode" : "list";
+  listEl.className = viewMode === "wire" ? "list wire-mode" : (viewMode === "bento" ? "list bento-mode" : "list");
   if (!visible.length) {
     listEl.className = "list";
-    listEl.innerHTML = `<div class="ev-card" style="color:var(--muted);">${activeCat === "saved" ? "暂无收藏，点击卡片「☆」即可跨天保留并支持导出 Markdown。" : "当前筛选条件下暂无匹配事件，请放宽筛选或退出实体追踪。"}</div>`;
+    listEl.innerHTML = `<div class="ev-card" style="color:var(--muted);">${activeCat === "saved" ? "暂无收藏，点击卡片「☆」即可跨天保留并支持导出 Markdown。" : "当前筛选条件下暂无匹配事件，请放宽筛选、检查 +必含/!屏蔽 词或退出实体追踪。"}</div>`;
     moreWrap.innerHTML = "";
     return;
   }
@@ -2199,7 +2391,63 @@ function renderList(resetPage = false) {
   const shown = visible.slice(0, displayLimit);
   const remaining = Math.max(0, visible.length - shown.length);
 
-  if (viewMode === "wire") {
+  if (viewMode === "bento") {
+    const hiddenSet = new Set(prefs.hiddenCats || []);
+    const favPinned = (prefs.favTopics || []).filter(t => TOPIC_ORDER.includes(t) && !hiddenSet.has(t));
+    const restVisible = TOPIC_ORDER.filter(t => !hiddenSet.has(t) && !favPinned.includes(t));
+    const catsToShow = (activeCat !== "all" && activeCat !== "saved" && CAT_META[activeCat])
+      ? [activeCat]
+      : [...favPinned, ...restVisible];
+    const byCat = {};
+    for (const item of visible) {
+      const c = item.ev.category || "world";
+      if (!byCat[c]) byCat[c] = [];
+      byCat[c].push(item);
+    }
+    const cardsHtml = catsToShow
+      .filter(c => byCat[c] && byCat[c].length)
+      .map(c => {
+        const items = byCat[c].slice(0, 6);
+        const accentCol = CAT_BADGE_COLORS[c] || "#38bdf8";
+        return `
+          <section class="bento-card" style="border-top:3px solid ${accentCol};">
+            <div class="bento-head">
+              <span class="bento-head-title">${CAT_META[c].label} <span class="mono" style="font-size:11px;color:var(--muted);font-weight:700;">${byCat[c].length}</span></span>
+              <button type="button" class="act-btn" data-bento-cat="${c}">进入频道 →</button>
+            </div>
+            <ul class="bento-list">
+              ${items.map(({ ev }, i) => {
+                const disp = getEventDisplay(ev);
+                const isRead = readIds.has(ev.id);
+                return `
+                  <li class="bento-row ${isRead ? "read" : ""}" data-open-id="${esc(ev.id)}">
+                    <span class="bento-num mono">${i + 1}</span>
+                    <div style="min-width:0;flex:1;">
+                      <div class="bento-title">${hlText(disp.primaryTitle, spotTerms)}</div>
+                      <div class="bento-meta">
+                        <span class="sdot ${ev.sentiment || "neutral"}"></span>
+                        <span>${esc(ev.source)}</span>
+                        <span>· ${fmtRelTime(ev.published_ts)}</span>
+                        ${(ev.count || 1) >= 2 ? `<span style="color:var(--amber);font-weight:800;">🔥${ev.count}</span>` : ""}
+                        ${trendBadge(ev)}
+                      </div>
+                    </div>
+                  </li>
+                `;
+              }).join("")}
+            </ul>
+          </section>
+        `;
+      }).join("");
+    listEl.innerHTML = cardsHtml || `<div class="ev-card" style="color:var(--muted);">当前筛选下暂无可展示的板块卡片。</div>`;
+    listEl.querySelectorAll("[data-bento-cat]").forEach(btn => btn.addEventListener("click", () => {
+      activeCat = btn.dataset.bentoCat;
+      viewMode = "card";
+      localStorage.setItem(VIEW_KEY, viewMode);
+      forceGlobalDigest = false;
+      renderTabs(); renderDigest(); renderRadar(); renderList(true);
+    }));
+  } else if (viewMode === "wire") {
     let lastBucket = "";
     const parts = [];
     shown.forEach(({ ev, sig }, idx) => {
@@ -2215,7 +2463,7 @@ function renderList(resetPage = false) {
           <span class="wire-time mono">${fmtHHMM(ev.published_ts)}</span>
           <span class="wire-rail"><span class="wire-dot ${ev.sentiment || "neutral"}"></span></span>
           <div style="min-width:0;">
-            <div class="wire-title">${esc(disp.primaryTitle)}</div>
+            <div class="wire-title">${hlText(disp.primaryTitle, spotTerms)} ${trendBadge(ev)}</div>
             ${ev.impact_zh ? `<div class="wire-sub">💡 ${esc(ev.impact_zh)}</div>` : ""}
           </div>
           <div class="wire-right">
@@ -2261,6 +2509,7 @@ function renderList(resetPage = false) {
               <span class="${freshCls} js-time" data-ts="${ev.published_ts || 0}">${fmtRelTime(ev.published_ts)}</span>
               <span>· ${meta.short}</span>
               ${isHot ? `<span class="ev-hot-txt">· 🔥 ${ev.count} 篇 (${ev.unique_sources} 源)</span>` : ""}
+              ${trendBadge(ev)}
               ${sig.matchedKws.length ? `<span style="color:var(--green);font-weight:800;">· 🎯 ${esc(sig.matchedKws[0])}</span>` : ""}
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
@@ -2268,7 +2517,7 @@ function renderList(resetPage = false) {
               <button type="button" class="sig-chip mono ${sig.score >= 6 ? "high" : ""}" data-sig-help="1" title="${esc(sig.breakdown)}">${sig.score.toFixed(1)} ⓘ</button>
             </div>
           </div>
-          <h3 class="ev-title"><a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" data-ext-read="${esc(ev.id)}">${esc(disp.primaryTitle)} ↗</a></h3>
+          <h3 class="ev-title"><a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" data-ext-read="${esc(ev.id)}">${hlText(disp.primaryTitle, spotTerms)} ↗</a></h3>
           ${disp.subTitle ? `<div class="ev-orig">${esc(disp.subTitle)}</div>` : ""}
           ${ev.impact_zh ? `<div class="impact-strip"><strong>💡 核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
           ${ev.angles_zh ? `<div class="angle-strip"><strong>⚖️ 多源视角对比：</strong>${esc(ev.angles_zh)}</div>` : ""}
@@ -2302,12 +2551,15 @@ function renderList(resetPage = false) {
     const p = document.getElementById("signalInfoPanel"); p.classList.add("open"); p.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }));
 
-  if (remaining > 0) {
+  const muteNote = lastExcludedCount > 0 ? ` · 🚫 已屏蔽 ${lastExcludedCount} 条` : "";
+  if (viewMode === "bento") {
+    moreWrap.innerHTML = `<span style="font-size:11.8px;color:var(--muted);">🧩 看板模式已并行展示各订阅频道 Top 6（共 ${visible.length} 条可用${muteNote}）· 点任意标题即开速读与 AI 追问</span>`;
+  } else if (remaining > 0) {
     moreWrap.innerHTML = `<button type="button" class="btn accent" id="loadMoreBtn">👇 加载更多（剩余 ${remaining} 条）</button><button type="button" class="btn" id="loadAllBtn">展开全部 ${visible.length} 条</button>`;
     document.getElementById("loadMoreBtn").addEventListener("click", () => { displayLimit += 30; renderList(false); });
     document.getElementById("loadAllBtn").addEventListener("click", () => { displayLimit = visible.length; renderList(false); });
   } else {
-    moreWrap.innerHTML = `<span style="font-size:11.8px;color:var(--muted);">已展示全部 ${visible.length} 条事件 · 快捷键 ⌘K 速搜 · J/K 切条 · Enter 速读</span>`;
+    moreWrap.innerHTML = `<span style="font-size:11.8px;color:var(--muted);">已展示全部 ${visible.length} 条事件${muteNote} · 快捷键 ⌘K 速搜 · J/K 切条 · Enter 速读</span>`;
   }
 }
 
@@ -2617,7 +2869,9 @@ function closeCmdPalette() {
 }
 function buildCmdCommands() {
   const cmds = [
-    { group: "⚡ 快捷操作", label: "🎧 语音播报今日早报", sub: hasStudioMp3() ? "真人AI主播" : "通勤播客", kw: "audio mp3 听 播客 朗读 语音", run: () => hasStudioMp3() ? startStudioMp3() : startAudioPlaylist(buildBriefPlaylist()) },
+    { group: "⚡ 快捷操作", label: "🎧 语音播报今日双人对谈早报", sub: hasStudioMp3() ? "双人AI播客" : "通勤播客", kw: "audio mp3 听 播客 双人 对谈 朗读 语音", run: () => hasStudioMp3() ? startStudioMp3() : startAudioPlaylist(buildBriefPlaylist()) },
+    { group: "⚡ 快捷操作", label: "💬 问 AI 总编（对话今日全局 / 当前频道）", sub: "AI总编", kw: "chat ai editor 总编 对话 总结 趋势", run: openBriefEditorChat },
+    { group: "⚡ 快捷操作", label: "🧩 切换至多板块 Bento 看板视图", sub: viewMode === "bento" ? "当前" : "视图", kw: "bento grid 看板 多栏 仪表盘 视图", run: () => { viewMode = "bento"; localStorage.setItem(VIEW_KEY, viewMode); sortMode = "signal"; localStorage.setItem(SORT_KEY, sortMode); renderList(true); } },
     { group: "⚡ 快捷操作", label: viewMode === "wire" ? "📰 切换至杂志卡片视图" : "⚡ 切换至 7×24 电报时间轴视图", sub: "视图", kw: "wire card 电报 杂志 视图", run: () => { viewMode = viewMode === "wire" ? "card" : "wire"; localStorage.setItem(VIEW_KEY, viewMode); renderList(true); } },
     { group: "⚡ 快捷操作", label: "🖼️ 生成今日早报高清长图海报", sub: "分享", kw: "poster 海报 长图 微信", run: () => { posterMode = "brief"; posterLightMode = themeMode !== "dark"; renderActivePoster(); document.getElementById("posterModal").classList.add("open"); } },
     { group: "⚡ 快捷操作", label: "🏆 生成我的本周信息提纯战绩卡", sub: "战绩", kw: "stats card 战绩 提纯 阅读 报告 海报", run: openStatsPosterModal },
@@ -3473,6 +3727,130 @@ document.getElementById("refreshCfgBtn").addEventListener("click", () => documen
 document.getElementById("closePanelBtn").addEventListener("click", () => document.getElementById("refreshPanel").classList.remove("open"));
 document.getElementById("themeBtn").addEventListener("click", cycleTheme);
 
+/* ---- Chief Editor Timeline / Channel Streaming AI Chat (mode: "brief") ---- */
+function openBriefEditorChat() {
+  const panel = document.getElementById("digestPanel");
+  const box = document.getElementById("briefChatBox");
+  if (!panel || !box) return;
+  panel.style.display = "block";
+  box.classList.add("open");
+  const scopeName = activeEntity
+    ? `实体「#${activeEntity}」专题`
+    : (activeCat !== "all" && activeCat !== "saved" && CAT_META[activeCat] ? `「${CAT_META[activeCat].short}」频道` : "今日全站高信号早报");
+  const lbl = document.getElementById("briefChatScopeLbl");
+  if (lbl) lbl.textContent = `💬 向 AI 总编追问：${scopeName}（实时流式串联）`;
+  panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  setTimeout(() => { const inp = document.getElementById("briefAiInput"); if (inp) inp.focus(); }, 80);
+}
+async function askBriefTimelineAi(question) {
+  const q = String(question || "").trim();
+  if (!q) { toast("请输入想问总编的问题"); return; }
+  if (briefAiAbortCtrl) { try { briefAiAbortCtrl.abort(); } catch (_) {} }
+  briefAiAbortCtrl = new AbortController();
+  const ctrl = briefAiAbortCtrl;
+
+  const outBox = document.getElementById("briefAiOut");
+  const statusEl = document.getElementById("briefAiStatus");
+  const bodyEl = document.getElementById("briefAiBody");
+  const copyBtn = document.getElementById("briefAiCopyBtn");
+  if (!outBox || !statusEl || !bodyEl) return;
+
+  outBox.classList.add("show");
+  statusEl.textContent = "⚡ AI 总编跨事件串联推演中...";
+  bodyEl.textContent = "";
+  if (copyBtn) copyBtn.style.display = "none";
+
+  document.querySelectorAll("#briefChatBox [data-brief-q]").forEach(b => {
+    b.classList.toggle("active", b.dataset.briefQ === q);
+  });
+
+  const topItems = getVisibleEvents("signal").slice(0, 12);
+  const contextList = topItems.map(({ ev }) => {
+    const t = (ev.lang === "en" && ev.title_zh) ? ev.title_zh : ev.title;
+    return `[${ev.source}] ${t}${ev.impact_zh ? `｜${ev.impact_zh}` : ""}`;
+  });
+  const dig = getActiveDigest();
+  const scopeName = activeEntity
+    ? `实体 #${activeEntity}`
+    : (activeCat !== "all" && activeCat !== "saved" && CAT_META[activeCat] ? `${CAT_META[activeCat].short}频道` : "全站全局早报");
+  const cacheTag = `brief_${D.generated_ts || D.date || "today"}_${activeCat}_${activeEntity || "all"}`;
+
+  let acc = "";
+  try {
+    const resp = await fetch(AI_WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        mode: "brief",
+        eventId: cacheTag,
+        scope: scopeName,
+        digestSummary: dig.summary || "",
+        contextList,
+        question: q,
+      }),
+    });
+    if (!resp.ok) {
+      let errMsg = `服务响应异常 (${resp.status})`;
+      try { const j = await resp.json(); if (j && j.error) errMsg = j.error; } catch (_) {}
+      statusEl.textContent = "⚠️ 暂无法完成总编推演";
+      bodyEl.textContent = errMsg;
+      return;
+    }
+    const isHit = resp.headers.get("X-Cache") === "HIT";
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop() || "";
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line.startsWith("data:")) continue;
+        const dataStr = line.slice(5).trim();
+        if (!dataStr || dataStr === "[DONE]") continue;
+        try {
+          const parsed = JSON.parse(dataStr);
+          if (parsed && typeof parsed.delta === "string") {
+            acc += parsed.delta;
+            bodyEl.textContent = acc;
+          }
+        } catch (_) {}
+      }
+    }
+    if (acc.trim()) {
+      statusEl.textContent = isHit ? "⚡ 边缘缓存秒答 · 总编串联" : "✅ AI 总编串联推演完成";
+      if (copyBtn) {
+        copyBtn.style.display = "inline-flex";
+        copyBtn.onclick = async () => {
+          try { await navigator.clipboard.writeText(`【信号早报 AI 总编 · ${scopeName}】\n问题：${q}\n\n${acc.trim()}`); toast("📋 已复制 AI 总编分析！"); } catch (_) {}
+        };
+      }
+    } else {
+      statusEl.textContent = "⚠️ 本次未返回有效内容，请换个问法重试";
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    statusEl.textContent = "⚠️ 网络连接暂不可达，请稍后重试";
+  }
+}
+document.getElementById("briefChatToggleBtn").addEventListener("click", () => {
+  const box = document.getElementById("briefChatBox");
+  if (!box) return;
+  if (box.classList.contains("open")) { box.classList.remove("open"); return; }
+  openBriefEditorChat();
+});
+document.querySelectorAll("#briefChatBox [data-brief-q]").forEach(b => {
+  b.addEventListener("click", () => askBriefTimelineAi(b.dataset.briefQ));
+});
+document.getElementById("briefAiSendBtn").addEventListener("click", () => askBriefTimelineAi(document.getElementById("briefAiInput").value));
+document.getElementById("briefAiInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); askBriefTimelineAi(e.target.value); }
+});
+
 document.getElementById("statsCardBtn").addEventListener("click", openStatsPosterModal);
 document.getElementById("top5StatsBtn").addEventListener("click", openStatsPosterModal);
 document.getElementById("toggleArcBtn").addEventListener("click", toggleEntityArc);
@@ -3822,7 +4200,7 @@ function applyUrlParams() {
   if (sp.get("onlyFav") === "1") { prefs.onlyFav = true; changed = true; }
   if (sp.has("kw")) { prefs.customKwRaw = sp.get("kw"); changed = true; }
   if (["signal", "time"].includes(sp.get("sort"))) sortMode = sp.get("sort");
-  if (["card", "wire"].includes(sp.get("view"))) viewMode = sp.get("view");
+  if (["card", "wire", "bento"].includes(sp.get("view"))) viewMode = sp.get("view");
   if (changed) savePrefs();
 }
 applyUrlParams();
@@ -3853,6 +4231,7 @@ if (IS_STANDALONE_APP && D._partial && location.protocol.startsWith("http")) {
       renderTabs();
       renderRadar();
       renderCalendar();
+      renderRiskPulse();
       renderList(false);
     })
     .catch(() => {});

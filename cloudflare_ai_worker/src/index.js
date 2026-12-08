@@ -44,6 +44,29 @@ function cleanStr(val, maxLen) {
 }
 
 function buildMessages(payload) {
+  if (payload.mode === "brief") {
+    const sysPrompt =
+      "你是《信号早报》AI 总编辑。请严格基于下面提供的同日/同频道全球高信号新闻清单，跨事件串联主线、提炼多空分化与产业链联动影响，用简体中文输出高密度分析。\n" +
+      "输出要求：\n" +
+      "1. 篇幅控制在 220~380 字，直奔核心判断，禁止寒暄废话；\n" +
+      "2. 用 3~4 个简明分点（用「• 」开头），点明具体涉及的公司/资产/政策与后续风向标；\n" +
+      "3. 严禁编造清单之外的数字或事实；不输出思考过程标签。";
+
+    const ctxLines = [
+      `【分析范围】${payload.scope || payload.title || "全站高信号早报"}`,
+      payload.digestSummary ? `【当前总览】${payload.digestSummary}` : "",
+      "【核心新闻清单】",
+      ...payload.contextList.map((line, i) => `${i + 1}. ${line}`),
+      "",
+      `【读者向总编提问】${payload.question}`,
+    ].filter(Boolean);
+
+    return [
+      { role: "system", content: sysPrompt },
+      { role: "user", content: ctxLines.join("\n") },
+    ];
+  }
+
   const sysPrompt =
     "你是《信号早报》首席行业与投资分析师。请严格基于提供的新闻事实，用简体中文给出清晰、直接、高密度的深度回答。\n" +
     "输出要求：\n" +
@@ -94,6 +117,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "signal-brief-ai",
+          modes: ["article", "brief"],
           has_ai: Boolean(env.AI),
           has_kv: Boolean(env.QA_CACHE),
           has_deepseek: Boolean(env.DEEPSEEK_API_KEY),
@@ -120,8 +144,15 @@ export default {
       });
     }
 
+    const mode = body.mode === "brief" ? "brief" : "article";
     const payload = {
-      eventId: cleanStr(body.eventId, 48),
+      mode,
+      eventId: cleanStr(body.eventId, 64),
+      scope: cleanStr(body.scope, 80),
+      digestSummary: cleanStr(body.digestSummary, 320),
+      contextList: Array.isArray(body.contextList)
+        ? body.contextList.slice(0, 14).map((x) => cleanStr(x, 190)).filter(Boolean)
+        : [],
       title: cleanStr(body.title, 220),
       titleOrig: cleanStr(body.titleOrig, 220),
       source: cleanStr(body.source, 60),
@@ -131,7 +162,14 @@ export default {
       question: cleanStr(body.question, 160),
     };
 
-    if (!payload.title || !payload.question) {
+    if (mode === "brief") {
+      if (!payload.contextList.length || !payload.question) {
+        return new Response(JSON.stringify({ error: "Missing contextList or question" }), {
+          status: 400,
+          headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
+        });
+      }
+    } else if (!payload.title || !payload.question) {
       return new Response(JSON.stringify({ error: "Missing title or question" }), {
         status: 400,
         headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
@@ -139,7 +177,7 @@ export default {
     }
 
     // 1. Check KV Cache first (shared across all readers, instant <20ms, bypasses rate limit!)
-    const cacheSeed = `${payload.eventId || payload.title}|${payload.question.toLowerCase()}`;
+    const cacheSeed = `${mode}|${payload.eventId || payload.scope || payload.title}|${payload.question.toLowerCase()}`;
     const cacheKey = `qa:v1:${(await sha256Hex(cacheSeed)).slice(0, 28)}`;
 
     if (env.QA_CACHE) {
@@ -189,6 +227,7 @@ export default {
     let upstreamStream = null;
     let usedModel = "";
 
+    const maxTok = mode === "brief" ? 680 : 520;
     try {
       if (env.DEEPSEEK_API_KEY) {
         usedModel = "deepseek-chat";
@@ -198,7 +237,7 @@ export default {
             Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ model: "deepseek-chat", messages, temperature: 0.3, max_tokens: 520, stream: true }),
+          body: JSON.stringify({ model: "deepseek-chat", messages, temperature: 0.3, max_tokens: maxTok, stream: true }),
         });
         if (!resp.ok || !resp.body) throw new Error(`DeepSeek HTTP ${resp.status}`);
         upstreamStream = resp.body;
@@ -209,7 +248,7 @@ export default {
           usedModel = primary;
           upstreamStream = await env.AI.run(primary, {
             messages,
-            max_tokens: 520,
+            max_tokens: maxTok,
             temperature: 0.35,
             stream: true,
           });
@@ -218,7 +257,7 @@ export default {
           usedModel = fallback;
           upstreamStream = await env.AI.run(fallback, {
             messages,
-            max_tokens: 520,
+            max_tokens: maxTok,
             temperature: 0.35,
             stream: true,
           });

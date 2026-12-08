@@ -44,6 +44,7 @@ except ImportError:
 
 from brief_enhancers import (
     build_rule_calendar,
+    compute_risk_pulse_and_trends,
     enrich_entities_sentiment_and_radar,
     fetch_market_ticker,
     generate_daily_audio_mp3,
@@ -777,6 +778,8 @@ def run_brief(
     for ev in final_events:
         ev.pop("feed_style", None)
     upcoming_calendar = daily_digest.pop("calendar", None) or build_rule_calendar(final_events)
+    arch_dir_for_trends = (app_dir / "data" / "archive") if app_dir is not None else None
+    risk_pulse = compute_risk_pulse_and_trends(final_events, market_ticker, hot_entities, arch_dir=arch_dir_for_trends)
 
     raw_total = len(raw_articles)
     dups_collapsed = max(0, len(clean_articles) - len(final_events))
@@ -801,6 +804,7 @@ def run_brief(
         "translate_engine": translate_engine,
         "daily_digest": daily_digest,
         "upcoming_calendar": upcoming_calendar,
+        "risk_pulse": risk_pulse,
         "stats": {
             "raw_fetched": raw_total,
             "ads_filtered": ads_filtered,

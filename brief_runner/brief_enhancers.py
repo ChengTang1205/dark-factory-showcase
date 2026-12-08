@@ -1072,28 +1072,123 @@ def _build_audio_broadcast_script(payload: dict) -> str:
     return "\n".join(parts)
 
 
+def _strip_mp3_tags(raw: bytes) -> bytes:
+    """Strip leading ID3v2 and trailing ID3v1 tags so MPEG frames concatenate seamlessly."""
+    data = raw
+    if len(data) >= 10 and data[:3] == b"ID3":
+        # Synchsafe 28-bit ID3v2 header size
+        sz = ((data[6] & 0x7F) << 21) | ((data[7] & 0x7F) << 14) | ((data[8] & 0x7F) << 7) | (data[9] & 0x7F)
+        data = data[10 + sz :]
+    if len(data) >= 128 and data[-128:-125] == b"TAG":
+        data = data[:-128]
+    return data
+
+
+def _build_dual_host_turns(payload: dict) -> list[tuple[str, str]]:
+    """Build a lively 2-host conversational podcast script (Host A 女主播 晓晴 × Host B 男分析师 林远)."""
+    date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
+    dig = payload.get("daily_digest") or {}
+    hl = (dig.get("headline") or "今日全球高信号热点速览").strip()
+    summary = (dig.get("summary") or "").strip()
+    mkt = payload.get("market_ticker") or []
+    evs = payload.get("events") or []
+    rp = payload.get("risk_pulse") or {}
+    cal = payload.get("upcoming_calendar") or []
+
+    turns: list[tuple[str, str]] = []
+
+    # Turn 1 (Host A): Crisp Opening + Market Snapshot
+    open_a = f"欢迎收听信号早报双人对谈，我是晓晴。今天是 {date_str}，先来关注今日核心主题：{hl}。"
+    mkt_bits = []
+    for sym, spoken in (("^GSPC", "标普五百"), ("^IXIC", "纳斯达克"), ("GC=F", "现货黄金"), ("BTC-USD", "比特币")):
+        hit = next((m for m in mkt if m.get("symbol") == sym), None)
+        if hit:
+            pct = float(hit.get("pct", 0.0))
+            verb = "上涨" if pct >= 0 else "下跌"
+            mkt_bits.append(f"{spoken}{verb}百分之{abs(pct):.2f}")
+    if mkt_bits:
+        open_a += "隔夜与实时行情方面，" + "，".join(mkt_bits[:3]) + "。"
+    turns.append(("A", open_a))
+
+    # Turn 2 (Host B): Overview + Global Risk Temperature
+    open_b = "大家好，我是林远。"
+    if summary:
+        open_b += summary
+        if not open_b.endswith(("。", "！", "？")):
+            open_b += "。"
+    if rp.get("label"):
+        open_b += f"综合行情和舆情来看，今天全球风险温度指数处于{rp.get('score', 50)}分，整体偏向{rp['label']}。"
+    turns.append(("B", open_b))
+
+    # Turns 3..12: Top 5 High-Signal Stories in Conversational Back-and-Forth
+    intros_a = [
+        "我们先看今天全网热度最高的一条",
+        "紧接着第二条同样很有分量",
+        "再把视线转向第三条焦点",
+        "第四条动态同样值得留意",
+        "最后来看今天第五条重磅信号",
+    ]
+    connectors_b = [
+        "没错，这条消息最核心的影响在于：",
+        "值得特别留意的是，",
+        "如果把脉络拆开来看，",
+        "从市场和产业视角解读，",
+        "这里面还有一个关键看点：",
+    ]
+    for idx, ev in enumerate(evs[:5]):
+        t = (ev.get("title_zh") or ev.get("title", "")).strip()
+        src = (ev.get("source") or "").strip()
+        cnt = int(ev.get("count", 1) or 1)
+        hot_note = f"，目前已经引发全球 {cnt} 篇跨源报道共振" if cnt >= 2 else ""
+        turns.append(("A", f"{intros_a[idx]}，来自{src}的消息：{t}{hot_note}。林远，这条你怎么看？"))
+
+        imp = (ev.get("impact_zh") or "").strip()
+        ang = (ev.get("angles_zh") or "").strip()
+        snip = (ev.get("snippet_zh") or ev.get("snippet") or "").strip()
+        b_parts = []
+        if imp:
+            b_parts.append(f"{connectors_b[idx]}{imp}")
+        elif snip and snip != t:
+            b_parts.append(f"{connectors_b[idx]}{snip[:85]}")
+        if ang:
+            b_parts.append(f"另外在媒体视角对比上，{ang}")
+        if b_parts:
+            text_b = "。".join(p.rstrip("。！？") for p in b_parts) + "。"
+            turns.append(("B", text_b))
+
+    # Closing Turn (A + B): Upcoming Catalysts + Sign-off
+    if cal:
+        c_names = "，以及".join(f"{c.get('date', '近期')}的{c.get('title', '')}" for c in cal[:2] if c.get("title"))
+        if c_names:
+            turns.append(("A", f"节目的最后也提醒大家，近期最值得盯紧的催化日程包括：{c_names}。"))
+    turns.append(("B", "好的，以上就是本期信号早报双人对谈。打开网页版还可以直接向 AI 总编继续追问，感谢收听，我们下期见！"))
+    return turns
+
+
 def generate_daily_audio_mp3(
     payload: dict,
     app_dir: Path,
-    voice: str = "zh-CN-XiaoxiaoNeural",
-    rate: str = "+6%",
+    voice_a: str = "zh-CN-XiaoxiaoNeural",
+    voice_b: str = "zh-CN-YunyangNeural",
 ) -> dict:
-    """Synthesize (or reuse cached) studio-grade daily MP3 anchor audio via Microsoft edge-tts."""
+    """Synthesize (or reuse cached) studio-grade dual-host conversational MP3 via Microsoft edge-tts."""
     try:
         import edge_tts  # type: ignore
     except ImportError:
         return {}
 
-    script = _build_audio_broadcast_script(payload)
-    script_hash = hashlib.sha256(f"{voice}|{rate}|{script}".encode("utf-8")).hexdigest()[:16]
+    turns = _build_dual_host_turns(payload)
+    joined_sig = "\n".join(f"{spk}:{txt}" for spk, txt in turns)
+    script_hash = hashlib.sha256(f"dual-v2|{voice_a}|{voice_b}|{joined_sig}".encode("utf-8")).hexdigest()[:16]
     data_dir = app_dir / "data"
     arch_dir = data_dir / "archive"
     arch_dir.mkdir(parents=True, exist_ok=True)
     cache_mp3 = arch_dir / "audio_latest.mp3"
     cache_meta = arch_dir / "audio_latest.meta.json"
     out_mp3 = data_dir / "daily_brief.mp3"
+    voice_label = "信号早报双人主播（晓晴 × 林远）"
 
-    # Reuse cached MP3 in 0ms if top stories & digest are unchanged
+    # Reuse cached MP3 in 0ms if dialogue script is unchanged
     if cache_mp3.exists() and cache_meta.exists() and cache_mp3.stat().st_size > 10000:
         try:
             m = json.loads(cache_meta.read_text(encoding="utf-8"))
@@ -1102,28 +1197,54 @@ def generate_daily_audio_mp3(
                 return {
                     "audio_mp3": "./data/daily_brief.mp3",
                     "audio_bytes": int(out_mp3.stat().st_size),
-                    "audio_duration_sec": int(m.get("audio_duration_sec", 120)),
-                    "audio_voice": "信号早报 AI 主播",
+                    "audio_duration_sec": int(m.get("audio_duration_sec", 130)),
+                    "audio_voice": voice_label,
                     "audio_hash": script_hash,
                 }
         except Exception:
             pass
 
-    async def _run() -> None:
-        comm = edge_tts.Communicate(script, voice=voice, rate=rate)
+    async def _synth_dual() -> bytes:
+        sem = asyncio.Semaphore(3)
+
+        async def _one_turn(spk: str, text: str) -> bytes:
+            v = voice_a if spk == "A" else voice_b
+            r = "+6%" if spk == "A" else "+4%"
+            async with sem:
+                comm = edge_tts.Communicate(text, voice=v, rate=r)
+                chunks: list[bytes] = []
+                async for msg in comm.stream():
+                    if msg.get("type") == "audio" and msg.get("data"):
+                        chunks.append(msg["data"])
+                return _strip_mp3_tags(b"".join(chunks))
+
+        parts = await asyncio.wait_for(
+            asyncio.gather(*(_one_turn(spk, txt) for spk, txt in turns)),
+            timeout=50.0,
+        )
+        return b"".join(p for p in parts if p)
+
+    async def _synth_single_fallback() -> None:
+        script = _build_audio_broadcast_script(payload)
+        comm = edge_tts.Communicate(script, voice=voice_a, rate="+6%")
         await asyncio.wait_for(comm.save(str(out_mp3)), timeout=35.0)
 
     try:
-        asyncio.run(_run())
+        mp3_bytes = asyncio.run(_synth_dual())
+        if len(mp3_bytes) > 12000:
+            out_mp3.write_bytes(mp3_bytes)
+        else:
+            asyncio.run(_synth_single_fallback())
+            voice_label = "信号早报 AI 主播"
         if out_mp3.exists() and out_mp3.stat().st_size > 10000:
             sz = int(out_mp3.stat().st_size)
             # edge-tts outputs 48 kbps mono MP3 (~6000 bytes/sec)
-            dur = max(15, round(sz / 6000.0))
+            dur = max(20, round(sz / 6000.0))
             meta = {
                 "audio_mp3": "./data/daily_brief.mp3",
                 "audio_bytes": sz,
                 "audio_duration_sec": dur,
-                "audio_voice": "信号早报 AI 主播",
+                "audio_voice": voice_label,
                 "audio_hash": script_hash,
                 "generated_at": payload.get("generated_at", ""),
             }
@@ -1131,7 +1252,19 @@ def generate_daily_audio_mp3(
             cache_meta.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
             return {k: meta[k] for k in ("audio_mp3", "audio_bytes", "audio_duration_sec", "audio_voice", "audio_hash")}
     except Exception:
-        # Fallback to previous cached MP3 if synthesis transiently fails
+        try:
+            asyncio.run(_synth_single_fallback())
+            if out_mp3.exists() and out_mp3.stat().st_size > 10000:
+                sz = int(out_mp3.stat().st_size)
+                return {
+                    "audio_mp3": "./data/daily_brief.mp3",
+                    "audio_bytes": sz,
+                    "audio_duration_sec": max(15, round(sz / 6000.0)),
+                    "audio_voice": "信号早报 AI 主播",
+                    "audio_hash": script_hash,
+                }
+        except Exception:
+            pass
         if cache_mp3.exists() and cache_mp3.stat().st_size > 10000:
             shutil.copy2(cache_mp3, out_mp3)
             sz = int(out_mp3.stat().st_size)
@@ -1139,7 +1272,7 @@ def generate_daily_audio_mp3(
                 "audio_mp3": "./data/daily_brief.mp3",
                 "audio_bytes": sz,
                 "audio_duration_sec": max(15, round(sz / 6000.0)),
-                "audio_voice": "信号早报 AI 主播",
+                "audio_voice": voice_label,
                 "audio_hash": script_hash,
             }
     return {}
@@ -1450,6 +1583,159 @@ def enrich_entities_sentiment_and_radar(events: list[dict]) -> list[dict]:
     for r in top_radar:
         r["score"] = round(r["score"], 1)
     return top_radar
+
+
+_CAT_SHORT_MAP = {
+    "finance": "金融", "ai_tech": "AI科技", "ev_auto": "智驾", "dev_sec": "开发",
+    "startup": "创投", "world": "国际", "science": "科学", "crypto": "Web3",
+    "cn": "中文", "gadgets": "数码", "gaming": "游戏", "health": "健康", "sports": "体育",
+}
+
+
+def compute_risk_pulse_and_trends(
+    events: list[dict],
+    market_ticker: list[dict],
+    hot_entities: list[dict],
+    arch_dir: Path | None = None,
+) -> dict:
+    """Compute Global Risk Temperature Gauge (0-100), Cross-Domain Convergence, and Trend Lifecycle Badges."""
+    now = time.time()
+
+    # 1. Cross-Domain Signal Convergence (entities triggering >= 2 distinct verticals simultaneously)
+    ent_cats: dict[str, set[str]] = {}
+    ent_cnt: dict[str, int] = {}
+    for ev in events[:220]:
+        cat = str(ev.get("category") or "")
+        for ent in (ev.get("entities") or []):
+            ent_cats.setdefault(ent, set()).add(cat)
+            ent_cnt[ent] = ent_cnt.get(ent, 0) + 1
+    conv_list = []
+    for ent, cats in ent_cats.items():
+        if len(cats) >= 2 and ent_cnt.get(ent, 0) >= 3:
+            ordered_cats = sorted(cats)[:4]
+            conv_list.append(
+                {
+                    "entity": ent,
+                    "cats": ordered_cats,
+                    "cat_labels": [_CAT_SHORT_MAP.get(c, c) for c in ordered_cats],
+                    "count": ent_cnt[ent],
+                }
+            )
+    conv_list.sort(key=lambda x: (-len(x["cats"]), -x["count"]))
+    top_conv = conv_list[:4]
+
+    # 2. Global Risk Temperature Score (0=Risk-On Optimistic, 50=Neutral, 100=Risk-Off Alert)
+    score = 48.0
+    risk_syms = {"^GSPC", "^IXIC", "^HSI", "000001.SS", "BTC-USD"}
+    eq_pcts = [float(m.get("pct", 0.0)) for m in market_ticker if m.get("symbol") in risk_syms]
+    if eq_pcts:
+        avg_eq = sum(eq_pcts) / len(eq_pcts)
+        # Market drawdown pushes risk score UP; rally pushes risk score DOWN
+        score += max(-20.0, min(22.0, -avg_eq * 6.5))
+    gold = next((m for m in market_ticker if m.get("symbol") == "GC=F"), None)
+    if gold and float(gold.get("pct", 0.0)) > 0.8:
+        score += min(6.0, float(gold["pct"]) * 2.0)
+
+    top_slice = events[:100]
+    n_bull = sum(1 for e in top_slice if e.get("sentiment") == "bullish")
+    n_bear = sum(1 for e in top_slice if e.get("sentiment") == "bearish")
+    n_risk = sum(1 for e in top_slice if e.get("sentiment") == "risk")
+    n_sent = max(1, n_bull + n_bear + n_risk)
+    sent_tilt = ((n_risk * 1.45 + n_bear) - n_bull * 0.9) / n_sent
+    score += max(-16.0, min(20.0, sent_tilt * 22.0))
+    score += min(10.0, len(top_conv) * 2.5)
+    score_int = int(max(12, min(94, round(score))))
+
+    if score_int >= 72:
+        level, label, emoji = "risk_off", "避险警戒", "🔴"
+    elif score_int >= 58:
+        level, label, emoji = "tense", "情绪紧绷", "🟠"
+    elif score_int >= 42:
+        level, label, emoji = "neutral", "震荡中性", "🟡"
+    else:
+        level, label, emoji = "risk_on", "偏暖乐观", "🟢"
+
+    conv_phrase = (
+        f"「{'」「'.join(c['entity'] for c in top_conv[:2])}」正引发跨领域共振"
+        if top_conv
+        else "各板块独立轮动"
+    )
+    summary = f"利好 {n_bull} · 利空 {n_bear} · 风险警示 {n_risk} ｜ {conv_phrase}"
+
+    # 3. Trend Lifecycle Badges (compare against previous 30-min snapshot cached in archive/_trend_prev.json)
+    prev_events: dict[str, int] = {}
+    prev_entities: dict[str, int] = {}
+    prev_ts = 0.0
+    snap_path = (arch_dir / "_trend_prev.json") if arch_dir else None
+    if snap_path and snap_path.exists():
+        try:
+            raw = json.loads(snap_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                prev_ts = float(raw.get("ts") or 0.0)
+                if now - prev_ts <= 36 * 3600:
+                    prev_events = {str(k): int(v) for k, v in (raw.get("events") or {}).items()}
+                    prev_entities = {str(k): int(v) for k, v in (raw.get("entities") or {}).items()}
+        except Exception:
+            pass
+
+    has_prev = bool(prev_events)
+    for ev in events:
+        eid = str(ev.get("id") or "")
+        cnt = int(ev.get("count", 1) or 1)
+        uniq = int(ev.get("unique_sources", 1) or 1)
+        pub_ts = float(ev.get("published_ts") or 0.0)
+        age_sec = (now - pub_ts) if pub_ts > 0 else 99999.0
+
+        tag = ""
+        delta = 0
+        if has_prev and eid in prev_events:
+            prev_c = prev_events[eid]
+            if cnt > prev_c:
+                tag = "rising"
+                delta = cnt - prev_c
+            elif cnt >= 4:
+                tag = "sustained"
+        else:
+            if (age_sec <= 5400 and (cnt >= 2 or float(ev.get("signal_score", 0)) >= 3.0)) or (uniq >= 3 and age_sec <= 14400):
+                tag = "burst"
+                delta = cnt
+            elif cnt >= 5:
+                tag = "sustained"
+        ev["trend_tag"] = tag
+        ev["trend_delta"] = delta
+
+    for r in hot_entities:
+        nm = str(r.get("name") or "")
+        cur_c = int(r.get("count", 0) or 0)
+        if prev_entities and nm in prev_entities:
+            d = cur_c - prev_entities[nm]
+            r["delta"] = d if d >= 2 else 0
+        else:
+            r["delta"] = 0
+
+    if snap_path and (not snap_path.exists() or (now - prev_ts) >= 600):
+        try:
+            snap_path.parent.mkdir(parents=True, exist_ok=True)
+            snap_payload = {
+                "ts": round(now, 1),
+                "events": {str(e["id"]): int(e.get("count", 1) or 1) for e in events[:320]},
+                "entities": {str(r["name"]): int(r.get("count", 0) or 0) for r in hot_entities},
+            }
+            snap_path.write_text(json.dumps(snap_payload, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    return {
+        "score": score_int,
+        "level": level,
+        "label": label,
+        "emoji": emoji,
+        "summary": summary,
+        "bullish": n_bull,
+        "bearish": n_bear,
+        "risk": n_risk,
+        "convergence": top_conv,
+    }
 
 
 _FONT5X7: dict[str, tuple[str, ...]] = {
