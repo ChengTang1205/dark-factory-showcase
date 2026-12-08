@@ -8,11 +8,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet" />
 <style>
-  /* Flagship Synthesis:
-     - Skeleton: Yahoo Finance / Bloomberg (Market tape + Hero & 2x2 photo grid + Command sidebar)
-     - Texture: Financial Times / Design A (1px editorial hairlines, crisp White / FT Warm Paper / Monochrome Dark, Heiti / Songti switcher, zero emojis)
-     - Soul: Ground News (Cross-lingual Global vs CN multi-source coverage bar) + Semafor (Structured 2-col Why It Matters / Viewpoints split) + Axios (Top 5 Must-Read strip) + Particle News (Tabbed Reader Sheet) */
-
   :root, [data-theme="yahoo"] {
     --bg: #F4F5F7;
     --surface: #FFFFFF;
@@ -20,8 +15,8 @@
     --surface-tint: #F1F4F8;
     --ink: #111827;
     --ink-2: #374151;
-    --muted: #6B7280;
-    --muted-2: #9CA3AF;
+    --muted: #5B6472;
+    --muted-2: #8B95A5;
     --rule: #E2E6EC;
     --rule-strong: #111827;
     --brand: #0F4C81;
@@ -46,8 +41,8 @@
     --surface-tint: #ECE5D8;
     --ink: #141413;
     --ink-2: #383530;
-    --muted: #666057;
-    --muted-2: #8C857A;
+    --muted: #615B52;
+    --muted-2: #8A8377;
     --rule: #DCD5C7;
     --rule-strong: #141413;
     --brand: #9F2016;
@@ -66,30 +61,30 @@
     --shadow-lg: 0 18px 44px rgba(20, 20, 19, 0.16);
   }
   [data-theme="dark"] {
-    --bg: #0D0F13;
-    --surface: #14171D;
-    --surface-subtle: #1B1F27;
-    --surface-tint: #202530;
-    --ink: #F3F4F6;
-    --ink-2: #D1D5DB;
-    --muted: #9CA3AF;
-    --muted-2: #6B7280;
-    --rule: #262B35;
-    --rule-strong: #E5E7EB;
+    --bg: #0C0E12;
+    --surface: #141820;
+    --surface-subtle: #1B202A;
+    --surface-tint: #222836;
+    --ink: #F8FAFC;
+    --ink-2: #E2E8F0;
+    --muted: #B0B8C5;
+    --muted-2: #8E98A8;
+    --rule: #2A313E;
+    --rule-strong: #E2E8F0;
     --brand: #60A5FA;
     --brand-hover: #93C5FD;
-    --brand-soft: rgba(96, 165, 250, 0.14);
+    --brand-soft: rgba(96, 165, 250, 0.16);
     --gn-global: #60A5FA;
-    --gn-cn: #F87171;
-    --up: #22C55E;
-    --up-bg: rgba(34, 197, 94, 0.14);
-    --down: #F87171;
-    --down-bg: rgba(248, 113, 113, 0.14);
+    --gn-cn: #FB7185;
+    --up: #4ADE80;
+    --up-bg: rgba(74, 222, 128, 0.14);
+    --down: #FB7185;
+    --down-bg: rgba(251, 113, 133, 0.15);
     --warn: #FBBF24;
-    --warn-bg: rgba(251, 191, 36, 0.14);
-    --hl: rgba(251, 191, 36, 0.26);
+    --warn-bg: rgba(251, 191, 36, 0.15);
+    --hl: rgba(251, 191, 36, 0.28);
     --shadow: none;
-    --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.58);
+    --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.62);
   }
 
   :root {
@@ -112,12 +107,14 @@
   .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
   mark { background: var(--hl); color: inherit; padding: 0 2px; border-radius: 2px; }
 
-  /* Preview Compare Top Strip */
+  /* Preview Compare Top Strip (Single-Line Scrollable on Mobile!) */
   .compare-bar {
-    background: #111827; color: #D1D5DB; font-size: 12px; padding: 6px 16px;
-    display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap;
+    background: #111827; color: #D1D5DB; font-size: 11.5px; padding: 5px 14px;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    overflow-x: auto; white-space: nowrap; scrollbar-width: none;
   }
-  .compare-bar a { color: #CBD5E1; text-decoration: underline; text-underline-offset: 3px; }
+  .compare-bar::-webkit-scrollbar { display: none; }
+  .compare-bar a { color: #CBD5E1; text-decoration: underline; text-underline-offset: 3px; flex-shrink: 0; }
   .compare-bar a:hover { color: #FFFFFF; }
   .compare-bar strong { color: #FFFFFF; }
 
@@ -127,87 +124,104 @@
     position: sticky; top: 0; z-index: 40;
   }
   .yf-top {
-    max-width: 1340px; margin: 0 auto; padding: 10px 20px;
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    max-width: 1360px; margin: 0 auto; padding: 9px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .brand-wrap { display: flex; align-items: baseline; gap: 10px; flex-shrink: 0; }
+  .brand-wrap { display: flex; align-items: baseline; gap: 9px; flex-shrink: 0; }
   .brand-title {
-    margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 0.01em; color: var(--ink);
-    line-height: 1; display: flex; align-items: center; gap: 8px;
+    margin: 0; font-size: 23px; font-weight: 900; letter-spacing: 0.01em; color: var(--ink);
+    line-height: 1; display: flex; align-items: center; gap: 7px; cursor: pointer;
   }
-  .brand-rule { width: 4px; height: 20px; background: var(--brand); display: inline-block; }
-  .brand-sub { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.05em; }
+  .brand-rule { width: 4px; height: 19px; background: var(--brand); display: inline-block; }
+  .brand-sub { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
 
   .yf-search {
-    flex: 1; max-width: 440px; display: flex; align-items: center;
+    flex: 1; max-width: 410px; display: flex; align-items: center; position: relative;
     background: var(--surface-subtle); border: 1px solid var(--rule); border-radius: 4px;
     overflow: hidden; transition: border-color 0.15s, background 0.15s;
   }
   .yf-search:focus-within { border-color: var(--brand); background: var(--surface); }
   .yf-search input {
-    flex: 1; border: none; background: transparent; padding: 7px 12px; font-size: 13px;
+    flex: 1; border: none; background: transparent; padding: 7px 32px 7px 11px; font-size: 13px;
     color: var(--ink); outline: none; min-width: 0;
   }
   .yf-search input::placeholder { color: var(--muted); }
+  .search-clear {
+    display: none; position: absolute; right: 44px; border: none; background: none;
+    color: var(--muted); cursor: pointer; padding: 4px; line-height: 1; font-size: 14px;
+  }
+  .search-clear.show { display: inline-flex; }
+  .search-clear:hover { color: var(--ink); }
   .yf-search-btn {
     border: none; background: var(--brand); color: #fff; cursor: pointer;
-    height: 34px; padding: 0 13px; display: inline-flex; align-items: center; justify-content: center;
+    height: 33px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center;
   }
   .yf-search-btn:hover { background: var(--brand-hover); }
   .yf-search-btn svg { width: 14px; height: 14px; }
 
-  .yf-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+  .yf-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
   .seg {
     display: inline-flex; border: 1px solid var(--rule); border-radius: 4px;
-    overflow: hidden; background: var(--surface-subtle);
+    overflow: hidden; background: var(--surface-subtle); flex-shrink: 0;
   }
   .seg button {
-    border: none; background: transparent; color: var(--muted); padding: 5px 9px;
+    border: none; background: transparent; color: var(--muted); padding: 0 8px;
     font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.12s, color 0.12s;
-    height: 30px; line-height: 1;
+    height: 30px; line-height: 1; white-space: nowrap;
   }
   .seg button:hover { color: var(--ink); }
   .seg button.active { background: var(--surface); color: var(--brand); box-shadow: inset 0 0 0 1px var(--rule); }
   .btn {
-    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    padding: 0 11px; height: 32px; font-size: 12.5px; font-weight: 600; border-radius: 4px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 0 10px; height: 32px; font-size: 12.5px; font-weight: 600; border-radius: 4px;
     border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
-    transition: border-color 0.15s, color 0.15s, background 0.15s; white-space: nowrap;
+    transition: border-color 0.15s, color 0.15s, background 0.15s; white-space: nowrap; flex-shrink: 0;
   }
   .btn:hover { border-color: var(--brand); color: var(--brand); }
   .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
   .btn.primary:hover { background: var(--brand-hover); color: #fff; }
   .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .mob-only { display: none; }
+
+  /* Horizontal Scroller Wrapper with Subtle Scroll Arrows */
+  .scroll-wrap { position: relative; max-width: 1360px; margin: 0 auto; }
+  .scroll-arrow {
+    display: none; position: absolute; top: 50%; transform: translateY(-50%); z-index: 4;
+    width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink); cursor: pointer; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12); font-size: 14px; line-height: 1; padding: 0;
+  }
+  .scroll-arrow.show { display: inline-flex; }
+  .scroll-arrow.left { left: 4px; }
+  .scroll-arrow.right { right: 4px; }
+  .scroll-arrow:hover { border-color: var(--brand); color: var(--brand); }
 
   /* Category Tabs Bar */
   .yf-nav-wrap { border-top: 1px solid var(--rule); background: var(--surface); }
   .yf-nav {
-    max-width: 1340px; margin: 0 auto; padding: 0 20px;
-    display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none;
+    padding: 0 18px; display: flex; align-items: center; gap: 1px;
+    overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth;
   }
   .yf-nav::-webkit-scrollbar { display: none; }
   .yf-nav button {
-    border: none; background: none; cursor: pointer; white-space: nowrap;
-    padding: 9px 11px; font-size: 13.5px; font-weight: 600; color: var(--ink-2);
+    border: none; background: none; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    padding: 8px 9px; font-size: 13px; font-weight: 600; color: var(--ink-2);
     border-bottom: 2.5px solid transparent; transition: color 0.15s, border-color 0.15s;
   }
   .yf-nav button:hover { color: var(--brand); }
   .yf-nav button.active { color: var(--brand); border-bottom-color: var(--brand); }
-  .yf-nav .cnt { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+  .yf-nav .cnt { font-size: 10.5px; color: var(--muted); font-weight: 400; margin-left: 2px; }
 
-  /* Persistent Bloomberg / Yahoo Live Market Strip */
-  .tape-strip {
-    background: var(--surface); border-bottom: 1px solid var(--rule);
-    overflow-x: auto; scrollbar-width: none;
-  }
-  .tape-strip::-webkit-scrollbar { display: none; }
+  /* Persistent Live Market Strip */
+  .tape-strip { background: var(--surface); border-bottom: 1px solid var(--rule); }
   .tape-inner {
-    max-width: 1340px; margin: 0 auto; padding: 7px 20px;
-    display: flex; align-items: center; gap: 8px;
+    padding: 7px 18px; display: flex; align-items: center; gap: 8px;
+    overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth;
   }
+  .tape-inner::-webkit-scrollbar { display: none; }
   .tape-card {
-    flex-shrink: 0; display: flex; align-items: center; gap: 9px;
-    padding: 4px 10px; border: 1px solid var(--rule); border-radius: 4px;
+    flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+    padding: 4px 9px; border: 1px solid var(--rule); border-radius: 4px;
     background: var(--surface-subtle); cursor: pointer; transition: border-color 0.15s;
   }
   .tape-card:hover { border-color: var(--brand); }
@@ -216,31 +230,29 @@
   .tape-pct { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
   .tape-pct.up { color: var(--up); background: var(--up-bg); }
   .tape-pct.dn { color: var(--down); background: var(--down-bg); }
-  .spark { width: 30px; height: 14px; display: block; }
+  .spark { width: 28px; height: 14px; display: block; }
 
   /* Axios-Inspired Top 5 Must-Read Progress Strip */
-  .must-strip-wrap { max-width: 1340px; margin: 14px auto 0; padding: 0 20px; }
+  .must-strip-wrap { max-width: 1360px; margin: 12px auto 0; padding: 0 18px; }
   .must-strip {
     background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
     display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr));
     overflow: hidden; box-shadow: var(--shadow);
   }
   .must-label {
-    padding: 10px 14px; background: var(--surface-subtle); border-right: 1px solid var(--rule);
-    display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 114px;
+    padding: 9px 13px; background: var(--surface-subtle); border-right: 1px solid var(--rule);
+    display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 112px;
   }
   .must-label strong { font-size: 12px; font-weight: 800; color: var(--ink); letter-spacing: 0.03em; }
   .must-label span { font-size: 11px; color: var(--brand); font-weight: 700; }
   .must-item {
     border: none; border-right: 1px solid var(--rule); background: var(--surface);
-    padding: 9px 12px; text-align: left; cursor: pointer; display: flex; gap: 8px; align-items: flex-start;
+    padding: 9px 11px; text-align: left; cursor: pointer; display: flex; gap: 7px; align-items: flex-start;
     transition: background 0.12s;
   }
   .must-item:last-child { border-right: none; }
   .must-item:hover { background: var(--surface-subtle); }
-  .must-num {
-    font-size: 11.5px; font-weight: 800; color: var(--brand); flex-shrink: 0; margin-top: 1px;
-  }
+  .must-num { font-size: 11.5px; font-weight: 800; color: var(--brand); flex-shrink: 0; margin-top: 1px; }
   .must-item.done .must-num { color: var(--up); }
   .must-item.done .must-t { color: var(--muted); }
   .must-t {
@@ -248,9 +260,9 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
 
-  /* Main Container: Asymmetric 2-Column Stage */
+  /* Main Container */
   .shell {
-    max-width: 1340px; margin: 14px auto 68px; padding: 0 20px;
+    max-width: 1360px; margin: 14px auto 72px; padding: 0 18px;
     display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
   }
 
@@ -259,46 +271,35 @@
     box-shadow: var(--shadow); overflow: hidden;
   }
   .card-hd {
-    padding: 11px 16px; border-bottom: 1px solid var(--rule);
+    padding: 11px 15px; border-bottom: 1px solid var(--rule);
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
   .card-title {
     margin: 0; font-size: 13.5px; font-weight: 800; letter-spacing: 0.02em; color: var(--ink);
     display: flex; align-items: center; gap: 8px;
   }
-  .card-title::before {
-    content: ""; width: 3px; height: 13px; background: var(--brand); display: inline-block;
-  }
+  .card-title::before { content: ""; width: 3px; height: 13px; background: var(--brand); display: inline-block; }
 
-  /* GROUND NEWS MULTI-SOURCE COVERAGE BAR (Signature Differentiator!) */
+  /* GROUND NEWS MULTI-SOURCE COVERAGE BAR */
   .gn-box {
     display: flex; flex-direction: column; gap: 5px; margin: 9px 0 6px;
     padding: 7px 10px; border: 1px solid var(--rule); border-radius: 4px;
     background: var(--surface-subtle); cursor: pointer; transition: border-color 0.15s;
   }
   .gn-box:hover { border-color: var(--brand); }
-  .gn-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 11.5px; flex-wrap: wrap;
-  }
+  .gn-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; flex-wrap: wrap; }
   .gn-stat { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); }
   .gn-dot { display: inline-block; width: 7px; height: 7px; border-radius: 1px; margin-right: 4px; vertical-align: middle; }
   .gn-dot.g { background: var(--gn-global); }
   .gn-dot.c { background: var(--gn-cn); }
   .gn-outlets { font-size: 11px; color: var(--muted); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gn-track {
-    height: 5px; width: 100%; border-radius: 2px; overflow: hidden;
-    display: flex; background: var(--rule);
-  }
+  .gn-track { height: 5px; width: 100%; border-radius: 2px; overflow: hidden; display: flex; background: var(--rule); }
   .gn-seg-g { background: var(--gn-global); height: 100%; }
   .gn-seg-c { background: var(--gn-cn); height: 100%; }
-  .gn-compact {
-    display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--ink-2);
-    margin: 2px 0;
-  }
-  .gn-compact .gn-track { width: 54px; height: 4px; flex-shrink: 0; }
+  .gn-compact { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--ink-2); margin: 2px 0; }
+  .gn-compact .gn-track { width: 52px; height: 4px; flex-shrink: 0; }
 
-  /* SEMAFOR STRUCTURED 2-COLUMN SPLIT (Why It Matters | Viewpoints) */
+  /* SEMAFOR STRUCTURED 2-COLUMN SPLIT */
   .semafor-split {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
     border: 1px solid var(--rule); border-radius: 4px; margin-top: 9px;
@@ -316,21 +317,16 @@
   .semafor-kicker::before { content: ""; width: 8px; height: 2px; background: currentColor; display: inline-block; }
   .semafor-text { margin: 0; font-size: 13px; line-height: 1.58; color: var(--ink-2); }
 
-  /* ABOVE THE FOLD: Yahoo/Bloomberg Hero + 2x2 Photo Grid */
+  /* Images with Smooth Fade-in & Zero-Broken Guard */
+  img.editorial-img { opacity: 0; transition: opacity 0.22s ease; }
+  img.editorial-img.loaded { opacity: 1; }
+
+  /* Hero + 2x2 Sub-Feature Grid */
   .hero-block { margin-bottom: 16px; }
-  .hero-lead {
-    display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
-    border-bottom: 1px solid var(--rule);
-  }
+  .hero-lead { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); border-bottom: 1px solid var(--rule); }
   .hero-lead.no-img { grid-template-columns: 1fr; }
-  .hero-media {
-    position: relative; background: var(--surface-subtle); overflow: hidden;
-    min-height: 310px; cursor: pointer;
-  }
-  .hero-media img {
-    width: 100%; height: 100%; object-fit: cover; display: block;
-    transition: transform 0.35s ease;
-  }
+  .hero-media { position: relative; background: var(--surface-subtle); overflow: hidden; min-height: 300px; cursor: pointer; }
+  .hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease, opacity 0.22s ease; }
   .hero-media:hover img { transform: scale(1.02); }
   .hero-badge {
     position: absolute; top: 12px; left: 12px;
@@ -339,8 +335,8 @@
   }
   .hero-credit {
     position: absolute; bottom: 0; left: 0; right: 0;
-    padding: 18px 12px 7px; font-size: 11px; color: rgba(255,255,255,0.88);
-    background: linear-gradient(transparent, rgba(0,0,0,0.62));
+    padding: 18px 12px 7px; font-size: 11px; color: rgba(255,255,255,0.9);
+    background: linear-gradient(transparent, rgba(0,0,0,0.65));
     display: flex; justify-content: space-between;
   }
   .hero-copy { padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
@@ -350,7 +346,6 @@
   .hero-h2 a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
   .orig-sub { margin: 4px 0 0; font-size: 12.2px; color: var(--muted); line-height: 1.45; }
 
-  /* 2x2 Illustrated Sub-Hero Grid */
   .sub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sub-card {
     padding: 14px 16px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
@@ -363,7 +358,7 @@
     width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden;
     background: var(--surface-subtle); border: 1px solid var(--rule);
   }
-  .sub-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+  .sub-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease, opacity 0.22s ease; }
   .sub-card:hover .sub-thumb-wrap img { transform: scale(1.025); }
   .sub-h3 {
     margin: 0; font-size: 15.5px; line-height: 1.4; font-weight: 700; color: var(--ink);
@@ -396,18 +391,15 @@
   .entity-banner.show { display: flex; }
   .arc-panel { display: none; padding: 14px 16px; border-bottom: 1px solid var(--rule); background: var(--surface-subtle); }
 
-  /* News Stream Rows (Left Structured Content + Right Crisp Photo) */
-  .story-row {
-    padding: 16px 18px; border-bottom: 1px solid var(--rule); transition: background 0.12s;
-  }
+  /* News Stream Rows */
+  .story-row { padding: 16px 18px; border-bottom: 1px solid var(--rule); transition: background 0.12s; }
   .story-row:hover { background: var(--surface-subtle); }
   .story-row.read .story-h3 { color: var(--muted); }
   .story-grid { display: grid; grid-template-columns: minmax(0, 1fr) 164px; gap: 16px; align-items: start; }
   .story-grid.no-thumb { grid-template-columns: 1fr; }
   .story-thumb {
     width: 164px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px;
-    border: 1px solid var(--rule); background: var(--surface-subtle); display: block; cursor: pointer;
-    margin-top: 2px;
+    border: 1px solid var(--rule); background: var(--surface-subtle); display: block; cursor: pointer; margin-top: 2px;
   }
   .story-meta {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -417,20 +409,15 @@
   .story-h3 { margin: 0 0 5px; font-size: 17px; line-height: 1.4; font-weight: 700; color: var(--ink); }
   .story-h3 a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
   .story-snip { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
-  .story-foot {
-    margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-  }
+  .story-foot { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .tag-pill {
     border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
     font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 3px; cursor: pointer;
   }
-  .tag-pill:hover { border-color: var(--brand); color: var(--brand); }
+  .tag-pill:hover, .tag-pill.active { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
   .row-acts { display: flex; align-items: center; gap: 12px; font-size: 12px; }
-  .act-btn {
-    border: none; background: none; padding: 0; color: var(--muted); font-weight: 600;
-    cursor: pointer; font-size: 12px;
-  }
+  .act-btn { border: none; background: none; padding: 0; color: var(--muted); font-weight: 600; cursor: pointer; font-size: 12px; }
   .act-btn:hover, .act-btn.saved { color: var(--brand); }
 
   .sent-up { color: var(--up); font-weight: 700; font-size: 11.5px; }
@@ -451,8 +438,14 @@
   .bento-item:last-child { border-bottom: none; }
   .bento-item a:hover { color: var(--brand); }
 
-  /* Right Command Rail */
-  .sidebar { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 112px; }
+  /* Right Command Rail (Independently Scrollable Sticky Column so ALL Cards Stay Reachable!) */
+  .sidebar {
+    display: flex; flex-direction: column; gap: 14px;
+    position: sticky; top: 104px;
+    max-height: calc(100vh - 116px); overflow-y: auto; scrollbar-width: thin;
+    padding-right: 2px; padding-bottom: 16px;
+  }
+  .sidebar > .card { flex-shrink: 0; }
   .mkt-tabs { display: flex; border-bottom: 1px solid var(--rule); background: var(--surface-subtle); }
   .mkt-tabs button {
     flex: 1; border: none; background: none; padding: 8px 6px; font-size: 12px; font-weight: 700;
@@ -470,25 +463,28 @@
   .mkt-right { display: flex; align-items: center; gap: 10px; }
   .mkt-px { font-weight: 700; color: var(--ink); text-align: right; }
 
-  .risk-wrap { padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+  .risk-wrap { padding: 12px 15px; border-bottom: 1px solid var(--rule); }
   .risk-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; margin-bottom: 6px; }
   .risk-bar { height: 5px; border-radius: 2px; background: var(--rule); overflow: hidden; }
   .risk-fill { height: 100%; border-radius: 2px; }
   .risk-nums { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
 
-  .trend-list { padding: 4px 16px 10px; }
+  .trend-list { padding: 4px 12px 10px; }
   .trend-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
-    padding: 8px 0; border: none; border-bottom: 1px solid var(--rule); background: none;
-    cursor: pointer; text-align: left; font-size: 13px; color: var(--ink);
+    padding: 8px 6px; border: none; border-bottom: 1px solid var(--rule); background: none;
+    cursor: pointer; text-align: left; font-size: 13px; color: var(--ink); border-radius: 3px;
   }
   .trend-row:last-child { border-bottom: none; }
+  .trend-row:hover { background: var(--surface-subtle); }
   .trend-row:hover .trend-name { color: var(--brand); }
+  .trend-row.active { background: var(--brand-soft); }
+  .trend-row.active .trend-name { color: var(--brand); }
   .trend-rank { font-size: 11.5px; color: var(--muted); width: 20px; display: inline-block; }
   .trend-name { font-weight: 700; }
   .trend-cats { font-size: 11px; color: var(--muted); margin-left: 6px; }
 
-  .desk-body { padding: 14px 16px; }
+  .desk-body { padding: 13px 15px; }
   .desk-hl { margin: 0 0 6px; font-size: 15px; line-height: 1.42; font-weight: 800; color: var(--ink); }
   .desk-p { margin: 0 0 10px; font-size: 13px; line-height: 1.62; color: var(--ink-2); }
   .chat-box { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
@@ -496,24 +492,24 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .chip {
     border: 1px solid var(--rule); background: var(--surface-subtle); color: var(--ink-2);
-    font-size: 11.5px; padding: 4px 9px; border-radius: 4px; cursor: pointer;
+    font-size: 11.5px; padding: 4px 9px; border-radius: 4px; cursor: pointer; transition: border-color 0.12s;
   }
-  .chip:hover { border-color: var(--brand); color: var(--brand); }
+  .chip:hover, .chip.active { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
   .ai-row { display: flex; gap: 6px; }
   .ai-inp {
     flex: 1; height: 34px; padding: 0 10px; font-size: 12.5px; color: var(--ink);
-    border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); outline: none;
+    border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); outline: none; min-width: 0;
   }
   .ai-inp:focus { border-color: var(--brand); }
   .ai-out {
     display: none; margin-top: 10px; padding: 12px; border-radius: 4px;
     border: 1px solid var(--rule); background: var(--surface-subtle);
     font-size: 13.2px; line-height: 1.68; white-space: pre-wrap; color: var(--ink);
-    max-height: 300px; overflow-y: auto;
+    max-height: 280px; overflow-y: auto;
   }
   .ai-out.show { display: block; }
 
-  .cal-list { padding: 4px 16px 10px; }
+  .cal-list { padding: 4px 15px 10px; }
   .cal-item {
     display: block; width: 100%; text-align: left; background: none; border: none;
     border-bottom: 1px solid var(--rule); padding: 9px 0; cursor: pointer;
@@ -523,85 +519,115 @@
   .cal-t { font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
   .cal-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 
-  .sub-body { padding: 14px 16px; }
+  .sub-body { padding: 13px 15px; }
   .sub-form { display: flex; gap: 6px; margin-top: 8px; }
   .sub-form input {
     flex: 1; height: 34px; padding: 0 10px; font-size: 13px; color: var(--ink);
-    border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); outline: none;
+    border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); outline: none; min-width: 0;
   }
   .sub-form input:focus { border-color: var(--brand); }
   .foot-links {
-    padding: 10px 16px; border-top: 1px solid var(--rule); background: var(--surface-subtle);
+    padding: 10px 15px; border-top: 1px solid var(--rule); background: var(--surface-subtle);
     display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted);
   }
   .foot-links a:hover, .foot-links button:hover { color: var(--brand); }
 
-  /* PARTICLE NEWS-INSPIRED TABBED READER SHEET */
+  /* PARTICLE-INSPIRED TABBED READER SHEET */
   .sheet-mask { display: none; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.45); z-index: 60; }
   .sheet-mask.open { display: block; }
   .sheet {
-    position: fixed; top: 0; right: 0; bottom: 0; width: min(600px, 96vw);
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(600px, 100vw);
     background: var(--surface); border-left: 1px solid var(--rule); z-index: 65;
     transform: translateX(102%); transition: transform 0.22s ease;
     display: flex; flex-direction: column; box-shadow: var(--shadow-lg);
   }
   .sheet.open { transform: translateX(0); }
-  .sheet-hd {
-    padding: 11px 18px; border-bottom: 1px solid var(--rule);
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .sheet-tabs {
-    display: flex; border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
-    padding: 0 18px; gap: 4px;
-  }
+  .sheet-hd { padding: 11px 18px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; }
+  .sheet-tabs { display: flex; border-bottom: 1px solid var(--rule); background: var(--surface-subtle); padding: 0 18px; gap: 4px; }
   .sheet-tabs button {
     border: none; background: none; padding: 10px 12px; font-size: 13px; font-weight: 700;
-    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
   }
   .sheet-tabs button.active { color: var(--brand); border-bottom-color: var(--brand); }
   .sheet-body { flex: 1; overflow-y: auto; padding: 18px 20px 36px; }
   .sheet-cover {
-    width: 100%; aspect-ratio: 16 / 9; max-height: 260px; object-fit: cover;
+    width: 100%; aspect-ratio: 16 / 9; max-height: 250px; object-fit: cover;
     border-radius: 4px; border: 1px solid var(--rule); margin-bottom: 14px; display: block;
   }
   .tab-pane { display: none; }
   .tab-pane.active { display: block; }
 
-  /* Minimalist Audio Dock */
+  /* Responsive Dual-Host Audio Dock (Zero Clipping on 390px!) */
   .audio-dock {
-    display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-    width: min(640px, 94vw); background: var(--surface); border: 1px solid var(--rule);
-    border-radius: 6px; padding: 10px 14px; box-shadow: var(--shadow-lg); z-index: 55;
-    align-items: center; gap: 10px;
+    display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    width: min(640px, calc(100vw - 20px)); background: var(--surface); border: 1px solid var(--rule);
+    border-radius: 8px; padding: 10px 14px; box-shadow: var(--shadow-lg); z-index: 55;
+    flex-direction: column; gap: 8px;
   }
   .audio-dock.open { display: flex; }
-  .audio-dock input[type="range"] { flex: 1; accent-color: var(--brand); }
+  .audio-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .audio-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .audio-title { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .audio-row-bot { display: flex; align-items: center; gap: 10px; }
+  .audio-dock input[type="range"] { flex: 1; accent-color: var(--brand); margin: 0; min-width: 0; }
+
+  /* Back to Top Subtle Pill */
+  .back-top {
+    display: none; position: fixed; right: 18px; bottom: 22px; z-index: 45;
+    height: 34px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700;
+    cursor: pointer; box-shadow: var(--shadow-lg);
+  }
+  .back-top.show { display: inline-flex; align-items: center; gap: 4px; }
+  .back-top:hover { border-color: var(--brand); color: var(--brand); }
 
   .toast {
-    position: fixed; bottom: 20px; right: 20px; z-index: 80;
-    background: #111827; color: #fff; padding: 9px 14px; border-radius: 5px;
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 80;
+    background: #111827; color: #fff; padding: 9px 15px; border-radius: 5px;
     font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    white-space: nowrap;
   }
   .toast.show { opacity: 1; }
 
   @media (max-width: 1080px) {
     .shell { grid-template-columns: 1fr; }
-    .sidebar { position: static; }
+    .sidebar { position: static; max-height: none; overflow: visible; padding: 0; }
     .hero-lead { grid-template-columns: 1fr; }
-    .hero-media { min-height: 220px; max-height: 300px; }
-    .must-strip { grid-template-columns: 1fr; }
-    .must-label { border-right: none; border-bottom: 1px solid var(--rule); flex-direction: row; justify-content: space-between; }
-    .must-item { border-right: none; border-bottom: 1px solid var(--rule); }
-    .must-item:last-child { border-bottom: none; }
+    .hero-media { min-height: 210px; max-height: 280px; }
+    /* Horizontal Swipeable Must-Read Strip (Keeps Hero Above Fold on Mobile/Tablet!) */
+    .must-strip {
+      display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    }
+    .must-strip::-webkit-scrollbar { display: none; }
+    .must-label { flex-shrink: 0; min-width: 96px; padding: 8px 10px; }
+    .must-item { flex: 0 0 232px; scroll-snap-align: start; border-bottom: none; padding: 8px 10px; }
   }
+
   @media (max-width: 720px) {
-    .yf-top { flex-wrap: wrap; padding: 10px 14px; gap: 10px; }
-    .yf-search { order: 3; max-width: 100%; flex-basis: 100%; }
+    .compare-bar { justify-content: flex-start; padding: 5px 12px; font-size: 11px; gap: 10px; }
+    .yf-top { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+    .brand-title { font-size: 19px; }
+    .brand-sub { display: none; }
+    .mob-only { display: inline-flex; }
+    .yf-search { display: none; order: 3; max-width: 100%; flex-basis: 100%; }
+    .yf-search.mob-open { display: flex; }
+    .yf-actions { gap: 5px; }
+    .yf-actions .seg button { padding: 0 6px; font-size: 11px; height: 28px; }
+    .yf-actions .btn { padding: 0 8px; height: 28px; font-size: 11.5px; }
+    .hide-xs { display: none; }
+    .yf-nav { padding: 0 12px; }
+    .yf-nav button { padding: 7px 8px; font-size: 12.5px; }
+    .tape-inner { padding: 6px 12px; }
+    .must-strip-wrap { padding: 0 12px; margin-top: 10px; }
+    .shell { padding: 0 12px; margin-top: 10px; }
+    .hero-copy { padding: 14px 14px; }
+    .hero-h2 { font-size: 19px; }
     .sub-grid { grid-template-columns: 1fr; }
     .sub-card { border-right: none; border-bottom: 1px solid var(--rule) !important; }
     .sub-card:last-child { border-bottom: none !important; }
-    .story-grid { grid-template-columns: minmax(0, 1fr) 108px; gap: 12px; }
-    .story-thumb { width: 108px; aspect-ratio: 4 / 3; }
+    .story-row { padding: 14px 14px; }
+    .story-grid { grid-template-columns: minmax(0, 1fr) 104px; gap: 11px; }
+    .story-thumb { width: 104px; aspect-ratio: 4 / 3; }
     .semafor-split { grid-template-columns: 1fr; }
     .semafor-col + .semafor-col { border-left: none; border-top: 1px solid var(--rule); }
     .bento-grid { grid-template-columns: 1fr; }
@@ -614,51 +640,63 @@
 <body>
 
 <div class="compare-bar">
-  <span><strong>旗舰融合版</strong>（Yahoo/Bloomberg 骨架 × FT 质感 × Ground News 多源条 × Semafor 双栏拆解 × Particle 精读）</span>
-  <a href="../design-a/">对比方案 A（纸媒社论）</a>
-  <a href="../design-b/">对比方案 B（Onlook 三栏）</a>
-  <a href="../">返回现行生产版</a>
+  <span><strong>旗舰融合版</strong>（Yahoo/Bloomberg × FT × Ground News × Semafor）</span>
+  <a href="../design-a/">方案 A（纸媒）</a>
+  <a href="../design-b/">方案 B（三栏）</a>
+  <a href="../">现行线上版</a>
 </div>
 
 <header class="yf-header">
   <div class="yf-top">
     <div class="brand-wrap">
-      <h1 class="brand-title"><span class="brand-rule"></span>信号早报</h1>
+      <h1 class="brand-title" id="brandHome"><span class="brand-rule"></span>信号早报</h1>
       <span class="brand-sub mono" id="brandStatus">104 源实时同步</span>
     </div>
 
-    <div class="yf-search">
-      <input type="search" id="searchInput" placeholder="搜索公司、实体（支持 +必含 !排除，如：英伟达 !NBA）" />
+    <div class="yf-search" id="searchWrap">
+      <input type="search" id="searchInput" placeholder="搜索公司、实体（+必含 !排除，按 ⌘K 聚焦）" />
+      <button type="button" class="search-clear" id="searchClearBtn" aria-label="清空搜索">×</button>
       <button type="button" class="yf-search-btn" id="searchGoBtn" aria-label="搜索">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
     </div>
 
     <div class="yf-actions">
+      <button type="button" class="btn mob-only" id="mobSearchBtn" aria-label="展开搜索">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></svg>
+      </button>
       <div class="seg" id="fontSeg" aria-label="字体切换">
-        <button type="button" data-f="hei" class="active">黑体</button>
-        <button type="button" data-f="song">宋体</button>
+        <button type="button" data-f="hei" class="active">黑<span class="hide-xs">体</span></button>
+        <button type="button" data-f="song">宋<span class="hide-xs">体</span></button>
       </div>
       <div class="seg" id="themeSeg" aria-label="主题切换">
-        <button type="button" data-t="yahoo" class="active">纯白</button>
-        <button type="button" data-t="paper">暖纸</button>
-        <button type="button" data-t="dark">暗夜</button>
+        <button type="button" data-t="yahoo" class="active"><span class="hide-xs">纯</span>白</button>
+        <button type="button" data-t="paper"><span class="hide-xs">暖</span>纸</button>
+        <button type="button" data-t="dark"><span class="hide-xs">暗</span>夜</button>
       </div>
-      <button type="button" class="btn" id="playAudioBtn">
+      <button type="button" class="btn" id="playAudioBtn" aria-label="收听双人早报">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-        <span id="audioBtnTxt">收听早报</span>
+        <span id="audioBtnTxt" class="hide-xs">听早报</span>
       </button>
-      <a class="btn primary" href="#subCard">免费订阅</a>
+      <a class="btn primary" href="#subCard" id="subJumpBtn">订阅</a>
     </div>
   </div>
 
   <div class="yf-nav-wrap">
-    <nav class="yf-nav" id="catNav" aria-label="频道导航"></nav>
+    <div class="scroll-wrap">
+      <button type="button" class="scroll-arrow left" id="navPrev" aria-label="向左滚动频道">‹</button>
+      <nav class="yf-nav" id="catNav" aria-label="频道导航"></nav>
+      <button type="button" class="scroll-arrow right" id="navNext" aria-label="向右滚动频道">›</button>
+    </div>
   </div>
 </header>
 
 <div class="tape-strip" id="tapeStrip" style="display:none;">
-  <div class="tape-inner" id="tapeInner"></div>
+  <div class="scroll-wrap">
+    <button type="button" class="scroll-arrow left" id="tapePrev" aria-label="向左滚动行情">‹</button>
+    <div class="tape-inner" id="tapeInner"></div>
+    <button type="button" class="scroll-arrow right" id="tapeNext" aria-label="向右滚动行情">›</button>
+  </div>
 </div>
 
 <!-- Axios-Style Top 5 Must-Read Progress Bar -->
@@ -673,7 +711,7 @@
     <section class="card hero-block" id="heroBlock" style="display:none;"></section>
 
     <!-- Main Tabbed Stream -->
-    <section class="card">
+    <section class="card" id="streamCard">
       <div class="feed-toolbar">
         <div class="seg" id="viewSeg">
           <button type="button" data-v="stream" class="active">精选要闻</button>
@@ -696,7 +734,7 @@
 
       <div class="entity-banner" id="entityBanner">
         <span id="entityBannerTxt"></span>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn" id="arcBtn">回溯近 7 天脉络</button>
           <button type="button" class="btn" id="clearEntBtn">退出追踪</button>
         </div>
@@ -710,7 +748,7 @@
   </div>
 
   <!-- RIGHT STICKY COMMAND SIDEBAR -->
-  <aside class="sidebar">
+  <aside class="sidebar" id="rightSidebar">
     <!-- 1. Tabbed Global Market Watchlist -->
     <section class="card" id="mktCard" style="display:none;">
       <div class="card-hd">
@@ -736,7 +774,7 @@
     </section>
 
     <!-- 3. Editorial Desk (60s Summary + Chief Editor Streaming AI Chat) -->
-    <section class="card">
+    <section class="card" id="deskCard">
       <div class="card-hd">
         <h2 class="card-title">主编 60 秒总览</h2>
         <button type="button" class="btn" id="toggleChatBtn" style="height:26px;padding:0 9px;font-size:11.5px;">向总编提问</button>
@@ -745,7 +783,7 @@
         <h3 class="desk-hl" id="deskHl">—</h3>
         <p class="desk-p" id="deskSum"></p>
         <div class="chat-box" id="briefChatBox">
-          <div class="chips">
+          <div class="chips" id="briefChips">
             <button type="button" class="chip" data-bq="请提炼今天这批新闻背后最核心的 3 条主线和联动影响。">三条主线</button>
             <button type="button" class="chip" data-bq="综合今天的消息，偏利好与偏风险的资产或行业分别有哪些？">多空分化</button>
             <button type="button" class="chip" data-bq="给忙碌的决策者用 5 句话总结今天最不能错过的拐点。">五句决策版</button>
@@ -753,6 +791,7 @@
           <div class="ai-row">
             <input type="text" class="ai-inp" id="briefInp" placeholder="追问今日全盘脉络..." />
             <button type="button" class="btn primary" id="briefSend">提问</button>
+            <button type="button" class="btn" id="briefStop" style="display:none;">停止</button>
           </div>
           <div class="ai-out" id="briefOut"></div>
         </div>
@@ -801,17 +840,26 @@
   <div class="sheet-body" id="sheetBody"></div>
 </aside>
 
-<!-- Minimalist Dual-Host Podcast Dock -->
+<!-- Responsive 2-Row Dual-Host Podcast Dock -->
 <audio id="audioEl" preload="none"></audio>
-<div class="audio-dock" id="audioDock">
-  <button type="button" class="btn primary" id="audioToggleBtn" style="height:30px;">暂停</button>
-  <span style="font-size:12.5px;font-weight:700;white-space:nowrap;" id="audioTitle">信号早报双人对谈</span>
-  <input type="range" id="audioSeek" min="0" max="100" value="0" step="0.5" />
-  <span class="mono" style="font-size:11.5px;color:var(--muted);" id="audioTime">00:00</span>
-  <button type="button" class="btn mono" id="audioRateBtn" style="height:28px;padding:0 8px;">1.15x</button>
-  <button type="button" class="btn" id="audioCloseBtn" style="height:28px;padding:0 8px;">关闭</button>
+<div class="audio-dock" id="audioDock" role="region" aria-label="双人音频播放器">
+  <div class="audio-row-top">
+    <div class="audio-row-left">
+      <button type="button" class="btn primary" id="audioToggleBtn" style="height:28px;padding:0 10px;">暂停</button>
+      <span class="audio-title" id="audioTitle">信号早报双人对谈</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+      <button type="button" class="btn mono" id="audioRateBtn" style="height:28px;padding:0 8px;">1.15x</button>
+      <button type="button" class="btn" id="audioCloseBtn" style="height:28px;padding:0 9px;">关闭</button>
+    </div>
+  </div>
+  <div class="audio-row-bot">
+    <input type="range" id="audioSeek" min="0" max="100" value="0" step="0.5" aria-label="播放进度" />
+    <span class="mono" style="font-size:11.5px;color:var(--muted);flex-shrink:0;" id="audioTime">00:00 / 04:00</span>
+  </div>
 </div>
 
+<button type="button" class="back-top" id="backTopBtn" aria-label="回到顶部">↑ 顶部</button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -870,8 +918,8 @@ const fmtDur = sec => {
 const sparkSvg = pct => {
   const up = Number(pct || 0) >= 0;
   const col = up ? "var(--up)" : "var(--down)";
-  const pts = up ? "1,12 6,10 11,11 16,6 22,7 29,2" : "1,2 6,4 11,3 16,8 22,7 29,12";
-  return `<svg class="spark" viewBox="0 0 30 14" fill="none"><polyline points="${pts}" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const pts = up ? "1,12 6,10 11,11 16,6 22,7 27,2" : "1,2 6,4 11,3 16,8 22,7 27,12";
+  return `<svg class="spark" viewBox="0 0 28 14" fill="none"><polyline points="${pts}" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 };
 const dispEv = ev => {
   const hasZh = ev.lang === "en" && !!(ev.title_zh && ev.title_zh.trim());
@@ -909,6 +957,57 @@ const trendBadge = ev => {
   if (ev.trend_tag === "sustained") return `<span class="trend-tag">持续发酵</span>`;
   return "";
 };
+
+// Collapse broken or stalled external images cleanly (zero empty gray rectangles)
+window._dropImg = function(img) {
+  if (!img || !img.parentElement) return;
+  const hero = img.closest(".hero-lead");
+  if (hero && img.closest(".hero-media")) {
+    img.closest(".hero-media").remove();
+    hero.classList.add("no-img");
+    return;
+  }
+  const subWrap = img.closest(".sub-thumb-wrap");
+  if (subWrap) { subWrap.remove(); return; }
+  const grid = img.closest(".story-grid");
+  if (grid && img.classList.contains("story-thumb")) {
+    img.remove();
+    grid.classList.add("no-thumb");
+    return;
+  }
+  img.remove();
+};
+
+function attachImageGuards(root) {
+  if (!root) return;
+  root.querySelectorAll("img.editorial-img").forEach(img => {
+    if (img.complete && img.naturalWidth > 0) { img.classList.add("loaded"); return; }
+    const timer = setTimeout(() => {
+      if (!img.complete || img.naturalWidth === 0) window._dropImg(img);
+    }, 6500);
+    img.addEventListener("load", () => { clearTimeout(timer); img.classList.add("loaded"); }, { once: true });
+    img.addEventListener("error", () => { clearTimeout(timer); window._dropImg(img); }, { once: true });
+  });
+}
+
+// Horizontal scroll arrows helper
+function wireScrollArrows(scrollerId, prevId, nextId) {
+  const el = document.getElementById(scrollerId);
+  const prev = document.getElementById(prevId);
+  const next = document.getElementById(nextId);
+  if (!el || !prev || !next) return;
+  const sync = () => {
+    const canScroll = el.scrollWidth > el.clientWidth + 4;
+    prev.classList.toggle("show", canScroll && el.scrollLeft > 4);
+    next.classList.toggle("show", canScroll && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+  el.addEventListener("scroll", sync, { passive: true });
+  window.addEventListener("resize", sync);
+  prev.addEventListener("click", () => el.scrollBy({ left: -260, behavior: "smooth" }));
+  next.addEventListener("click", () => el.scrollBy({ left: 260, behavior: "smooth" }));
+  el._syncArrows = sync;
+  setTimeout(sync, 60);
+}
 
 // Ground News-style Cross-Lingual Source Coverage Breakdown
 function getSourceSplit(ev) {
@@ -954,7 +1053,6 @@ function renderGnBar(ev, compact = false) {
   </div>`;
 }
 
-// Semafor-style Structured Breakdown (Why It Matters | Viewpoints)
 function renderSemaforSplit(ev) {
   const hasImp = !!(ev.impact_zh && ev.impact_zh.trim());
   const hasAng = !!(ev.angles_zh && ev.angles_zh.trim());
@@ -1008,14 +1106,16 @@ function getFiltered() {
 function renderNav() {
   const counts = { all: (D?.events || []).length, saved: Object.keys(savedMap).length };
   (D?.events || []).forEach(e => { counts[e.category] = (counts[e.category] || 0) + 1; });
-  document.getElementById("catNav").innerHTML = CATS.map(([k, lbl]) => `
+  const nav = document.getElementById("catNav");
+  nav.innerHTML = CATS.map(([k, lbl]) => `
     <button type="button" data-cat="${k}" class="${activeCat === k ? "active" : ""}">
       ${lbl}<span class="cnt mono">${counts[k] || 0}</span>
     </button>
   `).join("");
-  document.querySelectorAll("#catNav button").forEach(b => b.addEventListener("click", () => {
+  nav.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     activeCat = b.dataset.cat; limitCount = 36; renderAll();
   }));
+  if (nav._syncArrows) nav._syncArrows();
 }
 
 function renderMustRead() {
@@ -1023,27 +1123,29 @@ function renderMustRead() {
   if (top5.length < 5) return;
   const doneCnt = top5.filter(e => readSet.has(e.id)).length;
   document.getElementById("mustWrap").style.display = "block";
-  document.getElementById("mustStrip").innerHTML = `
+  const strip = document.getElementById("mustStrip");
+  strip.innerHTML = `
     <div class="must-label">
       <strong>今日 5 大必读</strong>
       <span class="mono">进度 ${doneCnt} / 5</span>
     </div>
     ${top5.map((ev, i) => {
       const done = readSet.has(ev.id);
-      return `<button type="button" class="must-item ${done ? "done" : ""}" data-open="${esc(ev.id)}">
+      return `<button type="button" class="must-item ${done ? "done" : ""}" data-must-open="${esc(ev.id)}">
         <span class="must-num mono">0${i + 1}</span>
         <span class="must-t">${esc(dispEv(ev).title)}</span>
       </button>`;
     }).join("")}
   `;
-  document.querySelectorAll("#mustStrip [data-open]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.open, "brief")));
+  strip.querySelectorAll("[data-must-open]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.mustOpen, "brief")));
 }
 
 function renderTapeAndMarket() {
   const mkt = D?.market_ticker || [];
   if (!mkt.length) return;
   document.getElementById("tapeStrip").style.display = "block";
-  document.getElementById("tapeInner").innerHTML = mkt.map(m => {
+  const tape = document.getElementById("tapeInner");
+  tape.innerHTML = mkt.map(m => {
     const up = Number(m.pct || 0) >= 0;
     const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
     return `<div class="tape-card">
@@ -1052,9 +1154,10 @@ function renderTapeAndMarket() {
       <span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span>
     </div>`;
   }).join("");
-  document.querySelectorAll(".tape-card").forEach(el => el.addEventListener("click", () => {
+  tape.querySelectorAll(".tape-card").forEach(el => el.addEventListener("click", () => {
     activeCat = "finance"; renderAll();
   }));
+  if (tape._syncArrows) tape._syncArrows();
 
   document.getElementById("mktCard").style.display = "block";
   document.getElementById("mktTime").textContent = D.generated_at ? D.generated_at.slice(11, 16) : "LIVE";
@@ -1097,15 +1200,19 @@ function renderSidebar() {
     }
     const convMap = Object.fromEntries((rp?.convergence || []).map(c => [c.entity, c]));
     const items = (rp?.convergence?.length ? rp.convergence.map(c => ({ name: c.entity, count: c.count, cats: c.cat_labels || [] })) : hot.slice(0, 7).map(h => ({ name: h.name, count: h.count, cats: [] }))).slice(0, 7);
-    document.getElementById("trendList").innerHTML = items.map((it, idx) => {
+    const tl = document.getElementById("trendList");
+    tl.innerHTML = items.map((it, idx) => {
       const c = convMap[it.name];
       const catHint = it.cats.length ? it.cats.slice(0, 3).join("·") : (c?.cat_labels || []).slice(0, 3).join("·");
-      return `<button type="button" class="trend-row" data-ent="${esc(it.name)}">
+      const isAct = activeEntity === it.name;
+      return `<button type="button" class="trend-row ${isAct ? "active" : ""}" data-trend-ent="${esc(it.name)}">
         <span><span class="trend-rank mono">0${idx + 1}</span><span class="trend-name">${esc(it.name)}</span>${catHint ? `<span class="trend-cats">${esc(catHint)}</span>` : ""}</span>
         <span class="mono" style="font-size:12px;color:var(--brand);font-weight:700;">${it.count} 条</span>
       </button>`;
     }).join("");
-    document.querySelectorAll("#trendList [data-ent]").forEach(b => b.addEventListener("click", () => setEntity(b.dataset.ent)));
+    tl.querySelectorAll("[data-trend-ent]").forEach(b => b.addEventListener("click", () => {
+      setEntity(b.dataset.trendEnt, true);
+    }));
   }
 
   const dig = D?.daily_digest || {};
@@ -1121,15 +1228,36 @@ function renderSidebar() {
   const cal = D?.upcoming_calendar || [];
   if (cal.length) {
     document.getElementById("calCard").style.display = "block";
-    document.getElementById("calList").innerHTML = cal.slice(0, 5).map(c => `
-      <button type="button" class="cal-item" data-open="${esc(c.event_id || "")}">
+    const cl = document.getElementById("calList");
+    cl.innerHTML = cal.slice(0, 5).map(c => `
+      <button type="button" class="cal-item" data-cal-open="${esc(c.event_id || "")}">
         <div style="font-size:11px;color:var(--muted);"><span class="mono" style="color:var(--brand);font-weight:700;">${esc(c.date)}</span> · ${esc(c.tag || "")}</div>
         <div class="cal-t">${esc(c.title)}</div>
         ${c.impact ? `<div class="cal-sub">${esc(c.impact)}</div>` : ""}
       </button>
     `).join("");
-    document.querySelectorAll("#calList [data-open]").forEach(b => b.addEventListener("click", () => { if (b.dataset.open) openSheet(b.dataset.open, "brief"); }));
+    cl.querySelectorAll("[data-cal-open]").forEach(b => b.addEventListener("click", () => { if (b.dataset.calOpen) openSheet(b.dataset.calOpen, "brief"); }));
   }
+}
+
+function bindFeedInteractions(container) {
+  if (!container) return;
+  container.querySelectorAll("[data-open]").forEach(el => {
+    el.addEventListener("click", e => {
+      if (e.target.closest("a") || e.target.closest("[data-ent]") || e.target.closest("[data-save]")) return;
+      const gnParent = e.target.closest("[data-open-tab]");
+      const tab = (gnParent && gnParent.dataset.openTab) || el.dataset.openTab || "brief";
+      const id = (gnParent && gnParent.dataset.open) || el.dataset.open;
+      if (id) openSheet(id, tab);
+    });
+  });
+  container.querySelectorAll("[data-ent]").forEach(el => {
+    el.addEventListener("click", e => { e.stopPropagation(); setEntity(el.dataset.ent, false); });
+  });
+  container.querySelectorAll("[data-save]").forEach(el => {
+    el.addEventListener("click", e => { e.stopPropagation(); toggleSave(el.dataset.save); });
+  });
+  attachImageGuards(container);
 }
 
 function renderHeroAndFeed() {
@@ -1151,7 +1279,7 @@ function renderHeroAndFeed() {
     heroBlock.innerHTML = `
       <article class="hero-lead ${hasLeadImg ? "" : "no-img"}">
         ${hasLeadImg ? `<div class="hero-media" data-open="${esc(lead.id)}">
-          <img src="${esc(lead.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" onerror="const a=this.closest('.hero-lead');this.parentElement.remove();if(a)a.classList.add('no-img');" />
+          <img class="editorial-img" src="${esc(lead.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" />
           <span class="hero-badge">头版头条 · ${esc(CAT_LABEL[lead.category] || lead.category)}</span>
           <div class="hero-credit"><span>实景原图 · ${esc(lead.source)}</span><span class="mono">Signal ${Number(lead.signal_score || 0).toFixed(1)}</span></div>
         </div>` : ""}
@@ -1171,7 +1299,7 @@ function renderHeroAndFeed() {
             ${renderSemaforSplit(lead)}
           </div>
           <div class="story-foot">
-            <div class="tags">${(lead.entities || []).slice(0, 4).map(t => `<button type="button" class="tag-pill" data-ent="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+            <div class="tags">${(lead.entities || []).slice(0, 4).map(t => `<button type="button" class="tag-pill ${activeEntity === t ? "active" : ""}" data-ent="${esc(t)}">${esc(t)}</button>`).join("")}</div>
             <div class="row-acts">
               <button type="button" class="btn primary" data-open="${esc(lead.id)}" data-open-tab="ask" style="height:30px;">AI 深度追问</button>
               <button type="button" class="act-btn ${lSaved ? "saved" : ""}" data-save="${esc(lead.id)}">${lSaved ? "已收藏" : "收藏"}</button>
@@ -1183,7 +1311,7 @@ function renderHeroAndFeed() {
         ${subs.map(ev => {
           const d = dispEv(ev);
           return `<article class="sub-card" data-open="${esc(ev.id)}">
-            ${ev.image_url ? `<div class="sub-thumb-wrap"><img src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()" /></div>` : ""}
+            ${ev.image_url ? `<div class="sub-thumb-wrap"><img class="editorial-img" src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" /></div>` : ""}
             <div class="hero-meta" style="font-size:11.5px;">
               <span class="cat-tag">${esc(CAT_LABEL[ev.category] || ev.category)}</span>
               <span>·</span><span>${esc(ev.source)}</span>
@@ -1200,8 +1328,10 @@ function renderHeroAndFeed() {
         }).join("")}
       </div>
     `;
+    bindFeedInteractions(heroBlock);
   } else {
     heroBlock.style.display = "none";
+    heroBlock.innerHTML = "";
   }
 
   const body = document.getElementById("feedBody");
@@ -1243,7 +1373,6 @@ function renderHeroAndFeed() {
       const d = dispEv(ev);
       const isSaved = !!savedMap[ev.id];
       const isRead = readSet.has(ev.id);
-      // 80/20 visual rhythm: show crisp photo on multi-source hot stories & top 24 stream stories; pure text for deep tail
       const allowThumb = !!ev.image_url && (idx < 24 || (ev.unique_sources || ev.count || 1) >= 2);
       const semafor = renderSemaforSplit(ev);
       return `<article class="story-row ${isRead ? "read" : ""}">
@@ -1267,7 +1396,7 @@ function renderHeroAndFeed() {
             ${renderGnBar(ev, false)}
             ${semafor || (d.snip && d.snip !== d.title ? `<p class="story-snip">${esc(d.snip.slice(0, 155))}</p>` : "")}
             <div class="story-foot">
-              <div class="tags">${(ev.entities || []).slice(0, 4).map(t => `<button type="button" class="tag-pill" data-ent="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+              <div class="tags">${(ev.entities || []).slice(0, 4).map(t => `<button type="button" class="tag-pill ${activeEntity === t ? "active" : ""}" data-ent="${esc(t)}">${esc(t)}</button>`).join("")}</div>
               <div class="row-acts">
                 <button type="button" class="act-btn" data-open="${esc(ev.id)}" data-open-tab="brief">精读拆解</button>
                 <button type="button" class="act-btn" data-open="${esc(ev.id)}" data-open-tab="ask">AI 追问</button>
@@ -1275,7 +1404,7 @@ function renderHeroAndFeed() {
               </div>
             </div>
           </div>
-          ${allowThumb ? `<img class="story-thumb" src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-open="${esc(ev.id)}" onerror="const g=this.parentElement;this.remove();if(g)g.classList.add('no-thumb');" />` : ""}
+          ${allowThumb ? `<img class="story-thumb editorial-img" src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-open="${esc(ev.id)}" />` : ""}
         </div>
       </article>`;
     }).join("");
@@ -1286,31 +1415,10 @@ function renderHeroAndFeed() {
     const mb = document.getElementById("moreBtn");
     if (mb) mb.addEventListener("click", () => { limitCount += 36; renderHeroAndFeed(); });
   }
-
-  document.querySelectorAll("[data-open]").forEach(el => {
-    if (el.dataset._bound) return;
-    el.dataset._bound = "1";
-    el.addEventListener("click", e => {
-      if (e.target.closest("a") || e.target.closest("[data-ent]") || e.target.closest("[data-save]")) return;
-      const gnParent = e.target.closest("[data-open-tab]");
-      const tab = (gnParent && gnParent.dataset.openTab) || el.dataset.openTab || "brief";
-      const id = (gnParent && gnParent.dataset.open) || el.dataset.open;
-      if (id) openSheet(id, tab);
-    });
-  });
-  document.querySelectorAll("[data-ent]").forEach(el => {
-    if (el.dataset._ebound) return;
-    el.dataset._ebound = "1";
-    el.addEventListener("click", e => { e.stopPropagation(); setEntity(el.dataset.ent); });
-  });
-  document.querySelectorAll("[data-save]").forEach(el => {
-    if (el.dataset._sbound) return;
-    el.dataset._sbound = "1";
-    el.addEventListener("click", e => { e.stopPropagation(); toggleSave(el.dataset.save); });
-  });
+  bindFeedInteractions(body);
 }
 
-function setEntity(name) {
+function setEntity(name, scrollToBanner = false) {
   activeEntity = activeEntity === name ? "" : name;
   const bar = document.getElementById("entityBanner");
   const arc = document.getElementById("arcPanel");
@@ -1322,7 +1430,12 @@ function setEntity(name) {
     bar.classList.remove("show");
   }
   limitCount = 36;
+  renderSidebar();
   renderHeroAndFeed();
+  if (activeEntity && scrollToBanner) {
+    const card = document.getElementById("streamCard");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function toggleSave(id) {
@@ -1341,20 +1454,26 @@ function markRead(id) {
   }
 }
 
-async function streamAi(payload, outEl, kind) {
+async function streamAi(payload, outEl, kind, stopBtn) {
   if (kind === "article" && aiCtrl) aiCtrl.abort();
   if (kind === "brief" && briefCtrl) briefCtrl.abort();
   const ctrl = new AbortController();
   if (kind === "article") aiCtrl = ctrl; else briefCtrl = ctrl;
+  if (stopBtn) stopBtn.style.display = "inline-flex";
   outEl.classList.add("show");
   outEl.textContent = "正在连线实时分析服务推演中...";
   let acc = "";
+  const timeoutId = setTimeout(() => { if (!acc) ctrl.abort(); }, 25000);
   try {
     const resp = await fetch(AI_URL, {
       method: "POST", headers: { "Content-Type": "application/json" },
       signal: ctrl.signal, body: JSON.stringify(payload),
     });
-    if (!resp.ok) { const j = await resp.json().catch(() => ({})); outEl.textContent = j.error || `请求失败 (${resp.status})`; return; }
+    if (!resp.ok) {
+      const j = await resp.json().catch(() => ({}));
+      outEl.textContent = j.error || `请求失败 (${resp.status})`;
+      return;
+    }
     const reader = resp.body.getReader();
     const dec = new TextDecoder();
     let buf = "";
@@ -1371,8 +1490,16 @@ async function streamAi(payload, outEl, kind) {
         try { const p = JSON.parse(ds); if (p.delta) { acc += p.delta; outEl.textContent = acc; } } catch {}
       }
     }
+    if (!acc.trim()) outEl.textContent = "服务已响应但未返回有效正文，请点击重试。";
   } catch (e) {
-    if (e.name !== "AbortError") outEl.textContent = "暂无法连接分析服务，请稍后重试。";
+    if (e.name === "AbortError") {
+      if (!acc.trim()) outEl.textContent = "已停止生成。";
+    } else {
+      outEl.textContent = "暂无法连接分析服务，请稍后重试。";
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    if (stopBtn) stopBtn.style.display = "none";
   }
 }
 
@@ -1394,10 +1521,11 @@ function openSheet(id, initialTab = "brief") {
     : [{ title: ev.title, title_zh: ev.title_zh, source: ev.source, url: ev.url, published_ts: ev.published_ts }];
 
   document.getElementById("sheetMeta").textContent = `${CAT_LABEL[ev.category] || ev.category} · Signal ${Number(ev.signal_score || 0).toFixed(1)}`;
-  document.getElementById("sheetSrcTab").textContent = `多源演进 (${allSrc.length})`;
+  document.getElementById("sheetSrcTab").textContent = `多源演进 (${allSrc.length} 篇)`;
 
-  document.getElementById("sheetBody").innerHTML = `
-    ${ev.image_url ? `<img class="sheet-cover" src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}
+  const sheetBody = document.getElementById("sheetBody");
+  sheetBody.innerHTML = `
+    ${ev.image_url ? `<img class="sheet-cover editorial-img" src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" />` : ""}
     <div class="hero-meta" style="margin-bottom:6px;">
       <strong style="color:var(--ink);">${esc(ev.source)}</strong>
       <span class="mono">· ${fmtRel(ev.published_ts)}</span>
@@ -1409,10 +1537,10 @@ function openSheet(id, initialTab = "brief") {
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px;">
       <a class="btn primary" href="${esc(ev.url)}" target="_blank" rel="noopener">阅读原文 ↗</a>
       <button type="button" class="btn" id="shSaveBtn">${isSaved ? "已收藏" : "加入收藏"}</button>
+      <button type="button" class="btn" id="shCopyBtn">复制链接</button>
       <button type="button" class="btn" id="shObsBtn">存入 Obsidian</button>
     </div>
 
-    <!-- TAB 1: BRIEF & SEMAFOR SPLIT -->
     <div class="tab-pane" data-pane="brief">
       ${renderGnBar(ev, false)}
       ${renderSemaforSplit(ev)}
@@ -1424,10 +1552,9 @@ function openSheet(id, initialTab = "brief") {
       ${(ev.entities && ev.entities.length) ? `<div class="tags" style="margin-top:14px;">${ev.entities.map(t => `<button type="button" class="tag-pill" data-sh-ent="${esc(t)}"># ${esc(t)}</button>`).join("")}</div>` : ""}
     </div>
 
-    <!-- TAB 2: GROUND NEWS + TECHMEME MULTI-SOURCE TIMELINE -->
     <div class="tab-pane" data-pane="sources">
       <div style="padding:12px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--surface-subtle);margin-bottom:14px;">
-        <div class="mono" style="font-size:12px;font-weight:700;margin-bottom:6px;">媒体覆盖分布（共 ${sp.total} 家信源 · 外媒 ${sp.en} / 中文 ${sp.zh}）</div>
+        <div class="mono" style="font-size:12px;font-weight:700;margin-bottom:6px;">共 ${allSrc.length} 篇报道 · 来自 ${sp.total} 家媒体（外媒 ${sp.en} / 中文 ${sp.zh}）</div>
         <div class="gn-track" style="height:7px;">
           ${sp.enPct ? `<div class="gn-seg-g" style="width:${sp.enPct}%"></div>` : ""}
           ${sp.zhPct ? `<div class="gn-seg-c" style="width:${sp.zhPct}%"></div>` : ""}
@@ -1443,7 +1570,6 @@ function openSheet(id, initialTab = "brief") {
       </div>`).join("")}
     </div>
 
-    <!-- TAB 3: STREAMING AI ANALYST Q&A -->
     <div class="tab-pane" data-pane="ask">
       <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">基于当前事件的全部多源上下文，实时推演影响与观察指标：</div>
       <div class="chips">
@@ -1454,25 +1580,40 @@ function openSheet(id, initialTab = "brief") {
       <div class="ai-row">
         <input type="text" class="ai-inp" id="shAiInp" placeholder="输入你想进一步追问的角度..." />
         <button type="button" class="btn primary" id="shAiSend">提问</button>
+        <button type="button" class="btn" id="shAiStop" style="display:none;">停止</button>
       </div>
       <div class="ai-out" id="shAiOut"></div>
     </div>
   `;
 
+  attachImageGuards(sheetBody);
   setSheetTab(initialTab);
+  sheetBody.querySelectorAll(".gn-box").forEach(g => g.addEventListener("click", () => setSheetTab("sources")));
+
   const ask = q => {
     if (!q.trim()) return;
     setSheetTab("ask");
+    document.getElementById("shAiInp").value = q.trim();
     streamAi({
       eventId: ev.id, title: d.title, titleOrig: ev.title, source: ev.source,
-      impact: ev.impact_zh || "", snippet: d.snip || "", bullets: (ev.bullets_zh || []).slice(0, 3), question: q,
-    }, document.getElementById("shAiOut"), "article");
+      impact: ev.impact_zh || "", snippet: d.snip || "", bullets: (ev.bullets_zh || []).slice(0, 3), question: q.trim(),
+    }, document.getElementById("shAiOut"), "article", document.getElementById("shAiStop"));
   };
-  document.querySelectorAll("#sheetBody [data-aq]").forEach(b => b.addEventListener("click", () => ask(b.dataset.aq)));
+  sheetBody.querySelectorAll("[data-aq]").forEach(b => b.addEventListener("click", () => ask(b.dataset.aq)));
   document.getElementById("shAiSend").addEventListener("click", () => ask(document.getElementById("shAiInp").value));
+  document.getElementById("shAiStop").addEventListener("click", () => { if (aiCtrl) aiCtrl.abort(); });
   document.getElementById("shAiInp").addEventListener("keydown", e => { if (e.key === "Enter") ask(e.target.value); });
-  document.getElementById("shSaveBtn").addEventListener("click", () => { toggleSave(id); openSheet(id, initialTab); });
-  document.querySelectorAll("#sheetBody [data-sh-ent]").forEach(b => b.addEventListener("click", () => { closeSheet(); setEntity(b.dataset.shEnt); }));
+
+  // Update bookmark button IN-PLACE without wiping AI streaming text or active tab!
+  document.getElementById("shSaveBtn").addEventListener("click", () => {
+    toggleSave(id);
+    document.getElementById("shSaveBtn").textContent = savedMap[id] ? "已收藏" : "加入收藏";
+  });
+  document.getElementById("shCopyBtn").addEventListener("click", () => {
+    try { navigator.clipboard.writeText(ev.url); } catch {}
+    toast("已复制原文链接");
+  });
+  sheetBody.querySelectorAll("[data-sh-ent]").forEach(b => b.addEventListener("click", () => { closeSheet(); setEntity(b.dataset.shEnt, true); }));
   document.getElementById("shObsBtn").addEventListener("click", () => {
     const aiTxt = document.getElementById("shAiOut").textContent.trim();
     const md = `# ${d.title}\n\n来源：${ev.source} (${ev.url})\n\n${ev.impact_zh ? `## 核心影响\n${ev.impact_zh}\n\n` : ""}${ev.angles_zh ? `## 多源视角对比\n${ev.angles_zh}\n\n` : ""}${aiTxt ? `## 深度追问结论\n${aiTxt}\n` : ""}`;
@@ -1483,6 +1624,7 @@ function openSheet(id, initialTab = "brief") {
 
   document.getElementById("sheetMask").classList.add("open");
   document.getElementById("readerSheet").classList.add("open");
+  sheetBody.scrollTop = 0;
 }
 
 function closeSheet() {
@@ -1518,10 +1660,51 @@ const applyTheme = t => {
 applyTheme(localStorage.getItem("signal_brief_theme_y_v2") || "yahoo");
 document.querySelectorAll("#themeSeg button").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.t)));
 
+// Brand home reset
+document.getElementById("brandHome").addEventListener("click", () => {
+  activeCat = "all"; activeEntity = ""; searchRaw = "";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("searchClearBtn").classList.remove("show");
+  document.getElementById("entityBanner").classList.remove("show");
+  document.getElementById("arcPanel").style.display = "none";
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+// Mobile search toggle
+document.getElementById("mobSearchBtn").addEventListener("click", () => {
+  const sw = document.getElementById("searchWrap");
+  sw.classList.toggle("mob-open");
+  if (sw.classList.contains("mob-open")) document.getElementById("searchInput").focus();
+});
+
+// Search clear + Cmd/Ctrl+K shortcut
+const syncSearchClear = () => document.getElementById("searchClearBtn").classList.toggle("show", !!searchRaw.trim());
+document.getElementById("searchInput").addEventListener("input", e => {
+  searchRaw = e.target.value; syncSearchClear(); renderHeroAndFeed();
+});
+document.getElementById("searchClearBtn").addEventListener("click", () => {
+  searchRaw = ""; document.getElementById("searchInput").value = ""; syncSearchClear(); renderHeroAndFeed();
+});
+document.getElementById("searchGoBtn").addEventListener("click", () => {
+  searchRaw = document.getElementById("searchInput").value; syncSearchClear(); renderHeroAndFeed();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeSheet();
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    document.getElementById("searchWrap").classList.add("mob-open");
+    document.getElementById("searchInput").focus();
+  }
+});
+
+// Wire arrows for horizontal nav & market tape
+wireScrollArrows("catNav", "navPrev", "navNext");
+wireScrollArrows("tapeInner", "tapePrev", "tapeNext");
+
 document.querySelectorAll("#sheetTabs button").forEach(b => b.addEventListener("click", () => setSheetTab(b.dataset.tab)));
 document.getElementById("sheetMask").addEventListener("click", closeSheet);
 document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 
 document.querySelectorAll("#viewSeg button").forEach(b => b.addEventListener("click", () => {
   viewMode = b.dataset.v;
@@ -1540,10 +1723,9 @@ document.querySelectorAll("#mktTabs button").forEach(b => b.addEventListener("cl
 }));
 document.getElementById("transSel").addEventListener("change", e => { transMode = e.target.value; renderMustRead(); renderHeroAndFeed(); });
 document.getElementById("multiChk").addEventListener("change", e => { multiOnly = e.target.checked; renderHeroAndFeed(); });
-document.getElementById("searchInput").addEventListener("input", e => { searchRaw = e.target.value; renderHeroAndFeed(); });
-document.getElementById("searchGoBtn").addEventListener("click", () => { searchRaw = document.getElementById("searchInput").value; renderHeroAndFeed(); });
-document.getElementById("clearEntBtn").addEventListener("click", () => setEntity(""));
+document.getElementById("clearEntBtn").addEventListener("click", () => setEntity("", false));
 
+// 7-Day Story Arc with honest archive status note
 document.getElementById("arcBtn").addEventListener("click", async () => {
   const box = document.getElementById("arcPanel");
   if (box.style.display === "block") { box.style.display = "none"; return; }
@@ -1551,34 +1733,64 @@ document.getElementById("arcBtn").addEventListener("click", async () => {
   box.innerHTML = `<span style="font-size:12.5px;color:var(--muted);">正在加载近 7 天归档演进脉络...</span>`;
   const curDt = D.date;
   archiveCache[curDt] = D.events || [];
-  const dates = (D.archive_dates || [curDt]).slice(0, 7);
+  const dates = [...new Set(D.archive_dates || [curDt])].slice(0, 7);
   await Promise.allSettled(dates.filter(dt => dt !== curDt && !archiveCache[dt]).map(async dt => {
     const r = await fetch(`${DATA_BASE}/data/archive/${dt}.json`);
     if (r.ok) archiveCache[dt] = (await r.json()).events || [];
   }));
-  const blocks = [...new Set(dates)].sort().map(dt => {
+  const blocks = dates.sort().map(dt => {
     const hits = (archiveCache[dt] || []).filter(e => (e.entities || []).includes(activeEntity)).slice(0, 5);
     if (!hits.length) return "";
     return `<div style="margin-bottom:10px;"><div class="mono" style="font-size:11.5px;font-weight:700;color:var(--brand);margin-bottom:4px;">${dt}</div>${hits.map(e => `<div style="padding:3px 0;font-size:13px;"><a href="javascript:void(0)" data-arc="${esc(e.id)}" style="font-weight:600;">${esc(dispEv(e).title)}</a> <span style="color:var(--muted);font-size:11.5px;">· ${esc(e.source)}</span></div>`).join("")}</div>`;
   }).filter(Boolean).join("");
-  box.innerHTML = blocks || `<span style="font-size:12.5px;color:var(--muted);">暂无更多跨日记录。</span>`;
+  const note = dates.length <= 1
+    ? `<div style="font-size:11.5px;color:var(--muted);border-top:1px dashed var(--rule);padding-top:8px;margin-top:6px;">当前归档库已收录 1 天（${esc(curDt)}），系统每日自动沉淀并滚动保留近 7 天跨日脉络。</div>`
+    : "";
+  box.innerHTML = (blocks || `<span style="font-size:12.5px;color:var(--muted);">暂无更多跨日记录。</span>`) + note;
   box.querySelectorAll("[data-arc]").forEach(a => a.addEventListener("click", () => openSheet(a.dataset.arc, "brief")));
 });
 
-document.getElementById("toggleChatBtn").addEventListener("click", () => document.getElementById("briefChatBox").classList.toggle("open"));
-const askBrief = q => {
-  if (!q.trim() || !D) return;
+// Chief Editor Chat (Explicit Toggle Text + Scroll Into View + Active Chip + Stop Button)
+const toggleChatBtn = document.getElementById("toggleChatBtn");
+const briefChatBox = document.getElementById("briefChatBox");
+toggleChatBtn.addEventListener("click", () => {
+  const isOpen = briefChatBox.classList.toggle("open");
+  toggleChatBtn.textContent = isOpen ? "收起对话" : "向总编提问";
+  if (isOpen) {
+    briefChatBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    setTimeout(() => document.getElementById("briefInp").focus(), 180);
+  }
+});
+const askBrief = (q, chipEl = null) => {
+  if (!q || !q.trim() || !D) return;
+  if (!briefChatBox.classList.contains("open")) {
+    briefChatBox.classList.add("open");
+    toggleChatBtn.textContent = "收起对话";
+  }
+  document.getElementById("briefInp").value = q.trim();
+  document.querySelectorAll("#briefChips .chip").forEach(c => c.classList.toggle("active", c === chipEl));
   const ctx = getFiltered().slice(0, 12).map(e => `[${e.source}] ${e.title_zh || e.title}${e.impact_zh ? "｜" + e.impact_zh : ""}`);
   streamAi({
     mode: "brief", eventId: `brief_${D.generated_ts}_${activeCat}`,
     scope: CAT_LABEL[activeCat] || "全站早报",
     digestSummary: (D.daily_digest && D.daily_digest.summary) || "",
-    contextList: ctx, question: q,
-  }, document.getElementById("briefOut"), "brief");
+    contextList: ctx, question: q.trim(),
+  }, document.getElementById("briefOut"), "brief", document.getElementById("briefStop"));
 };
-document.querySelectorAll("#briefChatBox [data-bq]").forEach(b => b.addEventListener("click", () => askBrief(b.dataset.bq)));
+document.querySelectorAll("#briefChips [data-bq]").forEach(b => b.addEventListener("click", () => askBrief(b.dataset.bq, b)));
 document.getElementById("briefSend").addEventListener("click", () => askBrief(document.getElementById("briefInp").value));
+document.getElementById("briefStop").addEventListener("click", () => { if (briefCtrl) briefCtrl.abort(); });
 document.getElementById("briefInp").addEventListener("keydown", e => { if (e.key === "Enter") askBrief(e.target.value); });
+
+// Smooth jump to subscribe card (works nicely even inside scrollable sidebar)
+document.getElementById("subJumpBtn").addEventListener("click", e => {
+  e.preventDefault();
+  const sc = document.getElementById("subCard");
+  if (sc) {
+    sc.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => document.getElementById("subEmail").focus(), 300);
+  }
+});
 
 // Audio Dual-Host Podcast
 const audioEl = document.getElementById("audioEl");
@@ -1590,6 +1802,8 @@ document.getElementById("playAudioBtn").addEventListener("click", () => {
   audioEl.playbackRate = RATES[rateIdx];
   document.getElementById("audioDock").classList.add("open");
   document.getElementById("audioTitle").textContent = D.audio_voice || "信号早报双人对谈";
+  const dur = D.audio_duration_sec || 240;
+  document.getElementById("audioTime").textContent = `00:00 / ${fmtDur(dur)}`;
   audioEl.play().catch(() => toast("请再次点击播放音频"));
 });
 document.getElementById("audioToggleBtn").addEventListener("click", () => { if (audioEl.paused) audioEl.play(); else audioEl.pause(); });
@@ -1610,6 +1824,13 @@ document.getElementById("audioSeek").addEventListener("input", e => {
   const dur = audioEl.duration || (D && D.audio_duration_sec) || 240;
   audioEl.currentTime = (Number(e.target.value) / 100) * dur;
 });
+
+// Back-to-Top Button
+const backTopBtn = document.getElementById("backTopBtn");
+window.addEventListener("scroll", () => {
+  backTopBtn.classList.toggle("show", window.scrollY > 650);
+}, { passive: true });
+backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 document.getElementById("subForm").addEventListener("submit", async e => {
   e.preventDefault();
