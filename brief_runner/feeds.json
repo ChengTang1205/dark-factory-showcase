@@ -27,7 +27,7 @@
     "sports": ["nba", "nfl", "mlb", "premier league", "champions league", "fifa", "football", "soccer", "f1", "formula 1", "tennis", "olympics", "playoffs", "transfer", "体育", "篮球", "足球", "英超", "欧冠", "网球", "赛车"]
   },
   "mute_keywords": [
-    "[推广]", "机场代理", "广告", "优惠券", "抽奖", "sponsored", "partner content", "promo code", "gift guide", "best deals"
+    "[推广]", "机场代理", "广告", "优惠券", "抽奖", "积分赛", "交易赛", "合约赛", "大奖赛", "参与角逐", "瓜分奖池", "空投活动", "返佣活动", "狂欢节", "限时福利", "sponsored", "partner content", "promo code", "gift guide", "best deals", "is hiring"
   ],
   "feeds": [
     { "name": "CNBC Top News", "category": "finance", "weight": 1.25, "style": "flash", "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114" },

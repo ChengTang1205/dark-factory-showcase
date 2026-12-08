@@ -66,8 +66,51 @@ _STRAY_AMP_RE = re.compile(r"&(?!#(?:\d+|x[0-9a-fA-F]+);|[a-zA-Z][a-zA-Z0-9]+;)"
 _TRANS_MARKER_RE = re.compile(r"§\s*(\d+)\s*§\s*")
 _TRANS_CLEAN_RE = re.compile(r"§\s*\d*\s*§?")
 _RSS_BOILERPLATE_RE = re.compile(
-    r"(?i)(?:Article URL:\s*\S+|Comments URL:\s*\S+|Points:\s*\d+|#\s*Comments:\s*\d+|点击查看原文>?|查看原文>?|Read more\.\.\.?)"
+    r"(?i)(?:Article URL:\s*\S+|Comments URL:\s*\S+|Points:\s*\d+|#\s*Comments:\s*\d+|"
+    r"The post .*? appeared first on .*|Continue reading.*|Discussion\s*\|\s*Link|"
+    r"点击查看原文>?|查看原文>?|阅读原文>?|原载于\S+|本文来自\S+|Read more\.{0,3}|"
+    r"\[\s*(?:\.{3}|…)\s*\]|\(\s*…\s*\))"
 )
+_BARE_URL_RE = re.compile(r"^\s*https?://\S+\s*$", re.I)
+_INLINE_URL_RE = re.compile(r"https?://\S+", re.I)
+_NOISE_TITLE_RE = re.compile(
+    r"(?i)(?:YC\s+[SWF]\d{2}.*(?:hiring|招聘)|正在.*招聘.*(?:工程师|开发|产品|设计)|"
+    r"上线.*(?:积分赛|交易赛|合约赛|狂欢|大奖)|瓜分.*(?:奖池|USDT|奖金)|"
+    r"参与角逐.*大奖|有奖问答|邀请好友.*返佣|限时.*(?:抽奖|空投|福利))"
+)
+
+
+def _trim_snippet_clean(raw: str, title: str = "", max_len: int = 230) -> str:
+    """Clean RSS boilerplate/bare URLs and truncate at a natural sentence boundary (never mid-word)."""
+    if not raw:
+        return ""
+    s = _RSS_BOILERPLATE_RE.sub(" ", raw)
+    s = re.sub(r"^\s*(?:#\S+\s+)+", "", s)  # strip leading feed hashtags like "#安全预警 "
+    s = _WS_RE.sub(" ", s).strip(" -|—:：·…")
+    if not s or _BARE_URL_RE.match(s):
+        return ""
+    # Strip trailing or standalone bare URLs inside short snippets
+    no_url = _WS_RE.sub(" ", _INLINE_URL_RE.sub("", s)).strip()
+    if len(no_url) < 12:
+        return ""
+    s = no_url
+    if title and s.lower() == title.strip().lower():
+        return ""
+    if len(s) <= max_len:
+        return s
+    cand = s[:max_len]
+    # Prefer breaking cleanly at a natural sentence/clause ending in the back 45%
+    min_cut = int(max_len * 0.52)
+    for sep in ("。", "！", "？", ". ", "! ", "? ", "；", "; "):
+        pos = cand.rfind(sep)
+        if pos >= min_cut:
+            return cand[: pos + len(sep)].strip()
+    # Otherwise never split an English word in half
+    if cand[-1].isascii() and cand[-1].isalnum() and len(s) > max_len and s[max_len].isascii() and s[max_len].isalnum():
+        sp = cand.rfind(" ")
+        if sp >= min_cut:
+            cand = cand[:sp]
+    return cand.rstrip(" ,，、;；:：-—") + "…"
 
 
 def _is_mostly_chinese(text: str) -> bool:
@@ -398,12 +441,18 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
 
         if not title:
             continue
+        desc = _trim_snippet_clean(desc, title, max_len=480)
+        # Enrich bare Product Hunt product names (e.g. "Mito Health") with their tagline
+        if name == "Product Hunt" and len(title) < 28 and desc:
+            tagline = _trim_snippet_clean(desc, title, max_len=64)
+            if tagline and tagline.lower() != title.lower():
+                title = f"{title}: {tagline}"
         if _is_mostly_chinese(title):
             title = trad_to_simp(title)
             if desc:
                 desc = trad_to_simp(desc)
-        snippet = desc[:550] if desc else title
-        combined = f"{title}. {snippet}" if snippet and snippet != title else title
+        snippet = desc if desc else ""
+        combined = f"{title}. {snippet}" if snippet else title
         uid = hashlib.sha256(f"{name}|{link}|{title}".encode("utf-8")).hexdigest()[:12]
         out.append(
             {
@@ -544,7 +593,7 @@ def run_brief(
             continue
         seen_urls.add(a["url"])
         low = f"{a['title']} {a['snippet']}".lower()
-        if any(mk in low for mk in mute_kws):
+        if any(mk in low for mk in mute_kws) or _NOISE_TITLE_RE.search(a["title"]):
             ads_filtered += 1
             continue
         if a["published_ts"] > 0 and (now - a["published_ts"]) > max_age_sec:
@@ -611,7 +660,7 @@ def run_brief(
                 "id": cl.cluster_id,
                 "title": rep["title"],
                 "title_zh": "",
-                "snippet": rep["snippet"][:260],
+                "snippet": _trim_snippet_clean(rep.get("snippet", ""), rep["title"], max_len=230),
                 "snippet_zh": "",
                 "impact_zh": "",
                 "bullets_zh": [],

@@ -1070,44 +1070,110 @@ def fetch_market_ticker(cache_path: Path | None = None) -> list[dict]:
 
 
 _ENTITY_RULES: list[tuple[str, re.Pattern[str]]] = [
+    # Global AI / Tech / Semiconductors
     ("英伟达", re.compile(r"(?<![a-z])nvidia(?![a-z])|英伟达|黄仁勋|jensen huang", re.I)),
     ("OpenAI", re.compile(r"\bopenai\b|chatgpt|sam altman|奥特曼", re.I)),
     ("Anthropic", re.compile(r"\banthropic\b|\bclaude\b", re.I)),
     ("谷歌", re.compile(r"\bgoogle\b|\balphabet\b|\bgemini\b|谷歌", re.I)),
-    ("苹果", re.compile(r"\bapple\b|\biphone\b|苹果", re.I)),
-    ("微软", re.compile(r"\bmicrosoft\b|微软", re.I)),
+    ("苹果", re.compile(r"\bapple\b|\biphone\b|\bipad\b|\bmacbook\b|\bios\b|\bmacos\b|苹果", re.I)),
+    ("微软", re.compile(r"\bmicrosoft\b|\bwindows\b|\bazure\b|微软", re.I)),
     ("特斯拉", re.compile(r"\btesla\b|\bmusk\b|特斯拉|马斯克", re.I)),
-    ("Meta", re.compile(r"(?<![a-z])meta(?![a-z])|扎克伯格|zuckerberg", re.I)),
+    ("Meta", re.compile(r"(?<![a-z])meta(?![a-z])|扎克伯格|zuckerberg|\bwhatsapp\b|\binstagram\b", re.I)),
     ("亚马逊", re.compile(r"\bamazon\b|\baws\b|亚马逊", re.I)),
-    ("美联储", re.compile(r"(?<![a-z])fed(?![a-z])|federal reserve|\bfomc\b|\bpowell\b|美联储|鲍威尔", re.I)),
-    ("比特币", re.compile(r"\bbitcoin\b|(?<![a-z])btc(?![a-z])|比特币", re.I)),
-    ("以太坊", re.compile(r"\bethereum\b|(?<![a-z])eth(?![a-z])|以太坊", re.I)),
-    ("币安", re.compile(r"\bbinance\b|币安", re.I)),
-    ("量子计算", re.compile(r"quantum|量子", re.I)),
-    ("AI芯片", re.compile(r"\bgpu\b|semiconductor|(?<![a-z])chips?(?![a-z])|芯片|半导体|算力", re.I)),
-    ("特朗普", re.compile(r"\btrump\b|特朗普|川普", re.I)),
-    ("关税贸易", re.compile(r"\btariffs?\b|trade war|关税|贸易战", re.I)),
-    ("美股", re.compile(r"wall street|\bs&p\b|\bnasdaq\b|\bdow\b|u\.s\. stocks|美股|纳斯达克|标普", re.I)),
-    ("黄金", re.compile(r"(?<![a-z])gold(?![a-z])|黄金|金价", re.I)),
-    ("原油能源", re.compile(r"\bcrude\b|\bopec\b|(?<![a-z])oil(?![a-z])|原油|石油", re.I)),
-    ("FDA医药", re.compile(r"\bfda\b|\bbiotech\b|\bpharma\b|clinical trial|医药|临床|抗癌|疫苗", re.I)),
-    ("中国市场", re.compile(r"a股|港股|央行|人民币|出海|国产大模型", re.I)),
-    ("华为", re.compile(r"\bhuawei\b|华为", re.I)),
-    ("比亚迪", re.compile(r"\bbyd\b|比亚迪", re.I)),
-    ("小米", re.compile(r"\bxiaomi\b|小米", re.I)),
-    ("自动驾驶", re.compile(r"robotaxi|\bwaymo\b|\bfsd\b|self-driving|autonomous driving|自动驾驶|智驾", re.I)),
-    ("机器人", re.compile(r"humanoid|robotics|(?<![a-z])robots?(?![a-z])|机器人|具身智能", re.I)),
+    ("AMD", re.compile(r"(?<![a-z])amd(?![a-z])|苏姿丰", re.I)),
+    ("英特尔", re.compile(r"\bintel\b|英特尔", re.I)),
+    ("高通", re.compile(r"\bqualcomm\b|高通|骁龙", re.I)),
+    ("博通", re.compile(r"\bbroadcom\b|博通", re.I)),
+    ("台积电", re.compile(r"\btsmc\b|台积电", re.I)),
+    ("ASML", re.compile(r"\basml\b|阿斯麦|光刻机", re.I)),
+    ("三星", re.compile(r"\bsamsung\b|三星", re.I)),
+    ("甲骨文", re.compile(r"\boracle\b|甲骨文", re.I)),
+    ("Palantir", re.compile(r"\bpalantir\b", re.I)),
     ("DeepSeek", re.compile(r"deepseek", re.I)),
-    ("SpaceX太空", re.compile(r"\bspacex\b|\bnasa\b|星舰|航天|太空", re.I)),
-    ("网络安全", re.compile(r"encryption|cryptography|zero-day|\bcve\b|ransomware|hack|breach|漏洞|密码学|攻击|安全风险", re.I)),
-    ("任天堂", re.compile(r"\bnintendo\b|switch\s*2?|任天堂", re.I)),
-    ("Steam游戏", re.compile(r"\bsteam\b|\bvalve\b|playstation|\bps5\b|\bxbox\b|主机游戏", re.I)),
-    ("影音流媒体", re.compile(r"\bnetflix\b|\bdisney\b|box office|电影|票房|动画|流媒体", re.I)),
-    ("GitHub开源", re.compile(r"\bgithub\b|\blinux\b|\bopen\s*source\b|开源", re.I)),
-    ("NBA", re.compile(r"(?<![a-z])nba(?![a-z])|\blakers\b|\bwarriors\b|\bceltics\b|篮球", re.I)),
-    ("足球英超", re.compile(r"premier league|champions league|\bfifa\b|英超|欧冠|足球", re.I)),
-    ("F1赛车", re.compile(r"formula\s*1|(?<![a-z])f1(?![a-z])|verstappen|hamilton|ferrari|赛车", re.I)),
-    ("睡眠健康", re.compile(r"\bsleep\b|longevity|nutrition|mental health|obesity|睡眠|抗衰|长寿|心理|减重|肥胖", re.I)),
+    ("xAI", re.compile(r"(?<![a-z])xai(?![a-z])|\bgrok\b", re.I)),
+    ("MiniMax", re.compile(r"minimax|稀宇", re.I)),
+    ("AI大模型", re.compile(r"(?<![a-z])llm(?![a-z])|大模型|人工智能|生成式ai|智能体|(?<![a-z])ai\s*agent", re.I)),
+    ("AI芯片", re.compile(r"\bgpu\b|semiconductor|(?<![a-z])chips?(?![a-z])|芯片|半导体|算力|存储芯片|光通信|hbm", re.I)),
+    ("量子计算", re.compile(r"quantum|量子", re.I)),
+    ("SpaceX太空", re.compile(r"\bspacex\b|\bnasa\b|星舰|航天|太空|卫星|火箭", re.I)),
+    ("网络安全", re.compile(r"encryption|cryptography|zero-day|\bcve\b|ransomware|malware|phishing|hack|breach|teamviewer|cisa|漏洞|密码学|黑客|攻击|网安|勒索", re.I)),
+    ("GitHub开源", re.compile(r"\bgithub\b|\blinux\b|\bopen\s*source\b|\brust\b|\bpython\b|\bdocker\b|\bkubernetes\b|开源|开发者", re.I)),
+    ("Cloudflare", re.compile(r"cloudflare", re.I)),
+
+    # China Tech / EV / Business
+    ("华为", re.compile(r"\bhuawei\b|华为|鸿蒙|昇腾", re.I)),
+    ("阿里巴巴", re.compile(r"\balibaba\b|阿里|淘宝|天猫|通义|阿里云", re.I)),
+    ("腾讯", re.compile(r"\btencent\b|腾讯|微信|混元", re.I)),
+    ("字节跳动", re.compile(r"bytedance|\btiktok\b|字节|抖音|豆包", re.I)),
+    ("小米", re.compile(r"\bxiaomi\b|小米|雷军", re.I)),
+    ("比亚迪", re.compile(r"\bbyd\b|比亚迪", re.I)),
+    ("蔚来", re.compile(r"(?<![a-z])nio(?![a-z])|蔚来|李斌", re.I)),
+    ("小鹏理想", re.compile(r"\bxpeng\b|li auto|小鹏|理想汽车", re.I)),
+    ("宁德时代", re.compile(r"\bcatl\b|宁德时代|固态电池|动力电池", re.I)),
+    ("中芯国际", re.compile(r"\bsmic\b|中芯国际", re.I)),
+    ("蚂蚁集团", re.compile(r"ant group|蚂蚁集团|蚂蚁数科|支付宝", re.I)),
+    ("拼多多京东", re.compile(r"\bpdd\b|\btemu\b|\bjd\.com\b|拼多多|京东|美团|百度", re.I)),
+    ("鸿海富士康", re.compile(r"foxconn|鸿海|富士康|联发科|国巨", re.I)),
+    ("跨境出海", re.compile(r"cross-border|\bshein\b|出海|跨境电商|独立站", re.I)),
+    ("新能源车", re.compile(r"(?<![a-z])ev(?![a-z])|electric vehicle|电动车|新能源车|充电桩|大众|丰田|toyota|volkswagen|rivian|lucid", re.I)),
+    ("自动驾驶", re.compile(r"robotaxi|\bwaymo\b|\bfsd\b|self-driving|autonomous driving|自动驾驶|智驾|无人驾驶", re.I)),
+    ("机器人", re.compile(r"humanoid|robotics|(?<![a-z])robots?(?![a-z])|机器人|具身智能|宇树", re.I)),
+
+    # Macro / Finance / Assets / Wall Street
+    ("美联储", re.compile(r"(?<![a-z])fed(?![a-z])|federal reserve|\bfomc\b|\bpowell\b|美联储|鲍威尔|降息|加息", re.I)),
+    ("美股", re.compile(r"wall street|\bs&p\b|\bnasdaq\b|\bdow\b|u\.s\. stocks|美股|纳斯达克|标普|科技股", re.I)),
+    ("美债利率", re.compile(r"treasury|bond yield|美债|国债|收益率|债市|利率", re.I)),
+    ("通胀CPI", re.compile(r"inflation|\bcpi\b|\bpce\b|nonfarm|非农|通胀|物价", re.I)),
+    ("中国市场", re.compile(r"a股|港股|恒指|恒生|上证|科创50|创业板|央行|人民币|民营经济|中国经济", re.I)),
+    ("黄金", re.compile(r"(?<![a-z])gold(?![a-z])|黄金|金价|现货黄金", re.I)),
+    ("原油能源", re.compile(r"\bcrude\b|\bopec\b|(?<![a-z])oil(?![a-z])|natural gas|solar|nuclear|原油|石油|天然气|核电|储能|光伏", re.I)),
+    ("关税贸易", re.compile(r"\btariffs?\b|trade war|export control|出口管制|关税|贸易战|制裁", re.I)),
+    ("华尔街投行", re.compile(r"goldman|jpmorgan|morgan stanley|blackrock|deutsche bank|citigroup|berkshire|高盛|摩根|贝莱德|德意志银行|巴菲特|软银", re.I)),
+    ("融资并购", re.compile(r"\bipo\b|acquisition|merger|series [a-d]|venture capital|融资|收购|并购|上市|独角兽|估值", re.I)),
+    ("财报业绩", re.compile(r"earnings|quarterly revenue|财报|营收|利润|净利润|业绩", re.I)),
+
+    # Crypto / Web3
+    ("比特币", re.compile(r"\bbitcoin\b|(?<![a-z])btc(?![a-z])|比特币|中本聪", re.I)),
+    ("以太坊", re.compile(r"\bethereum\b|(?<![a-z])eth(?![a-z])|以太坊", re.I)),
+    ("Solana", re.compile(r"\bsolana\b|(?<![a-z])sol(?![a-z])", re.I)),
+    ("稳定币", re.compile(r"stablecoin|\busdt\b|\busdc\b|tether|circle|稳定币", re.I)),
+    ("币安", re.compile(r"\bbinance\b|币安|cz|赵长鹏", re.I)),
+    ("Coinbase", re.compile(r"\bcoinbase\b|\bstripe\b|\bkraken\b|\bokx\b|\bkucoin\b", re.I)),
+    ("加密市场", re.compile(r"\bcrypto\b|blockchain|\bdefi\b|web3|链上|交易所|代币|加密货币", re.I)),
+
+    # World / Geopolitics
+    ("特朗普", re.compile(r"\btrump\b|特朗普|川普|白宫", re.I)),
+    ("美国政经", re.compile(r"congress|senate|pentagon|supreme court|国会|参议院|五角大楼|华盛顿|美国政府", re.I)),
+    ("欧盟欧洲", re.compile(r"european union|\beu\b|germany|france|britain|\buk\b|欧盟|欧洲|德国|法国|英国", re.I)),
+    ("日本", re.compile(r"\bjapan\b|tokyo|yen|日本|东京|日元|日央行", re.I)),
+    ("韩国", re.compile(r"\bkorea\b|seoul|韩国|首尔", re.I)),
+    ("俄乌局势", re.compile(r"\bukraine\b|\brussia\b|putin|zelensky|乌克兰|俄罗斯|普京", re.I)),
+    ("中东局势", re.compile(r"\bisrael\b|\bgaza\b|\biran\b|middle east|以色列|加沙|伊朗|中东", re.I)),
+    ("印度东南亚", re.compile(r"\bindia\b|vietnam|indonesia|singapore|australia|philippines|印度|东南亚|新加坡|澳洲|菲律宾", re.I)),
+
+    # Science / Pharma / Health
+    ("FDA医药", re.compile(r"\bfda\b|\bbiotech\b|\bpharma\b|clinical trial|医药|临床|新药|药企", re.I)),
+    ("减肥药GLP1", re.compile(r"eli lilly|novo nordisk|ozempic|wegovy|zepbound|glp-1|obesity|礼来|诺和诺德|减肥药|肥胖症", re.I)),
+    ("癌症抗癌", re.compile(r"\bcancer\b|tumor|oncology|癌症|肿瘤|抗癌", re.I)),
+    ("疫苗免疫", re.compile(r"vaccine|virus|measles|flu|immune|疫苗|病毒|传染病|免疫", re.I)),
+    ("基因脑科学", re.compile(r"crispr|\bgene\b|dna|neuroscience|alzheimer|brain|基因|脑科学|神经|阿尔茨海默", re.I)),
+    ("气候环境", re.compile(r"climate|carbon|warming|glacier|ocean|气候|碳排放|环保", re.I)),
+    ("睡眠健康", re.compile(r"\bsleep\b|insomnia|longevity|aging|anti-aging|睡眠|失眠|抗衰|长寿|衰老", re.I)),
+    ("饮食营养", re.compile(r"nutrition|diet|vitamin|gut|protein|alcohol|营养|饮食|维生素|肠道|饮酒|咖啡", re.I)),
+    ("心理压力", re.compile(r"mental health|anxiety|depression|stress|therapy|burnout|心理|焦虑|抑郁|压力|情绪|职场倦怠", re.I)),
+    ("运动康复", re.compile(r"exercise|workout|running|back pain|muscle|fitness|运动|健身|腰痛|康复|心血管", re.I)),
+
+    # Gadgets / Gaming / Entertainment / Sports
+    ("数码硬件", re.compile(r"headphone|earbuds|camera|wearable|smartwatch|smart glasses|gpu|monitor|智能眼镜|耳机|相机|手表|平板|路由器|效率工具", re.I)),
+    ("任天堂", re.compile(r"\bnintendo\b|switch\s*2?|zelda|mario|pokemon|任天堂|宝可梦", re.I)),
+    ("Steam游戏", re.compile(r"\bsteam\b|\bvalve\b|pc game|epic games|游戏开发|独立游戏", re.I)),
+    ("主机大作", re.compile(r"playstation|\bps5\b|\bxbox\b|\bgta\b|rockstar|sony|blizzard|mihoyo|capcom|索尼|暴雪|米哈游|卡普空|主机游戏", re.I)),
+    ("影音流媒体", re.compile(r"\bnetflix\b|\bdisney\b|\bhbo\b|hollywood|box office|oscar|letterboxd|电影|票房|好莱坞|剧集|流媒体", re.I)),
+    ("动漫二次元", re.compile(r"\banime\b|\bmanga\b|vtuber|动画|漫画|番剧|二次元", re.I)),
+    ("NBA", re.compile(r"(?<![a-z])nba(?![a-z])|\blakers\b|\bwarriors\b|\bceltics\b|\bknicks\b|\bnuggets\b|篮球|掘金|湖人|勇士|尼克", re.I)),
+    ("足球英超", re.compile(r"premier league|champions league|\bfifa\b|world cup|arsenal|liverpool|chelsea|manchester|real madrid|barcelona|英超|欧冠|世界杯|足球|曼联|利物浦|皇马", re.I)),
+    ("F1赛车", re.compile(r"formula\s*1|(?<![a-z])f1(?![a-z])|verstappen|hamilton|ferrari|red bull|mclaren|红牛|迈凯伦|法拉利|赛车", re.I)),
+    ("综合体育", re.compile(r"\bnfl\b|\bmlb\b|\bnhl\b|tennis|olympic|baseball|golf|网球|棒球|奥运|高尔夫|美职棒", re.I)),
 ]
 
 _MARKET_SCOPE_RE = re.compile(
@@ -1195,47 +1261,177 @@ def enrich_entities_sentiment_and_radar(events: list[dict]) -> list[dict]:
             if sent in ("bullish", "bearish", "risk"):
                 slot[sent] += 1
 
-    top_radar = sorted(radar.values(), key=lambda x: (-x["count"], -x["score"]))[:12]
+    top_radar = sorted(radar.values(), key=lambda x: (-x["count"], -x["score"]))[:14]
     for r in top_radar:
         r["score"] = round(r["score"], 1)
     return top_radar
 
 
-def _make_og_cover_png(path: Path, width: int = 600, height: int = 315) -> None:
-    """Write a crisp zero-dep 600x315 dark-navy brand OG cover PNG for WeChat/Feishu/X cards."""
-    rows = bytearray()
-    cx, cy = 118, height // 2
+_FONT5X7: dict[str, tuple[str, ...]] = {
+    "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
+    "B": ("11110", "10001", "10001", "11110", "10001", "10001", "11110"),
+    "C": ("01110", "10001", "10000", "10000", "10000", "10001", "01110"),
+    "D": ("11110", "10001", "10001", "10001", "10001", "10001", "11110"),
+    "E": ("11111", "10000", "10000", "11110", "10000", "10000", "11111"),
+    "F": ("11111", "10000", "10000", "11110", "10000", "10000", "10000"),
+    "G": ("01110", "10001", "10000", "10111", "10001", "10001", "01110"),
+    "H": ("10001", "10001", "10001", "11111", "10001", "10001", "10001"),
+    "I": ("11111", "00100", "00100", "00100", "00100", "00100", "11111"),
+    "J": ("00111", "00010", "00010", "00010", "10010", "10010", "01100"),
+    "K": ("10001", "10010", "10100", "11000", "10100", "10010", "10001"),
+    "L": ("10000", "10000", "10000", "10000", "10000", "10000", "11111"),
+    "M": ("10001", "11011", "10101", "10101", "10001", "10001", "10001"),
+    "N": ("10001", "11001", "10101", "10011", "10001", "10001", "10001"),
+    "O": ("01110", "10001", "10001", "10001", "10001", "10001", "01110"),
+    "P": ("11110", "10001", "10001", "11110", "10000", "10000", "10000"),
+    "Q": ("01110", "10001", "10001", "10001", "10101", "10010", "01101"),
+    "R": ("11110", "10001", "10001", "11110", "10100", "10010", "10001"),
+    "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
+    "T": ("11111", "00100", "00100", "00100", "00100", "00100", "00100"),
+    "U": ("10001", "10001", "10001", "10001", "10001", "10001", "01110"),
+    "V": ("10001", "10001", "10001", "10001", "10001", "01010", "00100"),
+    "W": ("10001", "10001", "10001", "10101", "10101", "11011", "10001"),
+    "X": ("10001", "10001", "01010", "00100", "01010", "10001", "10001"),
+    "Y": ("10001", "10001", "01010", "00100", "00100", "00100", "00100"),
+    "Z": ("11111", "00001", "00010", "00100", "01000", "10000", "11111"),
+    "0": ("01110", "10011", "10101", "10101", "11001", "10001", "01110"),
+    "1": ("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
+    "2": ("01110", "10001", "00001", "00110", "01000", "10000", "11111"),
+    "3": ("11110", "00001", "00001", "01110", "00001", "00001", "11110"),
+    "4": ("00010", "00110", "01010", "10010", "11111", "00010", "00010"),
+    "5": ("11111", "10000", "11110", "00001", "00001", "10001", "01110"),
+    "6": ("01110", "10000", "11110", "10001", "10001", "10001", "01110"),
+    "7": ("11111", "00001", "00010", "00100", "01000", "01000", "01000"),
+    "8": ("01110", "10001", "10001", "01110", "10001", "10001", "01110"),
+    "9": ("01110", "10001", "10001", "01111", "00001", "00001", "01110"),
+    "-": ("00000", "00000", "00000", "11111", "00000", "00000", "00000"),
+    "+": ("00000", "00100", "00100", "11111", "00100", "00100", "00000"),
+    ":": ("00000", "00100", "00100", "00000", "00100", "00100", "00000"),
+    ".": ("00000", "00000", "00000", "00000", "00000", "01100", "01100"),
+    "%": ("11001", "11010", "00100", "00100", "01011", "10011", "00000"),
+    "/": ("00001", "00010", "00100", "00100", "01000", "10000", "00000"),
+    "|": ("00100", "00100", "00100", "00100", "00100", "00100", "00100"),
+    " ": ("00000", "00000", "00000", "00000", "00000", "00000", "00000"),
+}
+
+
+def _make_og_cover_png(path: Path, payload: dict | None = None, width: int = 1200, height: int = 630) -> None:
+    """Write a crisp zero-dep 1200x630 dynamic daily OG cover PNG with live date & market pulse."""
+    buf = bytearray(width * height * 3)
+    # 1. Background gradient + top cyan->purple brand ribbon
     for y in range(height):
-        rows.append(0)  # PNG filter type 0
         fy = y / height
-        for x in range(width):
-            fx = x / width
-            # Deep navy gradient background (#080d1a -> #132245)
-            r = int(8 + 14 * fx + 8 * fy)
-            g = int(13 + 22 * fx + 14 * fy)
-            b = int(26 + 44 * fx + 22 * fy)
-            # Glowing badge circle on the left
-            dx, dy = x - cx, y - cy
-            d2 = dx * dx + dy * dy
-            if d2 < 5400:
-                blend = max(0.0, 1.0 - d2 / 5400.0)
-                r = min(255, int(r + 48 * blend))
-                g = min(255, int(g + 165 * blend))
-                b = min(255, int(b + 220 * blend))
-            # Crisp stylized signal bars on the right
-            if 220 <= x <= 545:
-                if (96 <= y <= 116 and x <= 480) or (142 <= y <= 156 and x <= 525) or (176 <= y <= 190 and x <= 445) or (210 <= y <= 224 and x <= 390):
-                    if y <= 116:
-                        r, g, b = 56, 189, 248
-                    else:
-                        r, g, b = 148, 178, 218
-            rows.extend((r, g, b))
+        row_off = y * width * 3
+        if y < 12:
+            for x in range(width):
+                fx = x / width
+                p = row_off + x * 3
+                buf[p] = int(14 + 154 * fx)
+                buf[p + 1] = int(165 - 80 * fx)
+                buf[p + 2] = int(233 + 14 * fx)
+        else:
+            base_r = int(8 + 10 * fy)
+            base_g = int(13 + 15 * fy)
+            base_b = int(26 + 28 * fy)
+            for x in range(width):
+                fx = x / width
+                p = row_off + x * 3
+                buf[p] = base_r + int(12 * fx)
+                buf[p + 1] = base_g + int(18 * fx)
+                buf[p + 2] = base_b + int(34 * fx)
+
+    def fill_rect(x0: int, y0: int, w: int, h: int, col: tuple[int, int, int]) -> None:
+        r, g, b = col
+        x1 = min(width, max(0, x0 + w))
+        y1 = min(height, max(0, y0 + h))
+        xs = max(0, x0)
+        for yy in range(max(0, y0), y1):
+            off = yy * width * 3
+            for xx in range(xs, x1):
+                p = off + xx * 3
+                buf[p] = r
+                buf[p + 1] = g
+                buf[p + 2] = b
+
+    def draw_text(text: str, x0: int, y0: int, scale: int, col: tuple[int, int, int]) -> None:
+        cx = x0
+        for ch in text.upper():
+            glyph = _FONT5X7.get(ch, _FONT5X7[" "])
+            for gy, row_str in enumerate(glyph):
+                for gx, bit in enumerate(row_str):
+                    if bit == "1":
+                        fill_rect(cx + gx * scale, y0 + gy * scale, scale, scale, col)
+            cx += 6 * scale
+
+    # 2. Left glowing circle + crisp lightning bolt mark
+    cx_c, cy_c = 152, 210
+    for y in range(110, 310):
+        off = y * width * 3
+        dy2 = (y - cy_c) ** 2
+        for x in range(52, 252):
+            d2 = (x - cx_c) ** 2 + dy2
+            if d2 < 9000:
+                blend = max(0.0, 1.0 - d2 / 9000.0)
+                p = off + x * 3
+                buf[p] = min(255, int(buf[p] + 45 * blend))
+                buf[p + 1] = min(255, int(buf[p + 1] + 165 * blend))
+                buf[p + 2] = min(255, int(buf[p + 2] + 225 * blend))
+    # Stylized bolt
+    fill_rect(136, 150, 32, 16, (240, 249, 255))
+    fill_rect(126, 166, 34, 16, (240, 249, 255))
+    fill_rect(116, 182, 68, 18, (240, 249, 255))
+    fill_rect(146, 200, 32, 18, (240, 249, 255))
+    fill_rect(136, 218, 30, 18, (240, 249, 255))
+    fill_rect(128, 236, 24, 18, (240, 249, 255))
+
+    # 3. Dynamic Brand Title + Date + Feed Stats
+    p = payload or {}
+    gen_at = str(p.get("generated_at") or datetime.now().strftime("%Y-%m-%d %H:%M"))
+    feeds_ok = int(p.get("feeds_ok") or 102)
+    uniq = int((p.get("stats") or {}).get("unique_events") or len(p.get("events") or []))
+    draw_text("SIGNAL BRIEF", 280, 128, 10, (238, 243, 251))
+    draw_text(f"{gen_at}  GMT+8", 284, 224, 5, (56, 189, 248))
+    draw_text(f"{feeds_ok} FEEDS  |  13 CHANNELS  |  {uniq} SIGNALS", 284, 280, 4, (148, 178, 218))
+
+    # 4. Dynamic Live Market Pulse Cards (SPX, NDX, GOLD, BTC)
+    mkt = p.get("market_ticker") or []
+    wanted = [("^GSPC", "SPX 500"), ("^IXIC", "NASDAQ"), ("GC=F", "GOLD"), ("BTC-USD", "BITCOIN")]
+    cards = []
+    for sym, lbl in wanted:
+        hit = next((m for m in mkt if m.get("symbol") == sym), None)
+        if hit:
+            cards.append((lbl, float(hit.get("pct", 0.0))))
+    if not cards:
+        cards = [("SPX 500", 0.0), ("NASDAQ", 0.0), ("GOLD", 0.0), ("BITCOIN", 0.0)]
+
+    card_w = 248
+    gap = 24
+    start_x = 68
+    card_y = 374
+    for idx, (lbl, pct) in enumerate(cards[:4]):
+        bx = start_x + idx * (card_w + gap)
+        fill_rect(bx, card_y, card_w, 138, (15, 23, 42))
+        fill_rect(bx, card_y, card_w, 4, (35, 49, 82))
+        bar_col = (244, 63, 94) if pct >= 0 else (34, 197, 94)
+        fill_rect(bx, card_y + 130, card_w, 8, bar_col)
+        draw_text(lbl, bx + 20, card_y + 24, 4, (139, 158, 192))
+        sign = "+" if pct >= 0 else "-"
+        draw_text(f"{sign}{abs(pct):.2f}%", bx + 20, card_y + 70, 5, bar_col)
+
+    draw_text("SIGNAL-BRIEF-E8I.PAGES.DEV  |  30M LIVE", 68, 558, 4, (100, 120, 156))
+
+    # Encode RGB buffer to PNG
+    raw_rows = bytearray()
+    stride = width * 3
+    for y in range(height):
+        raw_rows.append(0)
+        raw_rows.extend(buf[y * stride : (y + 1) * stride])
 
     def chunk(ctype: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
 
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(rows), 6)) + chunk(b"IEND", b"")
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw_rows), 6)) + chunk(b"IEND", b"")
     path.write_bytes(png)
 
 
@@ -1272,7 +1468,7 @@ def write_pwa_app_bundle(
         json.dumps(_PWA_MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (app_dir / "icon.svg").write_text(_PWA_ICON_SVG, encoding="utf-8")
-    _make_og_cover_png(app_dir / "og-cover.png")
+    _make_og_cover_png(app_dir / "og-cover.png", payload_with_dates)
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
     (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
     write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url="https://signal-brief-e8i.pages.dev/")

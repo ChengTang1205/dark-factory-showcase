@@ -50,6 +50,18 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
     --code-bg: #f8fafc; --shadow: 0 6px 20px rgba(15,23,42,0.06);
     --up: #dc2626; --down: #15803d;
   }
+  [data-theme="sepia"] {
+    --bg: #f4eee1; --surface: #fcf8ef; --surface-2: #efe7d6; --border: #dcd0b8;
+    --text: #2a2118; --muted: #695a49; --muted-2: #8c7b67;
+    --accent: #b45309; --accent-soft: rgba(180,83,9,0.10);
+    --green: #166534; --green-soft: rgba(22,101,52,0.10);
+    --amber: #9a3412; --amber-soft: rgba(154,52,18,0.11);
+    --purple: #6b21a8; --purple-soft: rgba(107,33,168,0.09);
+    --red: #b91c1c; --red-soft: rgba(185,28,28,0.10);
+    --teal: #115e59; --teal-soft: rgba(17,94,89,0.10);
+    --code-bg: #f3ead8; --shadow: 0 6px 18px rgba(74,55,32,0.07);
+    --up: #b91c1c; --down: #166534;
+  }
   [data-mkt-scheme="intl"] { --up: var(--green); --down: var(--red); }
   * { box-sizing: border-box; }
   body {
@@ -431,7 +443,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   }
   .entity-banner.show { display: flex; }
 
-  /* De-Pilled Editorial Magazine Cards */
+  /* De-Pilled Editorial Magazine Cards + Hero Cover Lead + Media Brand Badges */
   .list { display: flex; flex-direction: column; gap: 10px; }
   .ev-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
@@ -439,15 +451,48 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   }
   .ev-card:hover { border-color: var(--accent); }
   .ev-card.hot { border-left: 3.5px solid var(--amber); }
+  .ev-card.hero-lead {
+    position: relative; overflow: hidden; padding: 18px 18px 15px;
+    background: linear-gradient(155deg, rgba(56,189,248,0.11) 0%, var(--surface) 44%, rgba(168,85,247,0.07) 100%);
+    border: 1.5px solid rgba(56,189,248,0.48); box-shadow: var(--shadow);
+  }
+  .ev-card.hero-lead::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--purple));
+  }
+  .ev-card.hero-lead.read { opacity: 0.82; }
+  .hero-kicker {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 900;
+    color: #051320; background: linear-gradient(90deg, #38bdf8, #818cf8);
+    padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; letter-spacing: 0.02em;
+  }
+  .ev-card.hero-lead .ev-title { font-size: 20px; font-weight: 900; line-height: 1.36; margin: 4px 0 7px; }
+  [data-font="lg"] .ev-card.hero-lead .ev-title { font-size: 22px; }
+  .hero-bullets {
+    margin: 8px 0 10px; padding: 9px 12px 9px 26px; border-radius: 10px;
+    background: var(--code-bg); border: 1px solid var(--border);
+    font-size: 13px; color: var(--text); line-height: 1.56;
+  }
+  .hero-bullets li { margin: 2px 0; }
+  .hero-src-pills { display: flex; gap: 5px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .hero-src-pill {
+    font-size: 10.8px; font-weight: 700; color: var(--muted); background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 6px; padding: 1px 7px;
+  }
   .ev-card.pref-hit { box-shadow: inset 0 0 0 1px rgba(56,189,248,0.28); }
   .ev-card.kbd-focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .ev-card.read { opacity: 0.48; }
+  .ev-card.read { opacity: 0.52; }
   .ev-meta-row {
     display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
     font-size: 11.8px; color: var(--muted); margin-bottom: 5px;
   }
-  .ev-meta-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-  .ev-src { color: var(--text); font-weight: 700; opacity: 0.88; }
+  .ev-meta-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .src-badge {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px;
+    padding: 0 4px; border-radius: 5px; font-size: 10px; font-weight: 900; color: #fff;
+    letter-spacing: -0.02em; line-height: 1; flex-shrink: 0;
+  }
+  .ev-src { color: var(--text); font-weight: 700; opacity: 0.9; }
   .ev-fresh { color: var(--green); font-weight: 700; }
   .ev-hot-txt { color: var(--amber); font-weight: 800; }
   .ev-new-dot {
@@ -477,6 +522,19 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
   }
   .impact-strip strong { color: var(--accent); }
   .ev-snip { font-size: 13px; color: var(--muted); margin: 0 0 7px; line-height: 1.54; }
+  .ev-snip.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ev-snip.clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Top 5 Daily Reading Progress Strip */
+  .read-prog-wrap { margin: 0 0 9px; }
+  .read-prog-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.2px; font-weight: 700; color: var(--muted); margin-bottom: 4px;
+  }
+  .read-prog-meta.done { color: var(--green); }
+  .read-prog-track { height: 5px; border-radius: 99px; background: var(--code-bg); overflow: hidden; border: 1px solid var(--border); }
+  .read-prog-fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.3s ease; }
+  .top5-item.done .top5-a { opacity: 0.62; text-decoration: line-through; }
+  .top5-item.done .top5-num { color: var(--green); }
   .ev-foot {
     display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
     margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(139,158,192,0.18);
@@ -839,8 +897,8 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
           <button data-view="wire">⚡ 电报</button>
         </div>
         <div class="seg" id="sortGroup" title="切换排序方式">
+          <button data-sort="signal">✨ 精选</button>
           <button data-sort="time">🕒 最新</button>
-          <button data-sort="signal">🔥 推荐</button>
         </div>
         <button type="button" class="filter-toggle-btn" id="filterToggleBtn" aria-expanded="false">
           🎛️ 筛选 <span class="filter-badge" id="filterBadge" style="display:none;">0</span> ▾
@@ -909,6 +967,10 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
         <div class="side-head">
           <span class="side-title">📌 今日 5 大必看</span>
           <button class="act-btn" id="copyTop5Btn">📤 复制</button>
+        </div>
+        <div class="read-prog-wrap" id="top5ProgWrap">
+          <div class="read-prog-meta" id="top5ProgText"><span>今日必读进度</span><span class="mono">0 / 5</span></div>
+          <div class="read-prog-track"><div class="read-prog-fill" id="top5ProgFill"></div></div>
         </div>
         <ol class="top5-list" id="top5List"></ol>
       </section>
@@ -1020,7 +1082,7 @@ const IS_STANDALONE_APP = __STANDALONE_BOOL__;
 let D = JSON.parse(document.getElementById("brief-data").textContent);
 const BASE_DOC_TITLE = D.title || "信号早报";
 
-const SORT_KEY = "daily_brief_sort_v1";
+const SORT_KEY = "daily_brief_sort_v2";
 const PREF_KEY = "daily_brief_prefs_v1";
 const TRANS_KEY = "daily_brief_trans_v1";
 const VIEW_KEY = "daily_brief_view_v2";
@@ -1029,6 +1091,7 @@ const SAVED_KEY = "daily_brief_saved_v1";
 const LAST_VISIT_KEY = "daily_brief_last_visit_v1";
 const PAT_KEY = "daily_brief_gh_pat_v1";
 const FONT_KEY = "daily_brief_font_v1";
+const THEME_KEY = "daily_brief_theme_v1";
 const ONBOARD_KEY = "daily_brief_onboarded_v1";
 const TK_PAUSE_KEY = "daily_brief_tk_paused_v1";
 
@@ -1048,15 +1111,19 @@ let forceGlobalDigest = false;
 let pendingUpdatePayload = null;
 let lastSilentPollMs = Date.now();
 
-let sortMode = localStorage.getItem(SORT_KEY) === "signal" ? "signal" : "time";
-let transMode = ["bi", "zh", "orig"].includes(localStorage.getItem(TRANS_KEY)) ? localStorage.getItem(TRANS_KEY) : "bi";
 let viewMode = localStorage.getItem(VIEW_KEY) === "wire" ? "wire" : "card";
+let sortMode = localStorage.getItem(SORT_KEY)
+  ? (localStorage.getItem(SORT_KEY) === "time" ? "time" : "signal")
+  : (viewMode === "wire" ? "time" : "signal");
+let transMode = ["bi", "zh", "orig"].includes(localStorage.getItem(TRANS_KEY)) ? localStorage.getItem(TRANS_KEY) : "bi";
 let mktScheme = localStorage.getItem(MKT_KEY) === "intl" ? "intl" : "cn";
 let fontSize = localStorage.getItem(FONT_KEY) === "lg" ? "lg" : "std";
+let themeMode = ["dark", "sepia", "light"].includes(localStorage.getItem(THEME_KEY)) ? localStorage.getItem(THEME_KEY) : "dark";
 let tickerPaused = localStorage.getItem(TK_PAUSE_KEY) === "1";
 let lastTickerSig = "";
 let srcLang = "all";
 
+document.documentElement.setAttribute("data-theme", themeMode);
 document.documentElement.setAttribute("data-mkt-scheme", mktScheme);
 document.documentElement.setAttribute("data-font", fontSize);
 const readIds = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
@@ -1247,10 +1314,58 @@ function getEventDisplay(ev) {
   return { primaryTitle: ev.title_zh, subTitle: ev.title, snippet: hasSnipZh ? ev.snippet_zh : ev.snippet };
 }
 
+function syncThemeBtn() {
+  document.documentElement.setAttribute("data-theme", themeMode);
+  const btn = document.getElementById("themeBtn");
+  const lbl = themeMode === "dark" ? "暗夜" : (themeMode === "sepia" ? "纸感护眼" : "浅色");
+  if (btn) btn.textContent = `🌓 切换主题（当前：${lbl}）`;
+}
+function cycleTheme() {
+  const order = ["dark", "sepia", "light"];
+  themeMode = order[(order.indexOf(themeMode) + 1) % order.length];
+  localStorage.setItem(THEME_KEY, themeMode);
+  syncThemeBtn();
+  const names = { dark: "🌙 已切换深空暗夜主题", sepia: "📜 已切换纸感护眼暖色调", light: "☀️ 已切换极简浅色主题" };
+  toast(names[themeMode]);
+}
+
+const SOURCE_BRANDS = {
+  "WSJ Markets": ["WSJ", "#b45309"], "CNBC Top News": ["CNBC", "#0369a1"], "CNBC Markets": ["CNBC", "#0284c7"],
+  "CNBC Tech": ["CNBC", "#0284c7"], "BBC World": ["BBC", "#b91c1c"], "BBC中文": ["BBC", "#b91c1c"],
+  "BBC Health": ["BBC", "#be123c"], "BBC Sport": ["BBC", "#ca8a04"], "BBC Football": ["BBC", "#ca8a04"],
+  "NYT World": ["NYT", "#334155"], "纽约时报中文": ["NYT", "#334155"], "NYT Health": ["NYT", "#334155"],
+  "FT中文网": ["FT", "#9a3412"], "Federal Reserve Press": ["FED", "#1e3a8a"],
+  "华尔街见闻": ["华", "#1d4ed8"], "IT之家": ["IT", "#dc2626"], "量子位": ["量", "#7c3aed"],
+  "The Block": ["TB", "#4338ca"], "PANews 中文": ["PA", "#0d9488"], "深潮 TechFlow": ["潮", "#0f766e"],
+  "Hacker News Frontpage": ["HN", "#ea580c"], "TechCrunch AI": ["TC", "#15803d"], "OpenAI News": ["AI", "#0f766e"],
+  "The Verge AI": ["VG", "#be185d"], "The Verge Tech": ["VG", "#be185d"], "MIT Tech Review": ["MIT", "#991b1b"],
+  "IGN All": ["IGN", "#dc2626"], "游研社": ["游", "#059669"], "机核 GCORES": ["机", "#d97706"],
+  "巴哈姆特 GNN": ["巴", "#0284c7"], "Autosport F1": ["F1", "#dc2626"], "Yahoo Sports": ["YS", "#6d28d9"],
+  "Electrek": ["EV", "#16a34a"], "CarNewsChina": ["车", "#0284c7"], "BleepingComputer": ["BC", "#1e40af"],
+  "GitHub Blog": ["GH", "#334155"], "OSCHINA 开源中国": ["OS", "#15803d"], "白鲸出海": ["鲸", "#0369a1"],
+  "Product Hunt": ["PH", "#ea580c"], "9to5Mac": ["Mac", "#334155"], "少数派 (sspai)": ["少", "#dc2626"],
+  "爱范儿 (ifanr)": ["范", "#0f172a"], "钛媒体": ["钛", "#1d4ed8"], "英为财情中文": ["英", "#0369a1"],
+  "中新网财经": ["中", "#b91c1c"], "德国之声中文 DW": ["DW", "#0369a1"], "法广中文 RFI": ["RFI", "#dc2626"],
+};
+const CAT_BADGE_COLORS = {
+  finance: "#0284c7", ai_tech: "#7c3aed", ev_auto: "#16a34a", dev_sec: "#1e40af",
+  startup: "#ea580c", world: "#b91c1c", science: "#0d9488", crypto: "#d97706",
+  cn: "#be123c", gadgets: "#475569", gaming: "#9333ea", health: "#059669", sports: "#ca8a04",
+};
+function sourceBadge(src, cat) {
+  const hit = SOURCE_BRANDS[src];
+  if (hit) return `<span class="src-badge mono" style="background:${hit[1]};">${esc(hit[0])}</span>`;
+  const ch = Array.from(String(src || "N").trim())[0] || "N";
+  const col = CAT_BADGE_COLORS[cat] || "#334155";
+  return `<span class="src-badge" style="background:${col};">${esc(ch.toUpperCase())}</span>`;
+}
+
 function computeSignal(ev, customKws) {
   const nowSec = Math.max(Date.now() / 1000, D.generated_ts || 0);
   const ageH = ev.published_ts > 0 ? Math.max(0, (nowSec - ev.published_ts) / 3600) : 12;
-  const freshFactor = 0.65 + 0.35 / (1.0 + ageH / 24.0);
+  // Breaking freshness boost: stories < 2h get up to +35% lift so breaking news surfaces cleanly in ✨精选
+  const breakingBoost = ageH < 2 ? (1.0 + 0.35 * (1.0 - ageH / 2.0)) : 1.0;
+  const freshFactor = (0.65 + 0.35 / (1.0 + ageH / 24.0)) * breakingBoost;
   const resonance = ev.resonance || 1.0;
   const avgWeight = ev.avg_weight || 1.0;
   const baseKwFactor = 1.0 + Math.min(0.6, (ev.base_kw_hits || 0) * 0.12);
@@ -1546,12 +1661,25 @@ function toggleEntity(name) {
 
 function renderTop5() {
   const top5 = getVisibleEvents("signal", true).slice(0, 5);
+  const doneCnt = top5.filter(({ ev }) => readIds.has(ev.id)).length;
+  const totalCnt = top5.length || 5;
+  const progTxt = document.getElementById("top5ProgText");
+  const progFill = document.getElementById("top5ProgFill");
+  if (progTxt && progFill) {
+    const allDone = top5.length > 0 && doneCnt >= top5.length;
+    progTxt.className = `read-prog-meta ${allDone ? "done" : ""}`;
+    progTxt.innerHTML = allDone
+      ? `<span>🎉 今日核心信号已全部掌握！</span><span class="mono">${doneCnt} / ${totalCnt}</span>`
+      : `<span>今日 3 分钟必读进度</span><span class="mono">${doneCnt} / ${totalCnt}</span>`;
+    progFill.style.width = `${Math.round((doneCnt / Math.max(1, totalCnt)) * 100)}%`;
+  }
   document.getElementById("top5List").innerHTML = top5.map(({ ev }, idx) => {
     const disp = getEventDisplay(ev);
     const meta = CAT_META[ev.category] || { short: ev.category };
+    const isDone = readIds.has(ev.id);
     return `
-      <li class="top5-item">
-        <span class="top5-num mono">${idx + 1}</span>
+      <li class="top5-item ${isDone ? "done" : ""}">
+        <span class="top5-num mono">${isDone ? "✓" : (idx + 1)}</span>
         <div style="min-width:0;flex:1;">
           <a class="top5-a" data-open-id="${esc(ev.id)}">${esc(disp.primaryTitle)}</a>
           <div class="top5-sub">${meta.short} · ${esc(ev.source)} · ${fmtRelTime(ev.published_ts)}${(ev.count || 1) >= 2 ? ` · 🔥${ev.count}篇` : ""}</div>
@@ -1783,7 +1911,9 @@ function renderList(resetPage = false) {
     });
     listEl.innerHTML = parts.join("");
   } else {
+    const showHero = (sortMode === "signal" && !query.trim() && !activeEntity && activeCat !== "saved");
     listEl.innerHTML = shown.map(({ ev, sig }, idx) => {
+      const isHero = showHero && idx === 0;
       const disp = getEventDisplay(ev);
       const isHot = (ev.count || 1) >= 2;
       const isRead = readIds.has(ev.id);
@@ -1795,11 +1925,20 @@ function renderList(resetPage = false) {
       const showSnip = !!(disp.snippet && disp.snippet.trim() && disp.snippet.trim() !== disp.primaryTitle.trim() && disp.snippet.trim() !== ev.title.trim());
       const ents = (ev.entities || []).slice(0, 4);
       const hasMoreDetail = (ev.bullets_zh && ev.bullets_zh.length) || (ev.others && ev.others.length);
+      const heroBullets = (isHero && ev.bullets_zh && ev.bullets_zh.length)
+        ? `<ul class="hero-bullets">${ev.bullets_zh.slice(0, 3).map(b => `<li>${esc(b)}</li>`).join("")}</ul>`
+        : "";
+      const heroSources = (isHero && ev.sources && ev.sources.length >= 2)
+        ? `<div class="hero-src-pills">${ev.sources.slice(0, 6).map(s => `<span class="hero-src-pill">${esc(s)}</span>`).join("")}${ev.sources.length > 6 ? `<span class="hero-src-pill">+${ev.sources.length - 6} 源</span>` : ""}</div>`
+        : "";
+      const snipCls = isHero ? "ev-snip clamp-3" : (ev.impact_zh ? "ev-snip clamp-2" : "ev-snip clamp-3");
       return `
-        <article class="ev-card ${isHot ? "hot" : ""} ${sig.isPrefHit ? "pref-hit" : ""} ${isRead ? "read" : ""} ${idx === focusedIdx ? "kbd-focus" : ""}">
+        <article class="ev-card ${isHero ? "hero-lead" : (isHot ? "hot" : "")} ${sig.isPrefHit ? "pref-hit" : ""} ${isRead ? "read" : ""} ${idx === focusedIdx ? "kbd-focus" : ""}">
+          ${isHero ? `<div class="hero-kicker">⚡ 头版头条 · ${activeCat !== "all" && CAT_META[activeCat] ? `${CAT_META[activeCat].short}最高信号` : "全网高信号焦点"}</div>` : ""}
           <div class="ev-meta-row">
             <div class="ev-meta-left">
               ${isNew ? `<span class="ev-new-dot">新</span>` : ""}
+              ${sourceBadge(ev.source, ev.category)}
               <span class="ev-src">${esc(ev.source)}</span>
               <span>·</span>
               <span class="${freshCls} js-time" data-ts="${ev.published_ts || 0}">${fmtRelTime(ev.published_ts)}</span>
@@ -1812,10 +1951,12 @@ function renderList(resetPage = false) {
               <button type="button" class="sig-chip mono ${sig.score >= 6 ? "high" : ""}" data-sig-help="1" title="${esc(sig.breakdown)}">${sig.score.toFixed(1)} ⓘ</button>
             </div>
           </div>
-          <h3 class="ev-title"><a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">${esc(disp.primaryTitle)} ↗</a></h3>
+          <h3 class="ev-title"><a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" data-ext-read="${esc(ev.id)}">${esc(disp.primaryTitle)} ↗</a></h3>
           ${disp.subTitle ? `<div class="ev-orig">${esc(disp.subTitle)}</div>` : ""}
           ${ev.impact_zh ? `<div class="impact-strip"><strong>💡 核心影响：</strong>${esc(ev.impact_zh)}</div>` : ""}
-          ${showSnip ? `<p class="ev-snip">${esc(disp.snippet)}</p>` : ""}
+          ${heroBullets}
+          ${!heroBullets && showSnip ? `<p class="${snipCls}">${esc(disp.snippet)}</p>` : ""}
+          ${heroSources}
           <div class="ev-foot">
             <div class="ent-row">
               <span class="depth-badge">${ev.content_type === "deep" ? "📚深文" : "⚡快讯"}</span>
@@ -1834,6 +1975,7 @@ function renderList(resetPage = false) {
   }
 
   listEl.querySelectorAll("[data-open-id]").forEach(el => el.addEventListener("click", () => openReaderById(el.dataset.openId)));
+  listEl.querySelectorAll("[data-ext-read]").forEach(el => el.addEventListener("click", () => markAsRead(el.dataset.extRead, false)));
   listEl.querySelectorAll("[data-card-poster]").forEach(el => el.addEventListener("click", () => openSingleCardPoster(el.dataset.cardPoster)));
   listEl.querySelectorAll("[data-ent]").forEach(el => el.addEventListener("click", () => toggleEntity(el.dataset.ent)));
   listEl.querySelectorAll("[data-save]").forEach(btn => btn.addEventListener("click", () => toggleSave(btn.dataset.save)));
@@ -1858,6 +2000,13 @@ function toggleSave(id) {
   if (savedMap[id]) { delete savedMap[id]; toast("已取消收藏"); }
   else { const ev = findEventById(id); if (ev) savedMap[id] = ev; toast("⭐ 已加入收藏（支持导出 Markdown）"); }
   saveSavedMap(); renderTabs(); renderList(false);
+}
+function markAsRead(id, rerenderList = true) {
+  if (!id || readIds.has(id)) return;
+  readIds.add(id);
+  localStorage.setItem("daily_brief_read_v1", JSON.stringify([...readIds]));
+  renderTop5();
+  if (rerenderList) renderList(false);
 }
 function toggleRead(id) {
   if (readIds.has(id)) readIds.delete(id); else readIds.add(id);
@@ -1887,6 +2036,7 @@ function openReaderById(id) {
   const ev = findEventById(id);
   if (!ev) return;
   openReaderId = id;
+  markAsRead(id, false);
   const sig = computeSignal(ev, parseCustomKws(prefs.customKwRaw));
   const disp = getEventDisplay(ev);
   const isSaved = !!savedMap[id];
@@ -1998,7 +2148,7 @@ function buildCmdCommands() {
     { group: "⚡ 快捷操作", label: viewMode === "wire" ? "📰 切换至杂志卡片视图" : "⚡ 切换至 7×24 电报时间轴视图", sub: "视图", kw: "wire card 电报 杂志 视图", run: () => { viewMode = viewMode === "wire" ? "card" : "wire"; localStorage.setItem(VIEW_KEY, viewMode); renderList(true); } },
     { group: "⚡ 快捷操作", label: "🖼️ 生成今日早报高清长图海报", sub: "分享", kw: "poster 海报 长图 微信", run: () => { posterMode = "brief"; posterLightMode = document.documentElement.getAttribute("data-theme") === "light"; renderActivePoster(); document.getElementById("posterModal").classList.add("open"); } },
     { group: "⚡ 快捷操作", label: "🔤 切换标准 / 舒适大字号", sub: fontSize === "lg" ? "当前大字" : "当前标准", kw: "font 大字 字号 阅读", run: toggleFontSize },
-    { group: "⚡ 快捷操作", label: "🌓 切换深色 / 浅色主题", sub: "外观", kw: "theme dark light 主题 深色 浅色", run: () => { const c = document.documentElement.getAttribute("data-theme"); document.documentElement.setAttribute("data-theme", c === "dark" ? "light" : "dark"); } },
+    { group: "⚡ 快捷操作", label: "🌓 切换暗夜 / 纸感护眼 / 浅色主题", sub: "外观", kw: "theme dark light sepia 主题 深色 浅色 护眼 纸感", run: cycleTheme },
     { group: "⚡ 快捷操作", label: "📋 导出收藏夹 Markdown", sub: `${Object.keys(savedMap).length} 条`, kw: "export markdown 收藏 notion obsidian", run: () => document.getElementById("exportSavedMdBtn").click() },
     { group: "⚡ 快捷操作", label: "🔄 检查云端最新早报", sub: "刷新", kw: "refresh 刷新 更新", run: () => document.getElementById("refreshNowBtn").click() },
   ];
@@ -2384,7 +2534,7 @@ function openSingleCardPoster(id) {
   if (!ev) return;
   posterMode = "card";
   posterCardEventId = id;
-  posterLightMode = document.documentElement.getAttribute("data-theme") === "light";
+  posterLightMode = themeMode !== "dark";
   renderSingleCardPosterPng(ev);
   document.getElementById("posterModal").classList.add("open");
 }
@@ -2518,7 +2668,7 @@ document.getElementById("prefCustomToggle").addEventListener("click", () => {
 
 document.getElementById("posterBtn").addEventListener("click", () => {
   posterMode = "brief";
-  posterLightMode = document.documentElement.getAttribute("data-theme") === "light";
+  posterLightMode = themeMode !== "dark";
   renderActivePoster(); document.getElementById("posterModal").classList.add("open");
 });
 document.getElementById("closePosterBtn").addEventListener("click", () => document.getElementById("posterModal").classList.remove("open"));
@@ -2555,14 +2705,16 @@ document.getElementById("signalInfoBtn").addEventListener("click", () => documen
 document.getElementById("closeInfoBtn").addEventListener("click", () => document.getElementById("signalInfoPanel").classList.remove("open"));
 document.getElementById("refreshCfgBtn").addEventListener("click", () => document.getElementById("refreshPanel").classList.toggle("open"));
 document.getElementById("closePanelBtn").addEventListener("click", () => document.getElementById("refreshPanel").classList.remove("open"));
-document.getElementById("themeBtn").addEventListener("click", () => {
-  const cur = document.documentElement.getAttribute("data-theme");
-  document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
-});
+document.getElementById("themeBtn").addEventListener("click", cycleTheme);
 
 document.getElementById("clearEntityBtn").addEventListener("click", () => toggleEntity(""));
 document.querySelectorAll("#viewGroup button").forEach(b => b.addEventListener("click", () => {
-  viewMode = b.dataset.view; localStorage.setItem(VIEW_KEY, viewMode); renderList(true);
+  viewMode = b.dataset.view;
+  localStorage.setItem(VIEW_KEY, viewMode);
+  // Smart ergonomic default: Wire uses newest timeline, Magazine uses curated signal
+  sortMode = viewMode === "wire" ? "time" : "signal";
+  localStorage.setItem(SORT_KEY, sortMode);
+  renderList(true);
 }));
 document.querySelectorAll("#sortGroup button").forEach(b => b.addEventListener("click", () => {
   sortMode = b.dataset.sort; localStorage.setItem(SORT_KEY, sortMode); renderList(true);
@@ -2732,7 +2884,7 @@ document.querySelectorAll("#mobileNav .mnav-btn").forEach(btn => btn.addEventLis
   const target = btn.dataset.mnav;
   const side = document.getElementById("sideCol");
   if (target === "home") {
-    activeCat = "all"; viewMode = "card"; side.classList.remove("m-hide", "m-show-all");
+    activeCat = "all"; viewMode = "card"; sortMode = "signal"; side.classList.remove("m-hide", "m-show-all");
     renderTabs(); renderDigest(); renderList(true); window.scrollTo({ top: 0, behavior: "smooth" });
   } else if (target === "wire") {
     activeCat = "all"; viewMode = "wire"; sortMode = "time"; side.classList.add("m-hide"); side.classList.remove("m-show-all");
@@ -2905,6 +3057,7 @@ function applyUrlParams() {
 }
 applyUrlParams();
 syncFontBtn();
+syncThemeBtn();
 initOnboarding();
 
 setInterval(() => {
@@ -2976,17 +3129,20 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
     og_desc = html.escape(
         (dig.get("summary") or "每30分钟自动聚合全球13大领域中英文一手信源，去重降噪与实时双语精译。")[:180]
     )
+    og_ver = html.escape(str(payload.get("date") or payload.get("generated_ts") or "v9"))
     og_head = (
         f'<meta name="description" content="{og_desc}" />\n'
         f'<meta property="og:type" content="website" />\n'
         f'<meta property="og:title" content="{og_title}" />\n'
         f'<meta property="og:description" content="{og_desc}" />\n'
-        f'<meta property="og:image" content="https://signal-brief-e8i.pages.dev/og-cover.png" />\n'
+        f'<meta property="og:image" content="https://signal-brief-e8i.pages.dev/og-cover.png?v={og_ver}" />\n'
+        f'<meta property="og:image:width" content="1200" />\n'
+        f'<meta property="og:image:height" content="630" />\n'
         f'<meta property="og:url" content="https://signal-brief-e8i.pages.dev/" />\n'
         f'<meta name="twitter:card" content="summary_large_image" />\n'
         f'<meta name="twitter:title" content="{og_title}" />\n'
         f'<meta name="twitter:description" content="{og_desc}" />\n'
-        f'<meta name="twitter:image" content="https://signal-brief-e8i.pages.dev/og-cover.png" />\n'
+        f'<meta name="twitter:image" content="https://signal-brief-e8i.pages.dev/og-cover.png?v={og_ver}" />\n'
     )
     pwa_head = (
         '<link rel="manifest" href="./manifest.json" />\n'
