@@ -1,6 +1,12 @@
 name = "signal-brief-cron"
 main = "src/index.js"
-compatibility_date = "2025-11-01"
+compatibility_date = "2026-12-08"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
 
 [triggers]
 # Exact 30-minute cron on Cloudflare edge (<1ms CPU, 1 subrequest -> 100% Free Tier!)
