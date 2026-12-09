@@ -1110,6 +1110,7 @@
 <script>
 const AI_URL = "https://signal-brief-ai.signal-brief-ctang.workers.dev/ask";
 const SUB_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/subscribe";
+const QUOTES_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/quotes";
 const DATA_BASE = location.pathname.includes("/design-") ? ".." : ".";
 
 const CATS = [
@@ -1540,6 +1541,8 @@ function renderTapeAndMarket(isLiveTick = false) {
   if (tape._syncArrows) tape._syncArrows();
 
   document.getElementById("mktCard").style.display = "block";
+  const refBtn = document.getElementById("mktRefreshBtn");
+  if (refBtn) refBtn.style.display = "inline-flex";
   const timeTxt = D._quotesLiveTime || (D.generated_at ? D.generated_at.slice(11, 16) : "LIVE");
   document.getElementById("mktTime").innerHTML = D._quotesLiveTime
     ? `<span class="mkt-live-dot"></span>实时 ${esc(timeTxt)}`
@@ -2561,6 +2564,44 @@ if ("serviceWorker" in navigator && !location.pathname.includes("/design-")) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
+// 60-Second Live Edge Market Quotes Auto-Refresh (pauses when tab is hidden)
+let quotesBusy = false;
+let lastQuotesFetchAt = 0;
+async function refreshLiveQuotes(manual = false) {
+  if (!D || quotesBusy) return;
+  if (!manual && document.visibilityState === "hidden") return;
+  quotesBusy = true;
+  const btn = document.getElementById("mktRefreshBtn");
+  if (manual && btn) { btn.textContent = "刷新中"; btn.disabled = true; }
+  try {
+    const u = manual ? `${QUOTES_URL}?force=1` : QUOTES_URL;
+    const r = await fetch(u, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && Array.isArray(j.quotes) && j.quotes.length >= 10) {
+        D.market_ticker = j.quotes;
+        if (j.pulse && Object.keys(j.pulse).length) D.market_pulse = j.pulse;
+        D._quotesLiveTime = j.updated_hhmm || fmtHHMM(j.updated_ts);
+        lastQuotesFetchAt = Date.now();
+        renderTapeAndMarket(true);
+        if (manual) toast(`已刷新 ${j.quotes.length} 个实时行情 (${D._quotesLiveTime})`);
+      }
+    }
+  } catch {
+    if (manual) toast("实时行情暂不可达，已保留最近快照");
+  } finally {
+    quotesBusy = false;
+    if (btn) { btn.textContent = "刷新"; btn.disabled = false; }
+  }
+}
+document.getElementById("mktRefreshBtn").addEventListener("click", () => refreshLiveQuotes(true));
+setInterval(() => refreshLiveQuotes(false), 60000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - lastQuotesFetchAt > 60000) {
+    refreshLiveQuotes(false);
+  }
+});
+
 // Boot + ?event=<id> Deep-Link Auto-Open
 fetch(`${DATA_BASE}/data/latest.json?t=${Math.floor(Date.now() / 60000)}`)
   .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
@@ -2569,6 +2610,7 @@ fetch(`${DATA_BASE}/data/latest.json?t=${Math.floor(Date.now() / 60000)}`)
     document.getElementById("brandStatus").textContent = `${D.feeds_ok}/${D.feeds_total} 源 · ${D.generated_at}`;
     if (D.audio_duration_sec) document.getElementById("audioBtnTxt").textContent = `听早报 ${fmtDur(D.audio_duration_sec)}`;
     renderAll();
+    setTimeout(() => refreshLiveQuotes(false), 600);
     const evParam = new URLSearchParams(location.search).get("event");
     if (evParam) {
       if (findEv(evParam)) {
