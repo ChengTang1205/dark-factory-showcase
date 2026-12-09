@@ -700,6 +700,30 @@
   .cal-item:hover .cal-t { color: var(--brand); }
   .cal-t { font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
   .cal-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .cal-cd {
+    display: inline-block; font-size: 10.5px; font-weight: 800; padding: 1px 5px;
+    border-radius: 3px; background: var(--surface-subtle); color: var(--muted); margin-left: 5px;
+  }
+  .cal-cd.urgent { background: var(--down-bg); color: var(--down); }
+  .cal-cd.soon { background: var(--brand-soft); color: var(--brand); }
+  .cal-watch {
+    display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 5px;
+    border-radius: 3px; background: var(--warn-bg); color: var(--warn); margin-left: 5px;
+  }
+  .kbd-focus {
+    outline: 2px solid var(--brand); outline-offset: -2px; background: var(--brand-soft) !important;
+  }
+  .kbd-key {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px;
+    padding: 0 6px; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface-subtle);
+    font-size: 11.5px; font-weight: 700; color: var(--ink);
+  }
+  .kbd-list { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .kbd-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--ink-2);
+  }
+  .kbd-row:last-child { border-bottom: none; padding-bottom: 0; }
 
   .sub-body { padding: 13px 15px; }
   .sub-form { display: flex; gap: 6px; margin-top: 8px; }
@@ -1292,9 +1316,30 @@
     <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
     <a data-rel="rss-featured.xml" href="./rss-featured.xml" target="_blank" rel="noopener">精选 RSS</a>
     <a data-rel="podcast.xml" href="./podcast.xml" target="_blank" rel="noopener">双人播客 RSS</a>
+    <button type="button" id="kbdHelpBtn" style="border:none;background:none;padding:0;color:inherit;cursor:pointer;font-size:inherit;">快捷键 ?</button>
     <a href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener">GitHub 开源 ↗</a>
   </div>
 </footer>
+
+<!-- Keyboard Shortcuts Modal -->
+<div class="share-mask" id="kbdMask" role="dialog" aria-label="键盘快捷键指南">
+  <div class="share-modal" style="width:min(420px,94vw);">
+    <div class="sheet-hd">
+      <strong style="font-size:13.5px;">报刊级键盘导航快捷键</strong>
+      <button type="button" class="btn" id="closeKbdBtn" style="height:28px;">关闭</button>
+    </div>
+    <div class="share-body" style="align-items:stretch;">
+      <div class="kbd-list">
+        <div class="kbd-row"><span>下一条 / 上一条要闻</span><span><kbd class="kbd-key mono">J</kbd> <kbd class="kbd-key mono">K</kbd></span></div>
+        <div class="kbd-row"><span>打开当前高亮要闻精读抽屉</span><kbd class="kbd-key mono">Enter</kbd></div>
+        <div class="kbd-row"><span>收藏 / 取消收藏当前要闻</span><kbd class="kbd-key mono">S</kbd></div>
+        <div class="kbd-row"><span>聚焦全局检索框</span><span><kbd class="kbd-key mono">/</kbd> 或 <kbd class="kbd-key mono">⌘K</kbd></span></div>
+        <div class="kbd-row"><span>关闭当前抽屉 / 弹窗</span><kbd class="kbd-key mono">Esc</kbd></div>
+        <div class="kbd-row"><span>打开 / 关闭此快捷键指南</span><kbd class="kbd-key mono">?</kbd></div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Editorial Share Card Modal -->
 <div class="share-mask" id="shareMask" role="dialog" aria-label="报刊风分享卡片">
@@ -1987,14 +2032,40 @@ function renderSidebar() {
   if (cal.length) {
     document.getElementById("calCard").style.display = "block";
     const cl = document.getElementById("calList");
-    cl.innerHTML = cal.slice(0, 5).map(c => `
-      <button type="button" class="cal-item" data-cal-open="${esc(c.event_id || "")}">
-        <div style="font-size:11px;color:var(--muted);"><span class="mono" style="color:var(--brand);font-weight:700;">${esc(c.date)}</span> · ${esc(c.tag || "")}</div>
+    const customSymSet = new Set(customTickers.map(x => x.symbol));
+    const watchLow = watchTerms.filter(t => !t.startsWith("!")).map(t => t.replace(/^\+/, "").toLowerCase());
+    cl.innerHTML = cal.slice(0, 6).map((c, idx) => {
+      let cdHtml = "";
+      if (c.days_until !== undefined && c.days_until !== null) {
+        const d = Number(c.days_until);
+        const cls = d <= 1 ? "urgent" : d <= 7 ? "soon" : "";
+        const txt = d === 0 ? "今天" : d === 1 ? "明天" : `${d}天后`;
+        cdHtml = `<span class="cal-cd mono ${cls}">${txt}</span>`;
+      }
+      const matchWatch = (c.symbols || []).some(s => customSymSet.has(s)) ||
+        (c.keywords || []).some(k => watchLow.some(w => k.toLowerCase().includes(w) || w.includes(k.toLowerCase())));
+      return `<button type="button" class="cal-item" data-cal-idx="${idx}">
+        <div style="font-size:11px;color:var(--muted);">
+          <span class="mono" style="color:var(--brand);font-weight:700;">${esc(c.date)}</span> · ${esc(c.tag || "")}${cdHtml}${matchWatch ? `<span class="cal-watch">自选相关</span>` : ""}
+        </div>
         <div class="cal-t">${esc(c.title)}</div>
         ${c.impact ? `<div class="cal-sub">${esc(c.impact)}</div>` : ""}
-      </button>
-    `).join("");
-    cl.querySelectorAll("[data-cal-open]").forEach(b => b.addEventListener("click", () => { if (b.dataset.calOpen) openSheet(b.dataset.calOpen, "brief"); }));
+      </button>`;
+    }).join("");
+    cl.querySelectorAll("[data-cal-idx]").forEach(b => b.addEventListener("click", () => {
+      const c = cal[Number(b.dataset.calIdx)];
+      if (!c) return;
+      if (c.event_id) { openSheet(c.event_id, "brief"); return; }
+      const mkt = D?.market_ticker || [];
+      const linkedSym = (c.symbols || []).find(s => mkt.some(m => m.symbol === s));
+      if (linkedSym) {
+        const hit = mkt.find(m => m.symbol === linkedSym);
+        if (hit) { openAssetSheet(hit); return; }
+      }
+      if (c.keywords && c.keywords.length) {
+        linkMarketNews({ label: c.title, q: c.keywords[0], kind: "rates" });
+      }
+    }));
   }
 }
 
@@ -3533,12 +3604,55 @@ document.getElementById("searchClearBtn").addEventListener("click", () => {
 document.getElementById("searchGoBtn").addEventListener("click", () => {
   searchRaw = document.getElementById("searchInput").value; syncSearchClear(); renderHeroAndFeed();
 });
+// Keyboard Navigation (J/K/Enter/S///?) + Shortcuts Modal
+let kbdIdx = -1;
+const getKbdRows = () => [...document.querySelectorAll("#feedBody .story-row, #feedBody .wire-row")];
+const clearKbdFocus = () => { document.querySelectorAll(".kbd-focus").forEach(el => el.classList.remove("kbd-focus")); };
+const focusKbdRow = delta => {
+  const rows = getKbdRows();
+  if (!rows.length) return;
+  clearKbdFocus();
+  kbdIdx = kbdIdx < 0 ? (delta > 0 ? 0 : rows.length - 1) : Math.max(0, Math.min(rows.length - 1, kbdIdx + delta));
+  const row = rows[kbdIdx];
+  row.classList.add("kbd-focus");
+  row.scrollIntoView({ behavior: "smooth", block: "center" });
+};
+const closeKbdModal = () => document.getElementById("kbdMask").classList.remove("open");
+const toggleKbdModal = () => document.getElementById("kbdMask").classList.toggle("open");
+document.getElementById("kbdHelpBtn").addEventListener("click", toggleKbdModal);
+document.getElementById("closeKbdBtn").addEventListener("click", closeKbdModal);
+document.getElementById("kbdMask").addEventListener("click", e => { if (e.target.id === "kbdMask") closeKbdModal(); });
+
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeShareCard(); closeAllSheets(); closeSettings(); closeMktSearchDrop(); }
+  if (e.key === "Escape") { closeKbdModal(); closeShareCard(); closeAllSheets(); closeSettings(); closeMktSearchDrop(); clearKbdFocus(); kbdIdx = -1; return; }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
     document.getElementById("searchInput").focus();
+    return;
+  }
+  const tag = (document.activeElement && document.activeElement.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (document.activeElement && document.activeElement.isContentEditable)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const sheetOpen = document.getElementById("readerSheet").classList.contains("open") || document.getElementById("assetSheet").classList.contains("open");
+  if (e.key === "?") { e.preventDefault(); toggleKbdModal(); return; }
+  if (sheetOpen || document.getElementById("kbdMask").classList.contains("open")) return;
+  if (e.key === "/") {
+    e.preventDefault();
+    document.getElementById("searchWrap").classList.add("mob-open");
+    document.getElementById("searchInput").focus();
+  } else if (e.key === "j" || e.key === "J") {
+    e.preventDefault(); focusKbdRow(1);
+  } else if (e.key === "k" || e.key === "K") {
+    e.preventDefault(); focusKbdRow(-1);
+  } else if (e.key === "Enter" && kbdIdx >= 0) {
+    const row = getKbdRows()[kbdIdx];
+    const openEl = row && (row.matches("[data-open]") ? row : row.querySelector("[data-open]"));
+    if (openEl && openEl.dataset.open) { e.preventDefault(); openSheet(openEl.dataset.open, "brief"); }
+  } else if ((e.key === "s" || e.key === "S") && kbdIdx >= 0) {
+    const row = getKbdRows()[kbdIdx];
+    const saveEl = row && row.querySelector("[data-save]");
+    if (saveEl && saveEl.dataset.save) { e.preventDefault(); toggleSave(saveEl.dataset.save); }
   }
 });
 

@@ -51,6 +51,7 @@ from brief_enhancers import (
     generate_daily_audio_mp3,
     load_feed_cache,
     merge_cross_lingual,
+    merge_structured_calendar,
     pick_best_representative,
     post_polish_ct2_zh,
     save_feed_cache,
@@ -1090,7 +1091,9 @@ def run_brief(
     hot_entities = enrich_entities_sentiment_and_radar(final_events)
     for ev in final_events:
         ev.pop("feed_style", None)
-    upcoming_calendar = daily_digest.pop("calendar", None) or build_rule_calendar(final_events)
+    today_date = datetime.now().strftime("%Y-%m-%d")
+    raw_cal = daily_digest.pop("calendar", None) or build_rule_calendar(final_events)
+    upcoming_calendar = merge_structured_calendar(today_date, raw_cal)
     arch_dir_for_trends = (app_dir / "data" / "archive") if app_dir is not None else None
     risk_pulse = compute_risk_pulse_and_trends(final_events, market_ticker, hot_entities, arch_dir=arch_dir_for_trends)
     market_pulse = compute_market_pulse(market_ticker)
@@ -1098,7 +1101,6 @@ def run_brief(
     raw_total = len(raw_articles)
     dups_collapsed = max(0, len(clean_articles) - len(final_events))
     reduction_pct = (1.0 - (len(final_events) / max(1, raw_total))) * 100.0
-    today_date = datetime.now().strftime("%Y-%m-%d")
     payload = {
         "title": cfg.get("title", "信号早报 · 全球多主题实时中文智能早报"),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),

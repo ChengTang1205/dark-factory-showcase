@@ -528,6 +528,103 @@ def build_rule_calendar(events: list[dict]) -> list[dict]:
     return out
 
 
+# Verified official global central bank & macro release schedule (federalreserve.gov, bls.gov, ecb.europa.eu, boj.or.jp)
+# Tuple: (iso_date, tag, title, impact, symbols, keywords)
+_OFFICIAL_MACRO_CALENDAR: list[tuple[str, str, str, str, list[str], list[str]]] = [
+    ("2026-12-09", "宏观", "美联储 FOMC 12 月议息决议与点阵图", "决定美股、美债收益率与美元年末定价方向（美东 14:00）", ["^TNX", "^GSPC", "DX-Y.NYB", "GC=F"], ["美联储", "美债", "降息", "标普"]),
+    ("2026-12-10", "宏观", "美国 11 月 CPI 通胀数据（BLS）", "检验通胀黏性与 2027 年利率路径（美东 08:30 / 北京 21:30）", ["^GSPC", "^IXIC", "^TNX", "GC=F"], ["通胀", "CPI", "美联储", "美股"]),
+    ("2026-12-17", "宏观", "欧洲央行 (ECB) 12 月利率决议", "欧元区货币政策与欧元汇率关键节点（CET 14:15）", ["^GDAXI", "EURUSD=X"], ["欧洲央行", "欧元", "欧洲"]),
+    ("2026-12-18", "宏观", "日本央行 (BOJ) 12 月货币政策决议", "全球套息交易、美元/日元与日经 225 核心催化", ["^N225", "JPY=X"], ["日本央行", "日元", "日经"]),
+    ("2027-01-08", "宏观", "美国 12 月非农就业报告 (NFP)", "2027 开年首份重磅就业数据，牵动降息预期（美东 08:30）", ["^GSPC", "^TNX", "DX-Y.NYB"], ["非农", "就业", "美联储", "美股"]),
+    ("2027-01-13", "宏观", "美国 12 月 CPI 通胀数据（BLS）", "检验 2026 年底通胀收官与核心物价走势", ["^GSPC", "^IXIC", "^TNX"], ["通胀", "CPI", "美联储"]),
+    ("2027-01-22", "宏观", "日本央行 (BOJ) 1 月议息与季度展望", "含季度经济与通胀展望报告，日元波动率窗口", ["^N225", "JPY=X"], ["日本央行", "日元", "日本"]),
+    ("2027-01-27", "宏观", "美联储 FOMC 1 月议息决议", "2027 年首场美联储议息会议（美东 14:00）", ["^TNX", "^GSPC", "GC=F"], ["美联储", "美债", "降息"]),
+    ("2027-02-04", "宏观", "欧洲央行 (ECB) 2 月利率决议", "2027 年欧洲央行首场货币政策会议", ["^GDAXI", "EURUSD=X"], ["欧洲央行", "欧元"]),
+    ("2027-02-05", "宏观", "美国 1 月非农就业报告 (NFP)", "检验年初美国劳动力市场冷暖（美东 08:30）", ["^GSPC", "^TNX"], ["非农", "就业", "美股"]),
+    ("2027-02-11", "宏观", "美国 1 月 CPI 通胀数据（BLS）", "年初通胀口径更新与核心服务价格焦点", ["^GSPC", "^TNX", "GC=F"], ["通胀", "CPI", "美联储"]),
+    ("2027-03-05", "宏观", "美国 2 月非农就业报告 (NFP)", "3 月 FOMC 议息前最关键就业指标", ["^GSPC", "^TNX"], ["非农", "就业", "美联储"]),
+    ("2027-03-10", "宏观", "美国 2 月 CPI 通胀数据（BLS）", "3 月点阵图前最后一份 CPI 数据", ["^GSPC", "^IXIC", "^TNX"], ["通胀", "CPI", "美联储"]),
+    ("2027-03-17", "宏观", "美联储 FOMC 3 月议息决议与点阵图", "更新全年经济预测与利率点阵图（SEP）", ["^TNX", "^GSPC", "DX-Y.NYB", "GC=F"], ["美联储", "点阵图", "降息"]),
+    ("2027-04-28", "宏观", "美联储 FOMC 4 月议息决议", "二季度货币政策定调（美东 14:00）", ["^TNX", "^GSPC"], ["美联储", "美债"]),
+    ("2027-06-09", "宏观", "美联储 FOMC 6 月议息决议与点阵图", "年中货币政策与 SEP 经济预测更新", ["^TNX", "^GSPC", "GC=F"], ["美联储", "点阵图"]),
+    ("2027-07-28", "宏观", "美联储 FOMC 7 月议息决议", "下半年首场美联储议息会议", ["^TNX", "^GSPC"], ["美联储", "美债"]),
+    ("2027-09-15", "宏观", "美联储 FOMC 9 月议息决议与点阵图", "三季度关键利率与 SEP 点阵图更新", ["^TNX", "^GSPC"], ["美联储", "点阵图"]),
+    ("2027-11-17", "宏观", "美联储 FOMC 11 月议息决议", "年末利率路径关键会议", ["^TNX", "^GSPC"], ["美联储", "美债"]),
+]
+
+
+def _month_end_iso(year: int, month: int) -> str:
+    import calendar as _cal_mod
+    last_day = _cal_mod.monthrange(year, month)[1]
+    return f"{year:04d}-{month:02d}-{last_day:02d}"
+
+
+def merge_structured_calendar(today_iso: str, news_cal: list[dict] | None) -> list[dict]:
+    """Merge verified upcoming official global macro dates with fresh news-extracted catalysts."""
+    try:
+        today_dt = datetime.strptime(today_iso[:10], "%Y-%m-%d").date()
+    except Exception:
+        today_dt = datetime.now().date()
+
+    # Build evergreen monthly China NBS Official PMI for current & next month (published month-end)
+    dynamic_macro = list(_OFFICIAL_MACRO_CALENDAR)
+    for offset in (0, 1):
+        m = today_dt.month + offset
+        y = today_dt.year + (m - 1) // 12
+        m = ((m - 1) % 12) + 1
+        pmi_iso = _month_end_iso(y, m)
+        dynamic_macro.append((
+            pmi_iso,
+            "宏观",
+            f"中国 {m} 月官方制造业 PMI（统计局）",
+            "检验 A 股、港股与人民币汇率基本面景气度（北京 09:30）",
+            ["000001.SS", "^HSI", "CNH=X"],
+            ["A股", "港股", "人民币", "中国"],
+        ))
+
+    macro_items: list[dict] = []
+    seen_macro: set[str] = set()
+    for iso_d, tag, title, impact, syms, kws in dynamic_macro:
+        try:
+            ev_dt = datetime.strptime(iso_d, "%Y-%m-%d").date()
+        except Exception:
+            continue
+        delta = (ev_dt - today_dt).days
+        if delta < 0 or delta > 45:
+            continue
+        if iso_d + title[:8] in seen_macro:
+            continue
+        seen_macro.add(iso_d + title[:8])
+        macro_items.append({
+            "date": f"{ev_dt.month:02d}-{ev_dt.day:02d}",
+            "iso_date": iso_d,
+            "days_until": delta,
+            "tag": tag,
+            "title": title,
+            "impact": impact,
+            "importance": "high",
+            "source_kind": "macro",
+            "symbols": syms,
+            "keywords": kws,
+            "event_id": "",
+        })
+    macro_items.sort(key=lambda x: (x["days_until"], x["title"]))
+    chosen = macro_items[:4]
+
+    # Merge up to 3 non-duplicate breaking news catalysts
+    macro_titles_low = " ".join(m["title"].lower() for m in chosen)
+    for item in (news_cal or []):
+        if not isinstance(item, dict) or not item.get("title"):
+            continue
+        t_low = str(item.get("title", "")).lower()
+        if any(k in t_low and k in macro_titles_low for k in ("fomc", "cpi", "非农", "欧洲央行", "日本央行", "pmi")):
+            continue
+        chosen.append(item)
+        if len(chosen) >= 7:
+            break
+    return chosen
+
+
 def _enrich_angles_and_calendar(
     events: list[dict],
     cache: dict[str, dict],
