@@ -837,8 +837,13 @@ def run_brief(
     feeds = cfg.get("feeds", [])
     feed_style_by_name = {f["name"]: str(f.get("style", "flash")) for f in feeds if f.get("name")}
     feed_lang_by_name = {f["name"]: str(f.get("lang", "en")) for f in feeds if f.get("name")}
+    default_max_age_h = float(cfg.get("max_age_hours", 48))
+    feed_max_age_by_name = {
+        f["name"]: float(f.get("max_age_hours", default_max_age_h)) * 3600.0
+        for f in feeds if f.get("name")
+    }
     max_per_feed = int(cfg.get("max_items_per_feed", 20))
-    max_age_sec = float(cfg.get("max_age_hours", 48)) * 3600.0
+    max_age_sec = default_max_age_h * 3600.0
     boost_patterns = [_compile_kw_pattern(k) for k in cfg.get("boost_keywords", []) if k.strip()]
     topic_patterns = {
         topic: [_compile_kw_pattern(k) for k in kws if k.strip()]
@@ -904,7 +909,8 @@ def run_brief(
         if any(mk in low for mk in mute_kws) or _NOISE_TITLE_RE.search(a["title"]):
             ads_filtered += 1
             continue
-        if a["published_ts"] > 0 and (now - a["published_ts"]) > max_age_sec:
+        item_max_age = feed_max_age_by_name.get(a["source"], max_age_sec)
+        if a["published_ts"] > 0 and (now - a["published_ts"]) > item_max_age:
             stale_filtered += 1
             continue
         clean_articles.append(a)

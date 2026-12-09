@@ -489,6 +489,11 @@
   .sent-dn { color: var(--down); font-weight: 700; font-size: 11.5px; }
   .sent-warn { color: var(--warn); font-weight: 700; font-size: 11.5px; }
   .trend-tag { font-size: 11px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 1px 6px; border-radius: 3px; }
+  .deep-tag {
+    font-size: 10.5px; font-weight: 700; color: var(--ink-2);
+    border: 1px solid var(--rule); background: var(--surface-subtle);
+    padding: 0 5px; border-radius: 3px; line-height: 1.5;
+  }
 
   /* Wire & Bento Views */
   .wire-row {
@@ -817,6 +822,81 @@
     height: 24px; padding: 0 7px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
   }
   .ma-toggle.active { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+  .asset-cmp-bar {
+    padding: 6px 10px; border-bottom: 1px solid var(--rule); background: var(--surface);
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11px;
+  }
+  .cmp-btn {
+    border: 1px solid var(--rule); background: var(--surface-subtle); color: var(--ink-2);
+    height: 23px; padding: 0 7px; border-radius: 3px; font-size: 11px; font-weight: 700;
+    cursor: pointer; transition: border-color 0.12s, color 0.12s, background 0.12s; white-space: nowrap;
+  }
+  .cmp-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .cmp-btn.active { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
+  .cmp-sel {
+    height: 23px; padding: 0 5px; font-size: 11px; font-weight: 600; color: var(--muted);
+    border: 1px solid var(--rule); border-radius: 3px; background: var(--surface-subtle); outline: none;
+    max-width: 118px;
+  }
+  .cmp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .cmp-alpha { font-weight: 800; padding: 1px 6px; border-radius: 3px; font-size: 11px; }
+  .cmp-alpha.up { color: var(--up); background: var(--up-bg); }
+  .cmp-alpha.dn { color: var(--down); background: var(--down-bg); }
+
+  /* GLOBAL MARKET HEATMAP MODAL */
+  .hm-modal {
+    width: min(860px, 96vw); max-height: 90vh; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+    box-shadow: var(--shadow-lg); display: flex; flex-direction: column;
+  }
+  .hm-body { flex: 1; overflow-y: auto; padding: 14px 16px 20px; }
+  .hm-summary {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px;
+    background: var(--surface-subtle); margin-bottom: 12px; font-size: 12px;
+  }
+  .hm-breadth-bar {
+    height: 6px; width: 120px; border-radius: 3px; overflow: hidden; display: flex;
+    background: var(--rule); flex-shrink: 0;
+  }
+  .hm-leaders {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
+  }
+  .hm-leader-box {
+    border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; background: var(--surface);
+  }
+  .hm-leader-hd { font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+  .hm-leader-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .hm-pill {
+    border: 1px solid var(--rule); background: var(--surface-subtle); border-radius: 4px;
+    padding: 3px 7px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; color: var(--ink);
+  }
+  .hm-pill:hover { border-color: var(--brand); }
+  .hm-sec { margin-bottom: 14px; }
+  .hm-sec:last-child { margin-bottom: 0; }
+  .hm-sec-title {
+    font-size: 12px; font-weight: 800; color: var(--ink); margin-bottom: 7px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
+  .hm-tile {
+    border: 1px solid var(--rule); border-radius: 5px; padding: 8px 9px; text-align: left;
+    cursor: pointer; transition: transform 0.12s, border-color 0.12s;
+    display: flex; flex-direction: column; gap: 2px; background: var(--surface-subtle);
+  }
+  .hm-tile:hover { border-color: var(--brand); transform: translateY(-1px); }
+  .hm-tile.up-lo { background: var(--up-bg); border-color: transparent; }
+  .hm-tile.up-hi { background: var(--up-bg); border-color: var(--up); }
+  .hm-tile.dn-lo { background: var(--down-bg); border-color: transparent; }
+  .hm-tile.dn-hi { background: var(--down-bg); border-color: var(--down); }
+  .hm-t-lbl { font-size: 12px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hm-t-sym { font-size: 10px; color: var(--muted); }
+  .hm-t-bot { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-top: 4px; }
+  .hm-t-px { font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+  .hm-t-pct { font-size: 12px; font-weight: 800; }
+  .hm-t-pct.up { color: var(--up); }
+  .hm-t-pct.dn { color: var(--down); }
   .asset-chart-wrap { padding: 10px 12px 8px; position: relative; }
   .asset-chart-read {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -1028,6 +1108,8 @@
     .ret-cell:nth-child(3n) { border-right: none; }
     .ret-cell:nth-last-child(-n+3) { border-bottom: none; }
     .asset-px { font-size: 24px; }
+    .hm-leaders { grid-template-columns: 1fr; }
+    .hm-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
   }
 </style>
 </head>
@@ -1169,6 +1251,7 @@
             <option value="orig">仅原文</option>
           </select>
           <label class="chk-lbl"><input type="checkbox" id="multiChk" /> 仅多源验证</label>
+          <label class="chk-lbl"><input type="checkbox" id="deepChk" /> 仅深度长文</label>
         </div>
       </div>
 
@@ -1207,8 +1290,9 @@
     <section class="card" id="mktCard" style="display:none;">
       <div class="card-hd">
         <h2 class="card-title">全球市场行情</h2>
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:center;gap:5px;">
           <span class="mono" style="font-size:11px;color:var(--muted);" id="mktTime">LIVE</span>
+          <button type="button" class="mkt-refresh-btn" id="mktHeatmapBtn" title="全市场热力一览与涨跌榜">热力</button>
           <button type="button" class="mkt-refresh-btn" id="mktRefreshBtn" title="刷新实时行情" style="display:none;">刷新</button>
         </div>
       </div>
@@ -1321,6 +1405,20 @@
   </div>
 </footer>
 
+<!-- Global Market Heatmap Modal -->
+<div class="share-mask" id="heatmapMask" role="dialog" aria-label="全球市场热力一览">
+  <div class="hm-modal">
+    <div class="sheet-hd">
+      <strong style="font-size:14px;">全球市场热力一览 · 点击任意标的看走势与技术面</strong>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="mono" style="font-size:11px;color:var(--muted);" id="hmTimeLbl"></span>
+        <button type="button" class="btn" id="closeHmBtn" style="height:28px;">关闭</button>
+      </div>
+    </div>
+    <div class="hm-body" id="hmBody"></div>
+  </div>
+</div>
+
 <!-- Keyboard Shortcuts Modal -->
 <div class="share-mask" id="kbdMask" role="dialog" aria-label="键盘快捷键指南">
   <div class="share-modal" style="width:min(420px,94vw);">
@@ -1430,6 +1528,7 @@ let viewMode = "stream";
 let sortMode = "signal";
 let transMode = "bi";
 let multiOnly = false;
+let deepOnly = false;
 let searchRaw = "";
 let limitCount = 36;
 let aiCtrl = null;
@@ -1548,6 +1647,7 @@ const trendBadge = ev => {
   if (ev.trend_tag === "sustained") return `<span class="trend-tag">持续发酵</span>`;
   return "";
 };
+const deepBadge = ev => (ev && ev.content_type === "deep") ? `<span class="deep-tag">深度</span>` : "";
 
 // Collapse broken or stalled external images cleanly (zero empty gray rectangles)
 window._dropImg = function(img) {
@@ -1743,6 +1843,7 @@ function getFiltered() {
   else list = (D.events || []).filter(e => activeCat === "all" || e.category === activeCat);
   if (activeEntity) list = list.filter(e => (e.entities || []).includes(activeEntity));
   if (multiOnly) list = list.filter(e => (e.unique_sources || e.count || 1) >= 2);
+  if (deepOnly) list = list.filter(e => e.content_type === "deep");
   const { inc, exc } = parseQuery(searchRaw);
   if (inc.length || exc.length) {
     list = list.filter(ev => {
@@ -2119,6 +2220,7 @@ function renderHeroAndFeed() {
               <span>·</span>
               <strong style="color:var(--ink);">${esc(lead.source)}</strong>
               <span class="mono">· ${fmtRel(lead.published_ts)}</span>
+              ${deepBadge(lead)}
               ${trendBadge(lead)}
               ${sentBadge(lead.sentiment)}
             </div>
@@ -2144,6 +2246,7 @@ function renderHeroAndFeed() {
             <div class="hero-meta" style="font-size:11.5px;">
               <span class="cat-tag">${esc(CAT_LABEL[ev.category] || ev.category)}</span>
               <span>·</span><span>${esc(ev.source)}</span>
+              ${deepBadge(ev)}
               ${trendBadge(ev)}
             </div>
             <h3 class="sub-h3">${esc(d.title)}</h3>
@@ -2213,6 +2316,7 @@ function renderHeroAndFeed() {
                 <span>·</span>
                 <strong style="color:var(--ink);">${esc(ev.source)}</strong>
                 <span class="mono">· ${fmtRel(ev.published_ts)}</span>
+                ${deepBadge(ev)}
                 ${trendBadge(ev)}
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
@@ -2827,6 +2931,285 @@ function renderAssetChart(hostEl, detail, rangeKey, showMa20, histData = null) {
   hit.addEventListener("pointerleave", resetHover);
 }
 
+// ============================================================================
+// COMPARE MODE: NORMALIZED RELATIVE RETURN (%) OVERLAY CHART
+// ============================================================================
+const CMP_LABELS = {
+  "^GSPC": "标普500", "^IXIC": "纳斯达克", "^HSI": "恒生指数", "000300.SS": "沪深300",
+  "GC=F": "黄金", "BTC-USD": "比特币", "^TNX": "美债10Y", "DX-Y.NYB": "美元指数",
+  "NVDA": "英伟达", "AAPL": "苹果", "0700.HK": "腾讯控股", "600519.SS": "贵州茅台",
+};
+function getComparePresets(m) {
+  let base;
+  if (m.kind === "cn_hk") base = [["^HSI", "恒生指数"], ["000300.SS", "沪深300"], ["^GSPC", "标普500"]];
+  else if (m.kind === "crypto") base = [["GC=F", "黄金"], ["^IXIC", "纳斯达克"], ["^GSPC", "标普500"]];
+  else if (m.kind === "tech" || m.kind === "custom") base = [["^GSPC", "标普500"], ["^IXIC", "纳斯达克"], ["GC=F", "黄金"]];
+  else base = [["^GSPC", "标普500"], ["GC=F", "黄金"], ["BTC-USD", "比特币"], ["^TNX", "美债10Y"]];
+  return base.filter(([s]) => s !== m.symbol).slice(0, 3);
+}
+function sliceShortSeries(full, rangeKey) {
+  if (!Array.isArray(full) || full.length < 2) return [];
+  let startIdx = 0;
+  if (rangeKey === "YTD") {
+    const latestYear = new Date(full[full.length - 1].t * 1000).getUTCFullYear();
+    const jan1Ts = Date.UTC(latestYear, 0, 1) / 1000;
+    const idx = full.findIndex(p => p.t >= jan1Ts);
+    startIdx = idx >= 0 ? idx : 0;
+    if (full.length - startIdx < 2) startIdx = Math.max(0, full.length - 2);
+  } else {
+    const countMap = { "1M": 22, "3M": 64, "6M": 128, "1Y": full.length };
+    startIdx = full.length - Math.min(full.length, countMap[rangeKey] || 64);
+  }
+  return full.slice(startIdx);
+}
+async function fetchSeriesForRange(sym, rangeKey) {
+  const isLong = ["3Y", "5Y", "MAX"].includes(rangeKey);
+  if (!isLong) {
+    let hit = detailCache[sym];
+    if (!hit || Date.now() - hit.at >= 180000) {
+      const r = await fetch(`${DETAIL_URL}?symbol=${encodeURIComponent(sym)}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(9500) : undefined });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      if (!j || !j.ok) throw new Error("Invalid detail");
+      hit = { at: Date.now(), data: j };
+      detailCache[sym] = hit;
+    }
+    return { series: sliceShortSeries(hit.data.series || [], rangeKey), interval: "1d", label: hit.data.label || CMP_LABELS[sym] || sym };
+  }
+  const apiRange = rangeKey.toLowerCase();
+  const cKey = `${sym}:${apiRange}`;
+  let hit = historyCache[cKey];
+  if (!hit || Date.now() - hit.at >= 600000) {
+    const r = await fetch(`${HISTORY_URL}?symbol=${encodeURIComponent(sym)}&range=${apiRange}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(9500) : undefined });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    if (!j || !j.ok) throw new Error("Invalid history");
+    hit = { at: Date.now(), data: j };
+    historyCache[cKey] = hit;
+  }
+  const known = (D?.market_ticker || []).find(x => x.symbol === sym) || customTickers.find(x => x.symbol === sym);
+  return { series: hit.data.series || [], interval: hit.data.interval || (rangeKey === "MAX" ? "1mo" : "1wk"), label: (known && known.label) || CMP_LABELS[sym] || sym };
+}
+
+function renderAssetCompareChart(hostEl, m, primarySeries, primaryInterval, cmpSym, cmpLabel, cmpSeries, rangeKey) {
+  if (!primarySeries.length || !cmpSeries.length) {
+    hostEl.innerHTML = `<div class="asset-skel">对比标的暂无该周期重叠走势</div>`;
+    return;
+  }
+  // Align on common time overlap using linear two-pointer nearest timestamp
+  const startTs = Math.max(primarySeries[0].t, cmpSeries[0].t) - 86400 * 3;
+  const pAligned = primarySeries.filter(p => p.t >= startTs);
+  if (pAligned.length < 2) {
+    hostEl.innerHTML = `<div class="asset-skel">两标的在该周期重叠样本不足，请换短周期对比</div>`;
+    return;
+  }
+  let j = 0;
+  const paired = [];
+  for (const p of pAligned) {
+    while (j + 1 < cmpSeries.length && Math.abs(cmpSeries[j + 1].t - p.t) <= Math.abs(cmpSeries[j].t - p.t)) j++;
+    const b = cmpSeries[j];
+    if (p.c > 0 && b.c > 0) paired.push({ t: p.t, pc: p.c, bc: b.c });
+  }
+  if (paired.length < 2) {
+    hostEl.innerHTML = `<div class="asset-skel">对比对齐样本不足</div>`;
+    return;
+  }
+  const baseP = paired[0].pc;
+  const baseB = paired[0].bc;
+  const pts = paired.map(x => ({ t: x.t, p: ((x.pc / baseP) - 1) * 100, b: ((x.bc / baseB) - 1) * 100 }));
+  const lastP = pts[pts.length - 1].p;
+  const lastB = pts[pts.length - 1].b;
+  const alpha = lastP - lastB;
+
+  let minV = 0, maxV = 0;
+  pts.forEach(x => {
+    if (x.p < minV) minV = x.p;
+    if (x.p > maxV) maxV = x.p;
+    if (x.b < minV) minV = x.b;
+    if (x.b > maxV) maxV = x.b;
+  });
+  const padVal = (maxV - minV) * 0.1 || 2;
+  minV -= padVal;
+  maxV += padVal;
+  const span = maxV - minV || 1;
+
+  const W = 460, H = 196, padL = 6, padR = 66, padT = 12, padB = 22;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const xAt = i => padL + (i / Math.max(1, pts.length - 1)) * plotW;
+  const yAt = v => padT + (1 - (v - minV) / span) * plotH;
+
+  const pCoords = pts.map((x, i) => [xAt(i), yAt(x.p)]);
+  const bCoords = pts.map((x, i) => [xAt(i), yAt(x.b)]);
+  const pLine = pCoords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const bLine = bCoords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+
+  const spanDays = (pts[pts.length - 1].t - pts[0].t) / 86400;
+  const fmtAxis = ts => spanDays > 2900 ? fmtDateY(ts) : (spanDays > 370 ? fmtDateYM(ts) : fmtDateMD(ts));
+  const fmtHover = ts => primaryInterval === "1mo" ? fmtDateYM(ts) : fmtDateYMD(ts);
+  const midIdx = Math.floor(pts.length / 2);
+  const gridLevels = [maxV, 0, minV];
+  const fmtTickPct = v => `${v >= 0 ? "+" : ""}${Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1)}%`;
+
+  const defaultRead = `<span><i class="cmp-dot" style="background:var(--brand);"></i>${esc(m.label)} <strong class="mono">${fmtPctBig(lastP)}</strong> · <i class="cmp-dot" style="background:var(--warn);"></i>${esc(cmpLabel)} <strong class="mono">${fmtPctBig(lastB)}</strong></span><span class="cmp-alpha mono ${alpha >= 0 ? "up" : "dn"}">超额 ${alpha >= 0 ? "+" : ""}${alpha.toFixed(2)}%</span>`;
+
+  hostEl.innerHTML = `
+    <div class="asset-chart-read" id="assetChartRead" style="flex-wrap:wrap;gap:4px;">${defaultRead}</div>
+    <svg class="asset-svg" id="assetSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+      ${gridLevels.map(lv => {
+        const y = yAt(lv).toFixed(1);
+        const isZero = lv === 0;
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${isZero ? "var(--muted)" : "var(--rule)"}" stroke-dasharray="${isZero ? "3,3" : "2,3"}" stroke-width="${isZero ? "1.1" : "1"}" opacity="${isZero ? "0.65" : "1"}"/>
+          <text x="${W - padR + 5}" y="${Number(y) + 4}" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtTickPct(lv)}</text>`;
+      }).join("")}
+      <path d="${bLine}" fill="none" stroke="var(--warn)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+      <path d="${pLine}" fill="none" stroke="var(--brand)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${bCoords[bCoords.length - 1][0].toFixed(1)}" cy="${bCoords[bCoords.length - 1][1].toFixed(1)}" r="2.8" fill="var(--warn)"/>
+      <circle cx="${pCoords[pCoords.length - 1][0].toFixed(1)}" cy="${pCoords[pCoords.length - 1][1].toFixed(1)}" r="3.1" fill="var(--brand)"/>
+      <text x="${padL}" y="${H - 5}" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtAxis(pts[0].t)}</text>
+      <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtAxis(pts[midIdx].t)}</text>
+      <text x="${(padL + plotW).toFixed(1)}" y="${H - 5}" text-anchor="end" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtAxis(pts[pts.length - 1].t)}</text>
+      <line id="acCrossX" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3,2" style="display:none;"/>
+      <circle id="acDotP" cx="0" cy="0" r="4" fill="var(--brand)" stroke="var(--surface)" stroke-width="1.6" style="display:none;"/>
+      <circle id="acDotB" cx="0" cy="0" r="3.6" fill="var(--warn)" stroke="var(--surface)" stroke-width="1.6" style="display:none;"/>
+      <rect id="acHit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>
+    </svg>
+  `;
+
+  const svg = hostEl.querySelector("#assetSvg");
+  const hit = hostEl.querySelector("#acHit");
+  const crossX = hostEl.querySelector("#acCrossX");
+  const dotP = hostEl.querySelector("#acDotP");
+  const dotB = hostEl.querySelector("#acDotB");
+  const readEl = hostEl.querySelector("#assetChartRead");
+  const showAtClientX = clientX => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((clientX - rect.left) / rect.width) * W;
+    const frac = Math.max(0, Math.min(1, (svgX - padL) / plotW));
+    const idx = Math.round(frac * (pts.length - 1));
+    const x = pts[idx];
+    const [px, py] = pCoords[idx];
+    const [bx, by] = bCoords[idx];
+    crossX.setAttribute("x1", px.toFixed(1)); crossX.setAttribute("x2", px.toFixed(1)); crossX.style.display = "block";
+    dotP.setAttribute("cx", px.toFixed(1)); dotP.setAttribute("cy", py.toFixed(1)); dotP.style.display = "block";
+    dotB.setAttribute("cx", bx.toFixed(1)); dotB.setAttribute("cy", by.toFixed(1)); dotB.style.display = "block";
+    const diff = x.p - x.b;
+    readEl.innerHTML = `<span class="mono" style="color:var(--ink);font-weight:700;">${fmtHover(x.t)} · ${esc(m.label)} ${fmtPctBig(x.p)} vs ${esc(cmpLabel)} ${fmtPctBig(x.b)}</span><span class="cmp-alpha mono ${diff >= 0 ? "up" : "dn"}">差值 ${diff >= 0 ? "+" : ""}${diff.toFixed(2)}%</span>`;
+  };
+  const resetHover = () => {
+    crossX.style.display = "none"; dotP.style.display = "none"; dotB.style.display = "none";
+    readEl.innerHTML = defaultRead;
+  };
+  hit.addEventListener("pointermove", e => showAtClientX(e.clientX));
+  hit.addEventListener("pointerdown", e => showAtClientX(e.clientX));
+  hit.addEventListener("pointerleave", resetHover);
+}
+
+// ============================================================================
+// GLOBAL MARKET HEATMAP MODAL (45 Assets + Custom Watchlist)
+// ============================================================================
+function openHeatmapModal() {
+  const mkt = D?.market_ticker || [];
+  if (!mkt.length) { toast("行情尚未加载完成"); return; }
+  const timeLbl = document.getElementById("hmTimeLbl");
+  if (timeLbl) timeLbl.textContent = D._quotesLiveTime ? `实时 ${D._quotesLiveTime}` : (D.generated_at || "");
+
+  const upCnt = mkt.filter(x => Number(x.pct || 0) > 0).length;
+  const dnCnt = mkt.filter(x => Number(x.pct || 0) < 0).length;
+  const flatCnt = mkt.length - upCnt - dnCnt;
+  const upPctBar = Math.round((upCnt / Math.max(1, mkt.length)) * 100);
+
+  const sorted = [...mkt].sort((a, b) => Number(b.pct || 0) - Number(a.pct || 0));
+  const gainers = sorted.slice(0, 4);
+  const losers = sorted.slice(-4).reverse();
+
+  const sections = [
+    { key: "index", title: "全球股指", items: mkt.filter(x => x.kind === "index") },
+    { key: "tech", title: "AI 与全球科技", items: mkt.filter(x => x.kind === "tech") },
+    { key: "cn_hk", title: "中港龙头", items: mkt.filter(x => x.kind === "cn_hk") },
+    { key: "rates", title: "利率、恐慌与美元", items: mkt.filter(x => x.kind === "rates") },
+    { key: "cmdty", title: "大宗商品与全球外汇", items: mkt.filter(x => x.kind === "cmdty" || x.kind === "fx") },
+    { key: "crypto", title: "加密资产与概念股", items: mkt.filter(x => x.kind === "crypto") },
+  ];
+  const extraItems = customTickers.map(resolveTickerObj).filter(x => x.price != null && !mkt.some(b => b.symbol === x.symbol));
+  if (extraItems.length) sections.unshift({ key: "custom", title: "我的额外自选", items: extraItems });
+
+  const tileCls = pct => {
+    const n = Number(pct || 0);
+    if (n >= 1.8) return "up-hi";
+    if (n > 0) return "up-lo";
+    if (n <= -1.8) return "dn-hi";
+    if (n < 0) return "dn-lo";
+    return "";
+  };
+  const renderLeaderPill = m => {
+    const up = Number(m.pct || 0) >= 0;
+    return `<button type="button" class="hm-pill" data-hm-sym="${esc(m.symbol)}"><span>${esc(m.label)}</span><span class="mono ${up ? "sent-up" : "sent-dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span></button>`;
+  };
+
+  const hmBody = document.getElementById("hmBody");
+  hmBody.innerHTML = `
+    <div class="hm-summary">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <strong style="color:var(--ink);">市场宽度（${mkt.length} 核心标的）</strong>
+        <span class="mono sent-up">上涨 ${upCnt}</span>
+        <span class="mono sent-dn">下跌 ${dnCnt}</span>
+        ${flatCnt ? `<span class="mono" style="color:var(--muted);">平盘 ${flatCnt}</span>` : ""}
+      </div>
+      <div class="hm-breadth-bar" title="上涨占比 ${upPctBar}%">
+        <div style="width:${upPctBar}%;background:var(--up);"></div>
+        <div style="width:${100 - upPctBar}%;background:var(--down);"></div>
+      </div>
+    </div>
+    <div class="hm-leaders">
+      <div class="hm-leader-box">
+        <div class="hm-leader-hd">今日领涨 TOP 4</div>
+        <div class="hm-leader-pills">${gainers.map(renderLeaderPill).join("")}</div>
+      </div>
+      <div class="hm-leader-box">
+        <div class="hm-leader-hd">今日领跌 TOP 4</div>
+        <div class="hm-leader-pills">${losers.map(renderLeaderPill).join("")}</div>
+      </div>
+    </div>
+    ${sections.filter(s => s.items.length).map(sec => {
+      const avg = sec.items.reduce((a, b) => a + Number(b.pct || 0), 0) / sec.items.length;
+      const avgUp = avg >= 0;
+      return `<div class="hm-sec">
+        <div class="hm-sec-title">
+          <span>${esc(sec.title)} <span class="mono" style="font-size:11px;color:var(--muted);font-weight:500;">(${sec.items.length})</span></span>
+          <span class="mono ${avgUp ? "sent-up" : "sent-dn"}" style="font-size:11px;">板块均值 ${avgUp ? "+" : ""}${avg.toFixed(2)}%</span>
+        </div>
+        <div class="hm-grid">
+          ${sec.items.map(m => {
+            const up = Number(m.pct || 0) >= 0;
+            const dec = m.decimals ?? 2;
+            return `<button type="button" class="hm-tile ${tileCls(m.pct)}" data-hm-sym="${esc(m.symbol)}">
+              <span class="hm-t-lbl">${esc(m.label)}</span>
+              <span class="hm-t-sym mono">${esc(m.symbol)}</span>
+              <div class="hm-t-bot mono">
+                <span class="hm-t-px">${fmtPx(m.price, dec)}</span>
+                <span class="hm-t-pct ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%</span>
+              </div>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }).join("")}
+  `;
+
+  const allPool = [...mkt, ...extraItems];
+  hmBody.querySelectorAll("[data-hm-sym]").forEach(btn => btn.addEventListener("click", () => {
+    const hit = allPool.find(x => x.symbol === btn.dataset.hmSym);
+    closeHeatmapModal();
+    if (hit) openAssetSheet(hit);
+  }));
+  document.getElementById("heatmapMask").classList.add("open");
+}
+function closeHeatmapModal() {
+  document.getElementById("heatmapMask").classList.remove("open");
+}
+
 function renderAssetDetailSections(m, detail) {
   if (activeAssetSym !== m.symbol) return;
   const dec = detail.decimals ?? m.decimals ?? 2;
@@ -2865,14 +3248,24 @@ function renderAssetDetailSections(m, detail) {
     vEl.innerHTML = `<span class="verdict-pill ${esc(tech.tone || "")}">技术面：${esc(tech.verdict)}</span>`;
   }
 
-  // 1. Interactive Chart (1M | 3M | 6M | YTD | 1Y | 3Y | 5Y | 全部)
+  // 1. Interactive Chart (1M | 3M | 6M | YTD | 1Y | 3Y | 5Y | 全部 + Compare Mode)
   const chartBox = document.getElementById("assetChartSec");
   let curRange = "3M";
   let showMa20 = true;
+  let curCmpSym = "";
+  let curCmpLabel = "";
   if (chartBox) {
+    const presets = getComparePresets(m);
+    const presetSet = new Set(presets.map(([s]) => s));
+    const moreOpts = [
+      ...customTickers.map(c => [c.symbol, c.label || c.symbol]),
+      ["^GSPC", "标普500"], ["^IXIC", "纳斯达克"], ["^HSI", "恒生指数"], ["000300.SS", "沪深300"],
+      ["NVDA", "英伟达"], ["0700.HK", "腾讯控股"], ["600519.SS", "贵州茅台"], ["GC=F", "COMEX黄金"], ["BTC-USD", "比特币"], ["^TNX", "美债10Y"],
+    ].filter(([s], i, arr) => s !== m.symbol && !presetSet.has(s) && arr.findIndex(x => x[0] === s) === i);
+
     chartBox.innerHTML = `
       <div class="asset-sec-hd">
-        <span class="asset-sec-title">历史价格走势</span>
+        <span class="asset-sec-title" id="assetChartTitle">历史价格走势</span>
         <button type="button" class="ma-toggle active" id="assetMaBtn">MA20</button>
       </div>
       <div class="asset-range-bar mono" id="assetRangeSeg" role="tablist" aria-label="历史走势周期">
@@ -2885,10 +3278,51 @@ function renderAssetDetailSections(m, detail) {
         <button type="button" data-r="5Y">5Y</button>
         <button type="button" data-r="MAX" title="最长时间历史走势">全部</button>
       </div>
+      <div class="asset-cmp-bar" id="assetCmpBar">
+        <span style="color:var(--muted);font-weight:700;">叠加对比</span>
+        ${presets.map(([sym, lbl]) => `<button type="button" class="cmp-btn" data-cmp="${esc(sym)}" data-cmp-lbl="${esc(lbl)}">vs ${esc(lbl)}</button>`).join("")}
+        <select class="cmp-sel" id="assetCmpSel" aria-label="选择更多对比标的">
+          <option value="">更多对比...</option>
+          ${moreOpts.map(([s, l]) => `<option value="${esc(s)}">${esc(l)} (${esc(s)})</option>`).join("")}
+        </select>
+        <button type="button" class="cmp-btn" id="assetCmpClr" style="display:none;color:var(--muted);">取消对比</button>
+      </div>
       <div class="asset-chart-wrap" id="assetChartHost"></div>
     `;
     const host = document.getElementById("assetChartHost");
+    const maBtn = document.getElementById("assetMaBtn");
+    const chartTitleEl = document.getElementById("assetChartTitle");
+    const cmpSel = document.getElementById("assetCmpSel");
+    const cmpClr = document.getElementById("assetCmpClr");
+
+    const syncCmpUi = () => {
+      const isCmp = !!curCmpSym;
+      if (maBtn) maBtn.style.display = isCmp ? "none" : "inline-block";
+      if (chartTitleEl) chartTitleEl.textContent = isCmp ? `归一化收益对比（vs ${curCmpLabel}）` : "历史价格走势";
+      if (cmpClr) cmpClr.style.display = isCmp ? "inline-block" : "none";
+      chartBox.querySelectorAll("[data-cmp]").forEach(b => b.classList.toggle("active", b.dataset.cmp === curCmpSym));
+      if (cmpSel && !moreOpts.some(([s]) => s === curCmpSym)) cmpSel.value = "";
+    };
+
     const loadAndRenderRange = async rKey => {
+      syncCmpUi();
+      if (curCmpSym) {
+        const cmpTarget = curCmpSym;
+        host.innerHTML = `<div class="asset-skel">正在加载 ${esc(curCmpLabel)} (${RANGE_LABELS[rKey] || rKey}) 归一化对比曲线...</div>`;
+        try {
+          const [pRes, bRes] = await Promise.all([
+            fetchSeriesForRange(m.symbol, rKey),
+            fetchSeriesForRange(cmpTarget, rKey),
+          ]);
+          if (activeAssetSym !== m.symbol || curRange !== rKey || curCmpSym !== cmpTarget) return;
+          renderAssetCompareChart(host, m, pRes.series, pRes.interval, cmpTarget, curCmpLabel || bRes.label, bRes.series, rKey);
+        } catch {
+          if (activeAssetSym !== m.symbol || curRange !== rKey || curCmpSym !== cmpTarget) return;
+          host.innerHTML = `<div class="asset-skel">暂未能加载 ${esc(curCmpLabel)} 的对比走势，请重试或取消对比。</div>`;
+        }
+        return;
+      }
+
       if (!["3Y", "5Y", "MAX"].includes(rKey)) {
         renderAssetChart(host, detail, rKey, showMa20);
         return;
@@ -2923,10 +3357,27 @@ function renderAssetDetailSections(m, detail) {
       chartBox.querySelectorAll("#assetRangeSeg button").forEach(x => x.classList.toggle("active", x.dataset.r === curRange));
       loadAndRenderRange(curRange);
     }));
-    const maBtn = document.getElementById("assetMaBtn");
     maBtn.addEventListener("click", () => {
       showMa20 = !showMa20;
       maBtn.classList.toggle("active", showMa20);
+      loadAndRenderRange(curRange);
+    });
+    chartBox.querySelectorAll("[data-cmp]").forEach(b => b.addEventListener("click", () => {
+      if (curCmpSym === b.dataset.cmp) { curCmpSym = ""; curCmpLabel = ""; }
+      else { curCmpSym = b.dataset.cmp; curCmpLabel = b.dataset.cmpLbl; }
+      loadAndRenderRange(curRange);
+    }));
+    cmpSel.addEventListener("change", () => {
+      const v = cmpSel.value;
+      if (!v) { curCmpSym = ""; curCmpLabel = ""; }
+      else {
+        const opt = moreOpts.find(([s]) => s === v);
+        curCmpSym = v; curCmpLabel = (opt && opt[1]) || CMP_LABELS[v] || v;
+      }
+      loadAndRenderRange(curRange);
+    });
+    cmpClr.addEventListener("click", () => {
+      curCmpSym = ""; curCmpLabel = ""; cmpSel.value = "";
       loadAndRenderRange(curRange);
     });
   }
@@ -3624,7 +4075,7 @@ document.getElementById("closeKbdBtn").addEventListener("click", closeKbdModal);
 document.getElementById("kbdMask").addEventListener("click", e => { if (e.target.id === "kbdMask") closeKbdModal(); });
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeKbdModal(); closeShareCard(); closeAllSheets(); closeSettings(); closeMktSearchDrop(); clearKbdFocus(); kbdIdx = -1; return; }
+  if (e.key === "Escape") { closeHeatmapModal(); closeKbdModal(); closeShareCard(); closeAllSheets(); closeSettings(); closeMktSearchDrop(); clearKbdFocus(); kbdIdx = -1; return; }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
@@ -3636,7 +4087,7 @@ document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const sheetOpen = document.getElementById("readerSheet").classList.contains("open") || document.getElementById("assetSheet").classList.contains("open");
   if (e.key === "?") { e.preventDefault(); toggleKbdModal(); return; }
-  if (sheetOpen || document.getElementById("kbdMask").classList.contains("open")) return;
+  if (sheetOpen || document.getElementById("kbdMask").classList.contains("open") || document.getElementById("heatmapMask").classList.contains("open")) return;
   if (e.key === "/") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
@@ -3827,6 +4278,10 @@ document.addEventListener("click", e => {
 });
 document.getElementById("transSel").addEventListener("change", e => applyTrans(e.target.value));
 document.getElementById("multiChk").addEventListener("change", e => { multiOnly = e.target.checked; renderHeroAndFeed(); });
+document.getElementById("deepChk").addEventListener("change", e => { deepOnly = e.target.checked; renderHeroAndFeed(); });
+document.getElementById("mktHeatmapBtn").addEventListener("click", openHeatmapModal);
+document.getElementById("closeHmBtn").addEventListener("click", closeHeatmapModal);
+document.getElementById("heatmapMask").addEventListener("click", e => { if (e.target.id === "heatmapMask") closeHeatmapModal(); });
 document.getElementById("clearEntBtn").addEventListener("click", () => setEntity("", false));
 
 // 7-Day Story Arc with honest archive status note

@@ -617,7 +617,7 @@ def merge_structured_calendar(today_iso: str, news_cal: list[dict] | None) -> li
         if not isinstance(item, dict) or not item.get("title"):
             continue
         t_low = str(item.get("title", "")).lower()
-        if any(k in t_low and k in macro_titles_low for k in ("fomc", "cpi", "非农", "欧洲央行", "日本央行", "pmi")):
+        if any(k in t_low and k in macro_titles_low for k in ("fomc", "美联储", "cpi", "非农", "欧洲央行", "日本央行", "pmi")):
             continue
         chosen.append(item)
         if len(chosen) >= 7:
