@@ -94,6 +94,72 @@ _BAD_IMG_RE = re.compile(
 )
 
 
+_FLAKY_IMG_RE = re.compile(r"(?i)(?:/cdn-cgi/image/|blogger\.googleusercontent\.com|variety\.com/wp-content/)")
+_AI_CORE_RE = re.compile(r"(?i)\b(?:anthropic|claude|openai|chatgpt|gpt-\d|gemini|deepseek|llm|mistral|copilot|nvidia|英伟达|大模型|人工智能)\b|黄仁勋")
+_CRYPTO_CORE_RE = re.compile(r"(?i)\b(?:bitcoin|btc|ethereum|eth|solana|sol|web3|defi|stablecoin|tether|usdt|usdc|binance|coinbase|crypto\s*(?:currency|exchange|market|token|etf)?)\b|比特币|以太坊|加密货币|稳定币|币安|链上")
+_SEC_CORE_RE = re.compile(r"(?i)\b(?:zero-day|cve-\d|ransomware|malware|cryptography|elliptic\s*curve|cybersecurity|breach|vulnerability|backdoor|phishing)\b|密码学|零日漏洞|勒索软件|网络安全|黑客攻击")
+_FIN_CORE_RE = re.compile(r"(?i)\b(?:federal\s+reserve|fomc|powell|interest\s+rate|rate\s+hike|rate\s+cut|cpi|inflation|treasury|s&p\s*500|nasdaq|wall\s+street|earnings|ipo)\b|美联储|降息|加息|通胀|美债|央行|标普|纳斯达克|财报")
+_EV_CORE_RE = re.compile(r"(?i)\b(?:tesla|byd|ev\b|electric\s+vehicle|autonomous\s+driv|robotaxi|waymo)\b|特斯拉|比亚迪|新能源车|智驾|自动驾驶")
+
+
+def _resolve_cluster_category(members: list[dict], rep: dict) -> str:
+    """Weighted multi-source category vote with semantic guards (prevents e.g. Anthropic cryptography -> crypto)."""
+    votes: dict[str, float] = {}
+    specialized = {"finance", "ai_tech", "ev_auto", "dev_sec", "startup", "science", "crypto", "gadgets", "gaming", "health", "sports"}
+    has_spec = any(m.get("category") in specialized for m in members)
+    for m in members:
+        c = m.get("category") or "world"
+        w = float(m.get("feed_weight") or 1.0)
+        # Mildly discount generic catch-all feeds (world/cn) when specialized vertical feeds also cover the story
+        if has_spec and c in ("world", "cn"):
+            w *= 0.62
+        if m is rep:
+            w *= 1.15
+        votes[c] = votes.get(c, 0.0) + w
+    best_cat = max(votes.items(), key=lambda kv: kv[1])[0] if votes else (rep.get("category") or "world")
+
+    text = " ".join(filter(None, [rep.get("title", ""), rep.get("title_zh", ""), " ".join(m.get("title", "") for m in members[:3])]))
+    has_ai = bool(_AI_CORE_RE.search(text))
+    has_crypto = bool(_CRYPTO_CORE_RE.search(text))
+    has_sec = bool(_SEC_CORE_RE.search(text))
+    has_fin = bool(_FIN_CORE_RE.search(text))
+    has_ev = bool(_EV_CORE_RE.search(text))
+
+    # Guard 1: AI / cryptography stories without real Web3/crypto tokens must never land in crypto
+    if best_cat == "crypto" and not has_crypto:
+        if has_ai:
+            best_cat = "ai_tech"
+        elif has_sec:
+            best_cat = "dev_sec"
+    # Guard 2: Generic 'world' catch-all upgrades cleanly when core domain is unmistakable
+    if best_cat == "world":
+        if has_fin and not has_ai:
+            best_cat = "finance"
+        elif has_ai and has_sec and votes.get("dev_sec", 0) > votes.get("ai_tech", 0):
+            best_cat = "dev_sec"
+        elif has_ai:
+            best_cat = "ai_tech"
+        elif has_ev and votes.get("ev_auto", 0) > 0:
+            best_cat = "ev_auto"
+    return best_cat
+
+
+def _pick_best_cluster_image(members: list[dict], rep: dict) -> str:
+    """Pick cleanest editorial cover photo across cluster members, preferring reliable non-proxy CDNs."""
+    cands: list[tuple[int, float, float, str]] = []
+    for m in members:
+        u = m.get("image_url") or ""
+        if not u:
+            continue
+        reliable = 0 if _FLAKY_IMG_RE.search(u) else 1
+        is_rep = 1 if m is rep else 0
+        cands.append((reliable, is_rep, float(m.get("feed_weight") or 1.0), u))
+    if not cands:
+        return ""
+    cands.sort(key=lambda x: (-x[0], -x[1], -x[2]))
+    return cands[0][3]
+
+
 def _clean_image_url(raw: str | None) -> str:
     if not raw:
         return ""
@@ -894,12 +960,9 @@ def run_brief(
 
         others.sort(key=lambda o: (-o["published_ts"], o["source"]))
 
-        best_img = rep.get("image_url") or ""
-        if not best_img:
-            for m in sorted(members, key=lambda x: (-x.get("feed_weight", 1.0), -x.get("published_ts", 0))):
-                if m.get("image_url"):
-                    best_img = m["image_url"]
-                    break
+        best_cat = _resolve_cluster_category(members, rep)
+        matched_topics.add(best_cat)
+        best_img = _pick_best_cluster_image(members, rep)
 
         ev_lang = "zh" if _is_mostly_chinese(rep["title"]) else "en"
         events.append(
@@ -914,7 +977,7 @@ def run_brief(
                 "bullets_zh": [],
                 "lang": ev_lang,
                 "source": rep["source"],
-                "category": rep["category"],
+                "category": best_cat,
                 "feed_style": rep.get("feed_style") or feed_style_by_name.get(rep["source"], ""),
                 "topics": sorted(matched_topics),
                 "url": rep["url"],

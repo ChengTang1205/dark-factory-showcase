@@ -539,8 +539,15 @@ def _enrich_angles_and_calendar(
     now = time.time()
     today_str = datetime.now().strftime("%Y-%m-%d")
 
-    # 1. Multi-source perspective contrast for Top 12 multi-source clusters (incrementally cached)
-    ms_candidates = [ev for ev in events if ev.get("unique_sources", 1) >= 2 and ev.get("others")][:12]
+    # 1. Multi-source perspective contrast for Top 30 multi-source clusters (prioritizing ALL cross-lingual EN+CN events!)
+    def _is_cross_lingual_ev(ev: dict) -> bool:
+        srcs = ev.get("sources") or [ev.get("source", "")]
+        zh_n = sum(1 for s in srcs if re.search(r"[\u4e00-\u9fff]", str(s)))
+        return 0 < zh_n < len(srcs)
+
+    ms_pool = [ev for ev in events if ev.get("unique_sources", 1) >= 2 and ev.get("others")]
+    ms_pool.sort(key=lambda e: (not _is_cross_lingual_ev(e), -float(e.get("signal_score", 0))))
+    ms_candidates = ms_pool[:30]
     ms_misses: list[dict] = []
     for ev in ms_candidates:
         ck = "angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2)))
@@ -567,38 +574,40 @@ def _enrich_angles_and_calendar(
             "请为每组写1句不超过56字的简体中文「视角对比」(a)，点出不同媒体/中外视角或看多看空的关注侧重点差异；"
             '若报道角度几乎完全一致无明显差异则输出空字符串。只返回JSON：{"items":[{"id":"...","a":"..."}]}。'
         )
-        body = json.dumps(
-            {
-                "model": model,
-                "temperature": 0.25,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": sys_a},
-                    {"role": "user", "content": json.dumps({"items": ms_misses}, ensure_ascii=False)},
-                ],
-            },
-            ensure_ascii=False,
-        ).encode("utf-8")
-        try:
-            req = urllib.request.Request(
-                f"{base_url.rstrip('/')}/chat/completions",
-                data=body,
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=28) as resp:
-                parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
-            for it in parsed.get("items", []):
-                ck = str(it.get("id", ""))
-                ang = trad_to_simp(str(it.get("a", "")).strip())
-                if ck:
-                    cache[ck] = {"a": ang, "ts": now}
-            for ev in ms_candidates:
-                hit = cache.get("angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2))))
-                if hit and hit.get("a"):
-                    ev["angles_zh"] = hit["a"]
-        except Exception:
-            pass
+        for start in range(0, len(ms_misses), 15):
+            chunk = ms_misses[start : start + 15]
+            body = json.dumps(
+                {
+                    "model": model,
+                    "temperature": 0.25,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {"role": "system", "content": sys_a},
+                        {"role": "user", "content": json.dumps({"items": chunk}, ensure_ascii=False)},
+                    ],
+                },
+                ensure_ascii=False,
+            ).encode("utf-8")
+            try:
+                req = urllib.request.Request(
+                    f"{base_url.rstrip('/')}/chat/completions",
+                    data=body,
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=28) as resp:
+                    parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
+                for it in parsed.get("items", []):
+                    ck = str(it.get("id", ""))
+                    ang = trad_to_simp(str(it.get("a", "")).strip())
+                    if ck:
+                        cache[ck] = {"a": ang, "ts": now}
+            except Exception:
+                pass
+        for ev in ms_candidates:
+            hit = cache.get("angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2))))
+            if hit and hit.get("a"):
+                ev["angles_zh"] = hit["a"]
 
     # 2. Upcoming 7-Day Finance/Tech Catalyst Calendar (cached per day + forward-event fp)
     fwd_pool = [
@@ -931,18 +940,18 @@ _PWA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
 _PWA_MANIFEST = {
     "name": "信号早报 · 全球多主题实时中文智能早报",
     "short_name": "信号早报",
-    "description": "每 30 分钟自动聚合 102 个全球 13 大领域中英文实时信源（46 中文源 + 56 英文精译源），去重降噪与双语精译。",
+    "description": "每 30 分钟自动聚合 104 个全球 13 大领域中英文实时信源，跨语种多源交叉验证、双语精译与双人早报播客。",
     "start_url": "./index.html",
     "display": "standalone",
-    "background_color": "#080d1a",
-    "theme_color": "#080d1a",
+    "background_color": "#FFFFFF",
+    "theme_color": "#0F4C81",
     "lang": "zh-CN",
     "icons": [
         {"src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"},
     ],
 }
 
-_PWA_SW_JS = """const CACHE = "signal-brief-shell-v1";
+_PWA_SW_JS = """const CACHE = "signal-brief-shell-v2";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -1391,18 +1400,34 @@ def fetch_market_ticker(cache_path: Path | None = None) -> list[dict]:
 
     def _one(item: tuple[str, str, str, int]) -> dict | None:
         sym, label, kind, dec = item
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2d&interval=1d"
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2d&interval=1h"
         try:
             raw = subprocess.check_output(
                 ["curl", "-fsSL", "--max-time", "6", "-A", "Mozilla/5.0 DailySignalBrief/2.0", url],
                 stderr=subprocess.DEVNULL,
             )
-            m = json.loads(raw)["chart"]["result"][0]["meta"]
+            res0 = json.loads(raw)["chart"]["result"][0]
+            m = res0["meta"]
             price = float(m.get("regularMarketPrice") or 0)
-            prev = float(m.get("chartPreviousClose") or m.get("previousClose") or 0)
+            prev = float(m.get("previousClose") or m.get("chartPreviousClose") or 0)
             if price <= 0:
                 return None
             pct = ((price - prev) / prev * 100.0) if prev > 0 else 0.0
+            closes = [
+                float(x)
+                for x in (res0.get("indicators", {}).get("quote", [{}])[0].get("close") or [])
+                if x is not None and float(x) > 0
+            ]
+            # Downsample real intraday hourly series to <=14 clean sparkline points
+            spark: list[float] = []
+            if len(closes) >= 2:
+                tail = closes[-24:]
+                n_pts = min(14, len(tail))
+                if n_pts == len(tail):
+                    spark = [round(v, max(dec, 2)) for v in tail]
+                else:
+                    step = (len(tail) - 1) / float(n_pts - 1)
+                    spark = [round(tail[int(round(i * step))], max(dec, 2)) for i in range(n_pts)]
             return {
                 "symbol": sym,
                 "label": label,
@@ -1410,6 +1435,7 @@ def fetch_market_ticker(cache_path: Path | None = None) -> list[dict]:
                 "price": round(price, dec),
                 "decimals": dec,
                 "pct": round(pct, 2),
+                "spark": spark,
             }
         except Exception:
             return None
@@ -2096,7 +2122,12 @@ def write_pwa_app_bundle(
     _make_og_cover_png(app_dir / "og-cover.png", payload_with_dates)
     _make_podcast_cover_png(app_dir / "podcast-cover.png")
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
-    (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
+    flagship_tpl = Path(__file__).resolve().parent / "flagship_index.html"
+    if flagship_tpl.exists():
+        flagship_html = flagship_tpl.read_text(encoding="utf-8").replace("__SITE_BASE_URL__", site_base)
+        (app_dir / "index.html").write_text(flagship_html, encoding="utf-8")
+    else:
+        (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
     write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url=site_slash)
     write_rss_xml(app_dir / "rss-featured.xml", payload_with_dates, site_url=site_slash, featured_only=True)
     for ch_id, ch_lbl in _CHANNEL_RSS_META.items():

@@ -3,7 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>信号早报 · 旗舰融合版（Yahoo/Bloomberg × FT × Ground News × Semafor）</title>
+<title>信号早报 · 全球 104 源实时中文智能早报</title>
+<meta name="description" content="每 30 分钟自动聚合全球 104 个中英文一手信源，跨语种多源交叉验证、Semafor 影响拆解、实时行情分时与 4 分钟双人早报播客。" />
+<meta name="theme-color" content="#0F4C81" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="信号早报 · 全球 104 源实时中文智能早报" />
+<meta property="og:description" content="3 分钟晨读全球财经、AI 科技、新能源、开发安全与地缘要闻，支持跨语种多源验证、流式 AI 追问与双人通勤播客。" />
+<meta property="og:image" content="https://signal-brief-e8i.pages.dev/og-cover.png" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" href="./icon.svg" type="image/svg+xml" />
+<link rel="alternate" type="application/rss+xml" title="信号早报精选 RSS" href="./rss-featured.xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet" />
@@ -645,6 +654,59 @@
   }
   .toast.show { opacity: 1; }
 
+  /* Watchlist ("我的关注") Panel */
+  .watch-panel {
+    display: none; padding: 12px 16px; border-bottom: 1px solid var(--rule);
+    background: var(--surface-subtle);
+  }
+  .watch-panel.show { display: block; }
+  .watch-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .watch-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 9px; }
+  .watch-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px;
+    border: 1px solid var(--brand); background: var(--brand-soft); color: var(--brand);
+    font-size: 12px; font-weight: 700;
+  }
+  .watch-chip.exc { border-color: var(--down); background: var(--down-bg); color: var(--down); }
+  .watch-chip button {
+    border: none; background: none; color: inherit; cursor: pointer; padding: 0 1px;
+    font-size: 13px; line-height: 1; font-weight: 700;
+  }
+  .watch-form { display: flex; gap: 6px; align-items: center; max-width: 440px; }
+  .watch-form input {
+    flex: 1; height: 32px; padding: 0 10px; font-size: 12.5px; color: var(--ink);
+    border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); outline: none; min-width: 0;
+  }
+  .watch-form input:focus { border-color: var(--brand); }
+  .watch-sugg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+
+  /* Share Card Modal */
+  .share-mask {
+    display: none; position: fixed; inset: 0; z-index: 75;
+    background: rgba(17, 24, 39, 0.56); align-items: center; justify-content: center; padding: 16px;
+  }
+  .share-mask.open { display: flex; }
+  .share-modal {
+    width: min(500px, 96vw); max-height: 92vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+    box-shadow: var(--shadow-lg); display: flex; flex-direction: column;
+  }
+  .share-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .share-preview {
+    width: 100%; max-height: 62vh; object-fit: contain;
+    border: 1px solid var(--rule); border-radius: 4px; background: var(--surface-subtle);
+  }
+  .share-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
+
+  /* Clean Editorial Footer */
+  .site-footer {
+    max-width: 1360px; margin: 0 auto 36px; padding: 18px 18px 0;
+    border-top: 1px solid var(--rule); font-size: 12px; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .site-footer-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .site-footer-links a:hover { color: var(--brand); text-decoration: underline; }
+
   @media (max-width: 1080px) {
     .shell { grid-template-columns: 1fr; }
     .sidebar { position: static; max-height: none; overflow: visible; padding: 0; }
@@ -827,9 +889,23 @@
         </div>
       </div>
 
+      <div class="watch-panel" id="watchPanel">
+        <div class="watch-hd">
+          <strong style="font-size:13px;color:var(--ink);">我的关注频道（免登录，自动本地保存）</strong>
+          <span style="font-size:11.5px;color:var(--muted);">支持关键词与 <code>!屏蔽词</code>（如 <code>!体育</code>）</span>
+        </div>
+        <div class="watch-chips" id="watchChips"></div>
+        <form class="watch-form" id="watchForm">
+          <input type="text" id="watchInp" placeholder="添加关注词或 !屏蔽词（如：英伟达、降息、!NBA）" />
+          <button type="submit" class="btn primary" style="height:32px;">添加</button>
+        </form>
+        <div class="watch-sugg" id="watchSugg"></div>
+      </div>
+
       <div class="entity-banner" id="entityBanner">
         <span id="entityBannerTxt"></span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="followEntBtn">+ 加入我的关注</button>
           <button type="button" class="btn" id="arcBtn">回溯近 7 天脉络</button>
           <button type="button" class="btn" id="clearEntBtn">退出追踪</button>
         </div>
@@ -911,13 +987,43 @@
         <div id="subMsg" style="font-size:12px;margin-top:6px;"></div>
       </div>
       <div class="foot-links">
-        <a href="../rss-featured.xml" target="_blank" rel="noopener">RSS</a>
-        <a href="../podcast.xml" target="_blank" rel="noopener">播客源</a>
-        <a href="../weekly/" target="_blank" rel="noopener">每周周刊</a>
-        <button type="button" id="copyMcpBtn" style="border:none;background:none;padding:0;color:inherit;cursor:pointer;font-size:inherit;">复制 MCP</button>
+        <a data-rel="rss-featured.xml" href="./rss-featured.xml" target="_blank" rel="noopener">RSS</a>
+        <a data-rel="podcast.xml" href="./podcast.xml" target="_blank" rel="noopener">播客源</a>
+        <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
+        <a data-rel="daily/" href="./daily/" target="_blank" rel="noopener">每日归档</a>
+        <button type="button" id="copyMcpBtn" style="border:none;background:none;padding:0;color:inherit;cursor:pointer;font-size:inherit;">MCP</button>
       </div>
     </section>
   </aside>
+</div>
+
+<footer class="site-footer">
+  <div><strong style="color:var(--ink);">信号早报 · Signal Brief</strong> · 全球 104 个中英文一手信源 · 每 30 分钟自动编校</div>
+  <div class="site-footer-links">
+    <a data-rel="daily/" href="./daily/" target="_blank" rel="noopener">每日归档</a>
+    <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
+    <a data-rel="rss-featured.xml" href="./rss-featured.xml" target="_blank" rel="noopener">精选 RSS</a>
+    <a data-rel="podcast.xml" href="./podcast.xml" target="_blank" rel="noopener">双人播客 RSS</a>
+    <a href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener">GitHub 开源 ↗</a>
+  </div>
+</footer>
+
+<!-- Editorial Share Card Modal -->
+<div class="share-mask" id="shareMask" role="dialog" aria-label="报刊风分享卡片">
+  <div class="share-modal">
+    <div class="sheet-hd">
+      <strong style="font-size:13.5px;">报刊风摘要分享卡片</strong>
+      <button type="button" class="btn" id="closeShareBtn" style="height:28px;">关闭</button>
+    </div>
+    <div class="share-body">
+      <img class="share-preview" id="shareImg" alt="信号早报摘要卡片" />
+      <div class="share-acts">
+        <button type="button" class="btn primary" id="dlShareBtn">下载高清图片 (PNG)</button>
+        <button type="button" class="btn" id="copyShareTxtBtn">复制文字摘要</button>
+        <button type="button" class="btn" id="copyShareUrlBtn">复制直达链接</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Particle-Inspired Tabbed Reader & Streaming AI Analyst Sheet -->
@@ -960,10 +1066,10 @@
 <script>
 const AI_URL = "https://signal-brief-ai.signal-brief-ctang.workers.dev/ask";
 const SUB_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/subscribe";
-const DATA_BASE = location.pathname.includes("/design-yahoo") ? ".." : ".";
+const DATA_BASE = location.pathname.includes("/design-") ? ".." : ".";
 
 const CATS = [
-  ["all", "头条首页"], ["finance", "金融宏观"], ["ai_tech", "AI科技"], ["ev_auto", "新能源智驾"],
+  ["all", "头条首页"], ["following", "我的关注"], ["finance", "金融宏观"], ["ai_tech", "AI科技"], ["ev_auto", "新能源智驾"],
   ["dev_sec", "开发安全"], ["startup", "创投出海"], ["world", "全球要闻"], ["science", "科学医药"],
   ["crypto", "Web3加密"], ["cn", "中文商业"], ["gadgets", "数码效率"], ["gaming", "游戏影音"],
   ["health", "健康长寿"], ["sports", "体育焦点"], ["saved", "收藏夹"],
@@ -984,6 +1090,9 @@ let aiCtrl = null;
 let briefCtrl = null;
 let readSet = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
 let savedMap = JSON.parse(localStorage.getItem("daily_brief_saved_v1") || "{}");
+let watchTerms = JSON.parse(localStorage.getItem("signal_brief_watchlist_v1") || "[]");
+if (!Array.isArray(watchTerms)) watchTerms = [];
+let lastShareCard = { dataUrl: "", text: "", url: "", filename: "signal-brief-card.png" };
 const archiveCache = {};
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -1010,11 +1119,29 @@ const fmtDur = sec => {
   const s = Math.max(0, Math.floor(sec || 0));
   return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
 };
-const sparkSvg = pct => {
+const sparkSvg = (pct, spark) => {
   const up = Number(pct || 0) >= 0;
   const col = up ? "var(--up)" : "var(--down)";
-  const pts = up ? "1,12 6,10 11,11 16,6 22,7 27,2" : "1,2 6,4 11,3 16,8 22,7 27,12";
-  return `<svg class="spark" viewBox="0 0 28 14" fill="none"><polyline points="${pts}" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  if (Array.isArray(spark) && spark.length >= 2) {
+    const nums = spark.map(Number).filter(n => Number.isFinite(n));
+    if (nums.length >= 2) {
+      const min = Math.min(...nums);
+      const max = Math.max(...nums);
+      const span = max - min || 1;
+      const w = 36, h = 16, padY = 2;
+      const coords = nums.map((v, i) => {
+        const x = +(1 + (i / (nums.length - 1)) * (w - 3)).toFixed(1);
+        const y = +(h - padY - ((v - min) / span) * (h - padY * 2)).toFixed(1);
+        return [x, y];
+      });
+      const pts = coords.map(([x, y]) => `${x},${y}`).join(" ");
+      const [lx, ly] = coords[coords.length - 1];
+      const area = `1,${h} ${pts} ${lx},${h}`;
+      return `<svg class="spark" style="width:36px;height:16px;" viewBox="0 0 ${w} ${h}" fill="none"><polygon points="${area}" fill="${col}" fill-opacity="0.10"/><polyline points="${pts}" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${lx}" cy="${ly}" r="1.5" fill="${col}"/></svg>`;
+    }
+  }
+  const pts = up ? "1,13 7,10 13,11 19,6 26,7 34,2" : "1,2 7,5 13,4 19,9 26,8 34,13";
+  return `<svg class="spark" style="width:36px;height:16px;" viewBox="0 0 36 16" fill="none"><polyline points="${pts}" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 };
 const dispEv = ev => {
   const hasZh = ev.lang === "en" && !!(ev.title_zh && ev.title_zh.trim());
@@ -1178,11 +1305,73 @@ function findEv(id) {
   return null;
 }
 
+function matchesWatchlist(ev) {
+  if (!watchTerms.length) return false;
+  const hay = `${ev.title} ${ev.title_zh || ""} ${ev.snippet || ""} ${ev.snippet_zh || ""} ${ev.impact_zh || ""} ${ev.angles_zh || ""} ${(ev.entities || []).join(" ")} ${ev.source} ${CAT_LABEL[ev.category] || ""}`.toLowerCase();
+  const pos = watchTerms.filter(t => !t.startsWith("!")).map(t => t.replace(/^\+/, "").toLowerCase()).filter(Boolean);
+  const neg = watchTerms.filter(t => t.startsWith("!")).map(t => t.slice(1).toLowerCase()).filter(Boolean);
+  if (neg.some(t => hay.includes(t))) return false;
+  if (!pos.length) return true;
+  return pos.some(t => hay.includes(t));
+}
+
+function saveWatchlist() {
+  try { localStorage.setItem("signal_brief_watchlist_v1", JSON.stringify(watchTerms)); } catch {}
+}
+
+function addWatchTerm(raw) {
+  const t = String(raw || "").trim();
+  if (!t) return;
+  if (!watchTerms.includes(t)) {
+    watchTerms.push(t);
+    saveWatchlist();
+    toast(`已加入关注：${t}`);
+  }
+  syncFollowBtn();
+  renderNav();
+  renderWatchPanel();
+  if (activeCat === "following") renderHeroAndFeed();
+}
+
+function removeWatchTerm(t) {
+  watchTerms = watchTerms.filter(x => x !== t);
+  saveWatchlist();
+  syncFollowBtn();
+  renderNav();
+  renderWatchPanel();
+  if (activeCat === "following") renderHeroAndFeed();
+}
+
+function syncFollowBtn() {
+  const btn = document.getElementById("followEntBtn");
+  if (!btn || !activeEntity) return;
+  const has = watchTerms.includes(activeEntity);
+  btn.textContent = has ? "已在我的关注" : "+ 加入我的关注";
+}
+
+function renderWatchPanel() {
+  const panel = document.getElementById("watchPanel");
+  const show = activeCat === "following";
+  panel.classList.toggle("show", show);
+  if (!show) return;
+  const chipsEl = document.getElementById("watchChips");
+  chipsEl.innerHTML = watchTerms.length
+    ? watchTerms.map(t => `<span class="watch-chip ${t.startsWith("!") ? "exc" : ""}">${esc(t)}<button type="button" data-rm-w="${esc(t)}" aria-label="移除">×</button></span>`).join("")
+    : `<span style="font-size:12.5px;color:var(--muted);">尚未添加关注关键词，点下方今日热议实体即可一键订阅你的专属早报流：</span>`;
+  chipsEl.querySelectorAll("[data-rm-w]").forEach(b => b.addEventListener("click", () => removeWatchTerm(b.dataset.rmW)));
+  const suggs = ((D?.hot_entities || []).map(h => h.name).concat(["美联储", "英伟达", "AI大模型", "比特币", "!体育"]))
+    .filter((v, i, a) => a.indexOf(v) === i && !watchTerms.includes(v)).slice(0, 7);
+  const suggEl = document.getElementById("watchSugg");
+  suggEl.innerHTML = `<span>快捷推荐：</span>` + suggs.map(s => `<button type="button" class="tag-pill" data-add-w="${esc(s)}">+ ${esc(s)}</button>`).join("");
+  suggEl.querySelectorAll("[data-add-w]").forEach(b => b.addEventListener("click", () => addWatchTerm(b.dataset.addW)));
+}
+
 function getFiltered() {
   if (!D) return [];
-  let list = activeCat === "saved"
-    ? Object.values(savedMap)
-    : (D.events || []).filter(e => activeCat === "all" || e.category === activeCat);
+  let list;
+  if (activeCat === "saved") list = Object.values(savedMap);
+  else if (activeCat === "following") list = (D.events || []).filter(matchesWatchlist);
+  else list = (D.events || []).filter(e => activeCat === "all" || e.category === activeCat);
   if (activeEntity) list = list.filter(e => (e.entities || []).includes(activeEntity));
   if (multiOnly) list = list.filter(e => (e.unique_sources || e.count || 1) >= 2);
   const { inc, exc } = parseQuery(searchRaw);
@@ -1199,8 +1388,13 @@ function getFiltered() {
 }
 
 function renderNav() {
-  const counts = { all: (D?.events || []).length, saved: Object.keys(savedMap).length };
-  (D?.events || []).forEach(e => { counts[e.category] = (counts[e.category] || 0) + 1; });
+  const evs = D?.events || [];
+  const counts = {
+    all: evs.length,
+    following: watchTerms.length ? evs.filter(matchesWatchlist).length : 0,
+    saved: Object.keys(savedMap).length,
+  };
+  evs.forEach(e => { counts[e.category] = (counts[e.category] || 0) + 1; });
   const nav = document.getElementById("catNav");
   nav.innerHTML = CATS.map(([k, lbl]) => `
     <button type="button" data-cat="${k}" class="${activeCat === k ? "active" : ""}">
@@ -1245,7 +1439,7 @@ function renderTapeAndMarket() {
     const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
     return `<div class="tape-card">
       <div><div class="tape-name">${esc(m.label)}</div><div class="tape-price mono">${px}</div></div>
-      ${sparkSvg(m.pct)}
+      ${sparkSvg(m.pct, m.spark)}
       <span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span>
     </div>`;
   }).join("");
@@ -1263,7 +1457,7 @@ function renderTapeAndMarket() {
     return `<div class="mkt-row">
       <div><span class="mkt-lbl">${esc(m.label)}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
       <div class="mkt-right">
-        ${sparkSvg(m.pct)}
+        ${sparkSvg(m.pct, m.spark)}
         <div>
           <div class="mkt-px mono">${px}</div>
           <div style="text-align:right;"><span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span></div>
@@ -1359,7 +1553,7 @@ function renderHeroAndFeed() {
   const list = getFiltered();
   const { inc } = parseQuery(searchRaw);
   const heroBlock = document.getElementById("heroBlock");
-  const showHero = viewMode === "stream" && sortMode === "signal" && !searchRaw.trim() && !activeEntity && activeCat !== "saved" && list.length >= 5;
+  const showHero = viewMode === "stream" && sortMode === "signal" && !searchRaw.trim() && !activeEntity && activeCat !== "saved" && activeCat !== "following" && list.length >= 5;
 
   let feedList = list;
   if (showHero) {
@@ -1521,6 +1715,7 @@ function setEntity(name, scrollToBanner = false) {
   if (activeEntity) {
     bar.classList.add("show");
     document.getElementById("entityBannerTxt").innerHTML = `正在追踪实体：<strong>${esc(activeEntity)}</strong>`;
+    syncFollowBtn();
   } else {
     bar.classList.remove("show");
   }
@@ -1629,10 +1824,11 @@ function openSheet(id, initialTab = "brief") {
     </div>
     <h2 style="margin:0 0 6px;font-size:21px;line-height:1.35;font-weight:800;">${esc(d.title)}</h2>
     ${ev.lang === "en" && ev.title_zh ? `<p class="orig-sub" style="margin-bottom:10px;">${esc(ev.title)}</p>` : ""}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px;">
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 16px;">
       <a class="btn primary" href="${esc(ev.url)}" target="_blank" rel="noopener">阅读原文 ↗</a>
       <button type="button" class="btn" id="shSaveBtn">${isSaved ? "已收藏" : "加入收藏"}</button>
-      <button type="button" class="btn" id="shCopyBtn">复制链接</button>
+      <button type="button" class="btn" id="shShareCardBtn">生成分享图</button>
+      <button type="button" class="btn" id="shCopyBtn">复制直达链接</button>
       <button type="button" class="btn" id="shObsBtn">存入 Obsidian</button>
     </div>
 
@@ -1704,18 +1900,26 @@ function openSheet(id, initialTab = "brief") {
     toggleSave(id);
     document.getElementById("shSaveBtn").textContent = savedMap[id] ? "已收藏" : "加入收藏";
   });
+  const permalink = `${location.origin}${location.pathname}?event=${encodeURIComponent(id)}`;
   document.getElementById("shCopyBtn").addEventListener("click", () => {
-    try { navigator.clipboard.writeText(ev.url); } catch {}
-    toast("已复制原文链接");
+    try { navigator.clipboard.writeText(permalink); } catch {}
+    toast("已复制本站直达链接");
   });
+  document.getElementById("shShareCardBtn").addEventListener("click", () => openShareCard(ev, d, sp, permalink));
   sheetBody.querySelectorAll("[data-sh-ent]").forEach(b => b.addEventListener("click", () => { closeSheet(); setEntity(b.dataset.shEnt, true); }));
   document.getElementById("shObsBtn").addEventListener("click", () => {
     const aiTxt = document.getElementById("shAiOut").textContent.trim();
-    const md = `# ${d.title}\n\n来源：${ev.source} (${ev.url})\n\n${ev.impact_zh ? `## 核心影响\n${ev.impact_zh}\n\n` : ""}${ev.angles_zh ? `## 多源视角对比\n${ev.angles_zh}\n\n` : ""}${aiTxt ? `## 深度追问结论\n${aiTxt}\n` : ""}`;
+    const md = `# ${d.title}\n\n来源：${ev.source} (${ev.url})\n直达：${permalink}\n\n${ev.impact_zh ? `## 核心影响\n${ev.impact_zh}\n\n` : ""}${ev.angles_zh ? `## 多源视角对比\n${ev.angles_zh}\n\n` : ""}${aiTxt ? `## 深度追问结论\n${aiTxt}\n` : ""}`;
     try { navigator.clipboard.writeText(md); } catch {}
     location.href = `obsidian://new?name=${encodeURIComponent("信号早报-" + d.title.slice(0, 28))}&content=${encodeURIComponent(md)}`;
     toast("已唤起 Obsidian 并复制 Markdown");
   });
+
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set("event", id);
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+  } catch {}
 
   document.getElementById("sheetMask").classList.add("open");
   document.getElementById("readerSheet").classList.add("open");
@@ -1726,10 +1930,193 @@ function closeSheet() {
   if (aiCtrl) aiCtrl.abort();
   document.getElementById("sheetMask").classList.remove("open");
   document.getElementById("readerSheet").classList.remove("open");
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has("event")) {
+      u.searchParams.delete("event");
+      history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+    }
+  } catch {}
+}
+
+// Pure Client Canvas 1080px High-DPI Editorial Share Card Generator
+function wrapLines(ctx, text, maxW, maxLines) {
+  const chars = Array.from(String(text || ""));
+  const lines = [];
+  let cur = "";
+  for (const ch of chars) {
+    if (ch === "\n") { lines.push(cur); cur = ""; continue; }
+    const test = cur + ch;
+    if (ctx.measureText(test).width > maxW && cur) {
+      lines.push(cur);
+      cur = ch;
+      if (lines.length >= maxLines) break;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur && lines.length < maxLines) lines.push(cur);
+  if (lines.length === maxLines && chars.join("").length > lines.join("").length + 2) {
+    lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+  }
+  return lines;
+}
+
+function openShareCard(ev, d, sp, permalink) {
+  const theme = document.documentElement.getAttribute("data-theme") || "yahoo";
+  const fontPref = document.documentElement.getAttribute("data-font") || "hei";
+  const isDark = theme === "dark";
+  const isPaper = theme === "paper";
+  const pal = isDark
+    ? { bg: "#141820", card: "#1B202A", ink: "#F8FAFC", ink2: "#D1D5DB", muted: "#9CA3AF", rule: "#2D3545", brand: "#60A5FA", cn: "#FB7185" }
+    : isPaper
+      ? { bg: "#F4EFE6", card: "#FDFBF7", ink: "#141413", ink2: "#383530", muted: "#666057", rule: "#D8D0C0", brand: "#9F2016", cn: "#1E3A5F" }
+      : { bg: "#FFFFFF", card: "#F6F8FA", ink: "#111827", ink2: "#374151", muted: "#6B7280", rule: "#E2E6EC", brand: "#0F4C81", cn: "#B42318" };
+  const fStack = fontPref === "song"
+    ? '"Songti SC", "STSong", "Noto Serif SC", Georgia, serif'
+    : '"PingFang SC", "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+
+  const W = 1080, pad = 72, innerW = W - pad * 2;
+  const cv = document.createElement("canvas");
+  const ctx = cv.getContext("2d");
+
+  // Measure layout height dynamically
+  ctx.font = `800 46px ${fStack}`;
+  const titleLines = wrapLines(ctx, d.title, innerW, 4);
+  ctx.font = `400 24px ${fStack}`;
+  const subLines = (ev.lang === "en" && ev.title_zh) ? wrapLines(ctx, ev.title, innerW, 2) : [];
+  ctx.font = `500 28px ${fStack}`;
+  const impLines = ev.impact_zh ? wrapLines(ctx, ev.impact_zh, innerW - 44, 4) : [];
+  const angLines = ev.angles_zh ? wrapLines(ctx, ev.angles_zh, innerW - 44, 4) : [];
+  const buls = (ev.bullets_zh || []).slice(0, 3);
+  const bulLines = [];
+  if (!impLines.length && !angLines.length && buls.length) {
+    buls.forEach((b, i) => bulLines.push(...wrapLines(ctx, `0${i + 1}  ${b}`, innerW - 44, 2)));
+  }
+
+  let H = 220 + titleLines.length * 62 + (subLines.length ? subLines.length * 34 + 14 : 0);
+  if (sp.total >= 2) H += 82;
+  if (impLines.length) H += 74 + impLines.length * 42 + 24;
+  if (angLines.length) H += 74 + angLines.length * 42 + 24;
+  if (bulLines.length) H += 74 + bulLines.length * 42 + 24;
+  H = Math.max(760, H + 150);
+
+  cv.width = W; cv.height = H;
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top brand accent bar
+  ctx.fillStyle = pal.brand;
+  ctx.fillRect(0, 0, W, 10);
+
+  // Masthead row
+  let y = 74;
+  ctx.fillStyle = pal.brand;
+  ctx.fillRect(pad, y - 28, 7, 32);
+  ctx.fillStyle = pal.ink;
+  ctx.font = `900 34px ${fStack}`;
+  ctx.fillText("信号早报", pad + 20, y);
+  ctx.fillStyle = pal.muted;
+  ctx.font = `600 20px "JetBrains Mono", monospace`;
+  ctx.fillText("SIGNAL BRIEF", pad + 172, y - 2);
+  const dateStr = `${D?.date || ""} · ${CAT_LABEL[ev.category] || ev.category}`;
+  ctx.textAlign = "right";
+  ctx.fillText(dateStr, W - pad, y - 2);
+  ctx.textAlign = "left";
+
+  y += 24;
+  ctx.strokeStyle = pal.ink; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  ctx.strokeStyle = pal.rule; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, y + 6); ctx.lineTo(W - pad, y + 6); ctx.stroke();
+
+  // Headline
+  y += 66;
+  ctx.fillStyle = pal.ink;
+  ctx.font = `800 46px ${fStack}`;
+  titleLines.forEach(ln => { ctx.fillText(ln, pad, y); y += 62; });
+
+  if (subLines.length) {
+    y += 4;
+    ctx.fillStyle = pal.muted;
+    ctx.font = `400 24px ${fStack}`;
+    subLines.forEach(ln => { ctx.fillText(ln, pad, y); y += 34; });
+    y += 10;
+  }
+
+  // Ground News Cross-Lingual Bar
+  if (sp.total >= 2) {
+    y += 12;
+    ctx.fillStyle = pal.card;
+    ctx.fillRect(pad, y, innerW, 62);
+    ctx.strokeStyle = pal.rule; ctx.lineWidth = 1;
+    ctx.strokeRect(pad, y, innerW, 62);
+    ctx.fillStyle = pal.ink;
+    ctx.font = `700 21px ${fStack}`;
+    const gnTxt = sp.isCross
+      ? `${sp.total} 源跨语种交叉验证 · 外媒 ${sp.en} / 中文 ${sp.zh}`
+      : `${sp.total} 源交叉验证 · ${sp.preview}`;
+    ctx.fillText(gnTxt, pad + 18, y + 30);
+    const barW = innerW - 36;
+    const gW = Math.round(barW * (sp.enPct / 100));
+    ctx.fillStyle = pal.brand; ctx.fillRect(pad + 18, y + 43, gW, 7);
+    ctx.fillStyle = pal.cn; ctx.fillRect(pad + 18 + gW, y + 43, barW - gW, 7);
+    y += 84;
+  }
+
+  const drawBlock = (label, lines, barCol) => {
+    if (!lines.length) return;
+    const bh = 62 + lines.length * 42;
+    ctx.fillStyle = pal.card;
+    ctx.fillRect(pad, y, innerW, bh);
+    ctx.strokeStyle = pal.rule; ctx.lineWidth = 1;
+    ctx.strokeRect(pad, y, innerW, bh);
+    ctx.fillStyle = barCol;
+    ctx.fillRect(pad, y, 5, bh);
+    ctx.fillStyle = barCol;
+    ctx.font = `800 20px ${fStack}`;
+    ctx.fillText(label, pad + 24, y + 36);
+    ctx.fillStyle = pal.ink2;
+    ctx.font = `500 28px ${fStack}`;
+    let ly = y + 80;
+    lines.forEach(ln => { ctx.fillText(ln, pad + 24, ly); ly += 42; });
+    y += bh + 22;
+  };
+
+  drawBlock("核心影响 · WHY IT MATTERS", impLines, pal.brand);
+  drawBlock("多源视角 · VIEWPOINTS", angLines, pal.muted);
+  drawBlock("核心事实 · KEY FACTS", bulLines, pal.brand);
+
+  // Footer
+  const fy = H - 64;
+  ctx.strokeStyle = pal.rule; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad, fy - 34); ctx.lineTo(W - pad, fy - 34); ctx.stroke();
+  ctx.fillStyle = pal.muted;
+  ctx.font = `600 21px ${fStack}`;
+  ctx.fillText(`来源：${ev.source}  ·  104 源每 30 分钟实时编校`, pad, fy);
+  ctx.textAlign = "right";
+  ctx.fillStyle = pal.brand;
+  ctx.font = `700 21px "JetBrains Mono", monospace`;
+  ctx.fillText(location.host || "signal-brief-e8i.pages.dev", W - pad, fy);
+  ctx.textAlign = "left";
+
+  const dataUrl = cv.toDataURL("image/png");
+  const textSummary = `【信号早报｜${CAT_LABEL[ev.category] || ev.category}】${d.title}\n` +
+    (ev.impact_zh ? `核心影响：${ev.impact_zh}\n` : "") +
+    (ev.angles_zh ? `多源视角：${ev.angles_zh}\n` : "") +
+    `阅读详情：${permalink}`;
+  lastShareCard = { dataUrl, text: textSummary, url: permalink, filename: `信号早报-${(D?.date || "brief")}.png` };
+  document.getElementById("shareImg").src = dataUrl;
+  document.getElementById("shareMask").classList.add("open");
+}
+
+function closeShareCard() {
+  document.getElementById("shareMask").classList.remove("open");
 }
 
 function renderAll() {
   renderNav();
+  renderWatchPanel();
   renderMustRead();
   renderTapeAndMarket();
   renderSidebar();
@@ -1833,7 +2220,7 @@ document.getElementById("searchGoBtn").addEventListener("click", () => {
   searchRaw = document.getElementById("searchInput").value; syncSearchClear(); renderHeroAndFeed();
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeSheet(); closeSettings(); }
+  if (e.key === "Escape") { closeShareCard(); closeSheet(); closeSettings(); }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
@@ -1998,14 +2385,69 @@ document.getElementById("copyMcpBtn").addEventListener("click", () => {
   toast("已复制公开 MCP 地址");
 });
 
-// Boot
+document.getElementById("watchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const inp = document.getElementById("watchInp");
+  if (inp.value.trim()) { addWatchTerm(inp.value.trim()); inp.value = ""; }
+});
+document.getElementById("followEntBtn").addEventListener("click", () => {
+  if (!activeEntity) return;
+  if (watchTerms.includes(activeEntity)) removeWatchTerm(activeEntity);
+  else addWatchTerm(activeEntity);
+});
+document.getElementById("closeShareBtn").addEventListener("click", closeShareCard);
+document.getElementById("shareMask").addEventListener("click", e => { if (e.target.id === "shareMask") closeShareCard(); });
+document.getElementById("dlShareBtn").addEventListener("click", () => {
+  if (!lastShareCard.dataUrl) return;
+  const a = document.createElement("a");
+  a.href = lastShareCard.dataUrl;
+  a.download = lastShareCard.filename;
+  a.click();
+  toast("已开始下载高清分享图");
+});
+document.getElementById("copyShareTxtBtn").addEventListener("click", () => {
+  try { navigator.clipboard.writeText(lastShareCard.text); } catch {}
+  toast("已复制文字摘要");
+});
+document.getElementById("copyShareUrlBtn").addEventListener("click", () => {
+  try { navigator.clipboard.writeText(lastShareCard.url); } catch {}
+  toast("已复制直达链接");
+});
+
+// Resolve relative endpoint links cleanly for both / and /design-yahoo/
+document.querySelectorAll("[data-rel]").forEach(a => {
+  a.setAttribute("href", `${DATA_BASE}/${a.dataset.rel}`);
+});
+
+// Register PWA Service Worker when served at root /
+if ("serviceWorker" in navigator && !location.pathname.includes("/design-")) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+// Boot + ?event=<id> Deep-Link Auto-Open
 fetch(`${DATA_BASE}/data/latest.json?t=${Math.floor(Date.now() / 60000)}`)
   .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-  .then(json => {
+  .then(async json => {
     D = json;
     document.getElementById("brandStatus").textContent = `${D.feeds_ok}/${D.feeds_total} 源 · ${D.generated_at}`;
     if (D.audio_duration_sec) document.getElementById("audioBtnTxt").textContent = `听早报 ${fmtDur(D.audio_duration_sec)}`;
     renderAll();
+    const evParam = new URLSearchParams(location.search).get("event");
+    if (evParam) {
+      if (findEv(evParam)) {
+        openSheet(evParam, "brief");
+      } else {
+        for (const dt of (D.archive_dates || []).slice(1, 7)) {
+          try {
+            const ar = await fetch(`${DATA_BASE}/data/archive/${dt}.json`);
+            if (ar.ok) {
+              archiveCache[dt] = (await ar.json()).events || [];
+              if (findEv(evParam)) { openSheet(evParam, "brief"); break; }
+            }
+          } catch {}
+        }
+      }
+    }
   })
   .catch(err => {
     document.getElementById("feedBody").innerHTML = `<div style="padding:36px 20px;text-align:center;color:var(--down);">加载早报数据失败：${esc(err.message)}</div>`;
