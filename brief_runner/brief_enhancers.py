@@ -1374,21 +1374,105 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
     path.write_text(xml_txt, encoding="utf-8")
 
 
-_MARKET_SYMBOLS: list[tuple[str, str, str, int]] = [
-    ("^GSPC", "标普500", "index", 1),
-    ("^IXIC", "纳斯达克", "index", 1),
-    ("^HSI", "恒生指数", "index", 0),
-    ("000001.SS", "上证指数", "index", 1),
-    ("GC=F", "现货黄金", "cmdty", 1),
-    ("BZ=F", "布伦特原油", "cmdty", 2),
-    ("CNH=X", "美元/离岸RMB", "fx", 4),
-    ("BTC-USD", "BTC", "crypto", 0),
-    ("ETH-USD", "ETH", "crypto", 0),
+# Tuple: (symbol, label, kind, decimals, news_query, on_tape)
+_MARKET_SYMBOLS: list[tuple[str, str, str, int, str, bool]] = [
+    # 1. Global Indices (9)
+    ("^GSPC", "标普500", "index", 1, "美股", True),
+    ("^IXIC", "纳斯达克", "index", 1, "纳斯达克", True),
+    ("^DJI", "道琼斯", "index", 0, "道琼斯", False),
+    ("^HSI", "恒生指数", "index", 0, "港股", True),
+    ("3033.HK", "恒生科技ETF", "index", 3, "港股", False),
+    ("000001.SS", "上证指数", "index", 1, "A股", True),
+    ("000300.SS", "沪深300", "index", 1, "A股", False),
+    ("^N225", "日经225", "index", 0, "日本", False),
+    ("^GDAXI", "德国DAX", "index", 0, "欧盟欧洲", False),
+    # 2. AI & Global Tech Bellwethers (10)
+    ("NVDA", "英伟达", "tech", 2, "英伟达", True),
+    ("AAPL", "苹果", "tech", 2, "苹果", False),
+    ("MSFT", "微软", "tech", 2, "微软", False),
+    ("GOOGL", "谷歌", "tech", 2, "谷歌", False),
+    ("AMZN", "亚马逊", "tech", 2, "亚马逊", False),
+    ("META", "Meta", "tech", 2, "Meta", False),
+    ("TSLA", "特斯拉", "tech", 2, "特斯拉", False),
+    ("TSM", "台积电", "tech", 2, "台积电", False),
+    ("SOXX", "半导体ETF", "tech", 2, "AI芯片", False),
+    ("KWEB", "中概互联ETF", "tech", 2, "中概", False),
+    # 3. China & HK Leaders (8)
+    ("0700.HK", "腾讯控股", "cn_hk", 1, "腾讯", True),
+    ("9988.HK", "阿里巴巴", "cn_hk", 1, "阿里巴巴", False),
+    ("1810.HK", "小米集团", "cn_hk", 2, "小米", False),
+    ("3690.HK", "美团", "cn_hk", 1, "美团", False),
+    ("1211.HK", "比亚迪股份", "cn_hk", 1, "比亚迪", False),
+    ("0981.HK", "中芯国际", "cn_hk", 2, "AI芯片", False),
+    ("600519.SS", "贵州茅台", "cn_hk", 1, "茅台", False),
+    ("300750.SZ", "宁德时代", "cn_hk", 2, "宁德时代", False),
+    # 4. Macro Rates, Volatility & Dollar (6)
+    ("^TNX", "美债10Y(%)", "rates", 3, "美联储", True),
+    ("^TYX", "美债30Y(%)", "rates", 3, "美债", False),
+    ("^FVX", "美债5Y(%)", "rates", 3, "美债", False),
+    ("^IRX", "美债3M(%)", "rates", 3, "美联储", False),
+    ("^VIX", "VIX恐慌", "rates", 2, "美股", True),
+    ("DX-Y.NYB", "美元指数DXY", "rates", 2, "美元", False),
+    # 5. Commodities & FX (8)
+    ("GC=F", "COMEX黄金", "cmdty", 1, "黄金", True),
+    ("SI=F", "COMEX白银", "cmdty", 2, "白银", False),
+    ("BZ=F", "布伦特原油", "cmdty", 2, "原油", True),
+    ("CL=F", "WTI原油", "cmdty", 2, "原油", False),
+    ("HG=F", "COMEX铜", "cmdty", 3, "铜", False),
+    ("CNH=X", "美元/离岸RMB", "fx", 4, "人民币", True),
+    ("JPY=X", "美元/日元", "fx", 2, "日元", False),
+    ("EURUSD=X", "欧元/美元", "fx", 4, "欧元", False),
+    # 6. Crypto & Proxies (4)
+    ("BTC-USD", "比特币 BTC", "crypto", 0, "比特币", True),
+    ("ETH-USD", "以太坊 ETH", "crypto", 0, "以太坊", False),
+    ("SOL-USD", "Solana SOL", "crypto", 2, "Solana", False),
+    ("MSTR", "Strategy", "crypto", 2, "比特币", False),
 ]
+
+_FNG_ZH = {
+    "Extreme Fear": "极度恐慌",
+    "Fear": "恐慌",
+    "Neutral": "中性",
+    "Greed": "贪婪",
+    "Extreme Greed": "极度贪婪",
+}
+
+
+def compute_market_pulse(market_ticker: list[dict]) -> dict:
+    """Compute macro yield curve spread (10Y-3M bp), VIX, DXY, and live Crypto Fear & Greed index."""
+    by_sym = {m.get("symbol"): m for m in market_ticker}
+    tnx = by_sym.get("^TNX")
+    irx = by_sym.get("^IRX")
+    vix = by_sym.get("^VIX")
+    dxy = by_sym.get("DX-Y.NYB")
+    pulse: dict = {}
+    if tnx and irx:
+        spread_bp = round((float(tnx["price"]) - float(irx["price"])) * 100.0, 1)
+        pulse["spread_10y_3m_bp"] = spread_bp
+        pulse["inverted"] = spread_bp < 0
+    if vix:
+        pulse["vix"] = float(vix["price"])
+        pulse["vix_pct"] = float(vix["pct"])
+    if dxy:
+        pulse["dxy"] = float(dxy["price"])
+    try:
+        raw = subprocess.check_output(
+            ["curl", "-fsSL", "--max-time", "5", "-A", "Mozilla/5.0 DailySignalBrief/2.0", "https://api.alternative.me/fng/?limit=1"],
+            stderr=subprocess.DEVNULL,
+        )
+        d0 = json.loads(raw)["data"][0]
+        cls = str(d0.get("value_classification") or "")
+        pulse["crypto_fng"] = {
+            "value": int(d0.get("value") or 0),
+            "label": _FNG_ZH.get(cls, cls),
+        }
+    except Exception:
+        pass
+    return pulse
 
 
 def fetch_market_ticker(cache_path: Path | None = None) -> list[dict]:
-    """Fetch 9 live global market indicators from Yahoo Finance public chart API with 24h fallback."""
+    """Fetch 45 live global multi-asset quotes + intraday hourly sparklines from Yahoo Finance with 24h fallback."""
     cached: dict[str, dict] = {}
     if cache_path and cache_path.exists():
         try:
@@ -1398,8 +1482,8 @@ def fetch_market_ticker(cache_path: Path | None = None) -> list[dict]:
         except Exception:
             pass
 
-    def _one(item: tuple[str, str, str, int]) -> dict | None:
-        sym, label, kind, dec = item
+    def _one(item: tuple[str, str, str, int, str, bool]) -> dict | None:
+        sym, label, kind, dec, news_q, on_tape = item
         url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2d&interval=1h"
         try:
             raw = subprocess.check_output(
@@ -1418,7 +1502,6 @@ def fetch_market_ticker(cache_path: Path | None = None) -> list[dict]:
                 for x in (res0.get("indicators", {}).get("quote", [{}])[0].get("close") or [])
                 if x is not None and float(x) > 0
             ]
-            # Downsample real intraday hourly series to <=14 clean sparkline points
             spark: list[float] = []
             if len(closes) >= 2:
                 tail = closes[-24:]
@@ -1436,22 +1519,28 @@ def fetch_market_ticker(cache_path: Path | None = None) -> list[dict]:
                 "decimals": dec,
                 "pct": round(pct, 2),
                 "spark": spark,
+                "q": news_q,
+                "tape": on_tape,
             }
         except Exception:
             return None
 
     out: list[dict] = []
     now = time.time()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=9) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         results = list(ex.map(_one, _MARKET_SYMBOLS))
     for item, res in zip(_MARKET_SYMBOLS, results):
-        sym = item[0]
+        sym, label, kind, dec, news_q, on_tape = item
         if res is not None:
             out.append(res)
             cached[sym] = {**res, "ts": now}
         elif sym in cached and (now - float(cached[sym].get("ts", 0))) < 86400:
             c = dict(cached[sym])
             c.pop("ts", None)
+            c.setdefault("q", news_q)
+            c.setdefault("tape", on_tape)
+            c["label"] = label
+            c["kind"] = kind
             out.append(c)
 
     if cache_path and cached:

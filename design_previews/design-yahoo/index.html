@@ -511,18 +511,59 @@
     padding-right: 2px; padding-bottom: 16px;
   }
   .sidebar > .card { flex-shrink: 0; }
-  .mkt-tabs { display: flex; border-bottom: 1px solid var(--rule); background: var(--surface-subtle); }
+  .mkt-pulse {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
+  }
+  .mkt-pulse-cell {
+    padding: 7px 8px; text-align: center; border-right: 1px solid var(--rule);
+  }
+  .mkt-pulse-cell:last-child { border-right: none; }
+  .mkt-pulse-k { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .mkt-pulse-v { display: block; font-size: 12px; font-weight: 800; color: var(--ink); margin-top: 1px; }
+  .mkt-tabs {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
+  }
   .mkt-tabs button {
-    flex: 1; border: none; background: none; padding: 8px 6px; font-size: 12px; font-weight: 700;
-    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+    border: none; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+    background: none; padding: 7px 4px; font-size: 11.5px; font-weight: 700;
+    color: var(--muted); cursor: pointer; transition: background 0.12s, color 0.12s;
+    position: relative;
   }
-  .mkt-tabs button.active { color: var(--brand); border-bottom-color: var(--brand); background: var(--surface); }
-  .mkt-list { padding: 4px 14px 8px; }
+  .mkt-tabs button:nth-child(3n) { border-right: none; }
+  .mkt-tabs button:nth-last-child(-n+3) { border-bottom: none; }
+  .mkt-tabs button:hover { color: var(--ink); }
+  .mkt-tabs button.active {
+    color: var(--brand); background: var(--surface);
+    box-shadow: inset 0 -2px 0 var(--brand);
+  }
+  .mkt-list { padding: 4px 10px 8px; }
   .mkt-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+    padding: 7px 6px; border: none; border-bottom: 1px solid var(--rule); background: none;
+    font-size: 13px; cursor: pointer; text-align: left; border-radius: 3px;
+    transition: background 0.14s;
   }
+  .mkt-row:hover { background: var(--surface-subtle); }
+  .mkt-row:hover .mkt-lbl { color: var(--brand); }
   .mkt-row:last-child { border-bottom: none; }
+  .mkt-row.flash-up { background: var(--up-bg); }
+  .mkt-row.flash-dn { background: var(--down-bg); }
+  .mkt-live-dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--up); margin-right: 5px; vertical-align: middle;
+  }
+  .mkt-refresh-btn {
+    border: 1px solid var(--rule); background: var(--surface); color: var(--muted);
+    border-radius: 3px; height: 22px; padding: 0 6px; font-size: 11px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+  }
+  .mkt-refresh-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .mkt-hint {
+    padding: 6px 14px; border-top: 1px solid var(--rule); background: var(--surface-subtle);
+    font-size: 11px; color: var(--muted); display: flex; justify-content: space-between;
+  }
   .mkt-lbl { font-weight: 700; color: var(--ink); }
   .mkt-sym { font-size: 11px; color: var(--muted); display: block; }
   .mkt-right { display: flex; align-items: center; gap: 10px; }
@@ -920,18 +961,29 @@
 
   <!-- RIGHT STICKY COMMAND SIDEBAR -->
   <aside class="sidebar" id="rightSidebar">
-    <!-- 1. Tabbed Global Market Watchlist -->
+    <!-- 1. Tabbed Global Market Watchlist (45 Assets x 6 Tabs + Macro Pulse) -->
     <section class="card" id="mktCard" style="display:none;">
       <div class="card-hd">
         <h2 class="card-title">全球市场行情</h2>
-        <span class="mono" style="font-size:11px;color:var(--muted);" id="mktTime">LIVE</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="mono" style="font-size:11px;color:var(--muted);" id="mktTime">LIVE</span>
+          <button type="button" class="mkt-refresh-btn" id="mktRefreshBtn" title="刷新实时行情" style="display:none;">刷新</button>
+        </div>
       </div>
+      <div class="mkt-pulse" id="mktPulse" style="display:none;"></div>
       <div class="mkt-tabs" id="mktTabs">
-        <button type="button" data-k="index" class="active">股市指数</button>
+        <button type="button" data-k="index" class="active">全球股指</button>
+        <button type="button" data-k="tech">AI科技</button>
+        <button type="button" data-k="cn_hk">中港龙头</button>
+        <button type="button" data-k="rates">利率恐慌</button>
         <button type="button" data-k="cmdty">大宗外汇</button>
         <button type="button" data-k="crypto">加密资产</button>
       </div>
       <div class="mkt-list" id="mktList"></div>
+      <div class="mkt-hint">
+        <span id="mktCountLbl" class="mono">45 标的</span>
+        <span>点击任意标的联动看新闻</span>
+      </div>
     </section>
 
     <!-- 2. Risk Temperature & Trending Tickers/Entities -->
@@ -1429,32 +1481,116 @@ function renderMustRead() {
   strip.querySelectorAll("[data-must-open]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.mustOpen, "brief")));
 }
 
-function renderTapeAndMarket() {
+const prevMktPrice = {};
+
+function linkMarketNews(m) {
+  if (!m || !D) return;
+  const q = (m.q || m.label || "").trim();
+  const evs = D.events || [];
+  // 1. Exact entity match -> open full Entity Tracking + 7-Day Story Arc
+  if (q && evs.some(e => (e.entities || []).includes(q))) {
+    activeCat = "all";
+    searchRaw = "";
+    document.getElementById("searchInput").value = "";
+    syncSearchClear();
+    renderNav();
+    if (activeEntity !== q) setEntity(q, true);
+    else document.getElementById("streamCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast(`已联动追踪「${q}」相关新闻`);
+    return;
+  }
+  // 2. Keyword match -> filter live stream with spotlight highlight
+  const kwHits = q ? evs.filter(e => `${e.title} ${e.title_zh || ""} ${e.impact_zh || ""} ${(e.entities || []).join(" ")}`.toLowerCase().includes(q.toLowerCase())).length : 0;
+  if (kwHits > 0) {
+    activeCat = "all";
+    activeEntity = "";
+    document.getElementById("entityBanner").classList.remove("show");
+    document.getElementById("arcPanel").style.display = "none";
+    searchRaw = q;
+    document.getElementById("searchInput").value = q;
+    syncSearchClear();
+    renderAll();
+    document.getElementById("streamCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast(`已筛选「${m.label}」相关新闻（${kwHits} 条）`);
+    return;
+  }
+  // 3. Graceful fallback to matching vertical
+  const kindToCat = { tech: "ai_tech", cn_hk: "cn", crypto: "crypto", index: "finance", rates: "finance", cmdty: "finance", fx: "finance" };
+  activeCat = kindToCat[m.kind] || "finance";
+  activeEntity = "";
+  searchRaw = "";
+  document.getElementById("searchInput").value = "";
+  syncSearchClear();
+  renderAll();
+  document.getElementById("streamCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast(`暂无「${m.label}」专项快讯，已切至${CAT_LABEL[activeCat]}`);
+}
+
+function renderTapeAndMarket(isLiveTick = false) {
   const mkt = D?.market_ticker || [];
   if (!mkt.length) return;
   document.getElementById("tapeStrip").style.display = "block";
   const tape = document.getElementById("tapeInner");
-  tape.innerHTML = mkt.map(m => {
+  const tapeItems = mkt.some(m => m.tape) ? mkt.filter(m => m.tape) : mkt.slice(0, 12);
+  tape.innerHTML = tapeItems.map(m => {
     const up = Number(m.pct || 0) >= 0;
     const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
-    return `<div class="tape-card">
+    return `<div class="tape-card" data-sym="${esc(m.symbol)}" title="点击筛选「${esc(m.label)}」相关新闻">
       <div><div class="tape-name">${esc(m.label)}</div><div class="tape-price mono">${px}</div></div>
       ${sparkSvg(m.pct, m.spark)}
       <span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span>
     </div>`;
   }).join("");
   tape.querySelectorAll(".tape-card").forEach(el => el.addEventListener("click", () => {
-    activeCat = "finance"; renderAll();
+    const hit = mkt.find(x => x.symbol === el.dataset.sym);
+    if (hit) linkMarketNews(hit);
   }));
   if (tape._syncArrows) tape._syncArrows();
 
   document.getElementById("mktCard").style.display = "block";
-  document.getElementById("mktTime").textContent = D.generated_at ? D.generated_at.slice(11, 16) : "LIVE";
+  const timeTxt = D._quotesLiveTime || (D.generated_at ? D.generated_at.slice(11, 16) : "LIVE");
+  document.getElementById("mktTime").innerHTML = D._quotesLiveTime
+    ? `<span class="mkt-live-dot"></span>实时 ${esc(timeTxt)}`
+    : esc(timeTxt);
+  document.getElementById("mktCountLbl").textContent = `${mkt.length} 标的`;
+
+  // Macro Pulse Micro-Strip (10Y-3M Yield Spread, VIX, Crypto Fear & Greed)
+  const mp = D?.market_pulse || {};
+  const pulseEl = document.getElementById("mktPulse");
+  const cells = [];
+  if (mp.spread_10y_3m_bp !== undefined) {
+    const sp = Number(mp.spread_10y_3m_bp);
+    const col = sp < 0 ? "var(--down)" : "var(--ink)";
+    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">美债 10Y-3M</span><span class="mkt-pulse-v mono" style="color:${col};">${sp >= 0 ? "+" : ""}${sp.toFixed(1)}bp</span></div>`);
+  }
+  if (mp.vix !== undefined) {
+    const vx = Number(mp.vix);
+    const col = vx >= 25 ? "var(--down)" : (vx >= 18 ? "var(--warn)" : "var(--up)");
+    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">VIX 恐慌</span><span class="mkt-pulse-v mono" style="color:${col};">${vx.toFixed(2)}</span></div>`);
+  }
+  if (mp.crypto_fng && mp.crypto_fng.value !== undefined) {
+    const fv = Number(mp.crypto_fng.value);
+    const col = fv <= 25 ? "var(--down)" : (fv >= 70 ? "var(--up)" : "var(--warn)");
+    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">加密情绪</span><span class="mkt-pulse-v mono" style="color:${col};">${fv} · ${esc(mp.crypto_fng.label || "")}</span></div>`);
+  }
+  if (cells.length) {
+    pulseEl.style.display = "grid";
+    pulseEl.style.gridTemplateColumns = `repeat(${cells.length}, minmax(0, 1fr))`;
+    pulseEl.innerHTML = cells.join("");
+  } else {
+    pulseEl.style.display = "none";
+  }
+
   const rows = mkt.filter(m => activeMktTab === "cmdty" ? (m.kind === "cmdty" || m.kind === "fx") : m.kind === activeMktTab);
-  document.getElementById("mktList").innerHTML = rows.map(m => {
+  const mktList = document.getElementById("mktList");
+  mktList.innerHTML = rows.length ? rows.map(m => {
     const up = Number(m.pct || 0) >= 0;
     const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
-    return `<div class="mkt-row">
+    let flashCls = "";
+    if (isLiveTick && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
+      flashCls = m.price > prevMktPrice[m.symbol] ? "flash-up" : "flash-dn";
+    }
+    return `<button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="点击联动查看「${esc(m.label)}」相关新闻">
       <div><span class="mkt-lbl">${esc(m.label)}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
       <div class="mkt-right">
         ${sparkSvg(m.pct, m.spark)}
@@ -1463,8 +1599,17 @@ function renderTapeAndMarket() {
           <div style="text-align:right;"><span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span></div>
         </div>
       </div>
-    </div>`;
-  }).join("");
+    </button>`;
+  }).join("") : `<div style="padding:14px;text-align:center;font-size:12px;color:var(--muted);">该板块行情更新中...</div>`;
+
+  mkt.forEach(m => { prevMktPrice[m.symbol] = m.price; });
+  mktList.querySelectorAll(".mkt-row").forEach(btn => btn.addEventListener("click", () => {
+    const hit = mkt.find(x => x.symbol === btn.dataset.sym);
+    if (hit) linkMarketNews(hit);
+  }));
+  if (isLiveTick) {
+    setTimeout(() => mktList.querySelectorAll(".flash-up, .flash-dn").forEach(el => el.classList.remove("flash-up", "flash-dn")), 900);
+  }
 }
 
 function renderSidebar() {
