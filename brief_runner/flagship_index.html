@@ -663,6 +663,115 @@
   .tab-pane { display: none; }
   .tab-pane.active { display: block; }
 
+  /* ASSET INTELLIGENCE SLIDE-OVER DRAWER */
+  .asset-hero { padding-bottom: 14px; border-bottom: 1px solid var(--rule); margin-bottom: 14px; }
+  .asset-name-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .asset-title { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.25; color: var(--ink); }
+  .asset-long { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .asset-px-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 11px; }
+  .asset-px { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
+  .asset-pct-lg { font-size: 13px; font-weight: 800; padding: 3px 8px; border-radius: 4px; }
+  .asset-pct-lg.up { color: var(--up); background: var(--up-bg); }
+  .asset-pct-lg.dn { color: var(--down); background: var(--down-bg); }
+  .verdict-pill {
+    font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 4px;
+    border: 1px solid var(--rule); background: var(--surface-subtle); color: var(--ink-2);
+  }
+  .verdict-pill.bull { color: var(--up); background: var(--up-bg); border-color: transparent; }
+  .verdict-pill.bear { color: var(--down); background: var(--down-bg); border-color: transparent; }
+  .verdict-pill.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+  .asset-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .asset-acts .btn { height: 30px; padding: 0 9px; font-size: 12px; }
+
+  .asset-sec {
+    border: 1px solid var(--rule); border-radius: 6px; background: var(--surface);
+    margin-bottom: 14px; overflow: hidden;
+  }
+  .asset-sec-hd {
+    padding: 9px 12px; border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .asset-sec-title {
+    font-size: 12px; font-weight: 800; color: var(--ink); letter-spacing: 0.02em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .asset-sec-title::before { content: ""; width: 3px; height: 11px; background: var(--brand); display: inline-block; }
+
+  .asset-chart-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .asset-chart-bar .seg button { height: 24px; padding: 0 8px; font-size: 11px; }
+  .ma-toggle {
+    border: 1px solid var(--rule); background: var(--surface); color: var(--muted);
+    height: 24px; padding: 0 7px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .ma-toggle.active { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+  .asset-chart-wrap { padding: 10px 12px 8px; position: relative; }
+  .asset-chart-read {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; color: var(--muted); margin-bottom: 6px; min-height: 18px;
+  }
+  .asset-svg { width: 100%; height: auto; aspect-ratio: 460 / 192; display: block; touch-action: pan-y; user-select: none; }
+
+  .range52-body { padding: 11px 12px; }
+  .range52-top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 7px; }
+  .range52-track {
+    position: relative; height: 6px; border-radius: 3px; background: var(--rule); margin: 4px 0 8px;
+  }
+  .range52-fill { height: 100%; border-radius: 3px; background: var(--brand); opacity: 0.35; }
+  .range52-dot {
+    position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--brand); border: 2px solid var(--surface);
+    transform: translate(-50%, -50%); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+  .range52-ends { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+  .stat-strip {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--rule); background: var(--surface-subtle);
+  }
+  .stat-cell { padding: 8px 10px; border-right: 1px solid var(--rule); }
+  .stat-cell:last-child { border-right: none; }
+  .stat-k { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .stat-v { display: block; font-size: 12px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+
+  .ret-strip {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
+  }
+  .ret-cell { padding: 7px 6px; text-align: center; border-right: 1px solid var(--rule); }
+  .ret-cell:last-child { border-right: none; }
+  .ret-k { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .ret-v { display: block; font-size: 11.5px; font-weight: 800; margin-top: 2px; }
+  .ret-v.up { color: var(--up); }
+  .ret-v.dn { color: var(--down); }
+
+  .tech-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tech-card {
+    padding: 10px 11px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  }
+  .tech-card:nth-child(3n) { border-right: none; }
+  .tech-card:nth-last-child(-n+3) { border-bottom: none; }
+  .tech-k { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+  .tech-v { font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.25; }
+  .tech-sub { font-size: 11px; font-weight: 700; margin-top: 3px; color: var(--muted); }
+  .tech-sub.up { color: var(--up); }
+  .tech-sub.dn { color: var(--down); }
+  .tech-sub.warn { color: var(--warn); }
+  .rsi-bar { position: relative; height: 4px; background: var(--rule); border-radius: 2px; margin-top: 5px; }
+  .rsi-zone { position: absolute; left: 30%; width: 40%; height: 100%; background: var(--brand); opacity: 0.18; }
+  .rsi-pin { position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); }
+
+  .asset-ai-body { padding: 11px 12px; }
+  .asset-news-list { padding: 2px 12px 6px; }
+  .asset-news-row {
+    display: block; width: 100%; text-align: left; background: none; border: none;
+    border-bottom: 1px solid var(--rule); padding: 10px 0; cursor: pointer;
+  }
+  .asset-news-row:last-child { border-bottom: none; }
+  .asset-news-row:hover .asset-news-t { color: var(--brand); }
+  .asset-news-meta { font-size: 11px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 3px; }
+  .asset-news-t { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.42; }
+  .asset-news-imp { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .asset-skel { padding: 24px 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
+
   /* Responsive Dual-Host Audio Dock (Zero Clipping on 390px!) */
   .audio-dock {
     display: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
@@ -793,10 +902,21 @@
     .bento-cell { border-right: none; }
     .wire-row { grid-template-columns: 46px minmax(0, 1fr); }
     .wire-hide-sm { display: none; }
+    .tech-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tech-card:nth-child(3n) { border-right: 1px solid var(--rule); }
+    .tech-card:nth-child(2n) { border-right: none; }
+    .tech-card:nth-last-child(-n+3) { border-bottom: 1px solid var(--rule); }
+    .tech-card:nth-last-child(-n+2) { border-bottom: none; }
+    .stat-strip { grid-template-columns: 1fr; }
+    .stat-cell { border-right: none; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
+    .stat-cell:last-child { border-bottom: none; }
+    .asset-px { font-size: 24px; }
   }
 </style>
 </head>
 <body>
+
+
 <header class="yf-header">
   <div class="yf-top">
     <div class="brand-wrap">
@@ -974,7 +1094,7 @@
       <div class="mkt-list" id="mktList"></div>
       <div class="mkt-hint">
         <span id="mktCountLbl" class="mono">45 标的</span>
-        <span>点击任意标的联动看新闻</span>
+        <span>点击标的看走势、技术面与新闻</span>
       </div>
     </section>
 
@@ -1085,6 +1205,15 @@
   <div class="sheet-body" id="sheetBody"></div>
 </aside>
 
+<!-- Asset Intelligence Slide-Over Drawer (1Y Chart + Technicals + AI Attribution + Related News) -->
+<aside class="sheet" id="assetSheet" aria-label="标的走势与技术面情报">
+  <div class="sheet-hd">
+    <span class="mono" style="font-size:12px;color:var(--muted);" id="assetMeta">标的走势与情报</span>
+    <button type="button" class="btn" id="closeAssetBtn" style="height:28px;">关闭</button>
+  </div>
+  <div class="sheet-body" id="assetBody"></div>
+</aside>
+
 <!-- Responsive 2-Row Dual-Host Podcast Dock -->
 <audio id="audioEl" preload="none"></audio>
 <div class="audio-dock" id="audioDock" role="region" aria-label="双人音频播放器">
@@ -1111,6 +1240,7 @@
 const AI_URL = "https://signal-brief-ai.signal-brief-ctang.workers.dev/ask";
 const SUB_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/subscribe";
 const QUOTES_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/quotes";
+const DETAIL_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/detail";
 const DATA_BASE = location.pathname.includes("/design-") ? ".." : ".";
 
 const CATS = [
@@ -1133,6 +1263,9 @@ let searchRaw = "";
 let limitCount = 36;
 let aiCtrl = null;
 let briefCtrl = null;
+let assetAiCtrl = null;
+let activeAssetSym = "";
+const detailCache = {};
 let readSet = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
 let savedMap = JSON.parse(localStorage.getItem("daily_brief_saved_v1") || "{}");
 let watchTerms = JSON.parse(localStorage.getItem("signal_brief_watchlist_v1") || "[]");
@@ -1528,7 +1661,7 @@ function renderTapeAndMarket(isLiveTick = false) {
   tape.innerHTML = tapeItems.map(m => {
     const up = Number(m.pct || 0) >= 0;
     const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
-    return `<div class="tape-card" data-sym="${esc(m.symbol)}" title="点击筛选「${esc(m.label)}」相关新闻">
+    return `<div class="tape-card" data-sym="${esc(m.symbol)}" title="点击查看「${esc(m.label)}」走势、技术面与相关新闻">
       <div><div class="tape-name">${esc(m.label)}</div><div class="tape-price mono">${px}</div></div>
       ${sparkSvg(m.pct, m.spark)}
       <span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span>
@@ -1536,7 +1669,7 @@ function renderTapeAndMarket(isLiveTick = false) {
   }).join("");
   tape.querySelectorAll(".tape-card").forEach(el => el.addEventListener("click", () => {
     const hit = mkt.find(x => x.symbol === el.dataset.sym);
-    if (hit) linkMarketNews(hit);
+    if (hit) openAssetSheet(hit);
   }));
   if (tape._syncArrows) tape._syncArrows();
 
@@ -1585,7 +1718,7 @@ function renderTapeAndMarket(isLiveTick = false) {
     if (isLiveTick && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
       flashCls = m.price > prevMktPrice[m.symbol] ? "flash-up" : "flash-dn";
     }
-    return `<button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="点击联动查看「${esc(m.label)}」相关新闻">
+    return `<button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="点击查看「${esc(m.label)}」走势、技术面与相关新闻">
       <div><span class="mkt-lbl">${esc(m.label)}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
       <div class="mkt-right">
         ${sparkSvg(m.pct, m.spark)}
@@ -1600,7 +1733,7 @@ function renderTapeAndMarket(isLiveTick = false) {
   mkt.forEach(m => { prevMktPrice[m.symbol] = m.price; });
   mktList.querySelectorAll(".mkt-row").forEach(btn => btn.addEventListener("click", () => {
     const hit = mkt.find(x => x.symbol === btn.dataset.sym);
-    if (hit) linkMarketNews(hit);
+    if (hit) openAssetSheet(hit);
   }));
   if (isLiveTick) {
     setTimeout(() => mktList.querySelectorAll(".flash-up, .flash-dn").forEach(el => el.classList.remove("flash-up", "flash-dn")), 900);
@@ -1887,8 +2020,11 @@ function markRead(id) {
 async function streamAi(payload, outEl, kind, stopBtn) {
   if (kind === "article" && aiCtrl) aiCtrl.abort();
   if (kind === "brief" && briefCtrl) briefCtrl.abort();
+  if (kind === "asset" && assetAiCtrl) assetAiCtrl.abort();
   const ctrl = new AbortController();
-  if (kind === "article") aiCtrl = ctrl; else briefCtrl = ctrl;
+  if (kind === "article") aiCtrl = ctrl;
+  else if (kind === "asset") assetAiCtrl = ctrl;
+  else briefCtrl = ctrl;
   if (stopBtn) stopBtn.style.display = "inline-flex";
   outEl.classList.add("show");
   outEl.textContent = "正在连线实时分析服务推演中...";
@@ -2061,6 +2197,9 @@ function openSheet(id, initialTab = "brief") {
     history.replaceState(null, "", u.pathname + u.search + u.hash);
   } catch {}
 
+  document.getElementById("assetSheet").classList.remove("open");
+  if (assetAiCtrl) assetAiCtrl.abort();
+  activeAssetSym = "";
   document.getElementById("sheetMask").classList.add("open");
   document.getElementById("readerSheet").classList.add("open");
   sheetBody.scrollTop = 0;
@@ -2068,8 +2207,10 @@ function openSheet(id, initialTab = "brief") {
 
 function closeSheet() {
   if (aiCtrl) aiCtrl.abort();
-  document.getElementById("sheetMask").classList.remove("open");
   document.getElementById("readerSheet").classList.remove("open");
+  if (!document.getElementById("assetSheet").classList.contains("open")) {
+    document.getElementById("sheetMask").classList.remove("open");
+  }
   try {
     const u = new URL(location.href);
     if (u.searchParams.has("event")) {
@@ -2077,6 +2218,599 @@ function closeSheet() {
       history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
     }
   } catch {}
+}
+
+// ============================================================================
+// ASSET INTELLIGENCE SLIDE-OVER DRAWER (Chart + Technicals + AI + Related News)
+// ============================================================================
+const MKT_KIND_LABEL = {
+  index: "全球股指", tech: "AI科技", cn_hk: "中港龙头",
+  rates: "利率恐慌", cmdty: "大宗商品", fx: "全球外汇", crypto: "加密资产",
+};
+const TV_SYMBOL_MAP = {
+  "^GSPC": "SP-SPX", "^IXIC": "NASDAQ-IXIC", "^DJI": "DJ-DJI",
+  "^HSI": "HSI-HSI", "^N225": "TVC-NI225", "^GDAXI": "XETR-DAX",
+  "^TNX": "TVC-US10Y", "^TYX": "TVC-US30Y", "^FVX": "TVC-US05Y", "^IRX": "TVC-US03MY",
+  "^VIX": "TVC-VIX", "DX-Y.NYB": "TVC-DXY",
+  "GC=F": "COMEX-GC1!", "SI=F": "COMEX-SI1!", "BZ=F": "ICEEUR-BRN1!", "CL=F": "NYMEX-CL1!", "HG=F": "COMEX-HG1!",
+  "CNH=X": "FX_IDC-USDCNH", "JPY=X": "FX-USDJPY", "EURUSD=X": "FX-EURUSD",
+  "BTC-USD": "CRYPTO-BTCUSD", "ETH-USD": "CRYPTO-ETHUSD", "SOL-USD": "CRYPTO-SOLUSD",
+};
+function getTradingViewUrl(sym) {
+  if (TV_SYMBOL_MAP[sym]) return `https://www.tradingview.com/symbols/${encodeURIComponent(TV_SYMBOL_MAP[sym])}/`;
+  if (sym.endsWith(".HK")) return `https://www.tradingview.com/symbols/HKEX-${sym.replace(".HK", "").replace(/^0+/, "")}/`;
+  if (sym.endsWith(".SS")) return `https://www.tradingview.com/symbols/SSE-${sym.replace(".SS", "")}/`;
+  if (sym.endsWith(".SZ")) return `https://www.tradingview.com/symbols/SZSE-${sym.replace(".SZ", "")}/`;
+  return `https://www.tradingview.com/symbols/${encodeURIComponent(sym)}/`;
+}
+const ASSET_ALIASES = {
+  "^GSPC": ["标普", "美股", "s&p", "wall street", "sp500"],
+  "^IXIC": ["纳斯达克", "纳指", "nasdaq", "科技股"],
+  "^DJI": ["道琼斯", "道指", "dow jones"],
+  "^HSI": ["恒生", "港股", "hang seng", "香港股市"],
+  "3033.HK": ["恒生科技", "港股", "科技股"],
+  "000001.SS": ["上证", "a股", "沪指", "中国股市"],
+  "000300.SS": ["沪深300", "a股", "中国股市"],
+  "^N225": ["日经", "日本央行", "日本股市", "nikkei"],
+  "^GDAXI": ["德国", "欧洲股市", "欧元区", "dax"],
+  "NVDA": ["英伟达", "nvidia", "nvda", "黄仁勋"],
+  "AAPL": ["苹果", "apple", "iphone", "aapl"],
+  "MSFT": ["微软", "microsoft", "azure", "msft"],
+  "GOOGL": ["谷歌", "google", "alphabet", "gemini", "googl"],
+  "AMZN": ["亚马逊", "amazon", "aws", "amzn"],
+  "META": ["meta", "扎克伯格", "instagram", "whatsapp"],
+  "TSLA": ["特斯拉", "tesla", "马斯克", "tsla"],
+  "TSM": ["台积电", "tsmc", "晶圆代工"],
+  "SOXX": ["半导体", "芯片", "ai芯片", "semiconductor", "chip"],
+  "KWEB": ["中概", "中国互联网", "港股科技"],
+  "0700.HK": ["腾讯", "tencent", "微信"],
+  "9988.HK": ["阿里", "alibaba", "淘宝", "阿里云", "通义"],
+  "1810.HK": ["小米", "xiaomi", "雷军"],
+  "3690.HK": ["美团", "meituan"],
+  "1211.HK": ["比亚迪", "byd"],
+  "0981.HK": ["中芯", "smic", "半导体", "国产芯片"],
+  "600519.SS": ["茅台", "白酒", "moutai"],
+  "300750.SZ": ["宁德时代", "catl", "动力电池"],
+  "^TNX": ["美债", "美联储", "收益率", "treasury", "fed", "利率"],
+  "^TYX": ["美债", "长债", "treasury", "收益率"],
+  "^FVX": ["美债", "美联储", "treasury"],
+  "^IRX": ["美联储", "降息", "加息", "fed", "利率"],
+  "^VIX": ["vix", "恐慌", "波动率", "美股"],
+  "DX-Y.NYB": ["美元", "汇率", "dollar", "dxy", "美联储"],
+  "GC=F": ["黄金", "金价", "gold", "贵金属"],
+  "SI=F": ["白银", "银价", "silver", "贵金属"],
+  "BZ=F": ["原油", "油价", "石油", "brent", "opec", "oil"],
+  "CL=F": ["原油", "油价", "wti", "石油", "oil"],
+  "HG=F": ["铜", "铜价", "copper", "大宗商品"],
+  "CNH=X": ["人民币", "汇率", "央行", "rmb", "yuan"],
+  "JPY=X": ["日元", "日本央行", "yen", "boj"],
+  "EURUSD=X": ["欧元", "欧洲央行", "euro", "ecb"],
+  "BTC-USD": ["比特币", "bitcoin", "btc", "加密"],
+  "ETH-USD": ["以太坊", "ethereum", "eth", "加密"],
+  "SOL-USD": ["solana", "sol", "加密"],
+  "MSTR": ["strategy", "microstrategy", "比特币", "bitcoin"],
+};
+function getAssetNews(m, events = null) {
+  const pool = events || (D && D.events) || [];
+  const rawTerms = [m.q, m.label, ...(ASSET_ALIASES[m.symbol] || [])]
+    .filter(Boolean).map(s => String(s).toLowerCase().trim());
+  const terms = [...new Set(rawTerms)].filter(t => t.length >= 2);
+  const direct = pool.filter(ev => {
+    const hay = `${ev.title} ${ev.title_zh || ""} ${ev.impact_zh || ""} ${(ev.entities || []).join(" ")}`.toLowerCase();
+    return terms.some(t => hay.includes(t));
+  });
+  if (direct.length) return { direct: true, items: direct };
+  const kindToCat = { tech: "ai_tech", cn_hk: "cn", crypto: "crypto", index: "finance", rates: "finance", cmdty: "finance", fx: "finance" };
+  const fbCat = kindToCat[m.kind] || "finance";
+  return { direct: false, fallbackCat: fbCat, items: pool.filter(e => e.category === fbCat).slice(0, 5) };
+}
+function fmtPx(val, dec) {
+  if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
+  return Number(val).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function fmtVol(v) {
+  if (!v || !Number.isFinite(Number(v))) return "—";
+  const n = Number(v);
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
+  return String(Math.round(n));
+}
+function fmtDateYMD(ts) {
+  const d = new Date(ts * 1000);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+}
+function fmtDateMD(ts) {
+  const d = new Date(ts * 1000);
+  return `${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+}
+function computeMa20Series(series) {
+  const out = new Array(series.length).fill(null);
+  let sum = 0;
+  for (let i = 0; i < series.length; i++) {
+    sum += series[i].c;
+    if (i >= 20) sum -= series[i - 20].c;
+    if (i >= 19) out[i] = sum / 20;
+  }
+  return out;
+}
+
+function renderAssetChart(hostEl, detail, rangeKey, showMa20) {
+  const full = detail.series || [];
+  if (full.length < 2) {
+    hostEl.innerHTML = `<div class="asset-skel">暂无历史走势序列</div>`;
+    return;
+  }
+  const fullMa = computeMa20Series(full);
+  const countMap = { "1M": 22, "3M": 64, "6M": 128, "1Y": full.length };
+  const take = Math.min(full.length, countMap[rangeKey] || 64);
+  const startIdx = full.length - take;
+  const pts = full.slice(startIdx);
+  const maPts = fullMa.slice(startIdx);
+  const dec = detail.decimals ?? 2;
+
+  const firstC = pts[0].c;
+  const lastC = pts[pts.length - 1].c;
+  const rangePct = firstC > 0 ? ((lastC - firstC) / firstC) * 100 : 0;
+  const up = rangePct >= 0;
+  const strokeCol = up ? "var(--up)" : "var(--down)";
+
+  let minV = Infinity, maxV = -Infinity;
+  pts.forEach((p, idx) => {
+    if (p.c < minV) minV = p.c;
+    if (p.c > maxV) maxV = p.c;
+    if (showMa20 && maPts[idx] !== null) {
+      if (maPts[idx] < minV) minV = maPts[idx];
+      if (maPts[idx] > maxV) maxV = maPts[idx];
+    }
+  });
+  const padVal = (maxV - minV) * 0.08 || Math.abs(maxV) * 0.02 || 1;
+  minV -= padVal;
+  maxV += padVal;
+  const span = maxV - minV || 1;
+
+  const W = 460, H = 192, padL = 6, padR = 68, padT = 12, padB = 22;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const xAt = i => padL + (i / Math.max(1, pts.length - 1)) * plotW;
+  const yAt = v => padT + (1 - (v - minV) / span) * plotH;
+
+  const coords = pts.map((p, i) => [xAt(i), yAt(p.c)]);
+  const lineD = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const areaD = `${lineD} L${coords[coords.length - 1][0].toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0][0].toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+  let maD = "";
+  if (showMa20) {
+    let started = false;
+    maPts.forEach((mv, i) => {
+      if (mv === null) return;
+      maD += `${started ? " L" : "M"}${xAt(i).toFixed(1)},${yAt(mv).toFixed(1)}`;
+      started = true;
+    });
+  }
+
+  const gridLevels = [maxV, (maxV + minV) / 2, minV];
+  const midIdx = Math.floor(pts.length / 2);
+  const gradId = `ag_${detail.symbol.replace(/[^a-zA-Z0-9]/g, "")}_${rangeKey}`;
+  const defaultRead = `<span>${rangeKey} 区间涨跌：<strong class="mono" style="color:${strokeCol};">${up ? "+" : ""}${rangePct.toFixed(2)}%</strong></span><span class="mono">移动指针查看每日收盘</span>`;
+
+  hostEl.innerHTML = `
+    <div class="asset-chart-read" id="assetChartRead">${defaultRead}</div>
+    <svg class="asset-svg" id="assetSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+      ${gridLevels.map(lv => {
+        const y = yAt(lv).toFixed(1);
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--rule)" stroke-dasharray="2,3" stroke-width="1"/>
+          <text x="${W - padR + 6}" y="${Number(y) + 4}" fill="var(--muted)" font-size="11" font-family="JetBrains Mono, monospace">${fmtPx(lv, dec)}</text>`;
+      }).join("")}
+      <path d="${areaD}" fill="url(#${gradId})"/>
+      ${maD ? `<path d="${maD}" fill="none" stroke="var(--brand)" stroke-width="1.3" stroke-dasharray="4,3" opacity="0.82"/>` : ""}
+      <path d="${lineD}" fill="none" stroke="${strokeCol}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${coords[coords.length - 1][0].toFixed(1)}" cy="${coords[coords.length - 1][1].toFixed(1)}" r="3" fill="${strokeCol}"/>
+      <text x="${padL}" y="${H - 5}" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtDateMD(pts[0].t)}</text>
+      <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtDateMD(pts[midIdx].t)}</text>
+      <text x="${(padL + plotW).toFixed(1)}" y="${H - 5}" text-anchor="end" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtDateMD(pts[pts.length - 1].t)}</text>
+      <line id="acCrossX" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3,2" style="display:none;"/>
+      <circle id="acDot" cx="0" cy="0" r="4.2" fill="${strokeCol}" stroke="var(--surface)" stroke-width="1.8" style="display:none;"/>
+      <rect id="acHit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>
+    </svg>
+  `;
+
+  const svg = hostEl.querySelector("#assetSvg");
+  const hit = hostEl.querySelector("#acHit");
+  const crossX = hostEl.querySelector("#acCrossX");
+  const dot = hostEl.querySelector("#acDot");
+  const readEl = hostEl.querySelector("#assetChartRead");
+
+  const showAtClientX = clientX => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((clientX - rect.left) / rect.width) * W;
+    const frac = Math.max(0, Math.min(1, (svgX - padL) / plotW));
+    const idx = Math.round(frac * (pts.length - 1));
+    const p = pts[idx];
+    const [cx, cy] = coords[idx];
+    crossX.setAttribute("x1", cx.toFixed(1));
+    crossX.setAttribute("x2", cx.toFixed(1));
+    crossX.style.display = "block";
+    dot.setAttribute("cx", cx.toFixed(1));
+    dot.setAttribute("cy", cy.toFixed(1));
+    dot.style.display = "block";
+    const mv = maPts[idx];
+    const maTxt = showMa20 && mv !== null ? ` · <span style="color:var(--brand);">MA20 ${fmtPx(mv, dec)}</span>` : "";
+    readEl.innerHTML = `<span class="mono" style="color:var(--ink);font-weight:700;">${fmtDateYMD(p.t)} · ${fmtPx(p.c, dec)}${maTxt}</span><span class="mono">${rangeKey}</span>`;
+  };
+  const resetHover = () => {
+    crossX.style.display = "none";
+    dot.style.display = "none";
+    readEl.innerHTML = defaultRead;
+  };
+  hit.addEventListener("pointermove", e => showAtClientX(e.clientX));
+  hit.addEventListener("pointerdown", e => showAtClientX(e.clientX));
+  hit.addEventListener("pointerleave", resetHover);
+}
+
+function renderAssetDetailSections(m, detail) {
+  if (activeAssetSym !== m.symbol) return;
+  const dec = detail.decimals ?? m.decimals ?? 2;
+  const tech = detail.technicals || {};
+  const rets = detail.returns || {};
+
+  // Update header meta & verdict pill
+  const exch = [detail.exchange, detail.currency].filter(Boolean).join(" · ");
+  const metaEl = document.getElementById("assetMeta");
+  if (metaEl) metaEl.textContent = `${MKT_KIND_LABEL[m.kind] || "全球行情"} · ${m.symbol}${exch ? " · " + exch : ""}`;
+  const longEl = document.getElementById("assetLongName");
+  if (longEl && detail.long_name && detail.long_name !== m.label) longEl.textContent = detail.long_name;
+  const vEl = document.getElementById("assetVerdictSlot");
+  if (vEl && tech.verdict) {
+    vEl.innerHTML = `<span class="verdict-pill ${esc(tech.tone || "")}">技术面：${esc(tech.verdict)}</span>`;
+  }
+
+  // 1. Interactive Chart
+  const chartBox = document.getElementById("assetChartSec");
+  let curRange = "3M";
+  let showMa20 = true;
+  if (chartBox) {
+    chartBox.innerHTML = `
+      <div class="asset-sec-hd">
+        <span class="asset-sec-title">历史价格走势</span>
+        <div class="asset-chart-bar">
+          <div class="seg" id="assetRangeSeg">
+            <button type="button" data-r="1M">1M</button>
+            <button type="button" data-r="3M" class="active">3M</button>
+            <button type="button" data-r="6M">6M</button>
+            <button type="button" data-r="1Y">1Y</button>
+          </div>
+          <button type="button" class="ma-toggle active" id="assetMaBtn">MA20</button>
+        </div>
+      </div>
+      <div class="asset-chart-wrap" id="assetChartHost"></div>
+    `;
+    const host = document.getElementById("assetChartHost");
+    renderAssetChart(host, detail, curRange, showMa20);
+    chartBox.querySelectorAll("#assetRangeSeg button").forEach(b => b.addEventListener("click", () => {
+      curRange = b.dataset.r;
+      chartBox.querySelectorAll("#assetRangeSeg button").forEach(x => x.classList.toggle("active", x.dataset.r === curRange));
+      renderAssetChart(host, detail, curRange, showMa20);
+    }));
+    const maBtn = document.getElementById("assetMaBtn");
+    maBtn.addEventListener("click", () => {
+      showMa20 = !showMa20;
+      maBtn.classList.toggle("active", showMa20);
+      renderAssetChart(host, detail, curRange, showMa20);
+    });
+  }
+
+  // 2. 52W Range & Session Metrics
+  const rangeBox = document.getElementById("assetRangeSec");
+  if (rangeBox) {
+    const pos = Math.max(0, Math.min(100, Number(detail.pos_52w ?? 50)));
+    const dayRangeTxt = (detail.day_low !== null && detail.day_high !== null)
+      ? `${fmtPx(detail.day_low, dec)} — ${fmtPx(detail.day_high, dec)}`
+      : "—";
+    rangeBox.innerHTML = `
+      <div class="asset-sec-hd">
+        <span class="asset-sec-title">52 周价格区间与日内指标</span>
+        <span class="mono" style="font-size:11px;color:var(--brand);font-weight:700;">52W 分位 ${pos.toFixed(1)}%</span>
+      </div>
+      <div class="range52-body">
+        <div class="range52-top">
+          <span>52W 最低</span>
+          <span>当前价 ${fmtPx(m.price ?? detail.price, dec)}</span>
+          <span>52W 最高</span>
+        </div>
+        <div class="range52-track">
+          <div class="range52-fill" style="width:${pos}%;"></div>
+          <div class="range52-dot" style="left:${pos}%;"></div>
+        </div>
+        <div class="range52-ends mono">
+          <span>${fmtPx(detail.low_52w, dec)}</span>
+          <span>${fmtPx(detail.high_52w, dec)}</span>
+        </div>
+      </div>
+      <div class="stat-strip">
+        <div class="stat-cell"><span class="stat-k">今日区间</span><span class="stat-v mono">${dayRangeTxt}</span></div>
+        <div class="stat-cell"><span class="stat-k">最新成交量</span><span class="stat-v mono">${fmtVol(detail.volume)}</span></div>
+        <div class="stat-cell"><span class="stat-k">20日年化波动</span><span class="stat-v mono">${tech.vol20d !== null && tech.vol20d !== undefined ? tech.vol20d + "%" : "—"}</span></div>
+      </div>
+    `;
+  }
+
+  // 3. Technical Indicators Dashboard
+  const techBox = document.getElementById("assetTechSec");
+  if (techBox) {
+    const fmtRetCell = (lbl, val) => {
+      if (val === null || val === undefined) return `<div class="ret-cell"><span class="ret-k">${lbl}</span><span class="ret-v mono" style="color:var(--muted);">—</span></div>`;
+      const cls = Number(val) >= 0 ? "up" : "dn";
+      return `<div class="ret-cell"><span class="ret-k">${lbl}</span><span class="ret-v mono ${cls}">${Number(val) >= 0 ? "+" : ""}${Number(val).toFixed(1)}%</span></div>`;
+    };
+    const maCard = (lbl, val, dist) => {
+      if (val === null || val === undefined) return `<div class="tech-card"><div class="tech-k">${lbl}</div><div class="tech-v mono">—</div><div class="tech-sub">历史样本不足</div></div>`;
+      const cls = Number(dist) >= 0 ? "up" : "dn";
+      return `<div class="tech-card">
+        <div class="tech-k">${lbl}</div>
+        <div class="tech-v mono">${fmtPx(val, dec)}</div>
+        <div class="tech-sub mono ${cls}">${Number(dist) >= 0 ? "高于 +" : "低于 "}${Number(dist).toFixed(2)}%</div>
+      </div>`;
+    };
+    const rsi = tech.rsi14;
+    const rsiCls = rsi !== null && rsi !== undefined ? (rsi > 70 || rsi < 30 ? "warn" : "") : "";
+    const rsiPinCol = rsi > 70 ? "var(--down)" : (rsi < 30 ? "var(--up)" : "var(--brand)");
+    const macdH = tech.macd_hist;
+    const macdCls = macdH !== null && macdH !== undefined ? (macdH >= 0 ? "up" : "dn") : "";
+    const score = Number(tech.score || 0);
+    const sigCnt = Number(tech.signals_count || 5);
+    const scoreCls = score >= 2 ? "up" : (score <= -2 ? "dn" : "");
+    const scoreHint = score >= 4 ? "均线多头共振" : score >= 2 ? "短中期偏强" : score <= -4 ? "均线空头压制" : score <= -2 ? "动能偏弱整理" : "多空信号交织";
+
+    techBox.innerHTML = `
+      <div class="asset-sec-hd">
+        <span class="asset-sec-title">技术指标仪表盘</span>
+        <span class="verdict-pill ${esc(tech.tone || "")}">${esc(tech.verdict || "震荡中性")}</span>
+      </div>
+      <div class="ret-strip">
+        ${fmtRetCell("1 周", rets.w1)}
+        ${fmtRetCell("1 月", rets.m1)}
+        ${fmtRetCell("3 月", rets.m3)}
+        ${fmtRetCell("6 月", rets.m6)}
+        ${fmtRetCell("1 年", rets.y1)}
+      </div>
+      <div class="tech-grid">
+        ${maCard("MA20 · 月线", tech.ma20, tech.ma20_dist)}
+        ${maCard("MA50 · 季线", tech.ma50, tech.ma50_dist)}
+        ${maCard("MA200 · 年线", tech.ma200, tech.ma200_dist)}
+        <div class="tech-card">
+          <div class="tech-k">RSI (14)</div>
+          <div class="tech-v mono">${rsi !== null && rsi !== undefined ? rsi.toFixed(1) : "—"}</div>
+          <div class="tech-sub ${rsiCls}">${esc(tech.rsi_label || "—")}</div>
+          ${rsi !== null && rsi !== undefined ? `<div class="rsi-bar"><div class="rsi-zone"></div><div class="rsi-pin" style="left:${Math.max(2, Math.min(98, rsi))}%;background:${rsiPinCol};"></div></div>` : ""}
+        </div>
+        <div class="tech-card">
+          <div class="tech-k">MACD 柱 (12,26,9)</div>
+          <div class="tech-v mono ${macdCls}">${macdH !== null && macdH !== undefined ? (macdH >= 0 ? "+" : "") + macdH : "—"}</div>
+          <div class="tech-sub ${macdCls}">${macdH === null || macdH === undefined ? "—" : (macdH >= 0 ? "多头动能" : "空头动能")}${tech.macd !== null && tech.macd !== undefined ? ` · DIF ${tech.macd}` : ""}</div>
+        </div>
+        <div class="tech-card">
+          <div class="tech-k">综合技术评分</div>
+          <div class="tech-v mono ${scoreCls}">${score > 0 ? "+" : ""}${score} / ${sigCnt}</div>
+          <div class="tech-sub ${scoreCls}">${scoreHint}</div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function openAssetSheet(m) {
+  if (!m) return;
+  if (aiCtrl) aiCtrl.abort();
+  if (assetAiCtrl) assetAiCtrl.abort();
+  document.getElementById("readerSheet").classList.remove("open");
+  activeAssetSym = m.symbol;
+
+  const dec = m.decimals ?? 2;
+  const up = Number(m.pct || 0) >= 0;
+  const watchKey = (m.q || m.label || "").trim();
+  const isWatched = watchKey && watchTerms.includes(watchKey);
+  const newsRes = getAssetNews(m);
+  const newsList = newsRes.items || [];
+  const tvUrl = getTradingViewUrl(m.symbol);
+  const yhUrl = `https://finance.yahoo.com/quote/${encodeURIComponent(m.symbol)}/`;
+
+  document.getElementById("assetMeta").textContent = `${MKT_KIND_LABEL[m.kind] || "全球行情"} · ${m.symbol}`;
+  const body = document.getElementById("assetBody");
+
+  const renderNewsRows = arr => arr.slice(0, 8).map(ev => {
+    const d = dispEv(ev);
+    return `<button type="button" class="asset-news-row" data-a-open="${esc(ev.id)}">
+      <div class="asset-news-meta">
+        <span class="cat-tag">${esc(CAT_LABEL[ev.category] || ev.category)}</span>
+        <span>·</span>
+        <strong style="color:var(--ink);">${esc(ev.source)}</strong>
+        <span class="mono">· ${fmtRel(ev.published_ts)}</span>
+        ${sentBadge(ev.sentiment)}
+      </div>
+      <div class="asset-news-t">${esc(d.title)}</div>
+      ${ev.impact_zh ? `<div class="asset-news-imp">${esc(ev.impact_zh)}</div>` : ""}
+    </button>`;
+  }).join("");
+
+  body.innerHTML = `
+    <div class="asset-hero">
+      <div class="hero-meta" style="font-size:11.5px;">
+        <span class="cat-tag">${esc(MKT_KIND_LABEL[m.kind] || "全球行情")}</span>
+        <span>·</span>
+        <span class="mono" style="font-weight:700;color:var(--ink-2);">${esc(m.symbol)}</span>
+      </div>
+      <div class="asset-name-row">
+        <h2 class="asset-title">${esc(m.label)}</h2>
+        <span class="asset-long" id="assetLongName"></span>
+      </div>
+      <div class="asset-px-row">
+        <span class="asset-px mono">${fmtPx(m.price, dec)}</span>
+        <span class="asset-pct-lg mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%</span>
+        <span id="assetVerdictSlot"></span>
+      </div>
+      <div class="asset-acts">
+        <button type="button" class="btn primary" id="assetFilterBtn">筛选主栏新闻</button>
+        <button type="button" class="btn" id="assetFollowBtn">${isWatched ? "已在我的关注" : "+ 加入我的关注"}</button>
+        <a class="btn" href="${esc(tvUrl)}" target="_blank" rel="noopener">TradingView ↗</a>
+        <a class="btn" href="${esc(yhUrl)}" target="_blank" rel="noopener">Yahoo 财报 ↗</a>
+      </div>
+    </div>
+
+    <div class="asset-sec" id="assetChartSec">
+      <div class="asset-skel">正在加载 1 年走势与技术指标...</div>
+    </div>
+
+    <div class="asset-sec" id="assetRangeSec">
+      <div class="asset-skel">计算 52 周分位与日内区间中...</div>
+    </div>
+
+    <div class="asset-sec" id="assetTechSec">
+      <div class="asset-skel">计算 MA20 / MA50 / MA200 / RSI(14) / MACD...</div>
+    </div>
+
+    <div class="asset-sec">
+      <div class="asset-sec-hd">
+        <span class="asset-sec-title">AI 走势归因与技术面诊断</span>
+        <button type="button" class="btn" id="assetAiStop" style="display:none;height:24px;padding:0 8px;font-size:11px;">停止</button>
+      </div>
+      <div class="asset-ai-body">
+        <div class="chips" style="margin-bottom:8px;">
+          <button type="button" class="btn primary" id="assetAiRunBtn" style="height:28px;font-size:12px;">AI 分析今日涨跌与技术面</button>
+          <button type="button" class="chip" data-aai="结合近期新闻催化，解释该标的当前涨跌背后的核心驱动因素。">今日异动归因</button>
+          <button type="button" class="chip" data-aai="从 MA20/MA50/MA200、RSI(14)、MACD 与 52 周区间出发，梳理关键支撑阻力与风控观察点。">关键点位与风险</button>
+        </div>
+        <div class="ai-out" id="assetAiOut"></div>
+      </div>
+    </div>
+
+    <div class="asset-sec">
+      <div class="asset-sec-hd">
+        <span class="asset-sec-title">${newsRes.direct ? `今日相关新闻 (${newsList.length} 条)` : `所属板块要闻（${CAT_LABEL[newsRes.fallbackCat] || "金融宏观"}）`}</span>
+        <button type="button" class="btn" id="assetArcBtn" style="height:24px;padding:0 8px;font-size:11px;">近 7 天归档</button>
+      </div>
+      <div class="asset-news-list" id="assetNewsList">
+        ${!newsRes.direct ? `<div style="padding:8px 0 4px;font-size:12px;color:var(--muted);">今日 104 源暂未捕获「${esc(m.label)}」专项快讯，以下为所属板块高信号要闻：</div>` : ""}
+        ${newsList.length ? renderNewsRows(newsList) : `<div class="asset-skel">暂无匹配新闻</div>`}
+      </div>
+      <div id="assetArcBox" style="display:none;padding:10px 12px;border-top:1px solid var(--rule);background:var(--surface-subtle);"></div>
+    </div>
+  `;
+
+  // Wire buttons
+  document.getElementById("assetFilterBtn").addEventListener("click", () => {
+    closeAssetSheet();
+    linkMarketNews(m);
+  });
+  document.getElementById("assetFollowBtn").addEventListener("click", () => {
+    if (!watchKey) return;
+    if (watchTerms.includes(watchKey)) removeWatchTerm(watchKey);
+    else addWatchTerm(watchKey);
+    document.getElementById("assetFollowBtn").textContent = watchTerms.includes(watchKey) ? "已在我的关注" : "+ 加入我的关注";
+  });
+  body.querySelectorAll("[data-a-open]").forEach(b => b.addEventListener("click", () => {
+    openSheet(b.dataset.aOpen, "brief");
+  }));
+
+  // Wire 7-day archive inside asset drawer
+  document.getElementById("assetArcBtn").addEventListener("click", async () => {
+    const arcBox = document.getElementById("assetArcBox");
+    if (arcBox.style.display === "block") { arcBox.style.display = "none"; return; }
+    arcBox.style.display = "block";
+    arcBox.innerHTML = `<span style="font-size:12px;color:var(--muted);">正在检索近 7 天归档...</span>`;
+    const curDt = D.date;
+    archiveCache[curDt] = D.events || [];
+    const dates = [...new Set(D.archive_dates || [curDt])].slice(0, 7);
+    await Promise.allSettled(dates.filter(dt => dt !== curDt && !archiveCache[dt]).map(async dt => {
+      const r = await fetch(`${DATA_BASE}/data/archive/${dt}.json`);
+      if (r.ok) archiveCache[dt] = (await r.json()).events || [];
+    }));
+    const blocks = dates.sort().reverse().map(dt => {
+      const res = getAssetNews(m, archiveCache[dt] || []);
+      if (!res.direct || !res.items.length) return "";
+      return `<div style="margin-bottom:8px;"><div class="mono" style="font-size:11px;font-weight:700;color:var(--brand);margin-bottom:3px;">${dt}</div>${res.items.slice(0, 4).map(e => `<div style="padding:2px 0;font-size:12.5px;"><a href="javascript:void(0)" data-a-arc="${esc(e.id)}" style="font-weight:600;">${esc(dispEv(e).title)}</a> <span style="color:var(--muted);font-size:11px;">· ${esc(e.source)}</span></div>`).join("")}</div>`;
+    }).filter(Boolean).join("");
+    arcBox.innerHTML = blocks || `<span style="font-size:12px;color:var(--muted);">近 7 天归档中暂无「${esc(m.label)}」专项历史记录。</span>`;
+    arcBox.querySelectorAll("[data-a-arc]").forEach(a => a.addEventListener("click", () => openSheet(a.dataset.aArc, "brief")));
+  });
+
+  // Wire AI Attribution
+  const runAssetAi = question => {
+    const det = detailCache[m.symbol]?.data || null;
+    const t = det?.technicals || {};
+    const r = det?.returns || {};
+    const statsSummary = [
+      `标的：${m.label} (${m.symbol})，实时报价 ${fmtPx(m.price, dec)}，当日涨跌 ${up ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%。`,
+      det ? `52周区间 ${fmtPx(det.low_52w, dec)} ~ ${fmtPx(det.high_52w, dec)}（当前位于 ${det.pos_52w}% 分位）。` : "",
+      t.verdict ? `技术面综合判定：${t.verdict}（评分 ${t.score}/${t.signals_count}）；MA20=${t.ma20 ?? "—"}（偏离 ${t.ma20_dist ?? "—"}%），MA50=${t.ma50 ?? "—"}（偏离 ${t.ma50_dist ?? "—"}%），MA200=${t.ma200 ?? "—"}（偏离 ${t.ma200_dist ?? "—"}%）；RSI(14)=${t.rsi14 ?? "—"}（${t.rsi_label || "—"}）；MACD柱=${t.macd_hist ?? "—"}；20日年化波动率=${t.vol20d ?? "—"}%。` : "",
+      det ? `阶段涨跌幅：1周 ${r.w1 ?? "—"}%，1月 ${r.m1 ?? "—"}%，3月 ${r.m3 ?? "—"}%，6月 ${r.m6 ?? "—"}%，1年 ${r.y1 ?? "—"}%。` : "",
+    ].filter(Boolean).join(" ");
+    const ctx = newsList.slice(0, 8).map(e => `[${e.source}] ${e.title_zh || e.title}${e.impact_zh ? "｜" + e.impact_zh : ""}`);
+    streamAi({
+      mode: "brief",
+      eventId: `asset_${m.symbol}_${D?.generated_ts || 0}`,
+      scope: `${m.label} (${m.symbol}) 标的走势与技术情报`,
+      digestSummary: statsSummary,
+      contextList: ctx.length ? ctx : ["今日暂未捕获该标的直接专项新闻，请主要基于实时价格、52周分位与上述技术指标给出客观分析，并提醒结合财报与宏观日历验证。"],
+      question,
+    }, document.getElementById("assetAiOut"), "asset", document.getElementById("assetAiStop"));
+  };
+  document.getElementById("assetAiRunBtn").addEventListener("click", () => runAssetAi(
+    `请基于以上实时行情、52周位置、MA/RSI/MACD 技术指标及今日相关新闻，用简洁客观的 3 点结构化分析「${m.label}」：(1) 消息面与今日走势归因；(2) 技术面趋势与动量信号解读；(3) 接下来最值得盯紧的关键价位或风险催化（文末简短注明仅供参考、不构成投资建议）。`
+  ));
+  body.querySelectorAll("[data-aai]").forEach(c => c.addEventListener("click", () => runAssetAi(c.dataset.aai)));
+  document.getElementById("assetAiStop").addEventListener("click", () => { if (assetAiCtrl) assetAiCtrl.abort(); });
+
+  document.getElementById("sheetMask").classList.add("open");
+  document.getElementById("assetSheet").classList.add("open");
+  body.scrollTop = 0;
+
+  // Fetch or hydrate 1Y detail + technicals (3-min client cache)
+  const cached = detailCache[m.symbol];
+  if (cached && Date.now() - cached.at < 180000) {
+    renderAssetDetailSections(m, cached.data);
+  } else {
+    fetch(`${DETAIL_URL}?symbol=${encodeURIComponent(m.symbol)}`, {
+      signal: AbortSignal.timeout ? AbortSignal.timeout(9500) : undefined,
+    })
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(det => {
+        if (det && det.ok) {
+          detailCache[m.symbol] = { at: Date.now(), data: det };
+          renderAssetDetailSections(m, det);
+        } else {
+          throw new Error("Invalid payload");
+        }
+      })
+      .catch(() => {
+        if (activeAssetSym !== m.symbol) return;
+        const errHtml = `<div class="asset-skel">暂未能拉取该标的 1 年历史行情，可点击上方 TradingView / Yahoo 财报查看完整走势。</div>`;
+        const c1 = document.getElementById("assetChartSec"); if (c1) c1.innerHTML = errHtml;
+        const c2 = document.getElementById("assetRangeSec"); if (c2) c2.style.display = "none";
+        const c3 = document.getElementById("assetTechSec"); if (c3) c3.style.display = "none";
+      });
+  }
+}
+
+function closeAssetSheet() {
+  if (assetAiCtrl) assetAiCtrl.abort();
+  activeAssetSym = "";
+  document.getElementById("assetSheet").classList.remove("open");
+  if (!document.getElementById("readerSheet").classList.contains("open")) {
+    document.getElementById("sheetMask").classList.remove("open");
+  }
+}
+
+function closeAllSheets() {
+  closeSheet();
+  closeAssetSheet();
 }
 
 // Pure Client Canvas 1080px High-DPI Editorial Share Card Generator
@@ -2360,7 +3094,7 @@ document.getElementById("searchGoBtn").addEventListener("click", () => {
   searchRaw = document.getElementById("searchInput").value; syncSearchClear(); renderHeroAndFeed();
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeShareCard(); closeSheet(); closeSettings(); }
+  if (e.key === "Escape") { closeShareCard(); closeAllSheets(); closeSettings(); }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
@@ -2373,8 +3107,9 @@ wireScrollArrows("catNav", "navPrev", "navNext");
 wireScrollArrows("tapeInner", "tapePrev", "tapeNext");
 
 document.querySelectorAll("#sheetTabs button").forEach(b => b.addEventListener("click", () => setSheetTab(b.dataset.tab)));
-document.getElementById("sheetMask").addEventListener("click", closeSheet);
+document.getElementById("sheetMask").addEventListener("click", closeAllSheets);
 document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
+document.getElementById("closeAssetBtn").addEventListener("click", closeAssetSheet);
 
 document.querySelectorAll("#viewSeg button").forEach(b => b.addEventListener("click", () => {
   viewMode = b.dataset.v;
