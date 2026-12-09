@@ -585,6 +585,12 @@
     padding: 9px 6px 4px; border-top: 1px dashed var(--rule); margin-top: 4px;
     display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 11px; color: var(--muted);
   }
+  .mkt-custom-ai {
+    display: none; padding: 9px 12px 11px; border-top: 1px solid var(--rule);
+    background: var(--surface-subtle);
+  }
+  .mkt-custom-ai.show { display: block; }
+  .mkt-custom-ai-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .mkt-pulse-cell {
     padding: 7px 8px; text-align: center; border-right: 1px solid var(--rule);
   }
@@ -1074,6 +1080,19 @@
                 <button type="button" data-tr="orig">仅原文</button>
               </div>
             </div>
+            <div class="set-row" style="border-top:1px solid var(--rule);padding-top:10px;">
+              <div class="set-lbl"><span>跨设备同步（免登录）</span><span style="font-weight:500;">自选 · 关注 · 偏好</span></div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn" id="exportSyncBtn" style="flex:1;height:30px;font-size:12px;">复制同步码</button>
+                <button type="button" class="btn" id="toggleImportBtn" style="flex:1;height:30px;font-size:12px;">导入同步码</button>
+              </div>
+              <div id="importSyncBox" style="display:none;margin-top:6px;">
+                <div style="display:flex;gap:6px;">
+                  <input type="text" id="importSyncInp" class="ai-inp" style="height:30px;font-size:11.5px;" placeholder="粘贴 SB1-... 配置同步码" />
+                  <button type="button" class="btn primary" id="applyImportBtn" style="height:30px;font-size:12px;padding:0 10px;">恢复</button>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="set-foot">
             <span>偏好自动保存于本地</span>
@@ -1195,6 +1214,14 @@
         <button type="button" data-k="crypto">加密资产</button>
       </div>
       <div class="mkt-list" id="mktList"></div>
+      <div class="mkt-custom-ai" id="mktCustomAiWrap">
+        <div class="mkt-custom-ai-bar">
+          <button type="button" class="btn primary" id="mktCustomAiBtn" style="flex:1;height:30px;font-size:12px;">生成自选今日 AI 简报</button>
+          <button type="button" class="btn" id="mktCustomAiStop" style="display:none;height:30px;font-size:11.5px;">停止</button>
+          <button type="button" class="btn" id="mktCustomAiCopy" style="display:none;height:30px;font-size:11.5px;">复制</button>
+        </div>
+        <div class="ai-out" id="mktCustomAiOut" style="max-height:240px;"></div>
+      </div>
       <div class="mkt-hint">
         <span id="mktCountLbl" class="mono">45 标的</span>
         <span>点击标的看走势、技术面与新闻</span>
@@ -1369,6 +1396,7 @@ let limitCount = 36;
 let aiCtrl = null;
 let briefCtrl = null;
 let assetAiCtrl = null;
+let portfolioAiCtrl = null;
 let activeAssetSym = "";
 const detailCache = {};
 const historyCache = {};
@@ -1907,6 +1935,8 @@ function renderTapeAndMarket(isLiveTick = false) {
       if (hit) openAssetSheet(hit);
     }));
   }
+  const customAiWrap = document.getElementById("mktCustomAiWrap");
+  if (customAiWrap) customAiWrap.classList.toggle("show", activeMktTab === "custom" && customTickers.length > 0);
   if (isLiveTick) {
     setTimeout(() => mktList.querySelectorAll(".flash-up, .flash-dn").forEach(el => el.classList.remove("flash-up", "flash-dn")), 900);
   }
@@ -2193,9 +2223,11 @@ async function streamAi(payload, outEl, kind, stopBtn) {
   if (kind === "article" && aiCtrl) aiCtrl.abort();
   if (kind === "brief" && briefCtrl) briefCtrl.abort();
   if (kind === "asset" && assetAiCtrl) assetAiCtrl.abort();
+  if (kind === "portfolio" && portfolioAiCtrl) portfolioAiCtrl.abort();
   const ctrl = new AbortController();
   if (kind === "article") aiCtrl = ctrl;
   else if (kind === "asset") assetAiCtrl = ctrl;
+  else if (kind === "portfolio") portfolioAiCtrl = ctrl;
   else briefCtrl = ctrl;
   if (stopBtn) stopBtn.style.display = "inline-flex";
   outEl.classList.add("show");
@@ -3401,6 +3433,83 @@ document.getElementById("resetSettingsBtn").addEventListener("click", () => {
   toast("已恢复默认阅读设置");
 });
 
+// Zero-Login Cross-Device Sync Code (SB1-...)
+function encodeSyncCode() {
+  const payload = {
+    v: 1,
+    c: customTickers.slice(0, 30).map(x => [x.symbol, x.label || x.symbol]),
+    w: watchTerms.slice(0, 40),
+    t: document.documentElement.getAttribute("data-theme") || "yahoo",
+    f: document.documentElement.getAttribute("data-font") || "hei",
+    m: document.documentElement.getAttribute("data-mktcolor") || "intl",
+    tr: transMode || "bi",
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let bin = "";
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return "SB1-" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeSyncCode(raw) {
+  const clean = String(raw || "").trim();
+  if (!clean.startsWith("SB1-")) throw new Error("同步码须以 SB1- 开头");
+  const b64 = clean.slice(4).replace(/-/g, "+").replace(/_/g, "/");
+  const pad = b64 + "===".slice((b64.length + 3) % 4);
+  const bin = atob(pad);
+  const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+  const obj = JSON.parse(new TextDecoder().decode(bytes));
+  if (!obj || obj.v !== 1) throw new Error("同步码版本无效");
+  return obj;
+}
+document.getElementById("exportSyncBtn").addEventListener("click", () => {
+  try {
+    const code = encodeSyncCode();
+    const inp = document.getElementById("importSyncInp");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    if (inp) inp.value = code;
+    toast(`已复制同步码（${customTickers.length} 自选 · ${watchTerms.length} 关注）`);
+  } catch {
+    toast("生成同步码失败");
+  }
+});
+document.getElementById("toggleImportBtn").addEventListener("click", () => {
+  const box = document.getElementById("importSyncBox");
+  const open = box.style.display !== "block";
+  box.style.display = open ? "block" : "none";
+  if (open) {
+    const inp = document.getElementById("importSyncInp");
+    inp.focus();
+    inp.select();
+  }
+});
+const applyImportHandler = () => {
+  const inp = document.getElementById("importSyncInp");
+  try {
+    const obj = decodeSyncCode(inp.value);
+    if (Array.isArray(obj.c)) {
+      customTickers = obj.c.filter(x => Array.isArray(x) && x[0]).map(x => ({ symbol: String(x[0]).toUpperCase(), label: String(x[1] || x[0]) })).slice(0, 30);
+      saveCustomTickers();
+    }
+    if (Array.isArray(obj.w)) {
+      watchTerms = obj.w.map(String).filter(Boolean).slice(0, 40);
+      saveWatchlist();
+    }
+    if (obj.t) applyTheme(obj.t);
+    if (obj.f) applyFont(obj.f);
+    if (obj.m) applyMktColor(obj.m);
+    if (obj.tr) applyTrans(obj.tr);
+    renderAll();
+    if (customTickers.length) refreshLiveQuotes(false);
+    document.getElementById("importSyncBox").style.display = "none";
+    toast(`已恢复配置（${customTickers.length} 自选 · ${watchTerms.length} 关注）`);
+  } catch (err) {
+    toast(`导入失败：${err.message || "格式无效"}`);
+  }
+};
+document.getElementById("applyImportBtn").addEventListener("click", applyImportHandler);
+document.getElementById("importSyncInp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); applyImportHandler(); } });
+
 // Brand home reset
 document.getElementById("brandHome").addEventListener("click", () => {
   activeCat = "all"; activeEntity = ""; searchRaw = "";
@@ -3466,6 +3575,49 @@ document.getElementById("mktMyBtn").addEventListener("click", () => {
   activeMktTab = "custom";
   renderTapeAndMarket();
   if (customTickers.length) refreshLiveQuotes(false);
+});
+document.getElementById("mktCustomAiBtn").addEventListener("click", async () => {
+  if (!D || !customTickers.length) { toast("请先添加至少 1 个自选标的"); return; }
+  const resolved = customTickers.map(c => resolveTickerObj(c));
+  const quoteLines = resolved.map(m => {
+    const hasPx = m.price !== null && m.price !== undefined && Number.isFinite(Number(m.price));
+    const pctTxt = hasPx ? `${Number(m.pct || 0) >= 0 ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%` : "暂无实时涨跌";
+    const pxTxt = hasPx ? fmtPx(m.price, m.decimals ?? 2) : "—";
+    return `${m.label}(${m.symbol}): 报价 ${pxTxt}（当日 ${pctTxt}）`;
+  });
+  const seenEv = new Set();
+  const matchedNews = [];
+  for (const m of resolved) {
+    const res = getAssetNews(m);
+    if (!res.direct) continue;
+    for (const ev of res.items.slice(0, 3)) {
+      if (seenEv.has(ev.id)) continue;
+      seenEv.add(ev.id);
+      matchedNews.push(`[关联:${m.label}][${ev.source}] ${ev.title_zh || ev.title}${ev.impact_zh ? "｜" + ev.impact_zh : ""}`);
+      if (matchedNews.length >= 10) break;
+    }
+    if (matchedNews.length >= 10) break;
+  }
+  const outEl = document.getElementById("mktCustomAiOut");
+  const stopBtn = document.getElementById("mktCustomAiStop");
+  const copyBtn = document.getElementById("mktCustomAiCopy");
+  copyBtn.style.display = "none";
+  await streamAi({
+    mode: "brief",
+    eventId: `portfolio_${D.generated_ts}_${resolved.map(x => x.symbol).join("_").slice(0, 40)}`,
+    scope: `用户自选池（${resolved.length} 只标的）今日盘前/盘后简报`,
+    digestSummary: `用户自选行情实时快照：${quoteLines.join("；")}。今日大盘宏观总览：${(D.daily_digest && D.daily_digest.summary) || ""}`,
+    contextList: matchedNews.length ? matchedNews : (D.events || []).slice(0, 6).map(e => `[全盘要闻][${e.source}] ${e.title_zh || e.title}`),
+    question: "请为该用户的自选持仓池生成一份简洁有力的 3 段式中文简报：(1) 自选池整体强弱与最显著异动标的；(2) 今日与自选标的直接相关的新闻催化与联动影响（若无直接新闻请明确说明并结合大盘宏观解读）；(3) 接下来最值得盯紧的风险点或观察信号（文末简短注明仅供参考、不构成投资建议）。",
+  }, outEl, "portfolio", stopBtn);
+  if (outEl.textContent.trim().length > 20) copyBtn.style.display = "inline-flex";
+});
+document.getElementById("mktCustomAiStop").addEventListener("click", () => { if (portfolioAiCtrl) portfolioAiCtrl.abort(); });
+document.getElementById("mktCustomAiCopy").addEventListener("click", () => {
+  const txt = document.getElementById("mktCustomAiOut").textContent.trim();
+  if (!txt) return;
+  try { navigator.clipboard.writeText(txt); } catch {}
+  toast("已复制自选 AI 简报");
 });
 
 // Global Ticker Search & Add-to-Custom-Watchlist
