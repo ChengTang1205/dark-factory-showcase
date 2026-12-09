@@ -2626,8 +2626,9 @@ function renderAssetChart(hostEl, detail, rangeKey, showMa20, histData = null) {
       if (maPts[idx] > maxV) maxV = maPts[idx];
     }
   });
+  const rawMin = minV;
   const padVal = (maxV - minV) * 0.08 || Math.abs(maxV) * 0.02 || 1;
-  minV -= padVal;
+  minV = rawMin >= 0 ? Math.max(0, minV - padVal) : (minV - padVal);
   maxV += padVal;
   const span = maxV - minV || 1;
 
