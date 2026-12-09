@@ -2232,4 +2232,19 @@ def write_pwa_app_bundle(
         write_seo_static_bundle(app_dir, payload_with_dates, site_url=site_base, arch_dir=arch_dir)
     except Exception as exc:  # SEO pages must never block the core site build
         print(f"[seo] WARNING: static SEO bundle failed: {type(exc).__name__}: {exc}")
+    cf_wa_token = os.environ.get("CF_WEB_ANALYTICS_TOKEN", "").strip()
+    if cf_wa_token and re.fullmatch(r"[A-Za-z0-9_-]{16,64}", cf_wa_token):
+        beacon = (
+            '\n<!-- Cloudflare Web Analytics -->'
+            f'<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+            f'data-cf-beacon=\'{{"token": "{cf_wa_token}"}}\'></script>'
+            '<!-- End Cloudflare Web Analytics -->\n'
+        )
+        injected = 0
+        for html_file in app_dir.rglob("*.html"):
+            txt = html_file.read_text(encoding="utf-8")
+            if "static.cloudflareinsights.com/beacon.min.js" not in txt and "</body>" in txt:
+                html_file.write_text(txt.replace("</body>", f"{beacon}</body>", 1), encoding="utf-8")
+                injected += 1
+        print(f"[analytics] Injected Cloudflare Web Analytics beacon into {injected} HTML pages.")
     return dates
