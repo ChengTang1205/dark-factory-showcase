@@ -1,5 +1,6 @@
 /**
- * Signal Brief Daily Newsletter & Subscription Worker (Cloudflare D1 + Resend + Cron 08:00 GMT+8).
+ * Signal Brief Daily Newsletter, Subscription & First-Party Analytics Worker
+ * (Cloudflare D1 + Resend + Cron 08:00 GMT+8).
  *
  * Endpoints:
  *   GET  /health               -> Service readiness & active subscriber count
@@ -7,10 +8,21 @@
  *   GET  /unsubscribe?token=.. -> One-click unsubscribe confirmation page
  *   GET  /preview              -> Live responsive HTML preview of today's Morning Brief email
  *   POST /send-digest          -> Admin-authenticated manual dispatch (requires ADMIN_DISPATCH_TOKEN)
+ *   POST /pulse                -> First-party privacy-preserving telemetry beacon (anti-adblock)
+ *   GET  /stats                -> Private real-time UV/PV & behavior cockpit (requires STATS_ADMIN_KEY)
+ *   GET  /stats/data           -> Protected JSON metrics API for /stats (requires STATS_ADMIN_KEY)
  *
  * Scheduled Cron:
- *   0 0 * * * (08:00 GMT+8)    -> Sends personalized Morning Brief email via Resend to all active D1 subscribers
+ *   0 0 * * * (08:00 GMT+8)    -> Sends Morning Brief email via Resend & prunes >90d analytics logs
  */
+
+import {
+  handlePulse,
+  handleStatsData,
+  handleStatsPage,
+  pruneOldAnalytics,
+  verifySecret,
+} from "./analytics.js";
 
 const VALID_TOPICS = new Set([
   "finance", "ai_tech", "ev_auto", "dev_sec", "startup", "world",
@@ -299,6 +311,18 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     }
 
+    if (url.pathname === "/pulse" && request.method === "POST") {
+      return handlePulse(request, env, cors, getAllowedOrigins(env));
+    }
+
+    if (url.pathname === "/stats" && request.method === "GET") {
+      return handleStatsPage(request, env, url);
+    }
+
+    if (url.pathname === "/stats/data" && request.method === "GET") {
+      return handleStatsData(request, env, url);
+    }
+
     if (url.pathname === "/health") {
       let activeCount = 0;
       try {
@@ -313,6 +337,7 @@ export default {
           service: "signal-brief-subscribe",
           has_db: Boolean(env.DB),
           has_resend: Boolean(env.RESEND_API_KEY),
+          has_stats: Boolean(env.STATS_ADMIN_KEY),
           active_subscribers: activeCount,
           site_base_url: siteBase,
           cron_schedule: "0 0 * * * (08:00 GMT+8)",
@@ -462,7 +487,9 @@ export default {
     if (url.pathname === "/send-digest" && request.method === "POST") {
       const expected = String(env.ADMIN_DISPATCH_TOKEN || "").trim();
       const auth = request.headers.get("Authorization") || "";
-      if (!expected || auth !== `Bearer ${expected}`) {
+      const provided = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+      const okAuth = await verifySecret(provided, expected);
+      if (!okAuth) {
         return jsonResp({ ok: false, error: "Unauthorized" }, 401, cors);
       }
       const force = url.searchParams.get("force") === "1";
@@ -475,6 +502,11 @@ export default {
 
   async scheduled(controller, env, ctx) {
     const workerOrigin = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev";
-    ctx.waitUntil(dispatchMorningDigest(env, workerOrigin, { force: false }));
+    ctx.waitUntil(
+      Promise.all([
+        dispatchMorningDigest(env, workerOrigin, { force: false }),
+        pruneOldAnalytics(env, 90),
+      ])
+    );
   },
 };

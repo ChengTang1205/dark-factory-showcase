@@ -2344,4 +2344,31 @@ def write_pwa_app_bundle(
                 html_file.write_text(txt.replace("</body>", f"{beacon}</body>", 1), encoding="utf-8")
                 injected += 1
         print(f"[analytics] Injected Cloudflare Web Analytics beacon into {injected} HTML pages.")
+
+    pulse_url = os.environ.get(
+        "SIGNAL_PULSE_URL",
+        "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/pulse",
+    ).strip()
+    if pulse_url and pulse_url.startswith("https://"):
+        static_pulse_js = (
+            '\n<script>(function(){try{'
+            'var sp=new URLSearchParams(location.search),ov=sp.get("owner");'
+            'if(ov==="1")localStorage.setItem("sb_owner_mute","1");'
+            'else if(ov==="0")localStorage.removeItem("sb_owner_mute");'
+            'if(localStorage.getItem("sb_owner_mute")==="1")return;'
+            'var cid=localStorage.getItem("sb_cid");'
+            'if(!cid){var a=new Uint8Array(12);crypto.getRandomValues(a);cid=Array.from(a,function(b){return b.toString(16).padStart(2,"0");}).join("");localStorage.setItem("sb_cid",cid);}'
+            'var u=(sp.get("utm_source")||"").slice(0,40),url=' + json.dumps(pulse_url) + ';'
+            'var send=function(e){var b=JSON.stringify({e:e,p:location.pathname||"/",r:document.referrer||"",u:u,cid:cid,wd:navigator.webdriver?1:0});'
+            'if(!(navigator.sendBeacon&&navigator.sendBeacon(url,b)))fetch(url,{method:"POST",body:b,keepalive:true}).catch(function(){});};'
+            'send("pv");var s=0,tm=setInterval(function(){if(document.visibilityState==="visible"){s+=5;if(s>=30){send("engage");clearInterval(tm);}}},5000);'
+            '}catch(e){}})();</script>\n'
+        )
+        pulse_injected = 0
+        for html_file in app_dir.rglob("*.html"):
+            txt = html_file.read_text(encoding="utf-8")
+            if "sbPulse" not in txt and "/pulse" not in txt and "</body>" in txt:
+                html_file.write_text(txt.replace("</body>", f"{static_pulse_js}</body>", 1), encoding="utf-8")
+                pulse_injected += 1
+        print(f"[analytics] Injected first-party pulse beacon into {pulse_injected} static archive pages.")
     return dates

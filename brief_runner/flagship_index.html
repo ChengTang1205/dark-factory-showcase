@@ -1194,6 +1194,10 @@
               </div>
             </div>
           </div>
+          <div class="set-foot" id="ownerMuteRow" style="display:none;background:var(--surface-subtle);border-top:1px solid var(--rule);color:var(--brand);">
+            <span>站长隐身中（本设备不计统计）</span>
+            <button type="button" class="set-reset" id="ownerMuteOffBtn">退出隐身</button>
+          </div>
           <div class="set-foot">
             <span>偏好自动保存于本地</span>
             <button type="button" class="set-reset" id="resetSettingsBtn">恢复默认</button>
@@ -1506,11 +1510,82 @@
 <script>
 const AI_URL = "https://signal-brief-ai.signal-brief-ctang.workers.dev/ask";
 const SUB_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/subscribe";
+const PULSE_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/pulse";
 const QUOTES_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/quotes";
 const DETAIL_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/detail";
 const HISTORY_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/history";
 const SEARCH_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/search";
 const DATA_BASE = location.pathname.includes("/design-") ? ".." : ".";
+
+// First-party real-time privacy-preserving analytics (?owner=1 mutes owner devices permanently)
+const _sbRandHex = (n) => {
+  try {
+    const a = new Uint8Array(n);
+    crypto.getRandomValues(a);
+    return Array.from(a, b => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return Math.random().toString(16).slice(2) + Date.now().toString(16);
+  }
+};
+const _sbOwnerState = (() => {
+  let notice = "";
+  try {
+    const sp = new URLSearchParams(location.search);
+    const ov = sp.get("owner");
+    if (ov === "1") {
+      localStorage.setItem("sb_owner_mute", "1");
+      notice = "站长隐身模式已开启：本设备不再计入访客统计";
+    } else if (ov === "0") {
+      localStorage.removeItem("sb_owner_mute");
+      notice = "已关闭站长隐身模式";
+    }
+    if (ov === "1" || ov === "0") {
+      sp.delete("owner");
+      const qs = sp.toString();
+      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    }
+  } catch {}
+  return { notice };
+})();
+function isOwnerMuted() {
+  try { return localStorage.getItem("sb_owner_mute") === "1"; } catch { return false; }
+}
+const _sbCid = (() => {
+  try {
+    let c = localStorage.getItem("sb_cid");
+    if (!c) { c = _sbRandHex(12); localStorage.setItem("sb_cid", c); }
+    return c;
+  } catch { return ""; }
+})();
+const _sbSid = (() => {
+  try {
+    let s = sessionStorage.getItem("sb_sid");
+    if (!s) { s = _sbRandHex(8); sessionStorage.setItem("sb_sid", s); }
+    return s;
+  } catch { return ""; }
+})();
+const _sbUtm = (() => {
+  try { return (new URLSearchParams(location.search).get("utm_source") || "").slice(0, 40); } catch { return ""; }
+})();
+function sbPulse(evName, target = "") {
+  if (isOwnerMuted()) return;
+  try {
+    const payload = JSON.stringify({
+      e: evName,
+      t: String(target || "").slice(0, 80),
+      p: location.pathname || "/",
+      r: document.referrer || "",
+      u: _sbUtm,
+      cid: _sbCid,
+      sid: _sbSid,
+      wd: navigator.webdriver ? 1 : 0,
+    });
+    if (navigator.sendBeacon) {
+      if (navigator.sendBeacon(PULSE_URL, payload)) return;
+    }
+    fetch(PULSE_URL, { method: "POST", body: payload, keepalive: true }).catch(() => {});
+  } catch {}
+}
 
 const CATS = [
   ["all", "头条首页"], ["following", "我的关注"], ["finance", "金融宏观"], ["ai_tech", "AI科技"], ["ev_auto", "新能源智驾"],
@@ -2389,6 +2464,7 @@ function markRead(id) {
 }
 
 async function streamAi(payload, outEl, kind, stopBtn) {
+  sbPulse("ai_ask", kind || "ask");
   if (kind === "article" && aiCtrl) aiCtrl.abort();
   if (kind === "brief" && briefCtrl) briefCtrl.abort();
   if (kind === "asset" && assetAiCtrl) assetAiCtrl.abort();
@@ -2635,6 +2711,7 @@ function addCustomTicker(item) {
   }
   customTickers.unshift({ symbol: sym, label: item.label || sym, exchange: item.exchange || "", type: item.type || "" });
   saveCustomTickers();
+  sbPulse("watchlist_add", sym);
   toast(`已添加至自选：${item.label || sym}`);
   renderTapeAndMarket();
   if (!builtinSet.has(sym) && !extraQuotesMap[sym]) refreshLiveQuotes(false);
@@ -3112,6 +3189,7 @@ function renderAssetCompareChart(hostEl, m, primarySeries, primaryInterval, cmpS
 function openHeatmapModal() {
   const mkt = D?.market_ticker || [];
   if (!mkt.length) { toast("行情尚未加载完成"); return; }
+  sbPulse("heatmap_open");
   const timeLbl = document.getElementById("hmTimeLbl");
   if (timeLbl) timeLbl.textContent = D._quotesLiveTime ? `实时 ${D._quotesLiveTime}` : (D.generated_at || "");
 
@@ -3315,6 +3393,7 @@ function renderAssetDetailSections(m, detail) {
             fetchSeriesForRange(cmpTarget, rKey),
           ]);
           if (activeAssetSym !== m.symbol || curRange !== rKey || curCmpSym !== cmpTarget) return;
+          sbPulse("asset_compare", `${m.symbol} vs ${cmpTarget}`);
           renderAssetCompareChart(host, m, pRes.series, pRes.interval, cmpTarget, curCmpLabel || bRes.label, bRes.series, rKey);
         } catch {
           if (activeAssetSym !== m.symbol || curRange !== rKey || curCmpSym !== cmpTarget) return;
@@ -3484,6 +3563,7 @@ function renderAssetDetailSections(m, detail) {
 
 function openAssetSheet(m) {
   if (!m) return;
+  sbPulse("asset_open", m.symbol || m.label || "");
   if (aiCtrl) aiCtrl.abort();
   if (assetAiCtrl) assetAiCtrl.abort();
   document.getElementById("readerSheet").classList.remove("open");
@@ -3722,6 +3802,7 @@ function wrapLines(ctx, text, maxW, maxLines) {
 }
 
 function openShareCard(ev, d, sp, permalink) {
+  sbPulse("brief_share", "card");
   const theme = document.documentElement.getAttribute("data-theme") || "yahoo";
   const fontPref = document.documentElement.getAttribute("data-font") || "hei";
   const isDark = theme === "dark";
@@ -3984,6 +4065,7 @@ document.getElementById("exportSyncBtn").addEventListener("click", () => {
       navigator.clipboard.writeText(code).catch(() => {});
     }
     if (inp) inp.value = code;
+    sbPulse("brief_share", "sync_code");
     toast(`已复制同步码（${customTickers.length} 自选 · ${watchTerms.length} 关注）`);
   } catch {
     toast("生成同步码失败");
@@ -4238,6 +4320,7 @@ const runMktSearch = async rawQ => {
     const r = await fetch(`${SEARCH_URL}?q=${encodeURIComponent(q)}`, { signal: mktSearchCtrl.signal });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json();
+    if (q.length >= 2) sbPulse("search_ticker", q);
     renderMktSearchDrop(j.results || []);
   } catch (e) {
     if (e.name !== "AbortError") {
@@ -4344,6 +4427,7 @@ document.getElementById("briefInp").addEventListener("keydown", e => { if (e.key
 // Smooth jump to subscribe card (works nicely even inside scrollable sidebar)
 document.getElementById("subJumpBtn").addEventListener("click", e => {
   e.preventDefault();
+  sbPulse("subscribe_open", "jump");
   const sc = document.getElementById("subCard");
   if (sc) {
     sc.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -4371,7 +4455,11 @@ document.getElementById("audioRateBtn").addEventListener("click", () => {
   rateIdx = (rateIdx + 1) % RATES.length; audioEl.playbackRate = RATES[rateIdx];
   document.getElementById("audioRateBtn").textContent = `${RATES[rateIdx]}x`;
 });
-audioEl.addEventListener("play", () => { document.getElementById("audioToggleBtn").textContent = "暂停"; });
+let _sbPodcastLogged = false;
+audioEl.addEventListener("play", () => {
+  document.getElementById("audioToggleBtn").textContent = "暂停";
+  if (!_sbPodcastLogged) { _sbPodcastLogged = true; sbPulse("podcast_play"); }
+});
 audioEl.addEventListener("pause", () => { document.getElementById("audioToggleBtn").textContent = "播放"; });
 audioEl.addEventListener("timeupdate", () => {
   const dur = audioEl.duration || (D && D.audio_duration_sec) || 240;
@@ -4403,7 +4491,7 @@ document.getElementById("subForm").addEventListener("submit", async e => {
       body: JSON.stringify({ email, categories: ["all"] }),
     });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { msg.style.color = "var(--up)"; msg.textContent = j.message || "订阅成功，明早 08:00 准时送达。"; document.getElementById("subEmail").value = ""; }
+    if (r.ok) { sbPulse("subscribe_open", "submit"); msg.style.color = "var(--up)"; msg.textContent = j.message || "订阅成功，明早 08:00 准时送达。"; document.getElementById("subEmail").value = ""; }
     else { msg.style.color = "var(--down)"; msg.textContent = j.error || "订阅失败，请稍后重试。"; }
   } catch { msg.style.color = "var(--down)"; msg.textContent = "网络异常，请稍后重试。"; }
   btn.disabled = false;
@@ -4411,8 +4499,50 @@ document.getElementById("subForm").addEventListener("submit", async e => {
 
 document.getElementById("copyMcpBtn").addEventListener("click", () => {
   try { navigator.clipboard.writeText("https://signal-brief-mcp.signal-brief-ctang.workers.dev/mcp"); } catch {}
+  sbPulse("brief_share", "mcp_copy");
   toast("已复制公开 MCP 地址");
 });
+
+// Owner mute UI indicator + first-party pageview, 30s active engagement & outbound article click tracking
+(() => {
+  const muteRow = document.getElementById("ownerMuteRow");
+  const muteOffBtn = document.getElementById("ownerMuteOffBtn");
+  const syncMuteRow = () => { if (muteRow) muteRow.style.display = isOwnerMuted() ? "flex" : "none"; };
+  syncMuteRow();
+  if (_sbOwnerState.notice) setTimeout(() => toast(_sbOwnerState.notice), 350);
+  if (muteOffBtn) {
+    muteOffBtn.addEventListener("click", () => {
+      try { localStorage.removeItem("sb_owner_mute"); } catch {}
+      syncMuteRow();
+      toast("已退出站长隐身模式");
+    });
+  }
+
+  sbPulse("pv");
+
+  let visibleSec = 0;
+  let engagedSent = false;
+  const engTimer = setInterval(() => {
+    if (engagedSent || isOwnerMuted()) { clearInterval(engTimer); return; }
+    if (document.visibilityState === "visible") {
+      visibleSec += 5;
+      if (visibleSec >= 30) {
+        engagedSent = true;
+        sbPulse("engage");
+        clearInterval(engTimer);
+      }
+    }
+  }, 5000);
+
+  document.addEventListener("click", (ev) => {
+    const a = ev.target && ev.target.closest ? ev.target.closest('a[target="_blank"][href^="http"]') : null;
+    if (!a) return;
+    try {
+      const h = new URL(a.href).hostname.replace(/^www\./, "");
+      if (h && h !== location.hostname) sbPulse("article_click", h);
+    } catch {}
+  }, { passive: true });
+})();
 
 document.getElementById("watchForm").addEventListener("submit", e => {
   e.preventDefault();
