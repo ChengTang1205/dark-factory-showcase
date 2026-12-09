@@ -515,6 +515,76 @@
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
   }
+  .mkt-search-wrap {
+    border-bottom: 1px solid var(--rule); background: var(--surface);
+  }
+  .mkt-search-row {
+    padding: 8px 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .mkt-search-inp-wrap {
+    position: relative; flex: 1; min-width: 0; display: flex; align-items: center;
+    background: var(--surface-subtle); border: 1px solid var(--rule); border-radius: 4px;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .mkt-search-inp-wrap:focus-within { border-color: var(--brand); background: var(--surface); }
+  .mkt-search-inp-wrap input {
+    width: 100%; border: none; background: transparent; padding: 5px 24px 5px 8px;
+    font-size: 12px; color: var(--ink); outline: none; min-width: 0;
+  }
+  .mkt-search-inp-wrap input::placeholder { color: var(--muted); }
+  .mkt-search-clr {
+    display: none; position: absolute; right: 4px; border: none; background: none;
+    color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 4px;
+  }
+  .mkt-search-clr.show { display: inline-flex; }
+  .mkt-search-clr:hover { color: var(--ink); }
+  .mkt-my-btn {
+    border: 1px solid var(--rule); background: var(--surface-subtle); color: var(--ink-2);
+    border-radius: 4px; height: 29px; padding: 0 8px; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+    transition: border-color 0.14s, color 0.14s, background 0.14s;
+  }
+  .mkt-my-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .mkt-my-btn.active { border-color: var(--brand); background: var(--brand); color: #fff; }
+  .mkt-search-drop {
+    display: none; border-top: 1px solid var(--rule); background: var(--surface);
+    max-height: 270px; overflow-y: auto;
+  }
+  .mkt-search-drop.open { display: block; }
+  .mkt-sr-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; border-bottom: 1px solid var(--rule); cursor: pointer; transition: background 0.12s;
+  }
+  .mkt-sr-row:last-child { border-bottom: none; }
+  .mkt-sr-row:hover { background: var(--surface-subtle); }
+  .mkt-sr-main { min-width: 0; flex: 1; }
+  .mkt-sr-lbl {
+    font-size: 12.5px; font-weight: 700; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mkt-sr-sub { font-size: 10.5px; color: var(--muted); }
+  .mkt-sr-add {
+    border: 1px solid var(--rule); background: var(--surface); color: var(--brand);
+    border-radius: 3px; height: 24px; padding: 0 7px; font-size: 11px; font-weight: 700;
+    cursor: pointer; flex-shrink: 0; white-space: nowrap;
+  }
+  .mkt-sr-add:hover { border-color: var(--brand); background: var(--brand-soft); }
+  .mkt-sr-add.added { border-color: transparent; background: var(--surface-subtle); color: var(--muted); }
+  .mkt-row-wrap {
+    display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--rule);
+  }
+  .mkt-row-wrap:last-child { border-bottom: none; }
+  .mkt-row-wrap .mkt-row { border-bottom: none; flex: 1; min-width: 0; }
+  .mkt-rm-btn {
+    border: none; background: none; color: var(--muted); cursor: pointer;
+    width: 24px; height: 28px; font-size: 14px; line-height: 1; flex-shrink: 0;
+    border-radius: 3px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .mkt-rm-btn:hover { background: var(--down-bg); color: var(--down); }
+  .mkt-custom-sugg {
+    padding: 9px 6px 4px; border-top: 1px dashed var(--rule); margin-top: 4px;
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 11px; color: var(--muted);
+  }
   .mkt-pulse-cell {
     padding: 7px 8px; text-align: center; border-right: 1px solid var(--rule);
   }
@@ -698,7 +768,20 @@
   .asset-sec-title::before { content: ""; width: 3px; height: 11px; background: var(--brand); display: inline-block; }
 
   .asset-chart-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .asset-chart-bar .seg button { height: 24px; padding: 0 8px; font-size: 11px; }
+  .asset-range-bar {
+    display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+    border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
+  }
+  .asset-range-bar button {
+    border: none; border-right: 1px solid var(--rule); background: transparent;
+    color: var(--muted); height: 29px; padding: 0 2px; font-size: 11px; font-weight: 700;
+    cursor: pointer; transition: background 0.12s, color 0.12s; white-space: nowrap;
+  }
+  .asset-range-bar button:last-child { border-right: none; }
+  .asset-range-bar button:hover { color: var(--ink); }
+  .asset-range-bar button.active {
+    background: var(--surface); color: var(--brand); box-shadow: inset 0 -2px 0 var(--brand);
+  }
   .ma-toggle {
     border: 1px solid var(--rule); background: var(--surface); color: var(--muted);
     height: 24px; padding: 0 7px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
@@ -733,7 +816,7 @@
   .stat-v { display: block; font-size: 12px; font-weight: 800; color: var(--ink); margin-top: 2px; }
 
   .ret-strip {
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
     border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
   }
   .ret-cell { padding: 7px 6px; text-align: center; border-right: 1px solid var(--rule); }
@@ -910,6 +993,10 @@
     .stat-strip { grid-template-columns: 1fr; }
     .stat-cell { border-right: none; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
     .stat-cell:last-child { border-bottom: none; }
+    .ret-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ret-cell { border-bottom: 1px solid var(--rule); }
+    .ret-cell:nth-child(3n) { border-right: none; }
+    .ret-cell:nth-last-child(-n+3) { border-bottom: none; }
     .asset-px { font-size: 24px; }
   }
 </style>
@@ -1082,6 +1169,16 @@
           <button type="button" class="mkt-refresh-btn" id="mktRefreshBtn" title="刷新实时行情" style="display:none;">刷新</button>
         </div>
       </div>
+      <div class="mkt-search-wrap" id="mktSearchWrap">
+        <div class="mkt-search-row">
+          <div class="mkt-search-inp-wrap">
+            <input type="search" id="mktSearchInp" placeholder="搜股票/ETF，如 AMD、拼多多、601318" autocomplete="off" aria-label="搜索全球股票、ETF或加密标的" />
+            <button type="button" class="mkt-search-clr" id="mktSearchClr" aria-label="清空股票搜索">×</button>
+          </div>
+          <button type="button" class="mkt-my-btn" id="mktMyBtn" title="查看我的自选行情">自选 <span class="mono" id="mktMyCnt">0</span></button>
+        </div>
+        <div class="mkt-search-drop" id="mktSearchDrop" role="listbox" aria-label="标的搜索结果"></div>
+      </div>
       <div class="mkt-pulse" id="mktPulse" style="display:none;"></div>
       <div class="mkt-tabs" id="mktTabs">
         <button type="button" data-k="index" class="active">全球股指</button>
@@ -1241,6 +1338,8 @@ const AI_URL = "https://signal-brief-ai.signal-brief-ctang.workers.dev/ask";
 const SUB_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/subscribe";
 const QUOTES_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/quotes";
 const DETAIL_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/detail";
+const HISTORY_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/history";
+const SEARCH_URL = "https://signal-brief-quotes.signal-brief-ctang.workers.dev/search";
 const DATA_BASE = location.pathname.includes("/design-") ? ".." : ".";
 
 const CATS = [
@@ -1266,6 +1365,25 @@ let briefCtrl = null;
 let assetAiCtrl = null;
 let activeAssetSym = "";
 const detailCache = {};
+const historyCache = {};
+let mktSearchCtrl = null;
+let customTickers = (() => {
+  try {
+    const arr = JSON.parse(localStorage.getItem("signal_brief_custom_tickers_v1") || "[]");
+    return Array.isArray(arr) ? arr.filter(x => x && typeof x.symbol === "string") : [];
+  } catch { return []; }
+})();
+const extraQuotesMap = {};
+const QUICK_CUSTOM_PICKS = [
+  { symbol: "AMD", label: "超威半导体 AMD", exchange: "NASDAQ", type: "股票" },
+  { symbol: "PDD", label: "拼多多", exchange: "NASDAQ", type: "中概" },
+  { symbol: "9992.HK", label: "泡泡玛特", exchange: "HKSE", type: "港股" },
+  { symbol: "601318.SS", label: "中国平安", exchange: "上海", type: "A股" },
+  { symbol: "QQQ", label: "纳指100 ETF", exchange: "NASDAQ", type: "ETF" },
+  { symbol: "SPY", label: "标普500 ETF", exchange: "NYSEArca", type: "ETF" },
+  { symbol: "688256.SS", label: "寒武纪", exchange: "上海科创", type: "A股" },
+  { symbol: "LLY", label: "礼来", exchange: "NYSE", type: "股票" },
+];
 let readSet = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
 let savedMap = JSON.parse(localStorage.getItem("daily_brief_saved_v1") || "{}");
 let watchTerms = JSON.parse(localStorage.getItem("signal_brief_watchlist_v1") || "[]");
@@ -1680,7 +1798,13 @@ function renderTapeAndMarket(isLiveTick = false) {
   document.getElementById("mktTime").innerHTML = D._quotesLiveTime
     ? `<span class="mkt-live-dot"></span>实时 ${esc(timeTxt)}`
     : esc(timeTxt);
-  document.getElementById("mktCountLbl").textContent = `${mkt.length} 标的`;
+  const myCntEl = document.getElementById("mktMyCnt");
+  if (myCntEl) myCntEl.textContent = String(customTickers.length);
+  const myBtn = document.getElementById("mktMyBtn");
+  if (myBtn) myBtn.classList.toggle("active", activeMktTab === "custom");
+  document.querySelectorAll("#mktTabs button").forEach(x => x.classList.toggle("active", x.dataset.k === activeMktTab));
+  const extraCount = customTickers.filter(c => !mkt.some(b => b.symbol === c.symbol)).length;
+  document.getElementById("mktCountLbl").textContent = extraCount > 0 ? `${mkt.length}+${extraCount} 标的` : `${mkt.length} 标的`;
 
   // Macro Pulse Micro-Strip (10Y-3M Yield Spread, VIX, Crypto Fear & Greed)
   const mp = D?.market_pulse || {};
@@ -1709,32 +1833,74 @@ function renderTapeAndMarket(isLiveTick = false) {
     pulseEl.style.display = "none";
   }
 
-  const rows = mkt.filter(m => activeMktTab === "cmdty" ? (m.kind === "cmdty" || m.kind === "fx") : m.kind === activeMktTab);
   const mktList = document.getElementById("mktList");
-  mktList.innerHTML = rows.length ? rows.map(m => {
-    const up = Number(m.pct || 0) >= 0;
-    const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
-    let flashCls = "";
-    if (isLiveTick && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
-      flashCls = m.price > prevMktPrice[m.symbol] ? "flash-up" : "flash-dn";
-    }
-    return `<button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="点击查看「${esc(m.label)}」走势、技术面与相关新闻">
-      <div><span class="mkt-lbl">${esc(m.label)}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
-      <div class="mkt-right">
-        ${sparkSvg(m.pct, m.spark)}
-        <div>
-          <div class="mkt-px mono">${px}</div>
-          <div style="text-align:right;"><span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span></div>
+  if (activeMktTab === "custom") {
+    const resolved = customTickers.map(c => resolveTickerObj(c));
+    const listHtml = resolved.length ? resolved.map(m => {
+      const hasPx = m.price !== null && m.price !== undefined && Number.isFinite(Number(m.price));
+      const up = Number(m.pct || 0) >= 0;
+      const dec = m.decimals ?? 2;
+      const px = hasPx ? Number(m.price).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) : "拉取中";
+      let flashCls = "";
+      if (isLiveTick && hasPx && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
+        flashCls = m.price > prevMktPrice[m.symbol] ? "flash-up" : "flash-dn";
+      }
+      return `<div class="mkt-row-wrap">
+        <button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="点击查看「${esc(m.label)}」走势、技术面与相关新闻">
+          <div style="min-width:0;"><span class="mkt-lbl">${esc(m.label)}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
+          <div class="mkt-right">
+            ${hasPx ? sparkSvg(m.pct, m.spark) : ""}
+            <div>
+              <div class="mkt-px mono">${px}</div>
+              ${hasPx ? `<div style="text-align:right;"><span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span></div>` : ""}
+            </div>
+          </div>
+        </button>
+        <button type="button" class="mkt-rm-btn" data-rm-sym="${esc(m.symbol)}" title="移出自选" aria-label="移出自选">×</button>
+      </div>`;
+    }).join("") : `<div style="padding:12px 6px 6px;text-align:center;font-size:12px;color:var(--muted);">暂无自选标的，可在上方搜索任意美/港/A股、ETF 或一键添加下方热门标的：</div>`;
+    const picks = QUICK_CUSTOM_PICKS.filter(p => !isCustomTicker(p.symbol)).slice(0, 6);
+    const suggHtml = picks.length ? `<div class="mkt-custom-sugg"><span>快捷添加：</span>${picks.map(p => `<button type="button" class="tag-pill" data-pick-sym="${esc(p.symbol)}">+ ${esc(p.label.split(" ")[0])}</button>`).join("")}</div>` : "";
+    mktList.innerHTML = listHtml + suggHtml;
+    resolved.forEach(m => { if (m.price != null) prevMktPrice[m.symbol] = m.price; });
+    mktList.querySelectorAll(".mkt-row").forEach(btn => btn.addEventListener("click", () => {
+      const hit = resolved.find(x => x.symbol === btn.dataset.sym);
+      if (hit) openAssetSheet(hit);
+    }));
+    mktList.querySelectorAll("[data-rm-sym]").forEach(btn => btn.addEventListener("click", e => {
+      e.stopPropagation();
+      removeCustomTicker(btn.dataset.rmSym);
+    }));
+    mktList.querySelectorAll("[data-pick-sym]").forEach(btn => btn.addEventListener("click", () => {
+      const pick = QUICK_CUSTOM_PICKS.find(p => p.symbol === btn.dataset.pickSym);
+      if (pick) addCustomTicker(pick);
+    }));
+  } else {
+    const rows = mkt.filter(m => activeMktTab === "cmdty" ? (m.kind === "cmdty" || m.kind === "fx") : m.kind === activeMktTab);
+    mktList.innerHTML = rows.length ? rows.map(m => {
+      const up = Number(m.pct || 0) >= 0;
+      const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
+      let flashCls = "";
+      if (isLiveTick && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
+        flashCls = m.price > prevMktPrice[m.symbol] ? "flash-up" : "flash-dn";
+      }
+      return `<button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="点击查看「${esc(m.label)}」走势、技术面与相关新闻">
+        <div><span class="mkt-lbl">${esc(m.label)}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
+        <div class="mkt-right">
+          ${sparkSvg(m.pct, m.spark)}
+          <div>
+            <div class="mkt-px mono">${px}</div>
+            <div style="text-align:right;"><span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span></div>
+          </div>
         </div>
-      </div>
-    </button>`;
-  }).join("") : `<div style="padding:14px;text-align:center;font-size:12px;color:var(--muted);">该板块行情更新中...</div>`;
-
-  mkt.forEach(m => { prevMktPrice[m.symbol] = m.price; });
-  mktList.querySelectorAll(".mkt-row").forEach(btn => btn.addEventListener("click", () => {
-    const hit = mkt.find(x => x.symbol === btn.dataset.sym);
-    if (hit) openAssetSheet(hit);
-  }));
+      </button>`;
+    }).join("") : `<div style="padding:14px;text-align:center;font-size:12px;color:var(--muted);">该板块行情更新中...</div>`;
+    mkt.forEach(m => { prevMktPrice[m.symbol] = m.price; });
+    mktList.querySelectorAll(".mkt-row").forEach(btn => btn.addEventListener("click", () => {
+      const hit = mkt.find(x => x.symbol === btn.dataset.sym);
+      if (hit) openAssetSheet(hit);
+    }));
+  }
   if (isLiveTick) {
     setTimeout(() => mktList.querySelectorAll(".flash-up, .flash-dn").forEach(el => el.classList.remove("flash-up", "flash-dn")), 900);
   }
@@ -2225,8 +2391,53 @@ function closeSheet() {
 // ============================================================================
 const MKT_KIND_LABEL = {
   index: "全球股指", tech: "AI科技", cn_hk: "中港龙头",
-  rates: "利率恐慌", cmdty: "大宗商品", fx: "全球外汇", crypto: "加密资产",
+  rates: "利率恐慌", cmdty: "大宗商品", fx: "全球外汇", crypto: "加密资产", custom: "自选标的",
 };
+function saveCustomTickers() {
+  try { localStorage.setItem("signal_brief_custom_tickers_v1", JSON.stringify(customTickers)); } catch {}
+}
+function isCustomTicker(sym) {
+  return customTickers.some(x => x.symbol === sym);
+}
+function resolveTickerObj(item) {
+  const sym = item.symbol;
+  const builtin = (D?.market_ticker || []).find(x => x.symbol === sym);
+  if (builtin) return builtin;
+  const live = extraQuotesMap[sym];
+  if (live) return { ...live, label: item.label || live.label };
+  return {
+    symbol: sym,
+    label: item.label || sym,
+    kind: item.kind || "custom",
+    price: item.price ?? null,
+    pct: item.pct ?? null,
+    decimals: item.decimals ?? 2,
+    spark: item.spark || [],
+    q: item.q || (item.label ? item.label.split(" ")[0] : sym),
+  };
+}
+function addCustomTicker(item) {
+  const sym = String(item?.symbol || "").trim().toUpperCase();
+  if (!sym) return;
+  if (isCustomTicker(sym)) { toast(`${item.label || sym} 已在自选`); return; }
+  const builtinSet = new Set((D?.market_ticker || []).map(b => b.symbol));
+  const extraCnt = customTickers.filter(c => !builtinSet.has(c.symbol)).length;
+  if (!builtinSet.has(sym) && extraCnt >= 15) {
+    toast("自定义额外标的最多支持 15 个，请先移除部分旧自选");
+    return;
+  }
+  customTickers.unshift({ symbol: sym, label: item.label || sym, exchange: item.exchange || "", type: item.type || "" });
+  saveCustomTickers();
+  toast(`已添加至自选：${item.label || sym}`);
+  renderTapeAndMarket();
+  if (!builtinSet.has(sym) && !extraQuotesMap[sym]) refreshLiveQuotes(false);
+}
+function removeCustomTicker(sym) {
+  customTickers = customTickers.filter(x => x.symbol !== sym);
+  saveCustomTickers();
+  toast(`已移出自选：${sym}`);
+  renderTapeAndMarket();
+}
 const TV_SYMBOL_MAP = {
   "^GSPC": "SP-SPX", "^IXIC": "NASDAQ-IXIC", "^DJI": "DJ-DJI",
   "^HSI": "HSI-HSI", "^N225": "TVC-NI225", "^GDAXI": "XETR-DAX",
@@ -2324,6 +2535,19 @@ function fmtDateMD(ts) {
   const d = new Date(ts * 1000);
   return `${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
 }
+function fmtDateYM(ts) {
+  const d = new Date(ts * 1000);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}`;
+}
+function fmtDateY(ts) {
+  return String(new Date(ts * 1000).getUTCFullYear());
+}
+function fmtPctBig(v) {
+  const n = Number(v || 0);
+  const sign = n >= 0 ? "+" : "";
+  if (Math.abs(n) >= 1000) return `${sign}${n.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+  return `${sign}${n.toFixed(2)}%`;
+}
 function computeMa20Series(series) {
   const out = new Array(series.length).fill(null);
   let sum = 0;
@@ -2335,23 +2559,61 @@ function computeMa20Series(series) {
   return out;
 }
 
-function renderAssetChart(hostEl, detail, rangeKey, showMa20) {
-  const full = detail.series || [];
-  if (full.length < 2) {
-    hostEl.innerHTML = `<div class="asset-skel">暂无历史走势序列</div>`;
-    return;
-  }
-  const fullMa = computeMa20Series(full);
-  const countMap = { "1M": 22, "3M": 64, "6M": 128, "1Y": full.length };
-  const take = Math.min(full.length, countMap[rangeKey] || 64);
-  const startIdx = full.length - take;
-  const pts = full.slice(startIdx);
-  const maPts = fullMa.slice(startIdx);
+const RANGE_LABELS = { "1M": "1M", "3M": "3M", "6M": "6M", "YTD": "今年以来", "1Y": "1Y", "3Y": "近 3 年", "5Y": "近 5 年", "MAX": "最长时间" };
+
+function renderAssetChart(hostEl, detail, rangeKey, showMa20, histData = null) {
+  const isLong = ["3Y", "5Y", "MAX"].includes(rangeKey);
+  let pts = [];
+  let maPts = [];
+  let interval = "1d";
+  let rangePct = 0;
   const dec = detail.decimals ?? 2;
 
-  const firstC = pts[0].c;
-  const lastC = pts[pts.length - 1].c;
-  const rangePct = firstC > 0 ? ((lastC - firstC) / firstC) * 100 : 0;
+  if (isLong) {
+    if (!histData || !Array.isArray(histData.series) || histData.series.length < 2) {
+      hostEl.innerHTML = `<div class="asset-skel">暂无 ${RANGE_LABELS[rangeKey] || rangeKey} 历史走势</div>`;
+      return;
+    }
+    pts = histData.series;
+    interval = histData.interval || (rangeKey === "MAX" ? "1mo" : "1wk");
+    maPts = computeMa20Series(pts);
+    const firstC = pts[0].c;
+    const lastC = pts[pts.length - 1].c;
+    rangePct = firstC > 0 ? ((lastC - firstC) / firstC) * 100 : 0;
+  } else {
+    const full = detail.series || [];
+    if (full.length < 2) {
+      hostEl.innerHTML = `<div class="asset-skel">暂无历史走势序列</div>`;
+      return;
+    }
+    const fullMa = computeMa20Series(full);
+    let startIdx = 0;
+    if (rangeKey === "YTD") {
+      const latestYear = new Date(full[full.length - 1].t * 1000).getUTCFullYear();
+      const jan1Ts = Date.UTC(latestYear, 0, 1) / 1000;
+      const idx = full.findIndex(p => p.t >= jan1Ts);
+      startIdx = idx >= 0 ? idx : 0;
+      if (full.length - startIdx < 2) startIdx = Math.max(0, full.length - 2);
+    } else {
+      const countMap = { "1M": 22, "3M": 64, "6M": 128, "1Y": full.length };
+      const take = Math.min(full.length, countMap[rangeKey] || 64);
+      startIdx = full.length - take;
+    }
+    pts = full.slice(startIdx);
+    maPts = fullMa.slice(startIdx);
+    const firstC = pts[0].c;
+    const lastC = pts[pts.length - 1].c;
+    if (rangeKey === "YTD" && detail.returns && detail.returns.ytd !== null && detail.returns.ytd !== undefined) {
+      rangePct = Number(detail.returns.ytd);
+    } else {
+      rangePct = firstC > 0 ? ((lastC - firstC) / firstC) * 100 : 0;
+    }
+  }
+
+  const maLabel = interval === "1mo" ? "MA20月" : interval === "1wk" ? "MA20周" : "MA20";
+  const maBtn = document.getElementById("assetMaBtn");
+  if (maBtn) maBtn.textContent = maLabel;
+  const effectiveMa = showMa20 && maPts.some(v => v !== null);
   const up = rangePct >= 0;
   const strokeCol = up ? "var(--up)" : "var(--down)";
 
@@ -2359,7 +2621,7 @@ function renderAssetChart(hostEl, detail, rangeKey, showMa20) {
   pts.forEach((p, idx) => {
     if (p.c < minV) minV = p.c;
     if (p.c > maxV) maxV = p.c;
-    if (showMa20 && maPts[idx] !== null) {
+    if (effectiveMa && maPts[idx] !== null) {
       if (maPts[idx] < minV) minV = maPts[idx];
       if (maPts[idx] > maxV) maxV = maPts[idx];
     }
@@ -2380,7 +2642,7 @@ function renderAssetChart(hostEl, detail, rangeKey, showMa20) {
   const areaD = `${lineD} L${coords[coords.length - 1][0].toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0][0].toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
 
   let maD = "";
-  if (showMa20) {
+  if (effectiveMa) {
     let started = false;
     maPts.forEach((mv, i) => {
       if (mv === null) return;
@@ -2389,10 +2651,16 @@ function renderAssetChart(hostEl, detail, rangeKey, showMa20) {
     });
   }
 
+  const spanDays = (pts[pts.length - 1].t - pts[0].t) / 86400;
+  const fmtAxis = ts => spanDays > 2900 ? fmtDateY(ts) : (spanDays > 370 ? fmtDateYM(ts) : fmtDateMD(ts));
+  const fmtHover = ts => interval === "1mo" ? fmtDateYM(ts) : fmtDateYMD(ts);
+  const freqHint = interval === "1mo" ? "月线收盘" : interval === "1wk" ? "周线收盘" : "每日收盘";
+
   const gridLevels = [maxV, (maxV + minV) / 2, minV];
   const midIdx = Math.floor(pts.length / 2);
   const gradId = `ag_${detail.symbol.replace(/[^a-zA-Z0-9]/g, "")}_${rangeKey}`;
-  const defaultRead = `<span>${rangeKey} 区间涨跌：<strong class="mono" style="color:${strokeCol};">${up ? "+" : ""}${rangePct.toFixed(2)}%</strong></span><span class="mono">移动指针查看每日收盘</span>`;
+  const rangeTitle = RANGE_LABELS[rangeKey] || rangeKey;
+  const defaultRead = `<span>${rangeTitle} 涨跌：<strong class="mono" style="color:${strokeCol};">${fmtPctBig(rangePct)}</strong></span><span class="mono">${fmtDateYM(pts[0].t)} ~ ${fmtDateYM(pts[pts.length - 1].t)} · ${freqHint}</span>`;
 
   hostEl.innerHTML = `
     <div class="asset-chart-read" id="assetChartRead">${defaultRead}</div>
@@ -2412,9 +2680,9 @@ function renderAssetChart(hostEl, detail, rangeKey, showMa20) {
       ${maD ? `<path d="${maD}" fill="none" stroke="var(--brand)" stroke-width="1.3" stroke-dasharray="4,3" opacity="0.82"/>` : ""}
       <path d="${lineD}" fill="none" stroke="${strokeCol}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="${coords[coords.length - 1][0].toFixed(1)}" cy="${coords[coords.length - 1][1].toFixed(1)}" r="3" fill="${strokeCol}"/>
-      <text x="${padL}" y="${H - 5}" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtDateMD(pts[0].t)}</text>
-      <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtDateMD(pts[midIdx].t)}</text>
-      <text x="${(padL + plotW).toFixed(1)}" y="${H - 5}" text-anchor="end" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtDateMD(pts[pts.length - 1].t)}</text>
+      <text x="${padL}" y="${H - 5}" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtAxis(pts[0].t)}</text>
+      <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtAxis(pts[midIdx].t)}</text>
+      <text x="${(padL + plotW).toFixed(1)}" y="${H - 5}" text-anchor="end" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${fmtAxis(pts[pts.length - 1].t)}</text>
       <line id="acCrossX" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3,2" style="display:none;"/>
       <circle id="acDot" cx="0" cy="0" r="4.2" fill="${strokeCol}" stroke="var(--surface)" stroke-width="1.8" style="display:none;"/>
       <rect id="acHit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>
@@ -2442,8 +2710,8 @@ function renderAssetChart(hostEl, detail, rangeKey, showMa20) {
     dot.setAttribute("cy", cy.toFixed(1));
     dot.style.display = "block";
     const mv = maPts[idx];
-    const maTxt = showMa20 && mv !== null ? ` · <span style="color:var(--brand);">MA20 ${fmtPx(mv, dec)}</span>` : "";
-    readEl.innerHTML = `<span class="mono" style="color:var(--ink);font-weight:700;">${fmtDateYMD(p.t)} · ${fmtPx(p.c, dec)}${maTxt}</span><span class="mono">${rangeKey}</span>`;
+    const maTxt = effectiveMa && mv !== null ? ` · <span style="color:var(--brand);">${maLabel} ${fmtPx(mv, dec)}</span>` : "";
+    readEl.innerHTML = `<span class="mono" style="color:var(--ink);font-weight:700;">${fmtHover(p.t)} · ${fmtPx(p.c, dec)}${maTxt}</span><span class="mono">${rangeKey === "MAX" ? "全部" : rangeKey}</span>`;
   };
   const resetHover = () => {
     crossX.style.display = "none";
@@ -2461,6 +2729,27 @@ function renderAssetDetailSections(m, detail) {
   const tech = detail.technicals || {};
   const rets = detail.returns || {};
 
+  // Hydrate header price/pct if opened directly from search without live spark quote
+  if (m.price === null || m.price === undefined) {
+    m.price = detail.price;
+    m.pct = detail.pct;
+    m.decimals = dec;
+    const pxEl = document.getElementById("assetPxVal");
+    const pctEl = document.getElementById("assetPctVal");
+    if (pxEl) pxEl.textContent = fmtPx(detail.price, dec);
+    if (pctEl) {
+      const upNow = Number(detail.pct || 0) >= 0;
+      pctEl.style.display = "inline-block";
+      pctEl.className = `asset-pct-lg mono ${upNow ? "up" : "dn"}`;
+      pctEl.textContent = `${upNow ? "+" : ""}${Number(detail.pct || 0).toFixed(2)}%`;
+    }
+  }
+
+  if (detail.label && m.label === m.symbol) {
+    m.label = detail.label;
+    const tEl = document.querySelector("#assetBody .asset-title");
+    if (tEl) tEl.textContent = detail.label;
+  }
   // Update header meta & verdict pill
   const exch = [detail.exchange, detail.currency].filter(Boolean).join(" · ");
   const metaEl = document.getElementById("assetMeta");
@@ -2472,7 +2761,7 @@ function renderAssetDetailSections(m, detail) {
     vEl.innerHTML = `<span class="verdict-pill ${esc(tech.tone || "")}">技术面：${esc(tech.verdict)}</span>`;
   }
 
-  // 1. Interactive Chart
+  // 1. Interactive Chart (1M | 3M | 6M | YTD | 1Y | 3Y | 5Y | 全部)
   const chartBox = document.getElementById("assetChartSec");
   let curRange = "3M";
   let showMa20 = true;
@@ -2480,30 +2769,61 @@ function renderAssetDetailSections(m, detail) {
     chartBox.innerHTML = `
       <div class="asset-sec-hd">
         <span class="asset-sec-title">历史价格走势</span>
-        <div class="asset-chart-bar">
-          <div class="seg" id="assetRangeSeg">
-            <button type="button" data-r="1M">1M</button>
-            <button type="button" data-r="3M" class="active">3M</button>
-            <button type="button" data-r="6M">6M</button>
-            <button type="button" data-r="1Y">1Y</button>
-          </div>
-          <button type="button" class="ma-toggle active" id="assetMaBtn">MA20</button>
-        </div>
+        <button type="button" class="ma-toggle active" id="assetMaBtn">MA20</button>
+      </div>
+      <div class="asset-range-bar mono" id="assetRangeSeg" role="tablist" aria-label="历史走势周期">
+        <button type="button" data-r="1M">1M</button>
+        <button type="button" data-r="3M" class="active">3M</button>
+        <button type="button" data-r="6M">6M</button>
+        <button type="button" data-r="YTD">YTD</button>
+        <button type="button" data-r="1Y">1Y</button>
+        <button type="button" data-r="3Y">3Y</button>
+        <button type="button" data-r="5Y">5Y</button>
+        <button type="button" data-r="MAX" title="最长时间历史走势">全部</button>
       </div>
       <div class="asset-chart-wrap" id="assetChartHost"></div>
     `;
     const host = document.getElementById("assetChartHost");
+    const loadAndRenderRange = async rKey => {
+      if (!["3Y", "5Y", "MAX"].includes(rKey)) {
+        renderAssetChart(host, detail, rKey, showMa20);
+        return;
+      }
+      const apiRange = rKey.toLowerCase();
+      const cKey = `${m.symbol}:${apiRange}`;
+      const hit = historyCache[cKey];
+      if (hit && Date.now() - hit.at < 600000) {
+        renderAssetChart(host, detail, rKey, showMa20, hit.data);
+        return;
+      }
+      host.innerHTML = `<div class="asset-skel">正在加载 ${RANGE_LABELS[rKey] || rKey} 历史走势...</div>`;
+      try {
+        const resp = await fetch(`${HISTORY_URL}?symbol=${encodeURIComponent(m.symbol)}&range=${apiRange}`, {
+          signal: AbortSignal.timeout ? AbortSignal.timeout(9500) : undefined,
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const hd = await resp.json();
+        if (!hd || !hd.ok) throw new Error("Invalid history");
+        historyCache[cKey] = { at: Date.now(), data: hd };
+        if (activeAssetSym !== m.symbol || curRange !== rKey) return;
+        renderAssetChart(host, detail, rKey, showMa20, hd);
+      } catch {
+        if (activeAssetSym !== m.symbol || curRange !== rKey) return;
+        host.innerHTML = `<div class="asset-skel">暂未能加载 ${RANGE_LABELS[rKey] || rKey} 历史序列，请切换其他周期或前往 TradingView 查看。</div>`;
+      }
+    };
+
     renderAssetChart(host, detail, curRange, showMa20);
     chartBox.querySelectorAll("#assetRangeSeg button").forEach(b => b.addEventListener("click", () => {
       curRange = b.dataset.r;
       chartBox.querySelectorAll("#assetRangeSeg button").forEach(x => x.classList.toggle("active", x.dataset.r === curRange));
-      renderAssetChart(host, detail, curRange, showMa20);
+      loadAndRenderRange(curRange);
     }));
     const maBtn = document.getElementById("assetMaBtn");
     maBtn.addEventListener("click", () => {
       showMa20 = !showMa20;
       maBtn.classList.toggle("active", showMa20);
-      renderAssetChart(host, detail, curRange, showMa20);
+      loadAndRenderRange(curRange);
     });
   }
 
@@ -2579,6 +2899,7 @@ function renderAssetDetailSections(m, detail) {
         ${fmtRetCell("1 月", rets.m1)}
         ${fmtRetCell("3 月", rets.m3)}
         ${fmtRetCell("6 月", rets.m6)}
+        ${fmtRetCell("YTD", rets.ytd)}
         ${fmtRetCell("1 年", rets.y1)}
       </div>
       <div class="tech-grid">
@@ -2614,9 +2935,11 @@ function openAssetSheet(m) {
   activeAssetSym = m.symbol;
 
   const dec = m.decimals ?? 2;
+  const hasPx = m.price !== null && m.price !== undefined && Number.isFinite(Number(m.price));
   const up = Number(m.pct || 0) >= 0;
   const watchKey = (m.q || m.label || "").trim();
   const isWatched = watchKey && watchTerms.includes(watchKey);
+  const isPinned = isCustomTicker(m.symbol);
   const newsRes = getAssetNews(m);
   const newsList = newsRes.items || [];
   const tvUrl = getTradingViewUrl(m.symbol);
@@ -2652,13 +2975,14 @@ function openAssetSheet(m) {
         <span class="asset-long" id="assetLongName"></span>
       </div>
       <div class="asset-px-row">
-        <span class="asset-px mono">${fmtPx(m.price, dec)}</span>
-        <span class="asset-pct-lg mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%</span>
+        <span class="asset-px mono" id="assetPxVal">${hasPx ? fmtPx(m.price, dec) : "加载中..."}</span>
+        <span class="asset-pct-lg mono ${up ? "up" : "dn"}" id="assetPctVal" style="${hasPx ? "" : "display:none;"}">${up ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%</span>
         <span id="assetVerdictSlot"></span>
       </div>
       <div class="asset-acts">
         <button type="button" class="btn primary" id="assetFilterBtn">筛选主栏新闻</button>
-        <button type="button" class="btn" id="assetFollowBtn">${isWatched ? "已在我的关注" : "+ 加入我的关注"}</button>
+        <button type="button" class="btn" id="assetPinBtn">${isPinned ? "已在自选行情" : "+ 加入自选行情"}</button>
+        <button type="button" class="btn" id="assetFollowBtn">${isWatched ? "已关注新闻" : "+ 关注新闻"}</button>
         <a class="btn" href="${esc(tvUrl)}" target="_blank" rel="noopener">TradingView ↗</a>
         <a class="btn" href="${esc(yhUrl)}" target="_blank" rel="noopener">Yahoo 财报 ↗</a>
       </div>
@@ -2709,11 +3033,16 @@ function openAssetSheet(m) {
     closeAssetSheet();
     linkMarketNews(m);
   });
+  document.getElementById("assetPinBtn").addEventListener("click", () => {
+    if (isCustomTicker(m.symbol)) removeCustomTicker(m.symbol);
+    else addCustomTicker({ symbol: m.symbol, label: m.label });
+    document.getElementById("assetPinBtn").textContent = isCustomTicker(m.symbol) ? "已在自选行情" : "+ 加入自选行情";
+  });
   document.getElementById("assetFollowBtn").addEventListener("click", () => {
     if (!watchKey) return;
     if (watchTerms.includes(watchKey)) removeWatchTerm(watchKey);
     else addWatchTerm(watchKey);
-    document.getElementById("assetFollowBtn").textContent = watchTerms.includes(watchKey) ? "已在我的关注" : "+ 加入我的关注";
+    document.getElementById("assetFollowBtn").textContent = watchTerms.includes(watchKey) ? "已关注新闻" : "+ 关注新闻";
   });
   body.querySelectorAll("[data-a-open]").forEach(b => b.addEventListener("click", () => {
     openSheet(b.dataset.aOpen, "brief");
@@ -2746,11 +3075,12 @@ function openAssetSheet(m) {
     const det = detailCache[m.symbol]?.data || null;
     const t = det?.technicals || {};
     const r = det?.returns || {};
+    const curUp = Number(m.pct || 0) >= 0;
     const statsSummary = [
-      `标的：${m.label} (${m.symbol})，实时报价 ${fmtPx(m.price, dec)}，当日涨跌 ${up ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%。`,
+      `标的：${m.label} (${m.symbol})，实时报价 ${fmtPx(m.price, m.decimals ?? dec)}，当日涨跌 ${curUp ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%。`,
       det ? `52周区间 ${fmtPx(det.low_52w, dec)} ~ ${fmtPx(det.high_52w, dec)}（当前位于 ${det.pos_52w}% 分位）。` : "",
       t.verdict ? `技术面综合判定：${t.verdict}（评分 ${t.score}/${t.signals_count}）；MA20=${t.ma20 ?? "—"}（偏离 ${t.ma20_dist ?? "—"}%），MA50=${t.ma50 ?? "—"}（偏离 ${t.ma50_dist ?? "—"}%），MA200=${t.ma200 ?? "—"}（偏离 ${t.ma200_dist ?? "—"}%）；RSI(14)=${t.rsi14 ?? "—"}（${t.rsi_label || "—"}）；MACD柱=${t.macd_hist ?? "—"}；20日年化波动率=${t.vol20d ?? "—"}%。` : "",
-      det ? `阶段涨跌幅：1周 ${r.w1 ?? "—"}%，1月 ${r.m1 ?? "—"}%，3月 ${r.m3 ?? "—"}%，6月 ${r.m6 ?? "—"}%，1年 ${r.y1 ?? "—"}%。` : "",
+      det ? `阶段涨跌幅：1周 ${r.w1 ?? "—"}%，1月 ${r.m1 ?? "—"}%，3月 ${r.m3 ?? "—"}%，6月 ${r.m6 ?? "—"}%，今年以来(YTD) ${r.ytd ?? "—"}%，1年 ${r.y1 ?? "—"}%。` : "",
     ].filter(Boolean).join(" ");
     const ctx = newsList.slice(0, 8).map(e => `[${e.source}] ${e.title_zh || e.title}${e.impact_zh ? "｜" + e.impact_zh : ""}`);
     streamAi({
@@ -3094,7 +3424,7 @@ document.getElementById("searchGoBtn").addEventListener("click", () => {
   searchRaw = document.getElementById("searchInput").value; syncSearchClear(); renderHeroAndFeed();
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeShareCard(); closeAllSheets(); closeSettings(); }
+  if (e.key === "Escape") { closeShareCard(); closeAllSheets(); closeSettings(); closeMktSearchDrop(); }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
@@ -3123,9 +3453,111 @@ document.querySelectorAll("#sortSeg button").forEach(b => b.addEventListener("cl
 }));
 document.querySelectorAll("#mktTabs button").forEach(b => b.addEventListener("click", () => {
   activeMktTab = b.dataset.k;
-  document.querySelectorAll("#mktTabs button").forEach(x => x.classList.toggle("active", x.dataset.k === activeMktTab));
   renderTapeAndMarket();
 }));
+document.getElementById("mktMyBtn").addEventListener("click", () => {
+  activeMktTab = "custom";
+  renderTapeAndMarket();
+  if (customTickers.length) refreshLiveQuotes(false);
+});
+
+// Global Ticker Search & Add-to-Custom-Watchlist
+const mktSearchInp = document.getElementById("mktSearchInp");
+const mktSearchClr = document.getElementById("mktSearchClr");
+const mktSearchDrop = document.getElementById("mktSearchDrop");
+let mktSearchTimer = null;
+let lastSearchItems = [];
+const closeMktSearchDrop = () => { mktSearchDrop.classList.remove("open"); };
+const renderMktSearchDrop = items => {
+  lastSearchItems = items || [];
+  if (!lastSearchItems.length) {
+    mktSearchDrop.innerHTML = `<div style="padding:10px;text-align:center;font-size:12px;color:var(--muted);">未找到匹配标的，可尝试完整代码（如 AMD、9992.HK、601318.SS）</div>`;
+    mktSearchDrop.classList.add("open");
+    return;
+  }
+  mktSearchDrop.innerHTML = lastSearchItems.map((it, idx) => {
+    const pinned = isCustomTicker(it.symbol);
+    return `<div class="mkt-sr-row" data-sr-idx="${idx}" role="option">
+      <div class="mkt-sr-main">
+        <div class="mkt-sr-lbl">${esc(it.label)}</div>
+        <div class="mkt-sr-sub mono">${esc(it.symbol)}${it.exchange ? " · " + esc(it.exchange) : ""}${it.type ? " · " + esc(it.type) : ""}</div>
+      </div>
+      <button type="button" class="mkt-sr-add ${pinned ? "added" : ""}" data-sr-add="${idx}">${pinned ? "已自选" : "+ 自选"}</button>
+    </div>`;
+  }).join("");
+  mktSearchDrop.classList.add("open");
+  mktSearchDrop.querySelectorAll(".mkt-sr-row").forEach(row => row.addEventListener("click", e => {
+    if (e.target.closest("[data-sr-add]")) return;
+    const it = lastSearchItems[Number(row.dataset.srIdx)];
+    if (!it) return;
+    closeMktSearchDrop();
+    openAssetSheet(resolveTickerObj(it));
+  }));
+  mktSearchDrop.querySelectorAll("[data-sr-add]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const it = lastSearchItems[Number(btn.dataset.srAdd)];
+    if (!it) return;
+    if (isCustomTicker(it.symbol)) removeCustomTicker(it.symbol);
+    else {
+      addCustomTicker(it);
+      activeMktTab = "custom";
+      renderTapeAndMarket();
+    }
+    const nowPinned = isCustomTicker(it.symbol);
+    btn.classList.toggle("added", nowPinned);
+    btn.textContent = nowPinned ? "已自选" : "+ 自选";
+  }));
+};
+const runMktSearch = async rawQ => {
+  const q = String(rawQ || "").trim();
+  mktSearchClr.classList.toggle("show", !!q);
+  if (!q) { closeMktSearchDrop(); return; }
+  if (mktSearchCtrl) mktSearchCtrl.abort();
+  mktSearchCtrl = new AbortController();
+  mktSearchDrop.innerHTML = `<div style="padding:10px;text-align:center;font-size:12px;color:var(--muted);">正在搜索全球市场标的...</div>`;
+  mktSearchDrop.classList.add("open");
+  try {
+    const r = await fetch(`${SEARCH_URL}?q=${encodeURIComponent(q)}`, { signal: mktSearchCtrl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    renderMktSearchDrop(j.results || []);
+  } catch (e) {
+    if (e.name !== "AbortError") {
+      mktSearchDrop.innerHTML = `<div style="padding:10px;text-align:center;font-size:12px;color:var(--muted);">搜索服务暂忙，请稍后重试</div>`;
+    }
+  }
+};
+mktSearchInp.addEventListener("input", e => {
+  clearTimeout(mktSearchTimer);
+  const v = e.target.value;
+  mktSearchClr.classList.toggle("show", !!v.trim());
+  if (!v.trim()) { closeMktSearchDrop(); return; }
+  mktSearchTimer = setTimeout(() => runMktSearch(v), 220);
+});
+mktSearchInp.addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    clearTimeout(mktSearchTimer);
+    if (mktSearchDrop.classList.contains("open") && lastSearchItems.length) {
+      closeMktSearchDrop();
+      openAssetSheet(resolveTickerObj(lastSearchItems[0]));
+    } else {
+      runMktSearch(mktSearchInp.value);
+    }
+  } else if (e.key === "Escape") {
+    closeMktSearchDrop();
+    mktSearchInp.blur();
+  }
+});
+mktSearchClr.addEventListener("click", () => {
+  mktSearchInp.value = "";
+  mktSearchClr.classList.remove("show");
+  closeMktSearchDrop();
+  mktSearchInp.focus();
+});
+document.addEventListener("click", e => {
+  if (mktSearchDrop.classList.contains("open") && !e.target.closest("#mktSearchWrap")) closeMktSearchDrop();
+});
 document.getElementById("transSel").addEventListener("change", e => applyTrans(e.target.value));
 document.getElementById("multiChk").addEventListener("change", e => { multiOnly = e.target.checked; renderHeroAndFeed(); });
 document.getElementById("clearEntBtn").addEventListener("click", () => setEntity("", false));
@@ -3309,17 +3741,25 @@ async function refreshLiveQuotes(manual = false) {
   const btn = document.getElementById("mktRefreshBtn");
   if (manual && btn) { btn.textContent = "刷新中"; btn.disabled = true; }
   try {
-    const u = manual ? `${QUOTES_URL}?force=1` : QUOTES_URL;
+    const builtinSet = new Set((D.market_ticker || []).map(b => b.symbol));
+    const extraSyms = customTickers.map(c => c.symbol).filter(s => !builtinSet.has(s)).slice(0, 15);
+    const qs = new URLSearchParams();
+    if (manual) qs.set("force", "1");
+    if (extraSyms.length) qs.set("extra", extraSyms.join(","));
+    const u = qs.toString() ? `${QUOTES_URL}?${qs.toString()}` : QUOTES_URL;
     const r = await fetch(u, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
     if (r.ok) {
       const j = await r.json();
       if (j && Array.isArray(j.quotes) && j.quotes.length >= 10) {
         D.market_ticker = j.quotes;
+        if (Array.isArray(j.extra_quotes)) {
+          j.extra_quotes.forEach(eq => { extraQuotesMap[eq.symbol] = eq; });
+        }
         if (j.pulse && Object.keys(j.pulse).length) D.market_pulse = j.pulse;
         D._quotesLiveTime = j.updated_hhmm || fmtHHMM(j.updated_ts);
         lastQuotesFetchAt = Date.now();
         renderTapeAndMarket(true);
-        if (manual) toast(`已刷新 ${j.quotes.length} 个实时行情 (${D._quotesLiveTime})`);
+        if (manual) toast(`已刷新 ${j.quotes.length + (j.extra_quotes ? j.extra_quotes.length : 0)} 个实时行情 (${D._quotesLiveTime})`);
       }
     }
   } catch {
