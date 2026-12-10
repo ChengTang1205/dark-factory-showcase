@@ -501,6 +501,64 @@ def _extract_doc_terms(
     return uni_tf, lead_tf, ent_tf, bi_tf
 
 
+# Structured bulletins often use identical wording for different issuers or assets.
+# Only assign a subject when the headline follows a recognizable single-subject form.
+_MONTHLY_REVENUE = re.compile(
+    r"^([A-Za-z0-9\u4e00-\u9fff]{2,12}?)(?:[（(]\d{4,6}[)）])?\s*"
+    r"(1[0-2]|0?[1-9])\s*月(?:合并)?营收"
+)
+_STOCK_QUOTE = re.compile(r"^([A-Za-z][A-Za-z0-9.-]*)(?:[（(]([A-Z][A-Z0-9.-]*)[)）])?\s*股票盘中")
+_MARKET_QUOTE = re.compile(
+    r"^(?:现货)?(黄金|白银|比特币|以太坊|以太币|[A-Z]{2,8})\s*(?:突破|跌破|站上|跌至|升至)\s*\d"
+)
+_ASSET_SYMBOLS = {"黄金": "GOLD", "白银": "SILVER", "比特币": "BTC", "以太坊": "ETH", "以太币": "ETH"}
+_IMAGE_TOOL = re.compile(r"image (?:model|generat|edit)|图像(?:生成|模型)|[修改]图|拆图层", re.I)
+_WORK_AGENT = re.compile(
+    r"\bai agents?\b|virtual co-workers?|(?:agents?|assistants?).{0,45}\bwork\b|"
+    r"工作助手|AI\s*(?:助手|同事|代理)|代理.{0,45}(?:Workspace|云盘|工作空间)", re.I
+)
+_PRODUCT_REVIEW = re.compile(r"上手|实测|教学|教程|怎么用|\bhow to\b|\bhands[ -]on\b|\breviews?\b", re.I)
+_PRODUCT_LAUNCH = re.compile(r"推出|开放|登场|launch|roll(?:s|ing)? out|introduc|unveil", re.I)
+_CJK = re.compile(r"[\u4e00-\u9fff]")
+_NANO_BANANA = re.compile(
+    r"(?<![a-z0-9])nano\s+banana\s+(\d+(?:\.\d+)*)(?:\s+(pro|mini|ultra))?(?![a-z0-9])", re.I
+)
+_MINIS = re.compile(r"(?<![a-z0-9])minis(?![a-z0-9])", re.I)
+_GOOGLE_BRAND = re.compile(r"(?<![a-z0-9])(?:google|gemini)(?![a-z0-9])|谷歌", re.I)
+
+
+def _headline_subject(title: str) -> dict[str, str]:
+    title = title.strip()
+    revenue = _MONTHLY_REVENUE.match(title)
+    if revenue:
+        return {"monthly_revenue": f"{revenue[1].lower()}:{int(revenue[2])}"}
+    stock = _STOCK_QUOTE.match(title)
+    if stock:
+        return {"quote": "stock:" + (stock[2] or stock[1]).upper()}
+    quote = _MARKET_QUOTE.match(title)
+    if quote:
+        return {"quote": _ASSET_SYMBOLS.get(quote[1], quote[1])}
+    image = bool(_IMAGE_TOOL.search(title))
+    agent = bool(_WORK_AGENT.search(title))
+    if image != agent:
+        subject = {"product_kind": "image" if image else "work_agent"}
+        edition = _NANO_BANANA.search(title) if image else None
+        if edition:
+            subject["product_id"] = "nano-banana-" + "-".join(part.lower() for part in edition.groups() if part)
+        elif agent and _MINIS.search(title) and _GOOGLE_BRAND.search(title):
+            subject["product_id"] = "google-minis"
+        if _PRODUCT_REVIEW.search(title):
+            subject["product_story"] = "review"
+        elif _PRODUCT_LAUNCH.search(title):
+            subject["product_story"] = "launch"
+        return subject
+    return {}
+
+
+def _conflicting_subjects(left: dict[str, str], right: dict[str, str]) -> bool:
+    return any(key in right and right[key] != value for key, value in left.items())
+
+
 # ---------------------------------------------------------------------------
 # Sparse TF-IDF Vectorization & Similarity
 # ---------------------------------------------------------------------------
@@ -713,6 +771,8 @@ class NewsDeduplicator:
         ent_vecs, df_ent = _build_tfidf_vectors(ent_tfs, n, max_df_ratio=1.0)
         bi_vecs, _ = _build_tfidf_vectors(bi_tfs, n, max_df_ratio=1.0)
 
+        subjects = [_headline_subject(it.title) for it in items]
+        cjk_titles = [bool(_CJK.search(it.title)) for it in items]
         max_cand_df = n
         inv_uni = _build_inv_index(uni_vecs, df_uni, max_cand_df)
         inv_ent = _build_inv_index(ent_vecs, df_ent, max_cand_df)
@@ -733,7 +793,17 @@ class NewsDeduplicator:
             for j in cand_js:
                 c_uni = u_dots.get(j, 0.0)
                 c_ent = e_dots.get(j, 0.0)
-                if c_uni < 0.05 and c_ent < 0.14:
+                if subjects[idx] and subjects[j] and _conflicting_subjects(subjects[idx], subjects[j]):
+                    continue
+                # A shared publisher or umbrella brand cannot identify a specific product.
+                named_product_match = (
+                    "product_id" in subjects[idx]
+                    and subjects[idx]["product_id"] == subjects[j].get("product_id")
+                    and (cjk_titles[idx] or cjk_titles[j])
+                    and subjects[idx].get("product_story") != "review"
+                    and subjects[j].get("product_story") != "review"
+                )
+                if c_uni < 0.05 and c_ent < 0.14 and not named_product_match:
                     continue
                 lvj = lead_vecs[j]
                 c_lead = _cosine(lvi, lvj)
@@ -754,6 +824,8 @@ class NewsDeduplicator:
                     has_ent=bool(evi and ent_vecs[j]),
                     has_bi=bool(bvi and bvj),
                 )
+                if named_product_match:
+                    sim = max(sim, 0.55)
                 if sim >= store_edge:
                     edge_sim[(idx, j)] = sim
 
@@ -792,9 +864,12 @@ class NewsDeduplicator:
             if denom > 1 and (adj_cnt[u].get(v, 0) / denom) < min_dens:
                 continue
 
+            if subjects[u] and subjects[v] and _conflicting_subjects(subjects[u], subjects[v]):
+                continue
             if (len(members[u]), -u) < (len(members[v]), -v):
                 u, v = v, u
 
+            subjects[u].update(subjects[v])
             active[v] = False
             members[u].extend(members[v])
             members[v].clear()
@@ -860,8 +935,11 @@ class NewsDeduplicator:
             for _, c1, c2 in merge_cands:
                 if not (active[c1] and active[c2]):
                     continue
+                if _conflicting_subjects(subjects[c1], subjects[c2]):
+                    continue
                 if (len(members[c1]), -c1) < (len(members[c2]), -c2):
                     c1, c2 = c2, c1
+                subjects[c1].update(subjects[c2])
                 active[c2] = False
                 members[c1].extend(members[c2])
                 members[c2].clear()
@@ -886,6 +964,8 @@ class NewsDeduplicator:
                 se_vec = ent_vecs[s]
                 sb_vec = bi_vecs[s]
                 for c in multi_clusters:
+                    if subjects[s] and _conflicting_subjects(subjects[s], subjects[c]):
+                        continue
                     k_c = len(members[c])
                     links = 0
                     pair_sum = 0.0
@@ -928,6 +1008,7 @@ class NewsDeduplicator:
                         best_score = c_sim
                         best_c = c
                 if best_c != -1:
+                    subjects[best_c].update(subjects[s])
                     active[s] = False
                     members[best_c].append(s)
                     members[s].clear()

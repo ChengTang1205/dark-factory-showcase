@@ -232,17 +232,20 @@ def push_telegram_message(token: str, chat_id: str, html_text: str, reply_markup
 
 
 def push_telegram_audio(token: str, chat_id: str, audio_path: Path, payload: dict) -> tuple[bool, str]:
+    date_str = payload.get("date", "")
+    if payload.get("audio_date", date_str) != date_str:
+        return False, "today's audio edition is not available"
     if not audio_path.exists() or audio_path.stat().st_size < 4096:
         return False, "audio file missing or empty"
-    date_str = payload.get("date", "")
     dig = payload.get("daily_digest") or {}
     hl = (dig.get("headline") or "今日全球高信号语音早报").strip()
+    title = payload.get("audio_title") or f"信号早报 {date_str} · {hl[:40]}"
     api = f"https://api.telegram.org/bot{token}/sendAudio"
     fields = {
         "chat_id": chat_id,
-        "title": f"信号早报 {date_str} · {hl[:40]}",
+        "title": title,
         "performer": "信号早报 AI 主播",
-        "caption": f"🎧 今日 3 分钟语音早报（{date_str}）\n{_esc(hl)}",
+        "caption": f"🎧 {_esc(title)}",
         "parse_mode": "HTML",
     }
     return _post_multipart(api, fields, "audio", audio_path, "audio/mpeg")

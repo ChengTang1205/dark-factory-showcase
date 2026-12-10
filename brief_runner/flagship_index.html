@@ -739,7 +739,7 @@
   .sub-form input:focus { border-color: var(--brand); }
   .foot-links {
     padding: 10px 15px; border-top: 1px solid var(--rule); background: var(--surface-subtle);
-    display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; font-size: 11.5px; color: var(--muted);
   }
   .foot-links a:hover, .foot-links button:hover { color: var(--brand); }
 
@@ -1388,7 +1388,8 @@
       </div>
       <div class="foot-links">
         <a data-rel="rss-featured.xml" href="./rss-featured.xml" target="_blank" rel="noopener">RSS</a>
-        <a data-rel="podcast.xml" href="./podcast.xml" target="_blank" rel="noopener">播客源</a>
+        <button type="button" id="copyPodcastBtn" style="border:none;background:none;padding:0;color:inherit;cursor:pointer;font-size:inherit;">复制播客 RSS</button>
+        <a id="applePodcastLink" hidden target="_blank" rel="noopener">Apple Podcasts（香港区）</a>
         <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
         <a data-rel="daily/" href="./daily/" target="_blank" rel="noopener">每日归档</a>
         <button type="button" id="copyMcpBtn" style="border:none;background:none;padding:0;color:inherit;cursor:pointer;font-size:inherit;">MCP</button>
@@ -4437,14 +4438,33 @@ document.getElementById("subJumpBtn").addEventListener("click", e => {
 
 // Audio Dual-Host Podcast
 const audioEl = document.getElementById("audioEl");
+const podcastBase = new URL(DATA_BASE + "/", document.baseURI);
+const officialPodcast = location.hostname === "signal-brief-e8i.pages.dev"
+  || (location.hostname === "chengtang1205.github.io" && location.pathname.startsWith("/dark-factory-showcase/app/"));
+if (officialPodcast) {
+  const appleLink = document.getElementById("applePodcastLink");
+  appleLink.href = "https://podcasts.apple.com/hk/podcast/id6845326834";
+  appleLink.hidden = false;
+}
+document.getElementById("copyPodcastBtn").addEventListener("click", async () => {
+  const feed = officialPodcast ? "https://signal-brief-e8i.pages.dev/podcast.xml" : new URL("podcast.xml", podcastBase).href;
+  try {
+    await navigator.clipboard.writeText(feed);
+    toast("已复制播客 RSS 链接");
+  } catch {
+    window.prompt("复制这个链接，在播客 App 中按 URL 关注", feed);
+  }
+});
 let rateIdx = 1; const RATES = [1.0, 1.15, 1.35, 1.5];
 document.getElementById("playAudioBtn").addEventListener("click", () => {
   if (!D || !D.audio_mp3) { toast("音频尚未就绪"); return; }
-  const src = `${DATA_BASE}/data/daily_brief.mp3?v=${encodeURIComponent(D.audio_hash || D.generated_ts)}`;
+  const url = new URL(D.audio_mp3, podcastBase);
+  if (url.pathname.endsWith("/daily_brief.mp3")) url.searchParams.set("v", D.audio_hash || D.generated_ts);
+  const src = url.href;
   if (audioEl.dataset.src !== src) { audioEl.src = src; audioEl.dataset.src = src; }
   audioEl.playbackRate = RATES[rateIdx];
   document.getElementById("audioDock").classList.add("open");
-  document.getElementById("audioTitle").textContent = D.audio_voice || "信号早报双人对谈";
+  document.getElementById("audioTitle").textContent = D.audio_title || [D.audio_date || D.date, D.audio_voice || "信号早报双人对谈"].filter(Boolean).join(" · ");
   const dur = D.audio_duration_sec || 240;
   document.getElementById("audioTime").textContent = `00:00 / ${fmtDur(dur)}`;
   audioEl.play().catch(() => toast("请再次点击播放音频"));

@@ -23,10 +23,12 @@ import subprocess
 import time
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 import zlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from brief_seo import get_site_base_url, write_seo_static_bundle
 
@@ -1284,142 +1286,201 @@ def _build_dual_host_turns(payload: dict) -> list[tuple[str, str]]:
     return turns
 
 
+_ITUNES = "http://www.itunes.com/dtds/podcast-1.0.dtd"
+_PODCAST_DIR = "data/archive/podcast"
+ET.register_namespace("itunes", _ITUNES)
+
+
+def _atomic_write(path: Path, content: bytes) -> None:
+    with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
+        tmp = Path(temporary.name)
+        try:
+            temporary.write(content)
+            temporary.close()
+            tmp.chmod(0o644)
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def _audio_name(date: str, audio: bytes) -> str:
+    return f"{date}-{hashlib.sha256(audio).hexdigest()}.mp3"
+
+
+def _restore_podcast_archive(directory: Path, origin: str, site_url: str) -> None:
+    """Recover previously published editions before replacing an entire Pages deployment."""
+    origin = origin.rstrip("/")
+    with urllib.request.urlopen(origin + "/podcast.xml", timeout=20) as response:
+        items = ET.parse(response).findall("./channel/item")
+    if not items:
+        raise ValueError(f"Published podcast feed at {origin} contains no episodes")
+    for item in items:
+        guid = re.fullmatch(r"signal-brief-daily-(\d{4}-\d{2}-\d{2})", item.findtext("guid", ""))
+        enclosure = item.find("enclosure")
+        if not guid or enclosure is None:
+            raise ValueError("Unrecognized published episode or missing audio enclosure")
+        date = guid[1]
+        url = enclosure.attrib["url"]
+        length = int(enclosure.attrib["length"])
+        parsed = urllib.parse.urlsplit(url)
+        basename = parsed.path.rsplit("/", 1)[-1]
+        dated = re.fullmatch(rf"{date}-[0-9a-f]{{64}}\.mp3", basename)
+        if dated and parsed.path.endswith(f"/{_PODCAST_DIR}/{basename}"):
+            source_url = f"{origin}/{_PODCAST_DIR}/{basename}"
+        elif parsed.path.endswith("/data/daily_brief.mp3"):
+            # Upgrade the one mutable enclosure from the old single-episode feed.
+            source_url = f"{origin}/data/daily_brief.mp3?{parsed.query}"
+        else:
+            raise ValueError(f"Unexpected enclosure for {date}: {url}")
+        audio_path = directory / basename
+        if not dated or not audio_path.is_file() or _audio_name(date, audio_path.read_bytes()) != basename:
+            with urllib.request.urlopen(source_url, timeout=30) as response:
+                if not response.headers.get_content_type().startswith("audio/"):
+                    raise ValueError(f"Expected published audio for {date}")
+                audio = response.read()
+            verified_name = _audio_name(date, audio)
+            if len(audio) != length or length <= 0 or (dated and basename != verified_name):
+                raise ValueError(f"Published audio does not match the enclosure for {date}")
+            basename = verified_name
+            _atomic_write(directory / basename, audio)
+        enclosure.set("url", f"{site_url}/{_PODCAST_DIR}/{basename}")
+        _atomic_write(directory / f"{date}.xml", ET.tostring(item, encoding="utf-8"))
+
+
+def _synthesize_podcast_audio(payload: dict, voice_a: str, voice_b: str) -> tuple[bytes, str]:
+    import edge_tts  # type: ignore
+
+    async def synthesize() -> tuple[bytes, str]:
+        sem = asyncio.Semaphore(3)
+
+        async def speak(text: str, voice: str, rate: str) -> bytes:
+            async with sem:
+                comm = edge_tts.Communicate(text, voice=voice, rate=rate)
+                chunks = [msg["data"] async for msg in comm.stream() if msg.get("type") == "audio" and msg.get("data")]
+                audio = _strip_mp3_tags(b"".join(chunks))
+                if not audio:
+                    raise ValueError("TTS returned an empty turn")
+                return audio
+
+        try:
+            turns = _build_dual_host_turns(payload)
+            parts = await asyncio.wait_for(asyncio.gather(*(
+                speak(text, voice_a if speaker == "A" else voice_b, "+6%" if speaker == "A" else "+4%")
+                for speaker, text in turns
+            )), timeout=50)
+            audio = b"".join(parts)
+            if len(audio) > 12000:
+                return audio, "信号早报双人主播（晓晴 × 林远）"
+        except Exception as exc:
+            print(f"[podcast] Dual-host synthesis failed: {exc}")
+        audio = await asyncio.wait_for(speak(_build_audio_broadcast_script(payload), voice_a, "+6%"), timeout=35)
+        if len(audio) <= 10000:
+            raise ValueError("TTS returned an incomplete episode")
+        return audio, "信号早报 AI 主播"
+
+    return asyncio.run(synthesize())
+
+
+def _episode_item(payload: dict, site_url: str, name: str, length: int, voice: str) -> ET.Element:
+    date = payload["date"]
+    digest = payload.get("daily_digest") or {}
+    top_lines = [
+        f"{i}. {(event.get('title_zh') or event.get('title', '')).strip()}"
+        for i, event in enumerate((payload.get("events") or [])[:5], 1)
+    ]
+    description = digest.get("summary") or "全球 13 大领域高信号实时中文双人 AI 语音早报。"
+    if top_lines:
+        description += "\n\n本期提要：\n" + "\n".join(top_lines)
+    description += f"\n\n完整双语交互版、45 全球实时行情与站内 AI 追问：{site_url}/"
+    url = f"{site_url}/{_PODCAST_DIR}/{name}"
+    item = ET.Element("item")
+    ET.SubElement(item, "title").text = f"信号早报 {date} · {digest.get('headline') or '全球高信号双人对谈'}"
+    ET.SubElement(item, "link").text = f"{site_url}/daily/{date}.html"
+    ET.SubElement(item, "description").text = description
+    ET.SubElement(item, f"{{{_ITUNES}}}summary").text = description
+    ET.SubElement(item, "guid", isPermaLink="false").text = f"signal-brief-daily-{date}"
+    published = datetime.fromtimestamp(payload["generated_ts"], tz=timezone.utc)
+    ET.SubElement(item, "pubDate").text = format_datetime(published)
+    ET.SubElement(item, "enclosure", url=url, length=str(length), type="audio/mpeg")
+    duration = max(15, round(length / 6000))  # edge-tts uses 48 kbps MP3.
+    ET.SubElement(item, f"{{{_ITUNES}}}duration").text = f"{duration // 60:02d}:{duration % 60:02d}"
+    ET.SubElement(item, f"{{{_ITUNES}}}author").text = voice
+    ET.SubElement(item, f"{{{_ITUNES}}}explicit").text = "false"
+    ET.SubElement(item, f"{{{_ITUNES}}}episodeType").text = "full"
+    return item
+
+
 def generate_daily_audio_mp3(
     payload: dict,
     app_dir: Path,
     voice_a: str = "zh-CN-XiaoxiaoNeural",
     voice_b: str = "zh-CN-YunyangNeural",
 ) -> dict:
-    """Synthesize (or reuse cached) studio-grade dual-host conversational MP3 via Microsoft edge-tts."""
-    try:
-        import edge_tts  # type: ignore
-    except ImportError:
-        return {}
+    """Publish one immutable morning edition per date and retain the latest-file alias."""
+    directory = app_dir / _PODCAST_DIR
+    directory.mkdir(parents=True, exist_ok=True)
+    site_url = get_site_base_url().rstrip("/")
+    origin = os.environ.get("PODCAST_ARCHIVE_ORIGIN", "").strip()
+    if origin:
+        _restore_podcast_archive(directory, origin, site_url)
 
-    turns = _build_dual_host_turns(payload)
-    joined_sig = "\n".join(f"{spk}:{txt}" for spk, txt in turns)
-    script_hash = hashlib.sha256(f"dual-v2|{voice_a}|{voice_b}|{joined_sig}".encode("utf-8")).hexdigest()[:16]
-    data_dir = app_dir / "data"
-    arch_dir = data_dir / "archive"
-    arch_dir.mkdir(parents=True, exist_ok=True)
-    cache_mp3 = arch_dir / "audio_latest.mp3"
-    cache_meta = arch_dir / "audio_latest.meta.json"
-    out_mp3 = data_dir / "daily_brief.mp3"
-    voice_label = "信号早报双人主播（晓晴 × 林远）"
-
-    # Reuse cached MP3 in 0ms if dialogue script is unchanged
-    if cache_mp3.exists() and cache_meta.exists() and cache_mp3.stat().st_size > 10000:
+    date = payload["date"]
+    item_path = directory / f"{date}.xml"
+    alias = app_dir / "data/daily_brief.mp3"
+    local_time = datetime.fromtimestamp(payload["generated_ts"], tz=timezone(timedelta(hours=8)))
+    morning_ready = local_time.date().isoformat() == date and local_time.hour >= 8 and payload.get("events")
+    if not item_path.exists() and morning_ready:
         try:
-            m = json.loads(cache_meta.read_text(encoding="utf-8"))
-            if m.get("audio_hash") == script_hash:
-                shutil.copy2(cache_mp3, out_mp3)
-                return {
-                    "audio_mp3": "./data/daily_brief.mp3",
-                    "audio_bytes": int(out_mp3.stat().st_size),
-                    "audio_duration_sec": int(m.get("audio_duration_sec", 130)),
-                    "audio_voice": voice_label,
-                    "audio_hash": script_hash,
-                }
-        except Exception:
-            pass
-
-    async def _synth_dual() -> bytes:
-        sem = asyncio.Semaphore(3)
-
-        async def _one_turn(spk: str, text: str) -> bytes:
-            v = voice_a if spk == "A" else voice_b
-            r = "+6%" if spk == "A" else "+4%"
-            async with sem:
-                comm = edge_tts.Communicate(text, voice=v, rate=r)
-                chunks: list[bytes] = []
-                async for msg in comm.stream():
-                    if msg.get("type") == "audio" and msg.get("data"):
-                        chunks.append(msg["data"])
-                return _strip_mp3_tags(b"".join(chunks))
-
-        parts = await asyncio.wait_for(
-            asyncio.gather(*(_one_turn(spk, txt) for spk, txt in turns)),
-            timeout=50.0,
-        )
-        return b"".join(p for p in parts if p)
-
-    async def _synth_single_fallback() -> None:
-        script = _build_audio_broadcast_script(payload)
-        comm = edge_tts.Communicate(script, voice=voice_a, rate="+6%")
-        await asyncio.wait_for(comm.save(str(out_mp3)), timeout=35.0)
-
-    try:
-        mp3_bytes = asyncio.run(_synth_dual())
-        if len(mp3_bytes) > 12000:
-            out_mp3.write_bytes(mp3_bytes)
+            audio, voice = _synthesize_podcast_audio(payload, voice_a, voice_b)
+        except Exception as exc:
+            print(f"[podcast] No new audio for {date}: {exc}")
         else:
-            asyncio.run(_synth_single_fallback())
-            voice_label = "信号早报 AI 主播"
-        if out_mp3.exists() and out_mp3.stat().st_size > 10000:
-            sz = int(out_mp3.stat().st_size)
-            # edge-tts outputs 48 kbps mono MP3 (~6000 bytes/sec)
-            dur = max(20, round(sz / 6000.0))
-            meta = {
-                "audio_mp3": "./data/daily_brief.mp3",
-                "audio_bytes": sz,
-                "audio_duration_sec": dur,
-                "audio_voice": voice_label,
-                "audio_hash": script_hash,
-                "generated_at": payload.get("generated_at", ""),
-            }
-            shutil.copy2(out_mp3, cache_mp3)
-            cache_meta.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-            return {k: meta[k] for k in ("audio_mp3", "audio_bytes", "audio_duration_sec", "audio_voice", "audio_hash")}
-    except Exception:
-        try:
-            asyncio.run(_synth_single_fallback())
-            if out_mp3.exists() and out_mp3.stat().st_size > 10000:
-                sz = int(out_mp3.stat().st_size)
-                return {
-                    "audio_mp3": "./data/daily_brief.mp3",
-                    "audio_bytes": sz,
-                    "audio_duration_sec": max(15, round(sz / 6000.0)),
-                    "audio_voice": "信号早报 AI 主播",
-                    "audio_hash": script_hash,
-                }
-        except Exception:
-            pass
-        if cache_mp3.exists() and cache_mp3.stat().st_size > 10000:
-            shutil.copy2(cache_mp3, out_mp3)
-            sz = int(out_mp3.stat().st_size)
-            return {
-                "audio_mp3": "./data/daily_brief.mp3",
-                "audio_bytes": sz,
-                "audio_duration_sec": max(15, round(sz / 6000.0)),
-                "audio_voice": voice_label,
-                "audio_hash": script_hash,
-            }
-    return {}
+            name = _audio_name(date, audio)
+            item = _episode_item(payload, site_url, name, len(audio), voice)
+            _atomic_write(directory / name, audio)
+            _atomic_write(item_path, ET.tostring(item, encoding="utf-8"))
+
+    if not item_path.exists():
+        item_path = max(directory.glob("????-??-??.xml"), default=None)
+        if item_path is None:
+            return {}
+    item = ET.parse(item_path).getroot()
+    enclosure = item.find("enclosure")
+    name = Path(urllib.parse.urlsplit(enclosure.attrib["url"]).path).name
+    audio_path = directory / name
+    if audio_path.stat().st_size != int(enclosure.attrib["length"]):
+        raise ValueError(f"Incomplete archived podcast for {date}")
+    shutil.copyfile(audio_path, alias)
+    seconds = 0
+    for part in item.findtext(f"{{{_ITUNES}}}duration", "0").split(":"):
+        seconds = seconds * 60 + int(part)
+    return {
+        "audio_mp3": f"./{_PODCAST_DIR}/{name}",
+        "audio_date": item_path.stem,
+        "audio_title": item.findtext("title"),
+        "audio_bytes": audio_path.stat().st_size,
+        "audio_duration_sec": seconds,
+        "audio_voice": item.findtext(f"{{{_ITUNES}}}author") or "信号早报",
+        "audio_hash": name[len(date) + 1:-4],
+    }
 
 
 def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal-brief-e8i.pages.dev/") -> None:
-    """Write an Apple Podcasts / Xiaoyuzhou / Spotify compliant Podcast RSS feed (1400x1400 cover)."""
-    if not payload.get("audio_mp3") or not payload.get("audio_bytes"):
+    """Publish all archived episodes newest first, even when today's synthesis failed."""
+    directory = path.parent / _PODCAST_DIR
+    items = []
+    for episode in sorted(directory.glob("????-??-??.xml"), reverse=True):
+        item = ET.parse(episode).getroot()
+        enclosure = item.find("enclosure")
+        media = directory / Path(urllib.parse.urlsplit(enclosure.attrib["url"]).path).name
+        if media.stat().st_size != int(enclosure.attrib["length"]):
+            raise ValueError(f"Incomplete archived podcast: {episode.name}")
+        items.append(ET.tostring(item, encoding="unicode"))
+    if not items:
         return
     base = site_url.rstrip("/")
-    mp3_url = f"{base}/data/daily_brief.mp3?v={payload.get('audio_hash', '1')}"
     cover_url = f"{base}/podcast-cover.png"
     owner_email = os.environ.get("PODCAST_OWNER_EMAIL", "").strip() or "brief@signal-brief.dev"
-    dig = payload.get("daily_digest") or {}
-    date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
-    ep_title = f"信号早报 {date_str} · {dig.get('headline') or '全球高信号双人对谈'}"
-    top_lines = [
-        f"{i}. {(e.get('title_zh') or e.get('title', '')).strip()}"
-        for i, e in enumerate((payload.get("events") or [])[:5], 1)
-    ]
-    ep_desc = (
-        (dig.get("summary") or "全球 13 大领域高信号实时中文双人 AI 语音早报。")
-        + ("\n\n本期提要：\n" + "\n".join(top_lines) if top_lines else "")
-        + f"\n\n完整双语交互版、45 全球实时行情与站内 AI 追问：{base}/"
-    )
-    pub_dt = datetime.fromtimestamp(payload.get("generated_ts") or time.time(), tz=timezone.utc)
-    dur = int(payload.get("audio_duration_sec") or 240)
-    dur_str = f"{dur // 60:02d}:{dur % 60:02d}"
     feeds_total = int(payload.get("feeds_total") or 116)
     show_title = "信号早报 · 每日双人 AI 财经科技播客"
     show_desc = (
@@ -1456,19 +1517,8 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
         '    <itunes:category text="Business">\n'
         '      <itunes:category text="Investing" />\n'
         "    </itunes:category>\n"
-        "    <item>\n"
-        f"      <title>{html.escape(ep_title)}</title>\n"
-        f"      <link>{html.escape(base + '/daily/' + date_str + '.html')}</link>\n"
-        f"      <description>{html.escape(ep_desc)}</description>\n"
-        f"      <itunes:summary>{html.escape(ep_desc)}</itunes:summary>\n"
-        f'      <guid isPermaLink="false">signal-brief-daily-{html.escape(date_str)}</guid>\n'
-        f"      <pubDate>{format_datetime(pub_dt)}</pubDate>\n"
-        f'      <enclosure url="{html.escape(mp3_url)}" length="{int(payload.get("audio_bytes", 0))}" type="audio/mpeg" />\n'
-        f"      <itunes:duration>{dur_str}</itunes:duration>\n"
-        "      <itunes:explicit>false</itunes:explicit>\n"
-        "      <itunes:episodeType>full</itunes:episodeType>\n"
-        "    </item>\n"
-        "  </channel>\n"
+        + "\n".join(items) + "\n"
+        + "  </channel>\n"
         "</rss>\n"
     )
     path.write_text(xml_txt, encoding="utf-8")
