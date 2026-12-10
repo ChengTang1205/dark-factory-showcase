@@ -2371,4 +2371,20 @@ def write_pwa_app_bundle(
                 html_file.write_text(txt.replace("</body>", f"{static_pulse_js}</body>", 1), encoding="utf-8")
                 pulse_injected += 1
         print(f"[analytics] Injected first-party pulse beacon into {pulse_injected} static archive pages.")
+
+    gsc_token = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
+    bing_token = os.environ.get("BING_SITE_VERIFICATION", "").strip()
+    meta_tags = []
+    if gsc_token and re.fullmatch(r"[A-Za-z0-9_-]{16,128}", gsc_token):
+        meta_tags.append(f'<meta name="google-site-verification" content="{gsc_token}" />')
+    if bing_token and re.fullmatch(r"[A-Za-z0-9_-]{16,128}", bing_token):
+        meta_tags.append(f'<meta name="msvalidate.01" content="{bing_token}" />')
+    if meta_tags:
+        idx_file = app_dir / "index.html"
+        if idx_file.exists():
+            txt = idx_file.read_text(encoding="utf-8")
+            inject_block = "\n".join(t for t in meta_tags if t not in txt)
+            if inject_block and "</head>" in txt:
+                idx_file.write_text(txt.replace("</head>", f"{inject_block}\n</head>", 1), encoding="utf-8")
+                print(f"[seo] Injected search-engine verification meta tag(s) into index.html.")
     return dates
