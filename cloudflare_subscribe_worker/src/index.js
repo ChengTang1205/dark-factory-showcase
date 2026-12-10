@@ -103,7 +103,7 @@ function renderEmailHtml(payload, { siteBase, unsubUrl, topicsStr = "all" }) {
   const dateStr = payload.date || new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const dig = payload.daily_digest || {};
   const headline = dig.headline || "今日全球高信号热点早报";
-  const summary = dig.summary || "每 30 分钟聚合全球 102 个一手信源，去重降噪与中英精译。";
+  const summary = dig.summary || "每 30 分钟聚合全球 116 个一手信源，去重降噪与中英精译。";
   const mkt = (payload.market_ticker || []).slice(0, 4);
   const topEvents = pickEventsForSubscriber(payload.events || [], topicsStr, 6);
   const calendar = (payload.upcoming_calendar || []).slice(0, 4);
@@ -190,7 +190,7 @@ function renderEmailHtml(payload, { siteBase, unsubUrl, topicsStr = "all" }) {
             <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);border-radius:16px;padding:24px 22px;color:#f8fafc;">
               <div style="font-size:12px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;">⚡ SIGNAL BRIEF · 信号早报</div>
               <h1 style="margin:8px 0 8px;font-size:22px;line-height:1.35;color:#ffffff;">${escHtml(headline)}</h1>
-              <div style="font-size:12.5px;color:#94a3b8;">${escHtml(payload.generated_at || dateStr)} (GMT+8) · ${payload.feeds_ok || 102} 个全球一手源 · ${escHtml(topicNote)}</div>
+              <div style="font-size:12.5px;color:#94a3b8;">${escHtml(payload.generated_at || dateStr)} (GMT+8) · ${payload.feeds_ok || 116} 个全球一手源 · ${escHtml(topicNote)}</div>
             </td>
           </tr>
           <tr><td style="height:16px;"></td></tr>

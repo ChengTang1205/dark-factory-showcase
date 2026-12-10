@@ -297,7 +297,8 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
     gen_at = str(payload.get("generated_at") or date_str)
     dig = payload.get("daily_digest") if isinstance(payload.get("daily_digest"), dict) else {}
     headline = str(dig.get("headline") or f"{date_str} 全球高信号热点早报").strip()
-    summary = str(dig.get("summary") or "每日聚合全球 102 个一手财经、AI、科技与商业信源，去重降噪与中文精译。").strip()
+    feeds_total = int(payload.get("feeds_total") or 116)
+    summary = str(dig.get("summary") or f"每日聚合全球 {feeds_total} 个一手财经、AI、科技与商业信源，去重降噪与中文精译。").strip()
     events = payload.get("events") or []
     cal = payload.get("upcoming_calendar") or []
     mkt = (payload.get("market_ticker") or [])[:6]
@@ -366,7 +367,7 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>信号早报 {date_str} · {_esc(headline)} | 全球 102 源中文财经与科技日刊</title>
+<title>信号早报 {date_str} · {_esc(headline)} | 全球 {feeds_total} 源中文财经与科技日刊</title>
 <meta name="description" content="{_esc(summary[:175])}" />
 <link rel="canonical" href="{_esc(canon)}" />
 <meta property="og:type" content="article" />
@@ -393,7 +394,7 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
   <section class="hero">
     <div class="hero-kicker">⚡ SIGNAL BRIEF 静态日刊 · {_esc(date_str)}</div>
     <h1>{_esc(headline)}</h1>
-    <div class="meta">更新时间：{_esc(gen_at)} (GMT+8) · {payload.get("feeds_ok", 102)}/{payload.get("feeds_total", 102)} 全球信源在线 · 共收录 {len(events)} 条去重高信号事件</div>
+    <div class="meta">更新时间：{_esc(gen_at)} (GMT+8) · {payload.get("feeds_ok", feeds_total)}/{feeds_total} 全球信源在线 · 共收录 {len(events)} 条去重高信号事件</div>
     <div class="digest"><strong>🧠 AI 主编 60 秒全局总览：</strong>{_esc(summary)}</div>
     {mkt_html}
   </section>
@@ -406,7 +407,7 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
   {_render_sub_cta("all")}
   {arch_links}
   <footer>
-    <span>⚡ 信号早报 · 全球 102 源 13 板块实时双语精译</span>
+    <span>⚡ 信号早报 · 全球 {feeds_total} 源 13 板块实时双语精译</span>
     <span><a href="../index.html">返回实时首页</a> · <a href="../sitemap.xml">Sitemap</a> · <a href="../rss.xml">RSS</a></span>
   </footer>
 </div>
@@ -447,7 +448,7 @@ def _render_daily_index(editions: list[dict], site_base: str) -> str:
   <section class="hero">
     <div class="hero-kicker">📚 SIGNAL BRIEF ARCHIVE</div>
     <h1>信号早报 · 每日静态日刊归档</h1>
-    <div class="meta">每一期日刊均自动聚合全球 102 个中英文权威信源，完成跨语种去重与结构化精译。</div>
+    <div class="meta">每一期日刊均自动聚合全球 116 个中英文权威信源，完成跨语种去重与结构化精译。</div>
   </section>
   {_topic_nav_strip("../")}
   <main>{rows}</main>
@@ -593,7 +594,8 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
     latest_p = arch_payloads.get(latest_dt) or {}
     dig = latest_p.get("daily_digest") if isinstance(latest_p.get("daily_digest"), dict) else {}
     lead_hl = str(dig.get("headline") or f"{week_id} 全球高信号精选周刊").strip()
-    desc_txt = f"信号早报 {week_id}（{span_str}）精选周刊：汇集近 {len(dates_asc)} 天全球 104 个一手信源中热度最高、跨日发酵的 15 大里程碑事件与核心实体脉络。"
+    w_feeds = int(latest_p.get("feeds_total") or 116)
+    desc_txt = f"信号早报 {week_id}（{span_str}）精选周刊：汇集近 {len(dates_asc)} 天全球 {w_feeds} 个一手信源中热度最高、跨日发酵的 15 大里程碑事件与核心实体脉络。"
 
     json_ld = json.dumps(
         {
@@ -650,7 +652,7 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
   <section class="hero">
     <div class="hero-kicker">📰 SIGNAL BRIEF WEEKLY · {_esc(week_id)}</div>
     <h1>本周全球高信号精选周刊（{_esc(span_str)}）</h1>
-    <div class="meta">涵盖近 {len(dates_asc)} 天归档 · 从全球 104 个中英文信源提炼本周 Top 15 里程碑事件 · 最新主线：{_esc(lead_hl)}</div>
+    <div class="meta">涵盖近 {len(dates_asc)} 天归档 · 从全球 {w_feeds} 个中英文信源提炼本周 Top 15 里程碑事件 · 最新主线：{_esc(lead_hl)}</div>
     <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
       <span style="font-size:12px;color:var(--muted);font-weight:800;">🔥 本周高频实体：</span>{ent_pills}
     </div>

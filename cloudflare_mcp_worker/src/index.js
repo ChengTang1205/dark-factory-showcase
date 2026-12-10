@@ -77,9 +77,36 @@ const TOOLS = [
   {
     name: "get_market_and_risk_pulse",
     description:
-      "Get Signal Brief's live global 9-asset market pulse (S&P 500, NASDAQ, HSI, SSE, Gold, Brent Oil, USD/CNH, BTC, ETH), Global Risk Temperature (0-100), Cross-Domain Convergence hotspots, and 60-second AI Chief Editor overview.",
+      "Get Signal Brief's live 45-asset global market pulse (Global Indices, AI Tech, China/HK Leaders like Tencent/Alibaba/Moutai/CATL, US Treasuries & VIX/DXY, Commodities/FX, Crypto), Macro Pulse (10Y-3M spread, VIX, Crypto Fear & Greed), Global Risk Temperature (0-100), Cross-Domain Convergence hotspots, and 60-second AI overview.",
     annotations: { readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "search_market_ticker",
+    description:
+      "Search any global stock, ETF, index, commodity, or cryptocurrency by Chinese or English company name or ticker code (e.g., 'AMD', '拼多多', '601318', '9992.HK', 'CRWD', 'QQQ'). Returns normalized Yahoo Finance symbols for use with get_asset_technicals.",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: {
+      type: "object",
+      required: ["query"],
+      properties: {
+        query: { type: "string", description: "Stock/ETF/crypto name or ticker in Chinese or English." },
+      },
+    },
+  },
+  {
+    name: "get_asset_technicals",
+    description:
+      "Get live price, daily change, 52-week range & percentile, multi-horizon returns (1W/1M/3M/6M/YTD/1Y), technical indicators (MA20/MA50/MA200 & distances, RSI(14), MACD(12,26,9), 20-day annualized volatility, composite Chinese technical verdict), and matched today's news from 116 sources for any global ticker (e.g. 'NVDA', '0700.HK', '600519.SS', 'PDD', 'BTC-USD').",
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: {
+      type: "object",
+      required: ["symbol"],
+      properties: {
+        symbol: { type: "string", description: "Ticker symbol (e.g. 'NVDA', '0700.HK', '600519.SS', 'PDD', 'BTC-USD', '^GSPC')." },
+        include_news: { type: "boolean", description: "Whether to include matched today's news headlines from Signal Brief (default: true)." },
+      },
+    },
   },
   {
     name: "get_entity_timeline",
@@ -163,7 +190,58 @@ async function fetchJsonCached(url) {
   return await r.json();
 }
 
-async function runTool(name, args, siteBase) {
+async function fetchQuotesJson(env, quotesBase, path) {
+  const r = env && env.QUOTES_SERVICE
+    ? await env.QUOTES_SERVICE.fetch(`https://signal-brief-quotes.internal${path}`)
+    : await fetch(`${quotesBase}${path}`, { cf: { cacheTtl: 60, cacheEverything: true } });
+  if (!r.ok) throw new Error(`Quotes HTTP ${r.status}`);
+  return await r.json();
+}
+
+async function runTool(name, args, siteBase, quotesBase, env) {
+  if (name === "search_market_ticker") {
+    const q = String((args && args.query) || "").trim();
+    if (!q) throw new Error("Missing required parameter: query");
+    const data = await fetchQuotesJson(env, quotesBase, `/search?q=${encodeURIComponent(q)}`);
+    return {
+      query: q,
+      count: (data.results || []).length,
+      results: data.results || [],
+      tip: "Pass any returned 'symbol' to get_asset_technicals for live price, technical indicators & matched news.",
+    };
+  }
+
+  if (name === "get_asset_technicals") {
+    const sym = String((args && args.symbol) || "").trim().toUpperCase();
+    if (!sym) throw new Error("Missing required parameter: symbol");
+    const includeNews = args && args.include_news !== undefined ? Boolean(args.include_news) : true;
+    const detail = await fetchQuotesJson(env, quotesBase, `/detail?symbol=${encodeURIComponent(sym)}`);
+    const { series, ...summary } = detail;
+    const out = {
+      ...summary,
+      history_points_1y: Array.isArray(series) ? series.length : 0,
+      site_url: `${siteBase}/`,
+    };
+    if (includeNews) {
+      try {
+        const latest = await fetchJsonCached(`${siteBase}/data/latest.json`);
+        const events = Array.isArray(latest.events) ? latest.events : [];
+        const terms = [...new Set([
+          ...expandTerms(detail.q || ""),
+          ...expandTerms(detail.label || ""),
+          sym.toLowerCase(),
+        ])].filter((t) => t.length >= 2);
+        const newsHits = events.filter((e) => matchesQuery(e, terms)).slice(0, 6).map(compactEvent);
+        out.matched_news_count = newsHits.length;
+        out.matched_news = newsHits;
+      } catch {
+        out.matched_news_count = 0;
+        out.matched_news = [];
+      }
+    }
+    return out;
+  }
+
   const latest = await fetchJsonCached(`${siteBase}/data/latest.json`);
   const events = Array.isArray(latest.events) ? latest.events : [];
 
@@ -205,13 +283,27 @@ async function runTool(name, args, siteBase) {
   }
 
   if (name === "get_market_and_risk_pulse") {
+    let liveQuotes = latest.market_ticker || [];
+    let livePulse = latest.market_pulse || null;
+    let quotesUpdated = latest.generated_at;
+    try {
+      const qData = await fetchQuotesJson(env, quotesBase, "/quotes");
+      if (qData && Array.isArray(qData.quotes) && qData.quotes.length >= 10) {
+        liveQuotes = qData.quotes.map(({ spark, ...rest }) => rest);
+        if (qData.pulse && Object.keys(qData.pulse).length) livePulse = qData.pulse;
+        quotesUpdated = qData.updated_hhmm || quotesUpdated;
+      }
+    } catch {}
     return {
       generated_at: latest.generated_at,
+      quotes_updated: quotesUpdated,
       feeds_ok: latest.feeds_ok,
       feeds_total: latest.feeds_total,
       risk_pulse: latest.risk_pulse || null,
+      market_pulse: livePulse,
       daily_digest: latest.daily_digest || null,
-      market_ticker: latest.market_ticker || [],
+      market_ticker_count: liveQuotes.length,
+      market_ticker: liveQuotes,
       hot_entities: (latest.hot_entities || []).slice(0, 12),
       audio_brief_url: latest.audio_mp3 ? `${siteBase}/data/daily_brief.mp3` : null,
       site_url: `${siteBase}/`,
@@ -293,12 +385,14 @@ function renderLandingHtml(workerOrigin, siteBase) {
   <pre>${mcpUrl}</pre>
   <h3>📋 客户端配置示例（MCP JSON）</h3>
   <pre>${cfgJson}</pre>
-  <h3>🛠️ 内置 5 个只读工具</h3>
+  <h3>内置 7 个只读工具</h3>
   <ul>
     <li><code>get_top_signals</code> — 按 13 个领域拉取高信号去重热点（含核心影响与多源视角对比）</li>
     <li><code>search_signals</code> — 中英同义词互通检索全站 550+ 条实时事件</li>
-    <li><code>get_market_and_risk_pulse</code> — 获取 9 大全球资产行情、风险温度计与跨领域共振</li>
-    <li><code>get_entity_timeline</code> — 回溯任意实体（英伟达/美联储/BTC等）近 7 天演进脉络</li>
+    <li><code>get_market_and_risk_pulse</code> — 获取 45 个全球核心资产实时行情、美债利差/VIX/加密情绪与风控温度计</li>
+    <li><code>search_market_ticker</code> — 中英文检索全球任意美/港/A股、ETF、指数或加密标的</li>
+    <li><code>get_asset_technicals</code> — 获取任意标的实时价、52 周分位、YTD/1Y 收益、MA20/50/200、RSI(14)、MACD 与当日关联新闻</li>
+    <li><code>get_entity_timeline</code> — 回溯任意实体（英伟达/美联储/BTC 等）近 7 天演进脉络</li>
     <li><code>get_catalyst_calendar</code> — 获取近期重磅财经与科技催化日程</li>
   </ul>
   <p class="muted">👉 访问完整可视化网页版：<a href="${siteBase}/">${siteBase}/</a></p>
@@ -311,6 +405,7 @@ export default {
     const origin = request.headers.get("Origin") || "";
     const cors = corsHeaders(origin);
     const siteBase = String(env.SITE_BASE_URL || "https://signal-brief-e8i.pages.dev").replace(/\/$/, "");
+    const quotesBase = String(env.QUOTES_API_BASE || "https://signal-brief-quotes.signal-brief-ctang.workers.dev").replace(/\/$/, "");
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors });
@@ -330,11 +425,39 @@ export default {
           service: "signal-brief-mcp",
           protocol: PROTOCOL_VERSION,
           endpoint: `${url.origin}/mcp`,
+          server_card: `${url.origin}/.well-known/mcp/server-card.json`,
           tools: TOOLS.map((t) => t.name),
           site_base_url: siteBase,
         }),
         { status: 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } }
       );
+    }
+
+    if ((url.pathname === "/.well-known/mcp/server-card.json" || url.pathname === "/.well-known/mcp.json") && request.method === "GET") {
+      const card = {
+        schema_version: "1.0",
+        serverInfo: {
+          name: "signal-brief-mcp",
+          title: "Signal Brief · 信号早报",
+          version: "2.0.0",
+          description: "Zero-auth read-only Remote MCP server for real-time 116-source bilingual (CN/EN) global news, 45-asset live market pulse, global stock/ETF search, technical indicators (MA/RSI/MACD/52W/YTD), 7-day entity timelines & macro catalysts.",
+        },
+        protocolVersion: PROTOCOL_VERSION,
+        transport: {
+          type: "streamable-http",
+          endpoint: `${url.origin}/mcp`,
+        },
+        authentication: { required: false },
+        homepage: `${siteBase}/`,
+        repository: "https://github.com/ChengTang1205/signal-brief",
+        license: "MIT",
+        capabilities: { tools: { listChanged: false } },
+        tools: TOOLS,
+      };
+      return new Response(JSON.stringify(card, null, 2), {
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" },
+      });
     }
 
     if (url.pathname === "/mcp" && request.method === "POST") {
@@ -365,9 +488,9 @@ export default {
           {
             protocolVersion: (params && params.protocolVersion) || PROTOCOL_VERSION,
             capabilities: { tools: { listChanged: false } },
-            serverInfo: { name: "signal-brief-mcp", version: "1.0.0" },
+            serverInfo: { name: "signal-brief-mcp", version: "2.0.0" },
             instructions:
-              "Use Signal Brief MCP tools to retrieve real-time deduplicated bilingual global news signals, risk pulse, cross-domain convergence, 7-day entity timelines, and upcoming catalysts.",
+              "Use Signal Brief MCP tools to retrieve real-time deduplicated bilingual global news signals, 45-asset live market & risk pulse, global ticker search, technical indicators (MA/RSI/MACD/52W/YTD), 7-day entity timelines, and upcoming catalysts.",
           },
           cors
         );
@@ -381,7 +504,7 @@ export default {
         const toolName = params && params.name;
         const toolArgs = (params && params.arguments) || {};
         try {
-          const data = await runTool(toolName, toolArgs, siteBase);
+          const data = await runTool(toolName, toolArgs, siteBase, quotesBase, env);
           return rpcOk(
             id,
             {

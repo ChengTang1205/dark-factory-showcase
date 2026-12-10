@@ -1039,7 +1039,7 @@ _PWA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
 _PWA_MANIFEST = {
     "name": "信号早报 · 全球多主题实时中文智能早报",
     "short_name": "信号早报",
-    "description": "每 30 分钟自动聚合 104 个全球 13 大领域中英文实时信源，跨语种多源交叉验证、双语精译与双人早报播客。",
+    "description": "每 30 分钟自动聚合 116 个全球 13 大领域中英文实时信源，跨语种多源交叉验证、双语精译与双人早报播客。",
     "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#FFFFFF",
@@ -2235,7 +2235,7 @@ def _make_og_cover_png(path: Path, payload: dict | None = None, width: int = 120
     path.write_bytes(png)
 
 
-def _make_podcast_cover_png(path: Path, width: int = 1400, height: int = 1400) -> None:
+def _make_podcast_cover_png(path: Path, width: int = 1400, height: int = 1400, feeds_total: int = 116) -> None:
     """Write a crisp zero-dep 1400x1400 square PNG cover meeting Apple Podcasts / Xiaoyuzhou specs."""
     buf = bytearray(width * height * 3)
     # Deep editorial navy gradient with top & bottom cyan->purple brand ribbons
@@ -2318,7 +2318,7 @@ def _make_podcast_cover_png(path: Path, width: int = 1400, height: int = 1400) -
     draw_centered_text("SIGNAL BRIEF", 820, 16, (242, 246, 252))
     draw_centered_text("DAILY AI PODCAST", 990, 9, (56, 189, 248))
     fill_rect(260, 1110, width - 520, 4, (38, 56, 94))
-    draw_centered_text("104 FEEDS | 13 CHANNELS | 2-HOST", 1168, 5, (148, 178, 218))
+    draw_centered_text(f"{int(feeds_total or 116)} FEEDS | 13 CHANNELS | 2-HOST", 1168, 5, (148, 178, 218))
     site_host = (urllib.parse.urlparse(get_site_base_url()).netloc or "signal-brief-e8i.pages.dev").upper()
     draw_centered_text(site_host, 1255, 5, (100, 125, 164))
 
@@ -2372,7 +2372,7 @@ def write_pwa_app_bundle(
     )
     (app_dir / "icon.svg").write_text(_PWA_ICON_SVG, encoding="utf-8")
     _make_og_cover_png(app_dir / "og-cover.png", payload_with_dates)
-    _make_podcast_cover_png(app_dir / "podcast-cover.png")
+    _make_podcast_cover_png(app_dir / "podcast-cover.png", feeds_total=int(payload_with_dates.get("feeds_total") or 116))
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
     flagship_tpl = Path(__file__).resolve().parent / "flagship_index.html"
     if flagship_tpl.exists():

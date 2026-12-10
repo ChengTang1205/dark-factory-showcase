@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>信号早报 · 全球 104 源实时中文智能早报</title>
-<meta name="description" content="每 30 分钟自动聚合全球 104 个中英文一手信源，跨语种多源交叉验证、Semafor 影响拆解、实时行情分时与 4 分钟双人早报播客。" />
+<title>信号早报 · 全球 116 源实时中文智能早报</title>
+<meta name="description" content="每 30 分钟自动聚合全球 116 个中英文一手信源，跨语种多源交叉验证、Semafor 影响拆解、实时行情分时与 4 分钟双人早报播客。" />
 <meta name="theme-color" content="#0F4C81" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="信号早报 · 全球 104 源实时中文智能早报" />
+<meta property="og:title" content="信号早报 · 全球 116 源实时中文智能早报" />
 <meta property="og:description" content="3 分钟晨读全球财经、AI 科技、新能源、开发安全与地缘要闻，支持跨语种多源验证、流式 AI 追问与双人通勤播客。" />
 <meta property="og:image" content="__SITE_BASE_URL__/og-cover.png" />
 <link rel="manifest" href="./manifest.json" />
@@ -1120,7 +1120,7 @@
   <div class="yf-top">
     <div class="brand-wrap">
       <h1 class="brand-title" id="brandHome"><span class="brand-rule"></span>信号早报</h1>
-      <span class="brand-sub mono" id="brandStatus">104 源实时同步</span>
+      <span class="brand-sub mono" id="brandStatus">116 源实时同步</span>
     </div>
 
     <div class="yf-search" id="searchWrap">
@@ -1283,7 +1283,7 @@
       <div class="arc-panel" id="arcPanel"></div>
 
       <div id="feedBody">
-        <div style="padding:36px 20px;text-align:center;color:var(--muted);">正在同步全球 104 个一手信源...</div>
+        <div style="padding:36px 20px;text-align:center;color:var(--muted);">正在同步全球 116 个一手信源...</div>
       </div>
     </section>
   </div>
@@ -1399,7 +1399,7 @@
 </div>
 
 <footer class="site-footer">
-  <div><strong style="color:var(--ink);">信号早报 · Signal Brief</strong> · 全球 104 个中英文一手信源 · 每 30 分钟自动编校</div>
+  <div><strong style="color:var(--ink);">信号早报 · Signal Brief</strong> · 全球 116 个中英文一手信源 · 每 30 分钟自动编校</div>
   <div class="site-footer-links">
     <a data-rel="daily/" href="./daily/" target="_blank" rel="noopener">每日归档</a>
     <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
@@ -2201,7 +2201,7 @@ function renderSidebar() {
     document.getElementById("deskHl").textContent = `${CAT_LABEL[activeCat]} · 频道导读`;
     document.getElementById("deskSum").textContent = chText;
   } else {
-    document.getElementById("deskHl").textContent = dig.headline || "全球 104 源实时要闻";
+    document.getElementById("deskHl").textContent = dig.headline || "全球 116 源实时要闻";
     document.getElementById("deskSum").textContent = dig.summary || "";
   }
 
@@ -3657,7 +3657,7 @@ function openAssetSheet(m) {
         <button type="button" class="btn" id="assetArcBtn" style="height:24px;padding:0 8px;font-size:11px;">近 7 天归档</button>
       </div>
       <div class="asset-news-list" id="assetNewsList">
-        ${!newsRes.direct ? `<div style="padding:8px 0 4px;font-size:12px;color:var(--muted);">今日 104 源暂未捕获「${esc(m.label)}」专项快讯，以下为所属板块高信号要闻：</div>` : ""}
+        ${!newsRes.direct ? `<div style="padding:8px 0 4px;font-size:12px;color:var(--muted);">今日 ${D?.feeds_total || 116} 源暂未捕获「${esc(m.label)}」专项快讯，以下为所属板块高信号要闻：</div>` : ""}
         ${newsList.length ? renderNewsRows(newsList) : `<div class="asset-skel">暂无匹配新闻</div>`}
       </div>
       <div id="assetArcBox" style="display:none;padding:10px 12px;border-top:1px solid var(--rule);background:var(--surface-subtle);"></div>
@@ -3934,7 +3934,7 @@ function openShareCard(ev, d, sp, permalink) {
   ctx.beginPath(); ctx.moveTo(pad, fy - 34); ctx.lineTo(W - pad, fy - 34); ctx.stroke();
   ctx.fillStyle = pal.muted;
   ctx.font = `600 21px ${fStack}`;
-  ctx.fillText(`来源：${ev.source}  ·  104 源每 30 分钟实时编校`, pad, fy);
+  ctx.fillText(`来源：${ev.source}  ·  ${D?.feeds_total || 116} 源每 30 分钟实时编校`, pad, fy);
   ctx.textAlign = "right";
   ctx.fillStyle = pal.brand;
   ctx.font = `700 21px "JetBrains Mono", monospace`;

@@ -1357,7 +1357,7 @@ __OG_HEAD____PWA_HEAD____CF_BEACON__<style>
       <div class="sub-ch-card">
         <div>
           <strong style="font-size:13px;">🔌 Remote MCP Server（AI Agent 直连）</strong>
-          <div style="font-size:11.6px; color:var(--muted);">一键接入 Claude / Cursor / OpenClaw / Cherry Studio，实时调用 104 源高信号库与 7 天脉络。</div>
+          <div style="font-size:11.6px; color:var(--muted);">一键接入 Claude / Cursor / OpenClaw / Cherry Studio，实时调用 116 源高信号库与 7 天脉络。</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn accent" id="copyMcpCfgBtn" style="padding:5px 10px; font-size:12px;">📋 复制 MCP 配置</button>
@@ -3268,7 +3268,7 @@ function renderSingleCardPosterPng(ev) {
 
   // Brand footer outside card
   ctx.fillStyle = C.accent; ctx.font = `900 24px ${fb}`;
-  ctx.fillText("⚡ 信号早报 · 全球 102 源 13 板块实时双语精译", pad, H - 78);
+  ctx.fillText("⚡ 信号早报 · 全球 116 源 13 板块实时双语精译", pad, H - 78);
   ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
   ctx.fillText(`完整原文与 AI 语音早报 👉 ${SITE_HOST}`, pad, H - 42);
 
@@ -3416,7 +3416,7 @@ function renderStatsCardPosterPng() {
 
   // Brand footer outside card
   ctx.fillStyle = C.accent; ctx.font = `900 24px ${fb}`;
-  ctx.fillText("⚡ 信号早报 · 全球 102 源 13 板块实时双语精译", pad, H - 78);
+  ctx.fillText("⚡ 信号早报 · 全球 116 源 13 板块实时双语精译", pad, H - 78);
   ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
   ctx.fillText(`每天 3 分钟掌握高信号全球情报 👉 ${SITE_HOST}`, pad, H - 42);
 
@@ -4375,10 +4375,11 @@ def render_brief_html(payload: dict, *, show_hub_nav: bool = False, standalone_a
         if standalone_app
         else ""
     )
+    cf_token = __import__("os").environ.get("CF_WEB_ANALYTICS_TOKEN", "").strip()
     cf_beacon = (
         '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
-        'data-cf-beacon=\'{"token": "789d6f52c3f941ab9236ce8737907ff2"}\'></script>\n'
-        if standalone_app
+        f'data-cf-beacon=\'{{"token": "{cf_token}"}}\'></script>\n'
+        if standalone_app and cf_token
         else ""
     )
     app_link_item = (
