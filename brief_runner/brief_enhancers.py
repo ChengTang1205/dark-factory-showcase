@@ -1307,6 +1307,15 @@ def _audio_name(date: str, audio: bytes) -> str:
     return f"{date}-{hashlib.sha256(audio).hexdigest()}.mp3"
 
 
+def _podcast_media_url(enclosure_url: str) -> str:
+    """Serve the same immutable file from an optional range-capable media mirror."""
+    base = os.environ.get("PODCAST_MEDIA_BASE_URL", "").strip().rstrip("/")
+    if not base:
+        return enclosure_url
+    name = Path(urllib.parse.urlsplit(enclosure_url).path).name
+    return f"{base}/{_PODCAST_DIR}/{name}"
+
+
 def _restore_podcast_archive(directory: Path, origin: str, site_url: str) -> None:
     """Recover previously published editions before replacing an entire Pages deployment."""
     origin = origin.rstrip("/")
@@ -1343,7 +1352,9 @@ def _restore_podcast_archive(directory: Path, origin: str, site_url: str) -> Non
                 raise ValueError(f"Published audio does not match the enclosure for {date}")
             basename = verified_name
             _atomic_write(directory / basename, audio)
-        enclosure.set("url", f"{site_url}/{_PODCAST_DIR}/{basename}")
+        if not dated:
+            url = f"{site_url}/{_PODCAST_DIR}/{basename}"
+        enclosure.set("url", _podcast_media_url(url))
         _atomic_write(directory / f"{date}.xml", ET.tostring(item, encoding="utf-8"))
 
 
@@ -1392,7 +1403,7 @@ def _episode_item(payload: dict, site_url: str, name: str, length: int, voice: s
     if top_lines:
         description += "\n\n本期提要：\n" + "\n".join(top_lines)
     description += f"\n\n完整双语交互版、45 全球实时行情与站内 AI 追问：{site_url}/"
-    url = f"{site_url}/{_PODCAST_DIR}/{name}"
+    url = _podcast_media_url(f"{site_url}/{_PODCAST_DIR}/{name}")
     item = ET.Element("item")
     ET.SubElement(item, "title").text = f"信号早报 {date} · {digest.get('headline') or '全球高信号双人对谈'}"
     ET.SubElement(item, "link").text = f"{site_url}/daily/{date}.html"
@@ -1456,6 +1467,7 @@ def generate_daily_audio_mp3(
         seconds = seconds * 60 + int(part)
     return {
         "audio_mp3": f"./{_PODCAST_DIR}/{name}",
+        "audio_url": _podcast_media_url(f"./{_PODCAST_DIR}/{name}"),
         "audio_date": item_path.stem,
         "audio_title": item.findtext("title"),
         "audio_bytes": audio_path.stat().st_size,
@@ -1475,6 +1487,7 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
         media = directory / Path(urllib.parse.urlsplit(enclosure.attrib["url"]).path).name
         if media.stat().st_size != int(enclosure.attrib["length"]):
             raise ValueError(f"Incomplete archived podcast: {episode.name}")
+        enclosure.set("url", _podcast_media_url(enclosure.attrib["url"]))
         items.append(ET.tostring(item, encoding="unicode"))
     if not items:
         return

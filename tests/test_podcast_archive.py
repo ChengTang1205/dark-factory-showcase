@@ -20,7 +20,7 @@ class PodcastArchiveTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.site = Path(tmp.name) / "site"
         self.base = "https://example.test/app"
-        env = patch.dict(os.environ, {"SITE_BASE_URL": self.base, "PODCAST_ARCHIVE_ORIGIN": ""})
+        env = patch.dict(os.environ, {"SITE_BASE_URL": self.base, "PODCAST_ARCHIVE_ORIGIN": "", "PODCAST_MEDIA_BASE_URL": ""})
         env.start()
         self.addCleanup(env.stop)
 
@@ -82,6 +82,35 @@ class PodcastArchiveTests(unittest.TestCase):
         with patch.dict(os.environ, {"PODCAST_ARCHIVE_ORIGIN": self.site.as_uri()}):
             with self.assertRaisesRegex(ValueError, "does not match"):
                 self.build(self.site.parent / "corrupt", b)
+
+    def test_media_mirror_changes_only_enclosures_and_restores_from_separate_origin(self):
+        first = self.payload(9, "原节目")
+        second = self.payload(10, "新节目")
+        with patch.object(podcast, "_synthesize_podcast_audio", return_value=(b"older" * 3000, "双人")):
+            old = self.build(self.site, first)
+        self.assertEqual(old["audio_url"], old["audio_mp3"])
+        old_item = self.items(self.site)[0]
+        old_enclosure = old_item.find("enclosure").get("url")
+        mirror = "https://audio.example.test/one/two/"
+        with patch.dict(os.environ, {"PODCAST_MEDIA_BASE_URL": mirror}):
+            with patch.object(podcast, "_synthesize_podcast_audio", return_value=(b"newer" * 3000, "双人")):
+                meta = self.build(self.site, second)
+            newer, older = self.items(self.site)
+            for item in (newer, older):
+                self.assertTrue(item.find("enclosure").get("url").startswith(mirror + podcast._PODCAST_DIR + "/"))
+                self.assertTrue(item.findtext("link").startswith(self.base + "/daily/"))
+            self.assertEqual(meta["audio_url"], newer.find("enclosure").get("url"))
+            self.assertEqual(older.find("enclosure").get("url").split("/")[-1], old_enclosure.split("/")[-1])
+            # No other historic item fields change, including show notes, GUID and publication date.
+            older.find("enclosure").set("url", old_enclosure)
+            self.assertEqual(ET.tostring(older).strip(), ET.tostring(old_item).strip())
+            self.assertEqual(ET.parse(self.site / "podcast.xml").findtext("./channel/link"), self.base + "/")
+            self.assertEqual((self.site / meta["audio_mp3"]).read_bytes(), b"newer" * 3000)
+            cold = self.site.parent / "restored"
+            with patch.dict(os.environ, {"PODCAST_ARCHIVE_ORIGIN": self.site.as_uri()}):
+                self.assertEqual(self.build(cold, second), meta)
+            self.assertEqual((cold / "podcast.xml").read_bytes(), (self.site / "podcast.xml").read_bytes())
+            self.assertEqual((cold / "data/daily_brief.mp3").read_bytes(), b"newer" * 3000)
 
     def test_wait_for_morning_and_keep_previous_on_failure(self):
         with patch.object(podcast, "_synthesize_podcast_audio", return_value=(b"a"*14000, "双人")):

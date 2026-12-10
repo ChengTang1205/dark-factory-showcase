@@ -4458,7 +4458,7 @@ document.getElementById("copyPodcastBtn").addEventListener("click", async () => 
 let rateIdx = 1; const RATES = [1.0, 1.15, 1.35, 1.5];
 document.getElementById("playAudioBtn").addEventListener("click", () => {
   if (!D || !D.audio_mp3) { toast("音频尚未就绪"); return; }
-  const url = new URL(D.audio_mp3, podcastBase);
+  const url = new URL(D.audio_url || D.audio_mp3, podcastBase);
   if (url.pathname.endsWith("/daily_brief.mp3")) url.searchParams.set("v", D.audio_hash || D.generated_ts);
   const src = url.href;
   if (audioEl.dataset.src !== src) { audioEl.src = src; audioEl.dataset.src = src; }

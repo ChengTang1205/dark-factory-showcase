@@ -13,6 +13,9 @@ permissions:
   pages: write
   id-token: write
 
+env:
+  PODCAST_MEDIA_BASE_URL: ${{ vars.PODCAST_MEDIA_BASE_URL || (github.repository == 'ChengTang1205/dark-factory-showcase' && 'https://chengtang1205.github.io/dark-factory-showcase/app') || '' }}
+
 concurrency:
   group: "pages-brief-deploy"
   cancel-in-progress: false
@@ -189,4 +192,4 @@ jobs:
         env:
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}
           PODCAST_SHA: ${{ needs.build.outputs.podcast_sha }}
-        run: python3 .github/scripts/verify_deployed_podcast.py "$SITE_BASE_URL" "$PODCAST_SHA"
+        run: python3 .github/scripts/verify_deployed_podcast.py "$SITE_BASE_URL" "$PODCAST_MEDIA_BASE_URL" "$PODCAST_SHA"

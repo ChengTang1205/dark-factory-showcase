@@ -3032,7 +3032,7 @@ function startStudioMp3() {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   audioMode = "mp3";
   audioQueue = [];
-  const srcUrl = `${D.audio_mp3}?v=${encodeURIComponent(D.audio_hash || String(D.generated_ts || 1))}`;
+  const srcUrl = D.audio_url || `${D.audio_mp3}?v=${encodeURIComponent(D.audio_hash || String(D.generated_ts || 1))}`;
   if (!audioEl.dataset.loadedSrc || audioEl.dataset.loadedSrc !== srcUrl) {
     audioEl.src = srcUrl;
     audioEl.dataset.loadedSrc = srcUrl;

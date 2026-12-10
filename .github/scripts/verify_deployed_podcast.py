@@ -18,26 +18,28 @@ def fetch(url, *options):
     ])
 
 
-def verify_audio(url, length, digest):
+def verify_audio(url, length):
+    head = fetch(url, '--head', '--output', '/dev/null', '--write-out',
+                 '%{http_code}\n%{content_type}\n%header{content-length}').decode().split('\n')
+    if head[0] != '200' or not head[1].startswith('audio/') or head[2] != str(length):
+        raise ValueError(f'Invalid MP3 HEAD response at {url}')
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'audio'
-        info = fetch(url, '--range', '0-31', '--output', str(path), '--write-out',
-                     '%{http_code}\n%{content_type}\n%header{content-range}').decode().split('\n')
-        status, media_type, content_range = info
-        audio = path.read_bytes()
-    if not media_type.startswith('audio/') or len(audio) < 2:
-        raise ValueError(f'Invalid media response at {url}')
-    if not (audio.startswith(b'ID3') or (audio[0] == 0xff and audio[1] & 0xe0 == 0xe0)):
-        raise ValueError(f'Missing MP3 signature at {url}')
-    if status == '206' and content_range == f'bytes 0-31/{length}' and len(audio) == 32:
-        return
-    if status == '200' and len(audio) == length and hashlib.sha256(audio).hexdigest() == digest:
-        return
-    raise ValueError(f'Unexpected MP3 length, SHA-256 or byte range at {url}')
+        for start in (0, 1024):
+            byte_range = f'{start}-{start + 31}'
+            info = fetch(url, '--range', byte_range, '--output', str(path), '--write-out',
+                         '%{http_code}\n%{content_type}\n%header{content-range}').decode().split('\n')
+            status, media_type, content_range = info
+            audio = path.read_bytes()
+            if (status != '206' or not media_type.startswith('audio/') or len(audio) != 32
+                    or content_range != f'bytes {byte_range}/{length}'):
+                raise ValueError(f'Incorrect byte range {byte_range} at {url}')
+            if start == 0 and not (audio.startswith(b'ID3') or (audio[0] == 0xff and audio[1] & 0xe0 == 0xe0)):
+                raise ValueError(f'Missing MP3 signature at {url}')
 
 
-def verify(origin, expected):
-    body = fetch(f'{origin}/podcast.xml')
+def verify(feed_base, media_base, expected):
+    body = fetch(f'{feed_base}/podcast.xml')
     if hashlib.sha256(body).hexdigest() != expected:
         raise ValueError('The public endpoint has not served the feed from this deployment yet')
     episodes = []
@@ -49,16 +51,16 @@ def verify(origin, expected):
             raise ValueError(f'Malformed podcast item {guid!r}')
         date = match[1]
         url = enclosure.attrib['url']
-        name = re.fullmatch(re.escape(f'{origin}/data/archive/podcast/{date}-') + r'([0-9a-f]{64})\.mp3', url)
+        name = re.fullmatch(re.escape(f'{media_base}/data/archive/podcast/{date}-') + r'[0-9a-f]{64}\.mp3', url)
         length = int(enclosure.attrib['length'])
-        if not name or length < 32:
+        if not name or length < 1056:
             raise ValueError(f'Invalid enclosure for {date}')
-        episodes.append((date, url, length, name[1]))
+        episodes.append((date, url, length))
     dates = [date for date, *_ in episodes]
     if len(dates) < 2 or dates != sorted(set(dates), reverse=True):
         raise ValueError('Expected at least two distinct dated episodes ordered newest first')
-    for date, url, length, digest in episodes[:2]:
-        verify_audio(url, length, digest)
+    for date, url, length in episodes[:2]:
+        verify_audio(url, length)
         print(f'Verified episode {date} ({length} bytes)')
     now = datetime.now(ZoneInfo('Asia/Hong_Kong'))
     due = now.date() if now.hour >= 8 else now.date() - timedelta(days=1)
@@ -71,7 +73,7 @@ def verify(origin, expected):
 if __name__ == '__main__':
     for attempt in range(9):
         try:
-            verify(sys.argv[1].rstrip('/'), sys.argv[2])
+            verify(sys.argv[1].rstrip('/'), sys.argv[2].rstrip('/'), sys.argv[3])
             break
         except (ValueError, ET.ParseError, subprocess.CalledProcessError) as exc:
             if attempt == 8:
