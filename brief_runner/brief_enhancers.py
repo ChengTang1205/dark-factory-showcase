@@ -1452,11 +1452,10 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
         f"      <title>{html.escape(show_title)}</title>\n"
         f"      <link>{html.escape(base + '/')}</link>\n"
         "    </image>\n"
-        '    <itunes:category text="News">\n'
-        '      <itunes:category text="Daily News" />\n'
-        "    </itunes:category>\n"
         '    <itunes:category text="Technology" />\n'
-        '    <itunes:category text="Business" />\n'
+        '    <itunes:category text="Business">\n'
+        '      <itunes:category text="Investing" />\n'
+        "    </itunes:category>\n"
         "    <item>\n"
         f"      <title>{html.escape(ep_title)}</title>\n"
         f"      <link>{html.escape(base + '/daily/' + date_str + '.html')}</link>\n"
