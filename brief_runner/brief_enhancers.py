@@ -1415,13 +1415,17 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
     ep_desc = (
         (dig.get("summary") or "全球 13 大领域高信号实时中文双人 AI 语音早报。")
         + ("\n\n本期提要：\n" + "\n".join(top_lines) if top_lines else "")
-        + f"\n\n完整双语交互版 & 站内 AI 追问：{base}/"
+        + f"\n\n完整双语交互版、45 全球实时行情与站内 AI 追问：{base}/"
     )
     pub_dt = datetime.fromtimestamp(payload.get("generated_ts") or time.time(), tz=timezone.utc)
-    dur = int(payload.get("audio_duration_sec") or 180)
+    dur = int(payload.get("audio_duration_sec") or 240)
     dur_str = f"{dur // 60:02d}:{dur % 60:02d}"
+    feeds_total = int(payload.get("feeds_total") or 116)
     show_title = "信号早报 · 每日双人 AI 财经科技播客"
-    show_desc = "女主播晓晴 × 男分析师林远每日 3 分钟双人对谈：从全球 104 个中英文一手信源中去重降噪，带你快速听懂宏观金融、AI 科技、新能源智驾与商业趋势。"
+    show_desc = (
+        f"女主播晓晴 × 男分析师林远每日 4 分钟双人对谈：从全球 {feeds_total} 个中英文一手信源中去重降噪，"
+        "带你快速听懂宏观金融、AI 科技、新能源智驾与全球商业趋势。"
+    )
     xml_txt = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" '
@@ -1434,7 +1438,7 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
         f"    <copyright>© {datetime.now().year} 信号早报 Signal Brief</copyright>\n"
         f"    <description>{html.escape(show_desc)}</description>\n"
         "    <itunes:author>信号早报（晓晴 × 林远）</itunes:author>\n"
-        "    <itunes:subtitle>全球 104 源 13 板块 · 每日 3 分钟高信号中文双人语音早报</itunes:subtitle>\n"
+        f"    <itunes:subtitle>全球 {feeds_total} 源 13 板块 · 每日 4 分钟高信号中文双人语音早报</itunes:subtitle>\n"
         f"    <itunes:summary>{html.escape(show_desc)}</itunes:summary>\n"
         "    <itunes:type>episodic</itunes:type>\n"
         "    <itunes:explicit>false</itunes:explicit>\n"

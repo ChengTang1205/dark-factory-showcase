@@ -65,6 +65,7 @@ jobs:
           CF_WEB_ANALYTICS_TOKEN: ${{ vars.CF_WEB_ANALYTICS_TOKEN || '' }}
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION || '' }}
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION || '' }}
+          PODCAST_OWNER_EMAIL: ${{ vars.PODCAST_OWNER_EMAIL || '' }}
         run: |
           mkdir -p ~/.cache
           [ -f ~/.cache/daily_brief_trans_cache.json ] || echo '{}' > ~/.cache/daily_brief_trans_cache.json
