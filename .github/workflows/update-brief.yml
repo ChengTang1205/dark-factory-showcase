@@ -9,7 +9,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
   pages: write
   id-token: write
@@ -58,16 +57,6 @@ jobs:
           key: daily-brief-state-${{ github.run_id }}
           restore-keys: |
             daily-brief-state-
-
-      - name: Seed two verified historical episodes for the archive migration
-        if: github.repository == 'ChengTang1205/dark-factory-showcase'
-        uses: actions/download-artifact@v4
-        with:
-          run-id: '48493920912'
-          github-token: ${{ github.token }}
-          pattern: verified-podcast-*
-          merge-multiple: true
-          path: brief_app/data/archive/podcast
 
       - name: Install lightweight CPU NMT, OpenCC tw2sp & Microsoft Edge-TTS runtime
         run: python3 -m pip install --quiet ctranslate2 sentencepiece opencc-python-reimplemented edge-tts
