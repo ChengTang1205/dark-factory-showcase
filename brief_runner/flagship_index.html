@@ -1140,6 +1140,10 @@
         <span id="audioBtnTxt" class="hide-xs">听早报</span>
       </button>
       <button type="button" class="btn" id="uiLangBtn" title="Switch UI Language (中 / EN)" style="min-width:44px;font-weight:700;">EN</button>
+      <a class="btn" id="ghStarBtn" href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" title="开源项目 · 前往 GitHub 点 Star 或 3 分钟自建早报机器人">
+        <svg viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.69 1.25 3.35.95.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        <span class="hide-xs" id="ghStarLbl">Star</span><span class="mono" id="ghStarCnt" style="font-size:11px;color:var(--muted);"></span>
+      </a>
       <div class="settings-wrap" id="settingsWrap">
         <button type="button" class="btn" id="settingsBtn" aria-expanded="false" aria-controls="settingsPop" aria-label="阅读与外观设置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>
@@ -1297,6 +1301,7 @@
         <h2 class="card-title">全球市场行情</h2>
         <div style="display:flex;align-items:center;gap:5px;">
           <span class="mono" style="font-size:11px;color:var(--muted);" id="mktTime">LIVE</span>
+          <button type="button" class="mkt-refresh-btn" id="mktCompareBtn" title="多股归一化收益对比（可分享 /?compare= 链接与导图）" style="color:var(--brand);border-color:color-mix(in srgb,var(--brand) 38%,var(--rule));font-weight:700;">对比</button>
           <button type="button" class="mkt-refresh-btn" id="mktHeatmapBtn" title="打开 45 资产全市场热力图与涨跌榜" style="color:var(--brand);border-color:color-mix(in srgb,var(--brand) 38%,var(--rule));font-weight:700;">热力图</button>
           <button type="button" class="mkt-refresh-btn" id="mktRefreshBtn" title="刷新实时行情" style="display:none;">刷新</button>
         </div>
@@ -1393,7 +1398,7 @@
         <a id="applePodcastLink" hidden target="_blank" rel="noopener">Apple Podcasts（香港区）</a>
         <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
         <a data-rel="daily/" href="./daily/" target="_blank" rel="noopener">每日归档</a>
-        <button type="button" id="copyMcpBtn" style="border:none;background:none;padding:0;color:inherit;cursor:pointer;font-size:inherit;">MCP</button>
+        <button type="button" id="copyMcpBtn" style="border:none;background:none;padding:0;color:var(--brand);font-weight:700;cursor:pointer;font-size:inherit;">MCP / AI 接入</button>
       </div>
     </section>
   </aside>
@@ -1428,6 +1433,83 @@
       </div>
     </div>
     <div class="hm-body" id="hmBody"></div>
+  </div>
+</div>
+
+<!-- Multi-Asset Shareable Compare Modal (/?compare=NVDA,TSM,AVGO) -->
+<div class="share-mask" id="cmpMask" role="dialog" aria-label="多标的归一化收益对比工具">
+  <div class="hm-modal" style="max-width:860px;">
+    <div class="sheet-hd">
+      <strong style="font-size:14px;" id="cmpModalTitle">多资产归一化收益对比（可分享链接 &amp; 导图）</strong>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="btn" id="cmpCopyLinkBtn" style="height:28px;font-size:12px;">复制对比链接</button>
+        <button type="button" class="btn primary" id="cmpExportPngBtn" style="height:28px;font-size:12px;">导出对比图</button>
+        <button type="button" class="btn" id="closeCmpBtn" style="height:28px;font-size:12px;">关闭</button>
+      </div>
+    </div>
+    <div class="hm-body" style="padding:14px 16px;">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;" id="cmpPresets">
+        <span style="font-size:11.5px;color:var(--muted);font-weight:700;" id="cmpPresetLbl">热门对比：</span>
+        <button type="button" class="chip" data-cp="NVDA,TSM,AVGO">AI 芯片三巨头</button>
+        <button type="button" class="chip" data-cp="0700.HK,9988.HK,PDD">中概三杰</button>
+        <button type="button" class="chip" data-cp="^GSPC,^IXIC,^HSI">中美港大盘</button>
+        <button type="button" class="chip" data-cp="GC=F,BTC-USD,^GSPC">黄金 vs BTC vs 标普</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;" id="cmpChips"></div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="text" id="cmpAddInp" class="ai-inp" style="height:28px;width:155px;font-size:12px;" placeholder="加标的 如 AMD / 600519.SS" />
+          <button type="button" class="btn" id="cmpAddBtn" style="height:28px;font-size:12px;">+ 添加</button>
+        </div>
+      </div>
+      <div class="asset-range-bar mono" id="cmpRangeSeg" style="margin-bottom:10px;">
+        <button type="button" data-r="1M">1M</button>
+        <button type="button" data-r="3M">3M</button>
+        <button type="button" data-r="6M">6M</button>
+        <button type="button" data-r="YTD">YTD</button>
+        <button type="button" data-r="1Y" class="active">1Y</button>
+        <button type="button" data-r="3Y">3Y</button>
+        <button type="button" data-r="5Y">5Y</button>
+      </div>
+      <div id="cmpChartHost" style="min-height:240px;"></div>
+      <div id="cmpTableHost" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- AI Assistant / Remote MCP / Agent Skill / Open-Source Modal -->
+<div class="share-mask" id="mcpMask" role="dialog" aria-label="接入 AI 助手与开源自建">
+  <div class="hm-modal" style="max-width:680px;">
+    <div class="sheet-hd">
+      <strong style="font-size:14px;" id="mcpModalTitle">接入 AI 助手（免费免 Key Remote MCP &amp; Agent Skill）</strong>
+      <button type="button" class="btn" id="closeMcpBtn" style="height:28px;font-size:12px;">关闭</button>
+    </div>
+    <div class="hm-body" style="padding:16px 18px;">
+      <p style="margin:0 0 12px;font-size:13px;color:var(--ink-2);line-height:1.6;" id="mcpModalDesc">
+        零 API Key、免费公开只读：让 Claude / Cursor / Windsurf / Cherry Studio / Codex 直接查询 116 源全球新闻、45 资产实时行情与全球任意股票技术指标（MA / RSI / MACD / 52W）。
+      </p>
+      <div class="seg" id="mcpTabSeg" style="margin-bottom:10px;flex-wrap:wrap;">
+        <button type="button" data-mt="claude" class="active">Claude / Cherry</button>
+        <button type="button" data-mt="cursor">Cursor / Windsurf</button>
+        <button type="button" data-mt="skill">Agent Skill (CLI)</button>
+        <button type="button" data-mt="stdio">本地 Stdio / Docker</button>
+      </div>
+      <pre id="mcpCodeBox" class="mono" style="margin:0 0 10px;padding:12px 14px;background:var(--surface-subtle);border:1px solid var(--rule);border-radius:5px;font-size:12px;overflow-x:auto;line-height:1.55;color:var(--ink);"></pre>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <button type="button" class="btn primary" id="mcpCopyCodeBtn" style="height:30px;font-size:12px;">复制配置代码</button>
+        <button type="button" class="btn" id="mcpCopyUrlBtn" style="height:30px;font-size:12px;">复制 MCP Endpoint URL</button>
+        <a class="btn" href="https://glama.ai/mcp/connectors/io.github.ChengTang1205/signal-brief" target="_blank" rel="noopener" style="height:30px;font-size:12px;">Glama Grade A ↗</a>
+      </div>
+      <div style="border-top:1px solid var(--rule);padding-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="font-size:12.2px;color:var(--muted);">
+          <strong style="color:var(--ink);">MIT 开源 · $0 零服务器成本</strong> — 3 分钟 Fork 改成你自己的飞书 / 企微 / Telegram 早报机器人
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn" href="https://github.com/ChengTang1205/signal-brief/generate" target="_blank" rel="noopener" style="height:30px;font-size:12px;">使用模板一键自建 ↗</a>
+          <a class="btn primary" href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" style="height:30px;font-size:12px;">★ GitHub 点 Star 支持 ↗</a>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -4383,7 +4465,7 @@ document.getElementById("closeKbdBtn").addEventListener("click", closeKbdModal);
 document.getElementById("kbdMask").addEventListener("click", e => { if (e.target.id === "kbdMask") closeKbdModal(); });
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeHeatmapModal(); closeKbdModal(); closeShareCard(); closeAllSheets(); closeSettings(); closeMktSearchDrop(); clearKbdFocus(); kbdIdx = -1; return; }
+  if (e.key === "Escape") { closeHeatmapModal(); closeCompareModal(); closeMcpModal(); closeKbdModal(); closeShareCard(); closeAllSheets(); closeSettings(); closeMktSearchDrop(); clearKbdFocus(); kbdIdx = -1; return; }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
@@ -4395,7 +4477,7 @@ document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const sheetOpen = document.getElementById("readerSheet").classList.contains("open") || document.getElementById("assetSheet").classList.contains("open");
   if (e.key === "?") { e.preventDefault(); toggleKbdModal(); return; }
-  if (sheetOpen || document.getElementById("kbdMask").classList.contains("open") || document.getElementById("heatmapMask").classList.contains("open")) return;
+  if (sheetOpen || document.getElementById("kbdMask").classList.contains("open") || document.getElementById("heatmapMask").classList.contains("open") || document.getElementById("cmpMask").classList.contains("open") || document.getElementById("mcpMask").classList.contains("open")) return;
   if (e.key === "/") {
     e.preventDefault();
     document.getElementById("searchWrap").classList.add("mob-open");
@@ -4747,11 +4829,385 @@ document.getElementById("subForm").addEventListener("submit", async e => {
   btn.disabled = false;
 });
 
-document.getElementById("copyMcpBtn").addEventListener("click", () => {
-  try { navigator.clipboard.writeText("https://signal-brief-mcp.signal-brief-ctang.workers.dev/mcp"); } catch {}
-  sbPulse("brief_share", "mcp_copy");
-  toast("已复制公开 MCP 地址");
+const MCP_ENDPOINT = "https://signal-brief-mcp.signal-brief-ctang.workers.dev/mcp";
+const MCP_SNIPPETS = {
+  claude: JSON.stringify({ mcpServers: { "signal-brief": { url: MCP_ENDPOINT } } }, null, 2),
+  cursor: `// ~/.cursor/mcp.json or .cursor/mcp.json\n` + JSON.stringify({ mcpServers: { "signal-brief": { url: MCP_ENDPOINT } } }, null, 2),
+  skill: `# Works with Claude Code, Cursor, Codex, Windsurf & Antigravity\nnpx skills add ChengTang1205/signal-brief`,
+  stdio: `# Run local zero-dep stdio bridge (no API key needed)\nnpx -y github:ChengTang1205/signal-brief\n\n# Or via Docker\ndocker build -t signal-brief-mcp https://github.com/ChengTang1205/signal-brief.git\ndocker run -i --rm signal-brief-mcp`,
+};
+let activeMcpTab = "claude";
+function renderMcpCode() {
+  const box = document.getElementById("mcpCodeBox");
+  if (box) box.textContent = MCP_SNIPPETS[activeMcpTab] || MCP_SNIPPETS.claude;
+  document.querySelectorAll("#mcpTabSeg button").forEach(b => b.classList.toggle("active", b.dataset.mt === activeMcpTab));
+}
+function openMcpModal() {
+  sbPulse("mcp_modal_open", "modal");
+  renderMcpCode();
+  document.getElementById("mcpMask").classList.add("open");
+}
+function closeMcpModal() {
+  const el = document.getElementById("mcpMask");
+  if (el) el.classList.remove("open");
+}
+document.getElementById("copyMcpBtn").addEventListener("click", openMcpModal);
+document.getElementById("closeMcpBtn").addEventListener("click", closeMcpModal);
+document.getElementById("mcpMask").addEventListener("click", e => { if (e.target.id === "mcpMask") closeMcpModal(); });
+document.querySelectorAll("#mcpTabSeg button").forEach(b => b.addEventListener("click", () => {
+  activeMcpTab = b.dataset.mt;
+  renderMcpCode();
+}));
+document.getElementById("mcpCopyCodeBtn").addEventListener("click", () => {
+  try { navigator.clipboard.writeText(MCP_SNIPPETS[activeMcpTab] || MCP_ENDPOINT); } catch {}
+  sbPulse("brief_share", "mcp_copy_" + activeMcpTab);
+  toast(tx("已复制配置代码", "Copied configuration snippet"));
 });
+document.getElementById("mcpCopyUrlBtn").addEventListener("click", () => {
+  try { navigator.clipboard.writeText(MCP_ENDPOINT); } catch {}
+  sbPulse("brief_share", "mcp_copy_url");
+  toast(tx("已复制公开 MCP 地址", "Copied public MCP URL"));
+});
+
+// Live GitHub Star Count Badge (1h localStorage cache, graceful fallback)
+(() => {
+  const cntEl = document.getElementById("ghStarCnt");
+  const btnEl = document.getElementById("ghStarBtn");
+  if (btnEl) btnEl.addEventListener("click", () => sbPulse("outbound", "github_header_star"));
+  if (!cntEl) return;
+  try {
+    const cached = JSON.parse(localStorage.getItem("sb_gh_stars_v1") || "null");
+    if (cached && cached.n > 0 && Date.now() - cached.ts < 3600000) {
+      cntEl.textContent = String(cached.n);
+      return;
+    }
+  } catch {}
+  fetch("https://api.github.com/repos/ChengTang1205/signal-brief")
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => {
+      const n = Number(j && j.stargazers_count);
+      if (n > 0) {
+        cntEl.textContent = String(n);
+        try { localStorage.setItem("sb_gh_stars_v1", JSON.stringify({ n, ts: Date.now() })); } catch {}
+      }
+    })
+    .catch(() => {});
+})();
+
+// Shareable Multi-Asset Normalized Compare Tool (/?compare=NVDA,TSM,AVGO&range=1Y)
+const CMP_COLORS = ["#0F4C81", "#0E7A4B", "#D97706", "#C81E1E"];
+let cmpSyms = ["NVDA", "TSM", "AVGO"];
+let cmpRange = "1Y";
+let cmpLastResults = [];
+
+function resolveTickerLabel(sym) {
+  const u = String(sym || "").toUpperCase();
+  const hit = (D?.market_ticker || []).find(x => x.symbol.toUpperCase() === u)
+    || customTickers.find(x => x.symbol.toUpperCase() === u);
+  if (hit) return mktName(hit);
+  return ASSET_EN_NAMES[u] || u;
+}
+
+function normalizeCmpSym(raw) {
+  let s = String(raw || "").trim().toUpperCase();
+  if (/^\d{6}$/.test(s)) s = s.startsWith("6") ? `${s}.SS` : `${s}.SZ`;
+  else if (/^\d{4}$/.test(s)) s = `${s}.HK`;
+  return s;
+}
+
+function renderCmpChips() {
+  const host = document.getElementById("cmpChips");
+  if (!host) return;
+  host.innerHTML = cmpSyms.map((s, i) => `
+    <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:4px;border:1px solid var(--rule);background:var(--surface-subtle);font-size:12px;font-weight:700;">
+      <span style="width:9px;height:9px;border-radius:2px;background:${CMP_COLORS[i % CMP_COLORS.length]};display:inline-block;"></span>
+      <span>${esc(resolveTickerLabel(s))}</span>
+      <span class="mono" style="font-size:10.5px;color:var(--muted);">${esc(s)}</span>
+      ${cmpSyms.length > 2 ? `<button type="button" data-rm-cmp="${esc(s)}" style="border:none;background:none;color:var(--muted);cursor:pointer;padding:0 2px;font-size:13px;line-height:1;">×</button>` : ""}
+    </span>
+  `).join("");
+  host.querySelectorAll("[data-rm-cmp]").forEach(b => b.addEventListener("click", () => {
+    cmpSyms = cmpSyms.filter(x => x !== b.dataset.rmCmp);
+    loadAndRenderMultiCompare();
+  }));
+}
+
+async function loadAndRenderMultiCompare() {
+  renderCmpChips();
+  document.querySelectorAll("#cmpRangeSeg button").forEach(b => b.classList.toggle("active", b.dataset.r === cmpRange));
+  const chartHost = document.getElementById("cmpChartHost");
+  const tableHost = document.getElementById("cmpTableHost");
+  if (!chartHost || !tableHost) return;
+  chartHost.innerHTML = `<div class="asset-skel">${tx(`正在拉取 ${cmpSyms.join(" / ")} (${cmpRange}) 历史收益曲线...`, `Loading ${cmpSyms.join(" / ")} (${cmpRange}) return curves...`)}</div>`;
+  tableHost.innerHTML = "";
+
+  try {
+    const fetched = await Promise.all(cmpSyms.map(async (sym, idx) => {
+      try {
+        const res = await fetchSeriesForRange(sym, cmpRange);
+        const pts = (res.series || []).filter(p => Number.isFinite(p.c) && p.c > 0);
+        if (pts.length < 2) return null;
+        return { sym, label: resolveTickerLabel(sym), color: CMP_COLORS[idx % CMP_COLORS.length], pts };
+      } catch {
+        return null;
+      }
+    }));
+    const valid = fetched.filter(Boolean);
+    if (valid.length < 2) {
+      chartHost.innerHTML = `<div class="asset-skel">${tx("可用历史数据不足 2 只标的，请检查代码后重试。", "Need at least 2 valid tickers with historical data.")}</div>`;
+      return;
+    }
+
+    // Align all series onto common overlapping time window
+    const minStart = Math.max(...valid.map(v => v.pts[0].t));
+    const maxEnd = Math.min(...valid.map(v => v.pts[v.pts.length - 1].t));
+    const aligned = valid.map(v => {
+      let sub = v.pts.filter(p => p.t >= minStart && p.t <= maxEnd);
+      if (sub.length < 2) sub = v.pts;
+      const base = sub[0].c;
+      const rets = sub.map(p => ({ t: p.t, c: p.c, pct: ((p.c - base) / base) * 100 }));
+      const totalRet = rets[rets.length - 1].pct;
+      let peak = rets[0].c, maxDd = 0;
+      for (const r of rets) {
+        if (r.c > peak) peak = r.c;
+        const dd = ((r.c - peak) / peak) * 100;
+        if (dd < maxDd) maxDd = dd;
+      }
+      return { ...v, rets, totalRet, maxDd, lastPx: rets[rets.length - 1].c };
+    });
+    cmpLastResults = aligned;
+
+    // SVG Multi-Line Chart
+    const W = 780, H = 250, padL = 12, padR = 56, padT = 16, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const allPcts = aligned.flatMap(a => a.rets.map(r => r.pct));
+    let minY = Math.min(0, ...allPcts), maxY = Math.max(0, ...allPcts);
+    const padY = Math.max((maxY - minY) * 0.08, 1);
+    minY -= padY; maxY += padY;
+    const t0 = Math.min(...aligned.map(a => a.rets[0].t));
+    const t1 = Math.max(...aligned.map(a => a.rets[a.rets.length - 1].t));
+    const tSpan = Math.max(1, t1 - t0);
+    const mapX = t => padL + ((t - t0) / tSpan) * plotW;
+    const mapY = v => padT + (1 - (v - minY) / (maxY - minY)) * plotH;
+
+    const yTicks = [maxY, (maxY + minY) / 2, 0, minY].filter((v, i, arr) => i === 0 || Math.abs(v - arr[i - 1]) > (maxY - minY) * 0.12);
+    const gridSvg = yTicks.map(v => {
+      const y = mapY(v).toFixed(1);
+      const isZero = Math.abs(v) < 0.01;
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${isZero ? "var(--muted)" : "var(--rule)"}" stroke-dasharray="${isZero ? "4 3" : ""}" stroke-width="${isZero ? 1.2 : 1}"/>
+        <text x="${W - padR + 6}" y="${Number(y) + 4}" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${v >= 0 ? "+" : ""}${v.toFixed(1)}%</text>`;
+    }).join("");
+
+    const pathsSvg = aligned.map(a => {
+      const dStr = a.rets.map((r, i) => `${i === 0 ? "M" : "L"}${mapX(r.t).toFixed(1)},${mapY(r.pct).toFixed(1)}`).join(" ");
+      const last = a.rets[a.rets.length - 1];
+      return `<path d="${dStr}" fill="none" stroke="${a.color}" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="${mapX(last.t).toFixed(1)}" cy="${mapY(last.pct).toFixed(1)}" r="3.5" fill="${a.color}"/>`;
+    }).join("");
+
+    const xFmt = ["3Y", "5Y"].includes(cmpRange) ? fmtDateYM : fmtDateMD;
+    const xTicks = [0, 0.33, 0.66, 1].map(f => {
+      const tt = t0 + f * tSpan;
+      const xx = (padL + f * plotW).toFixed(1);
+      return `<text x="${xx}" y="${H - 6}" text-anchor="${f === 0 ? "start" : f === 1 ? "end" : "middle"}" fill="var(--muted)" font-size="10.5" font-family="JetBrains Mono, monospace">${xFmt(tt)}</text>`;
+    }).join("");
+
+    chartHost.innerHTML = `
+      <div id="cmpReadout" class="mono" style="font-size:11.5px;color:var(--muted);margin-bottom:4px;min-height:18px;">
+        ${aligned.map(a => `<span style="color:${a.color};font-weight:800;margin-right:12px;">● ${esc(a.sym)} ${fmtPctBig(a.totalRet)}</span>`).join("")}
+      </div>
+      <svg id="cmpSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:5px;background:var(--surface-subtle);">
+        ${gridSvg}${pathsSvg}${xTicks}
+        <line id="cmpCross" x1="-10" y1="${padT}" x2="-10" y2="${H - padB}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>
+      </svg>
+    `;
+
+    // Interactive hover crosshair
+    const svg = document.getElementById("cmpSvg");
+    const cross = document.getElementById("cmpCross");
+    const readout = document.getElementById("cmpReadout");
+    if (svg && cross && readout) {
+      svg.addEventListener("mousemove", ev => {
+        const rect = svg.getBoundingClientRect();
+        const rx = ((ev.clientX - rect.left) / rect.width) * W;
+        if (rx < padL || rx > W - padR) return;
+        const targetT = t0 + ((rx - padL) / plotW) * tSpan;
+        cross.setAttribute("x1", rx.toFixed(1));
+        cross.setAttribute("x2", rx.toFixed(1));
+        const parts = aligned.map(a => {
+          let best = a.rets[0];
+          for (const r of a.rets) { if (Math.abs(r.t - targetT) < Math.abs(best.t - targetT)) best = r; }
+          return `<span style="color:${a.color};font-weight:800;margin-right:10px;">${esc(a.sym)} ${fmtPctBig(best.pct)}</span>`;
+        });
+        readout.innerHTML = `<span style="color:var(--ink);font-weight:700;margin-right:10px;">${xFmt(targetT)}</span>${parts.join("")}`;
+      });
+    }
+
+    // Comparison Stats Table
+    const baseRet = aligned[0].totalRet;
+    tableHost.innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead>
+          <tr style="border-bottom:1.5px solid var(--rule);color:var(--muted);text-align:left;">
+            <th style="padding:6px 8px;">${tx("标的", "Asset")}</th>
+            <th style="padding:6px 8px;text-align:right;">${tx("最新价", "Price")}</th>
+            <th style="padding:6px 8px;text-align:right;">${esc(cmpRange)} ${tx("区间收益", "Return")}</th>
+            <th style="padding:6px 8px;text-align:right;">${tx(`相对 ${aligned[0].sym} 超额`, `Alpha vs ${aligned[0].sym}`)}</th>
+            <th style="padding:6px 8px;text-align:right;">${tx("最大回撤", "Max DD")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${aligned.map((a, idx) => {
+            const alpha = a.totalRet - baseRet;
+            const rCls = a.totalRet >= 0 ? "up" : "dn";
+            const aCls = alpha >= 0 ? "up" : "dn";
+            return `<tr style="border-bottom:1px solid var(--rule);">
+              <td style="padding:7px 8px;font-weight:700;"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${a.color};margin-right:6px;"></span>${esc(a.label)} <span class="mono" style="color:var(--muted);font-size:11px;">${esc(a.sym)}</span></td>
+              <td class="mono" style="padding:7px 8px;text-align:right;">${fmtPx(a.lastPx, a.lastPx >= 100 ? 2 : 3)}</td>
+              <td class="mono ${rCls}" style="padding:7px 8px;text-align:right;font-weight:800;">${fmtPctBig(a.totalRet)}</td>
+              <td class="mono ${idx === 0 ? "" : aCls}" style="padding:7px 8px;text-align:right;font-weight:700;">${idx === 0 ? tx("基准", "Base") : fmtPctBig(alpha)}</td>
+              <td class="mono dn" style="padding:7px 8px;text-align:right;">${a.maxDd.toFixed(1)}%</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    chartHost.innerHTML = `<div class="asset-skel">${tx("加载对比数据失败：", "Failed to load comparison: ")}${esc(err.message || err)}</div>`;
+  }
+}
+
+function exportComparePng() {
+  if (!cmpLastResults.length) { toast(tx("请先等待图表加载完成", "Wait for chart to finish loading")); return; }
+  sbPulse("brief_share", "compare_png:" + cmpSyms.join(","));
+  const W = 1200, H = 720, pad = 56;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  const isDark = (document.documentElement.getAttribute("data-theme") || "yahoo") === "dark";
+  const bg = isDark ? "#111621" : "#FFFFFF", card = isDark ? "#181F2E" : "#F8FAFC", ink = isDark ? "#F8FAFC" : "#111827", muted = isDark ? "#9CA3AF" : "#6B7280", rule = isDark ? "#2A3448" : "#E2E8F0", brand = isDark ? "#60A5FA" : "#0F4C81";
+  const font = '"PingFang SC", "Inter", "Microsoft YaHei", sans-serif';
+
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = brand; ctx.fillRect(0, 0, W, 10);
+  ctx.fillStyle = brand; ctx.font = `800 22px ${font}`;
+  ctx.fillText(tx("信号早报 · 多标的收益对比", "SIGNAL BRIEF · MULTI-ASSET COMPARE"), pad, 60);
+  ctx.textAlign = "right"; ctx.fillStyle = muted; ctx.font = `600 18px "JetBrains Mono", monospace`;
+  ctx.fillText(`${cmpRange}  ·  ${D?.date || ""}`, W - pad, 60);
+  ctx.textAlign = "left";
+  ctx.fillStyle = ink; ctx.font = `800 32px ${font}`;
+  ctx.fillText(cmpLastResults.map(a => a.sym).join("  vs  "), pad, 108);
+
+  // Plot chart
+  const cx = pad, cy = 140, cw = W - pad * 2, ch = 360, cPadR = 76;
+  ctx.fillStyle = card; ctx.fillRect(cx, cy, cw, ch);
+  ctx.strokeStyle = rule; ctx.lineWidth = 1.5; ctx.strokeRect(cx, cy, cw, ch);
+  const allP = cmpLastResults.flatMap(a => a.rets.map(r => r.pct));
+  let minY = Math.min(0, ...allP), maxY = Math.max(0, ...allP);
+  const py = Math.max((maxY - minY) * 0.1, 1); minY -= py; maxY += py;
+  const t0 = Math.min(...cmpLastResults.map(a => a.rets[0].t)), t1 = Math.max(...cmpLastResults.map(a => a.rets[a.rets.length - 1].t));
+  const tSpan = Math.max(1, t1 - t0);
+  const mx = t => cx + 18 + ((t - t0) / tSpan) * (cw - cPadR - 24);
+  const my = v => cy + 20 + (1 - (v - minY) / (maxY - minY)) * (ch - 44);
+  const zy = my(0);
+  ctx.strokeStyle = muted; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(cx + 18, zy); ctx.lineTo(cx + cw - cPadR, zy); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = muted; ctx.font = `600 16px "JetBrains Mono", monospace`;
+  ctx.fillText("0.0%", cx + cw - cPadR + 8, zy + 5);
+  ctx.fillText(`${maxY >= 0 ? "+" : ""}${maxY.toFixed(0)}%`, cx + cw - cPadR + 8, cy + 28);
+  ctx.fillText(`${minY >= 0 ? "+" : ""}${minY.toFixed(0)}%`, cx + cw - cPadR + 8, cy + ch - 14);
+
+  cmpLastResults.forEach(a => {
+    ctx.strokeStyle = a.color; ctx.lineWidth = 4; ctx.beginPath();
+    a.rets.forEach((r, i) => { const x = mx(r.t), y = my(r.pct); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke();
+  });
+
+  // Legend boxes below
+  const lw = Math.floor((cw - 16 * (cmpLastResults.length - 1)) / cmpLastResults.length);
+  cmpLastResults.forEach((a, i) => {
+    const bx = cx + i * (lw + 16), by = 524;
+    ctx.fillStyle = card; ctx.fillRect(bx, by, lw, 108);
+    ctx.fillStyle = a.color; ctx.fillRect(bx, by, lw, 6);
+    ctx.fillStyle = ink; ctx.font = `800 21px ${font}`;
+    ctx.fillText(`${a.label}`, bx + 16, by + 38);
+    ctx.fillStyle = muted; ctx.font = `600 15px "JetBrains Mono", monospace`;
+    ctx.fillText(`${a.sym} · DD ${a.maxDd.toFixed(1)}%`, bx + 16, by + 62);
+    ctx.fillStyle = a.totalRet >= 0 ? "#0E7A4B" : "#C81E1E"; ctx.font = `800 26px "JetBrains Mono", monospace`;
+    ctx.fillText(fmtPctBig(a.totalRet), bx + 16, by + 94);
+  });
+
+  ctx.fillStyle = muted; ctx.font = `600 17px ${font}`;
+  ctx.fillText(tx("免登录实时交互对比 · 支持全球任意股票与 ETF", "Free Live Interactive Compare · Any Global Stock or ETF"), pad, H - 30);
+  ctx.textAlign = "right"; ctx.fillStyle = brand; ctx.font = `800 18px "JetBrains Mono", monospace`;
+  ctx.fillText(location.host || "signal-brief-e8i.pages.dev", W - pad, H - 30);
+  ctx.textAlign = "left";
+
+  const shareU = new URL(location.origin + location.pathname);
+  shareU.searchParams.set("compare", cmpSyms.join(","));
+  shareU.searchParams.set("range", cmpRange);
+  if (isEn()) shareU.searchParams.set("lang", "en");
+  lastShareCard = {
+    dataUrl: cv.toDataURL("image/png"),
+    text: `【信号早报 ${cmpRange} 收益对比】${cmpLastResults.map(a => `${a.label}(${a.sym}) ${fmtPctBig(a.totalRet)}`).join(" | ")}\n交互对比链接：${shareU.href}`,
+    url: shareU.href,
+    filename: `signal-brief-compare-${cmpSyms.join("-")}-${cmpRange}.png`,
+  };
+  document.getElementById("shareImg").src = lastShareCard.dataUrl;
+  document.getElementById("shareMask").classList.add("open");
+}
+
+function openCompareModal(syms = null, range = null) {
+  if (Array.isArray(syms) && syms.length >= 2) {
+    cmpSyms = [...new Set(syms.map(normalizeCmpSym).filter(Boolean))].slice(0, 4);
+  }
+  if (range && ["1M", "3M", "6M", "YTD", "1Y", "3Y", "5Y"].includes(range.toUpperCase())) {
+    cmpRange = range.toUpperCase();
+  }
+  sbPulse("asset_compare_modal", cmpSyms.join(","));
+  document.getElementById("cmpMask").classList.add("open");
+  loadAndRenderMultiCompare();
+}
+function closeCompareModal() {
+  const el = document.getElementById("cmpMask");
+  if (el) el.classList.remove("open");
+}
+
+document.getElementById("mktCompareBtn").addEventListener("click", () => openCompareModal());
+document.getElementById("closeCmpBtn").addEventListener("click", closeCompareModal);
+document.getElementById("cmpMask").addEventListener("click", e => { if (e.target.id === "cmpMask") closeCompareModal(); });
+document.querySelectorAll("#cmpPresets [data-cp]").forEach(b => b.addEventListener("click", () => {
+  openCompareModal(b.dataset.cp.split(","), cmpRange);
+}));
+document.querySelectorAll("#cmpRangeSeg button").forEach(b => b.addEventListener("click", () => {
+  cmpRange = b.dataset.r;
+  loadAndRenderMultiCompare();
+}));
+const addCmpSymHandler = () => {
+  const inp = document.getElementById("cmpAddInp");
+  const sym = normalizeCmpSym(inp.value);
+  if (!sym) return;
+  if (cmpSyms.includes(sym)) { toast(tx("该标的已在对比中", "Already in comparison")); return; }
+  if (cmpSyms.length >= 4) { toast(tx("最多同时对比 4 只标的，请先移除 1 只", "Max 4 assets at once")); return; }
+  cmpSyms.push(sym);
+  inp.value = "";
+  loadAndRenderMultiCompare();
+};
+document.getElementById("cmpAddBtn").addEventListener("click", addCmpSymHandler);
+document.getElementById("cmpAddInp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addCmpSymHandler(); } });
+document.getElementById("cmpCopyLinkBtn").addEventListener("click", async () => {
+  const u = new URL(location.origin + location.pathname);
+  u.searchParams.set("compare", cmpSyms.join(","));
+  u.searchParams.set("range", cmpRange);
+  if (isEn()) u.searchParams.set("lang", "en");
+  sbPulse("brief_share", "compare_url:" + cmpSyms.join(","));
+  try {
+    await navigator.clipboard.writeText(u.href);
+    toast(tx("已复制多股对比直达链接", "Copied shareable compare link"));
+  } catch {
+    window.prompt(tx("复制对比链接", "Copy compare link"), u.href);
+  }
+});
+document.getElementById("cmpExportPngBtn").addEventListener("click", exportComparePng);
 
 function applyUiLang(nextLang, persist = true) {
   uiLang = nextLang === "en" ? "en" : "zh";
@@ -4807,6 +5263,10 @@ function applyUiLang(nextLang, persist = true) {
   if (mktCardTitle) mktCardTitle.textContent = tx("全球市场行情", "Global Markets");
   const hmBtn = document.getElementById("mktHeatmapBtn");
   if (hmBtn) hmBtn.textContent = tx("热力图", "Heatmap");
+  const cmpBtn = document.getElementById("mktCompareBtn");
+  if (cmpBtn) cmpBtn.textContent = tx("对比", "Compare");
+  const mcpBtn = document.getElementById("copyMcpBtn");
+  if (mcpBtn) mcpBtn.textContent = tx("MCP / AI 接入", "MCP / AI Setup");
   const mktRef = document.getElementById("mktRefreshBtn");
   if (mktRef) mktRef.textContent = tx("刷新", "Refresh");
   const mktSearch = document.getElementById("mktSearchInp");
@@ -4973,9 +5433,15 @@ fetch(`${DATA_BASE}/data/latest.json?t=${Math.floor(Date.now() / 60000)}`)
     if (D.audio_duration_sec) document.getElementById("audioBtnTxt").textContent = `${tx("听早报", "Podcast")} ${fmtDur(D.audio_duration_sec)}`;
     applyUiLang(uiLang, false);
     setTimeout(() => refreshLiveQuotes(false), 600);
-    const evParam = new URLSearchParams(location.search).get("event");
-    const tickerParam = (new URLSearchParams(location.search).get("ticker") || "").trim().toUpperCase();
-    if (tickerParam) {
+    const qsBoot = new URLSearchParams(location.search);
+    const evParam = qsBoot.get("event");
+    const compareParam = (qsBoot.get("compare") || "").trim();
+    const rangeParam = (qsBoot.get("range") || "").trim();
+    const tickerParam = (qsBoot.get("ticker") || "").trim().toUpperCase();
+    if (compareParam) {
+      const syms = compareParam.split(",").map(s => s.trim()).filter(Boolean);
+      if (syms.length >= 2) setTimeout(() => openCompareModal(syms, rangeParam || "1Y"), 260);
+    } else if (tickerParam) {
       const mHit = (D.market_ticker || []).find(x => x.symbol.toUpperCase() === tickerParam)
         || customTickers.find(x => x.symbol.toUpperCase() === tickerParam)
         || { symbol: tickerParam, label: ASSET_EN_NAMES[tickerParam] || tickerParam, kind: "custom", decimals: 2 };
