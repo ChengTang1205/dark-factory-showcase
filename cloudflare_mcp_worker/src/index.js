@@ -12,6 +12,15 @@
 
 const PROTOCOL_VERSION = "2025-03-26";
 
+const CORE_ASSET_SYMS = new Set([
+  "^GSPC", "^IXIC", "^DJI", "^HSI", "3033.HK", "000001.SS", "000300.SS", "^N225", "^GDAXI",
+  "NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "TSM", "AVGO",
+  "0700.HK", "9988.HK", "3690.HK", "1810.HK", "1211.HK", "600519.SS", "300750.SZ", "PDD",
+  "^TNX", "^IRX", "^FVX", "^VIX", "DX-Y.NYB",
+  "GC=F", "CL=F", "BZ=F", "SI=F", "HG=F", "CNH=X", "EURUSD=X", "JPY=X",
+  "BTC-USD", "ETH-USD", "SOL-USD", "COIN", "MSTR", "IBIT",
+]);
+
 const VALID_CATS = [
   "all", "finance", "ai_tech", "ev_auto", "dev_sec", "startup", "world",
   "science", "crypto", "cn", "gadgets", "gaming", "health", "sports",
@@ -203,11 +212,16 @@ async function runTool(name, args, siteBase, quotesBase, env) {
     const q = String((args && args.query) || "").trim();
     if (!q) throw new Error("Missing required parameter: query");
     const data = await fetchQuotesJson(env, quotesBase, `/search?q=${encodeURIComponent(q)}`);
+    const items = (data.results || []).map((r) => ({
+      ...r,
+      interactive_chart_url: `${siteBase}/?ticker=${encodeURIComponent(r.symbol)}&lang=en`,
+    }));
     return {
       query: q,
-      count: (data.results || []).length,
-      results: data.results || [],
-      tip: "Pass any returned 'symbol' to get_asset_technicals for live price, technical indicators & matched news.",
+      count: items.length,
+      results: items,
+      interactive_terminal_url: `${siteBase}/?lang=en`,
+      tip: "Pass any returned 'symbol' to get_asset_technicals for live price, technical indicators & matched news, or open interactive_chart_url in a browser.",
     };
   }
 
@@ -217,10 +231,15 @@ async function runTool(name, args, siteBase, quotesBase, env) {
     const includeNews = args && args.include_news !== undefined ? Boolean(args.include_news) : true;
     const detail = await fetchQuotesJson(env, quotesBase, `/detail?symbol=${encodeURIComponent(sym)}`);
     const { series, ...summary } = detail;
+    const slug = sym.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const out = {
       ...summary,
       history_points_1y: Array.isArray(series) ? series.length : 0,
-      site_url: `${siteBase}/`,
+      interactive_chart_url: `${siteBase}/?ticker=${encodeURIComponent(sym)}&lang=en`,
+      ...(CORE_ASSET_SYMS.has(sym) && slug
+        ? { asset_seo_url: `${siteBase}/asset/${slug}.html` }
+        : { asset_directory_url: `${siteBase}/asset/` }),
+      site_url: `${siteBase}/?lang=en`,
     };
     if (includeNews) {
       try {
@@ -258,6 +277,9 @@ async function runTool(name, args, siteBase, quotesBase, env) {
       feeds_ok: latest.feeds_ok,
       category: cat,
       count: filtered.length,
+      interactive_brief_url: `${siteBase}/?lang=en`,
+      podcast_rss_url: `${siteBase}/podcast.xml`,
+      apple_podcasts_url: "https://podcasts.apple.com/hk/podcast/id6845326834",
       site_url: `${siteBase}/`,
       signals: filtered,
     };
@@ -278,6 +300,7 @@ async function runTool(name, args, siteBase, quotesBase, env) {
       query: q,
       expanded_terms: terms.slice(0, 8),
       matched: hits.length,
+      interactive_brief_url: `${siteBase}/?lang=en`,
       signals: hits,
     };
   }
@@ -306,6 +329,8 @@ async function runTool(name, args, siteBase, quotesBase, env) {
       market_ticker: liveQuotes,
       hot_entities: (latest.hot_entities || []).slice(0, 12),
       audio_brief_url: latest.audio_mp3 ? `${siteBase}/data/daily_brief.mp3` : null,
+      podcast_rss_url: `${siteBase}/podcast.xml`,
+      interactive_brief_url: `${siteBase}/?lang=en`,
       site_url: `${siteBase}/`,
     };
   }
@@ -340,6 +365,7 @@ async function runTool(name, args, siteBase, quotesBase, env) {
       date: latest.date,
       generated_at: latest.generated_at,
       upcoming_calendar: latest.upcoming_calendar || [],
+      interactive_brief_url: `${siteBase}/?lang=en`,
       site_url: `${siteBase}/`,
     };
   }

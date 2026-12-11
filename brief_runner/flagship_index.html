@@ -1139,6 +1139,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
         <span id="audioBtnTxt" class="hide-xs">听早报</span>
       </button>
+      <button type="button" class="btn" id="uiLangBtn" title="Switch UI Language (中 / EN)" style="min-width:44px;font-weight:700;">EN</button>
       <div class="settings-wrap" id="settingsWrap">
         <button type="button" class="btn" id="settingsBtn" aria-expanded="false" aria-controls="settingsPop" aria-label="阅读与外观设置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>
@@ -1403,6 +1404,7 @@
   <div class="site-footer-links">
     <a data-rel="daily/" href="./daily/" target="_blank" rel="noopener">每日归档</a>
     <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
+    <a data-rel="asset/" href="./asset/" target="_blank" rel="noopener">45 标的百科</a>
     <a data-rel="rss-featured.xml" href="./rss-featured.xml" target="_blank" rel="noopener">精选 RSS</a>
     <a data-rel="podcast.xml" href="./podcast.xml" target="_blank" rel="noopener">双人播客 RSS</a>
     <a href="https://glama.ai/mcp/connectors/io.github.ChengTang1205/signal-brief" target="_blank" rel="noopener">Glama MCP</a>
@@ -1596,6 +1598,48 @@ const CATS = [
   ["health", "健康长寿"], ["sports", "体育焦点"], ["saved", "收藏夹"],
 ];
 const CAT_LABEL = Object.fromEntries(CATS);
+
+// Bilingual CN/EN UI Dictionary (?lang=en or top-bar 中/EN toggle)
+const CAT_EN = {
+  all: "Top Stories", following: "Following", finance: "Macro & Finance", ai_tech: "AI & Tech",
+  ev_auto: "EV & Auto", dev_sec: "Dev & Sec", startup: "Startups", world: "World",
+  science: "Science", crypto: "Crypto", cn: "China Biz", gadgets: "Gadgets",
+  gaming: "Gaming", health: "Health", sports: "Sports", saved: "Saved",
+};
+const MKT_KIND_EN = {
+  index: "Indices", tech: "AI & Tech", cn_hk: "China & HK", rates: "Rates & Vol",
+  cmdty: "Commodities", fx: "FX", comm: "Commodities & FX", crypto: "Crypto", custom: "Watchlist",
+};
+const ASSET_EN_NAMES = {
+  "^GSPC": "S&P 500", "^IXIC": "Nasdaq", "^DJI": "Dow Jones", "^HSI": "Hang Seng",
+  "3033.HK": "HS Tech ETF", "000001.SS": "Shanghai Comp", "000300.SS": "CSI 300",
+  "^N225": "Nikkei 225", "^GDAXI": "DAX 40", "NVDA": "NVIDIA", "AAPL": "Apple",
+  "MSFT": "Microsoft", "GOOGL": "Alphabet", "AMZN": "Amazon", "META": "Meta",
+  "TSLA": "Tesla", "TSM": "TSMC", "AVGO": "Broadcom", "0700.HK": "Tencent",
+  "9988.HK": "Alibaba", "3690.HK": "Meituan", "1810.HK": "Xiaomi", "1211.HK": "BYD",
+  "600519.SS": "Moutai", "300750.SZ": "CATL", "PDD": "PDD Holdings",
+  "^TNX": "US 10Y Yield", "^IRX": "US 3M Bill", "^FVX": "US 5Y Yield",
+  "^VIX": "VIX Volatility", "DX-Y.NYB": "US Dollar Index", "GC=F": "Gold Futures",
+  "CL=F": "WTI Crude", "BZ=F": "Brent Crude", "SI=F": "Silver", "HG=F": "Copper",
+  "CNH=X": "USD/CNH", "EURUSD=X": "EUR/USD", "JPY=X": "USD/JPY",
+  "BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "SOL-USD": "Solana",
+  "COIN": "Coinbase", "MSTR": "Strategy", "IBIT": "BlackRock BTC ETF",
+};
+let uiLang = (() => {
+  try {
+    const qp = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
+    if (qp === "en" || qp === "zh") {
+      localStorage.setItem("sb_ui_lang", qp);
+      return qp;
+    }
+    return localStorage.getItem("sb_ui_lang") === "en" ? "en" : "zh";
+  } catch { return "zh"; }
+})();
+const isEn = () => uiLang === "en";
+const catName = (k) => (isEn() ? (CAT_EN[k] || CAT_LABEL[k] || k) : (CAT_LABEL[k] || k));
+const mktName = (m) => (isEn() ? (ASSET_EN_NAMES[m.symbol] || m.en_label || m.label || m.symbol) : (m.label || m.symbol));
+const mktKindName = (k) => (isEn() ? (MKT_KIND_EN[k] || "Global Markets") : (MKT_KIND_LABEL[k] || "全球行情"));
+const tx = (zh, en) => (isEn() ? en : zh);
 
 let D = null;
 let activeCat = "all";
@@ -1943,9 +1987,9 @@ function renderNav() {
   };
   evs.forEach(e => { counts[e.category] = (counts[e.category] || 0) + 1; });
   const nav = document.getElementById("catNav");
-  nav.innerHTML = CATS.map(([k, lbl]) => `
+  nav.innerHTML = CATS.map(([k]) => `
     <button type="button" data-cat="${k}" class="${activeCat === k ? "active" : ""}">
-      ${lbl}<span class="cnt mono">${counts[k] || 0}</span>
+      ${esc(catName(k))}<span class="cnt mono">${counts[k] || 0}</span>
     </button>
   `).join("");
   nav.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
@@ -1962,8 +2006,11 @@ function renderMustRead() {
   const strip = document.getElementById("mustStrip");
   strip.innerHTML = `
     <div class="must-label">
-      <strong>今日 5 大必读</strong>
-      <span class="mono">进度 ${doneCnt} / 5</span>
+      <strong>${tx("今日 5 大必读", "Today's Top 5")}</strong>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+        <span class="mono">${tx(`进度 ${doneCnt} / 5`, `${doneCnt} / 5 read`)}</span>
+        <button type="button" id="dailyPosterBtn" style="border:1px solid color-mix(in srgb,var(--brand) 38%,var(--rule));background:var(--surface);color:var(--brand);font-size:10.5px;font-weight:700;padding:1px 6px;cursor:pointer;line-height:1.45;" title="一键生成今日 1080px 报刊风早报长图">${tx("早报长图", "Daily Poster")}</button>
+      </div>
     </div>
     ${top5.map((ev, i) => {
       const done = readSet.has(ev.id);
@@ -1974,6 +2021,8 @@ function renderMustRead() {
     }).join("")}
   `;
   strip.querySelectorAll("[data-must-open]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.mustOpen, "brief")));
+  const pBtn = document.getElementById("dailyPosterBtn");
+  if (pBtn) pBtn.addEventListener("click", openDailyPoster);
 }
 
 const prevMktPrice = {};
@@ -2030,8 +2079,8 @@ function renderTapeAndMarket(isLiveTick = false) {
   tape.innerHTML = tapeItems.map(m => {
     const up = Number(m.pct || 0) >= 0;
     const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
-    return `<div class="tape-card" data-sym="${esc(m.symbol)}" title="点击查看「${esc(m.label)}」走势、技术面与相关新闻">
-      <div><div class="tape-name">${esc(m.label)}</div><div class="tape-price mono">${px}</div></div>
+    return `<div class="tape-card" data-sym="${esc(m.symbol)}" title="${esc(tx(`点击查看「${m.label}」走势、技术面与相关新闻`, `Open ${mktName(m)} chart, technicals & news`))}">
+      <div><div class="tape-name">${esc(mktName(m))}</div><div class="tape-price mono">${px}</div></div>
       ${sparkSvg(m.pct, m.spark)}
       <span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span>
     </div>`;
@@ -2047,7 +2096,7 @@ function renderTapeAndMarket(isLiveTick = false) {
   if (refBtn) refBtn.style.display = "inline-flex";
   const timeTxt = D._quotesLiveTime || (D.generated_at ? D.generated_at.slice(11, 16) : "LIVE");
   document.getElementById("mktTime").innerHTML = D._quotesLiveTime
-    ? `<span class="mkt-live-dot"></span>实时 ${esc(timeTxt)}`
+    ? `<span class="mkt-live-dot"></span>${tx("实时", "LIVE")} ${esc(timeTxt)}`
     : esc(timeTxt);
   const myCntEl = document.getElementById("mktMyCnt");
   if (myCntEl) myCntEl.textContent = String(customTickers.length);
@@ -2055,7 +2104,9 @@ function renderTapeAndMarket(isLiveTick = false) {
   if (myBtn) myBtn.classList.toggle("active", activeMktTab === "custom");
   document.querySelectorAll("#mktTabs button").forEach(x => x.classList.toggle("active", x.dataset.k === activeMktTab));
   const extraCount = customTickers.filter(c => !mkt.some(b => b.symbol === c.symbol)).length;
-  document.getElementById("mktCountLbl").textContent = extraCount > 0 ? `${mkt.length}+${extraCount} 标的` : `${mkt.length} 标的`;
+  document.getElementById("mktCountLbl").textContent = extraCount > 0
+    ? `${mkt.length}+${extraCount} ${tx("标的", "assets")}`
+    : `${mkt.length} ${tx("标的", "assets")}`;
 
   // Macro Pulse Micro-Strip (10Y-3M Yield Spread, VIX, Crypto Fear & Greed)
   const mp = D?.market_pulse || {};
@@ -2064,17 +2115,18 @@ function renderTapeAndMarket(isLiveTick = false) {
   if (mp.spread_10y_3m_bp !== undefined) {
     const sp = Number(mp.spread_10y_3m_bp);
     const col = sp < 0 ? "var(--down)" : "var(--ink)";
-    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">美债 10Y-3M</span><span class="mkt-pulse-v mono" style="color:${col};">${sp >= 0 ? "+" : ""}${sp.toFixed(1)}bp</span></div>`);
+    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">${tx("美债 10Y-3M", "US 10Y-3M")}</span><span class="mkt-pulse-v mono" style="color:${col};">${sp >= 0 ? "+" : ""}${sp.toFixed(1)}bp</span></div>`);
   }
   if (mp.vix !== undefined) {
     const vx = Number(mp.vix);
     const col = vx >= 25 ? "var(--down)" : (vx >= 18 ? "var(--warn)" : "var(--up)");
-    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">VIX 恐慌</span><span class="mkt-pulse-v mono" style="color:${col};">${vx.toFixed(2)}</span></div>`);
+    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">${tx("VIX 恐慌", "VIX Index")}</span><span class="mkt-pulse-v mono" style="color:${col};">${vx.toFixed(2)}</span></div>`);
   }
   if (mp.crypto_fng && mp.crypto_fng.value !== undefined) {
     const fv = Number(mp.crypto_fng.value);
     const col = fv <= 25 ? "var(--down)" : (fv >= 70 ? "var(--up)" : "var(--warn)");
-    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">加密情绪</span><span class="mkt-pulse-v mono" style="color:${col};">${fv} · ${esc(mp.crypto_fng.label || "")}</span></div>`);
+    const fngEn = fv <= 25 ? "Extreme Fear" : fv <= 45 ? "Fear" : fv <= 55 ? "Neutral" : fv <= 75 ? "Greed" : "Extreme Greed";
+    cells.push(`<div class="mkt-pulse-cell"><span class="mkt-pulse-k">${tx("加密情绪", "Crypto F&G")}</span><span class="mkt-pulse-v mono" style="color:${col};">${fv} · ${esc(isEn() ? fngEn : (mp.crypto_fng.label || ""))}</span></div>`);
   }
   if (cells.length) {
     pulseEl.style.display = "grid";
@@ -2135,8 +2187,8 @@ function renderTapeAndMarket(isLiveTick = false) {
       if (isLiveTick && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
         flashCls = m.price > prevMktPrice[m.symbol] ? "flash-up" : "flash-dn";
       }
-      return `<button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="点击查看「${esc(m.label)}」走势、技术面与相关新闻">
-        <div><span class="mkt-lbl">${esc(m.label)}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
+      return `<button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="${esc(tx(`点击查看「${m.label}」走势、技术面与相关新闻`, `Open ${mktName(m)} chart, technicals & news`))}">
+        <div><span class="mkt-lbl">${esc(mktName(m))}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
         <div class="mkt-right">
           ${sparkSvg(m.pct, m.spark)}
           <div>
@@ -2321,7 +2373,7 @@ function renderHeroAndFeed() {
           return `<article class="sub-card" data-open="${esc(ev.id)}">
             ${ev.image_url ? `<div class="sub-thumb-wrap"><img class="editorial-img" src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" /></div>` : ""}
             <div class="hero-meta" style="font-size:11.5px;">
-              <span class="cat-tag">${esc(CAT_LABEL[ev.category] || ev.category)}</span>
+              <span class="cat-tag">${esc(catName(ev.category))}</span>
               <span>·</span><span>${esc(ev.source)}</span>
               ${deepBadge(ev)}
               ${trendBadge(ev)}
@@ -2389,7 +2441,7 @@ function renderHeroAndFeed() {
           <div>
             <div class="story-meta">
               <div class="story-meta-l">
-                <span class="cat-tag">${esc(CAT_LABEL[ev.category] || ev.category)}</span>
+                <span class="cat-tag">${esc(catName(ev.category))}</span>
                 <span>·</span>
                 <strong style="color:var(--ink);">${esc(ev.source)}</strong>
                 <span class="mono">· ${fmtRel(ev.published_ts)}</span>
@@ -3320,7 +3372,7 @@ function renderAssetDetailSections(m, detail) {
   // Update header meta & verdict pill
   const exch = [detail.exchange, detail.currency].filter(Boolean).join(" · ");
   const metaEl = document.getElementById("assetMeta");
-  if (metaEl) metaEl.textContent = `${MKT_KIND_LABEL[m.kind] || "全球行情"} · ${m.symbol}${exch ? " · " + exch : ""}`;
+  if (metaEl) metaEl.textContent = `${mktKindName(m.kind)} · ${m.symbol}${exch ? " · " + exch : ""}`;
   const longEl = document.getElementById("assetLongName");
   if (longEl && detail.long_name && detail.long_name !== m.label) longEl.textContent = detail.long_name;
   const vEl = document.getElementById("assetVerdictSlot");
@@ -3582,14 +3634,14 @@ function openAssetSheet(m) {
   const tvUrl = getTradingViewUrl(m.symbol);
   const yhUrl = `https://finance.yahoo.com/quote/${encodeURIComponent(m.symbol)}/`;
 
-  document.getElementById("assetMeta").textContent = `${MKT_KIND_LABEL[m.kind] || "全球行情"} · ${m.symbol}`;
+  document.getElementById("assetMeta").textContent = `${mktKindName(m.kind)} · ${m.symbol}`;
   const body = document.getElementById("assetBody");
 
   const renderNewsRows = arr => arr.slice(0, 8).map(ev => {
     const d = dispEv(ev);
     return `<button type="button" class="asset-news-row" data-a-open="${esc(ev.id)}">
       <div class="asset-news-meta">
-        <span class="cat-tag">${esc(CAT_LABEL[ev.category] || ev.category)}</span>
+        <span class="cat-tag">${esc(catName(ev.category))}</span>
         <span>·</span>
         <strong style="color:var(--ink);">${esc(ev.source)}</strong>
         <span class="mono">· ${fmtRel(ev.published_ts)}</span>
@@ -3603,30 +3655,31 @@ function openAssetSheet(m) {
   body.innerHTML = `
     <div class="asset-hero">
       <div class="hero-meta" style="font-size:11.5px;">
-        <span class="cat-tag">${esc(MKT_KIND_LABEL[m.kind] || "全球行情")}</span>
+        <span class="cat-tag">${esc(mktKindName(m.kind))}</span>
         <span>·</span>
         <span class="mono" style="font-weight:700;color:var(--ink-2);">${esc(m.symbol)}</span>
       </div>
       <div class="asset-name-row">
-        <h2 class="asset-title">${esc(m.label)}</h2>
+        <h2 class="asset-title">${esc(mktName(m))}</h2>
         <span class="asset-long" id="assetLongName"></span>
       </div>
       <div class="asset-px-row">
-        <span class="asset-px mono" id="assetPxVal">${hasPx ? fmtPx(m.price, dec) : "加载中..."}</span>
+        <span class="asset-px mono" id="assetPxVal">${hasPx ? fmtPx(m.price, dec) : tx("加载中...", "Loading...")}</span>
         <span class="asset-pct-lg mono ${up ? "up" : "dn"}" id="assetPctVal" style="${hasPx ? "" : "display:none;"}">${up ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%</span>
         <span id="assetVerdictSlot"></span>
       </div>
       <div class="asset-acts">
-        <button type="button" class="btn primary" id="assetFilterBtn">筛选主栏新闻</button>
-        <button type="button" class="btn" id="assetPinBtn">${isPinned ? "已在自选行情" : "+ 加入自选行情"}</button>
-        <button type="button" class="btn" id="assetFollowBtn">${isWatched ? "已关注新闻" : "+ 关注新闻"}</button>
+        <button type="button" class="btn primary" id="assetFilterBtn">${tx("筛选主栏新闻", "Filter Feed")}</button>
+        <button type="button" class="btn" id="assetPinBtn">${isPinned ? tx("已在自选行情", "In Watchlist") : tx("+ 加入自选行情", "+ Watchlist")}</button>
+        <button type="button" class="btn" id="assetFollowBtn">${isWatched ? tx("已关注新闻", "Following") : tx("+ 关注新闻", "+ Follow News")}</button>
+        <button type="button" class="btn" id="assetShareBtn">${tx("分享标的链接", "Share Link")}</button>
         <a class="btn" href="${esc(tvUrl)}" target="_blank" rel="noopener">TradingView ↗</a>
-        <a class="btn" href="${esc(yhUrl)}" target="_blank" rel="noopener">Yahoo 财报 ↗</a>
+        <a class="btn" href="${esc(yhUrl)}" target="_blank" rel="noopener">${tx("Yahoo 财报 ↗", "Yahoo Finance ↗")}</a>
       </div>
     </div>
 
     <div class="asset-sec" id="assetChartSec">
-      <div class="asset-skel">正在加载 1 年走势与技术指标...</div>
+      <div class="asset-skel">${tx("正在加载 1 年走势与技术指标...", "Loading 1Y price history & technical indicators...")}</div>
     </div>
 
     <div class="asset-sec" id="assetRangeSec">
@@ -3666,6 +3719,19 @@ function openAssetSheet(m) {
   `;
 
   // Wire buttons
+  document.getElementById("assetShareBtn").addEventListener("click", async () => {
+    const shareU = new URL(location.origin + location.pathname);
+    shareU.searchParams.set("ticker", m.symbol);
+    if (isEn()) shareU.searchParams.set("lang", "en");
+    const link = shareU.href;
+    sbPulse("brief_share", "ticker:" + m.symbol);
+    try {
+      await navigator.clipboard.writeText(link);
+      toast(tx(`已复制「${m.label}」直达诊断链接`, `Copied direct link for ${m.symbol}`));
+    } catch {
+      window.prompt(tx("复制标的直达链接", "Copy ticker link"), link);
+    }
+  });
   document.getElementById("assetFilterBtn").addEventListener("click", () => {
     closeAssetSheet();
     linkMarketNews(m);
@@ -3948,6 +4014,160 @@ function openShareCard(ev, d, sp, permalink) {
     (ev.angles_zh ? `多源视角：${ev.angles_zh}\n` : "") +
     `阅读详情：${permalink}`;
   lastShareCard = { dataUrl, text: textSummary, url: permalink, filename: `信号早报-${(D?.date || "brief")}.png` };
+  document.getElementById("shareImg").src = dataUrl;
+  document.getElementById("shareMask").classList.add("open");
+}
+
+function openDailyPoster() {
+  if (!D || !(D.events || []).length) { toast(tx("早报数据加载中...", "Loading brief data...")); return; }
+  sbPulse("brief_share", "daily_poster");
+  const theme = document.documentElement.getAttribute("data-theme") || "yahoo";
+  const fontPref = document.documentElement.getAttribute("data-font") || "hei";
+  const isDark = theme === "dark";
+  const isPaper = theme === "paper";
+  const pal = isDark
+    ? { bg: "#141820", card: "#1B202A", ink: "#F8FAFC", ink2: "#D1D5DB", muted: "#9CA3AF", rule: "#2D3545", brand: "#60A5FA", up: "#34D399", dn: "#F87171" }
+    : isPaper
+      ? { bg: "#F4EFE6", card: "#FDFBF7", ink: "#141413", ink2: "#383530", muted: "#666057", rule: "#D8D0C0", brand: "#9F2016", up: "#15803D", dn: "#B91C1C" }
+      : { bg: "#FFFFFF", card: "#F6F8FA", ink: "#111827", ink2: "#374151", muted: "#6B7280", rule: "#E2E6EC", brand: "#0F4C81", up: "#0E7A4B", dn: "#C81E1E" };
+  const isCnColor = document.documentElement.getAttribute("data-mktcolor") === "cn";
+  const upCol = isCnColor ? pal.dn : pal.up;
+  const dnCol = isCnColor ? pal.up : pal.dn;
+  const fStack = fontPref === "song"
+    ? '"Songti SC", "STSong", "Noto Serif SC", Georgia, serif'
+    : '"PingFang SC", "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+
+  const W = 1080, pad = 64, innerW = W - pad * 2;
+  const dig = D.daily_digest || {};
+  const top5 = (D.events || []).slice(0, 5);
+  const keySyms = ["^GSPC", "^IXIC", "^HSI", "000001.SS", "GC=F", "BTC-USD"];
+  const mktMap = Object.fromEntries((D.market_ticker || []).map(x => [x.symbol, x]));
+  const keyMkt = keySyms.map(s => mktMap[s]).filter(Boolean);
+
+  const tmp = document.createElement("canvas").getContext("2d");
+  tmp.font = `800 36px ${fStack}`;
+  const hlText = dig.headline || tx("今日全球高信号热点早报", "Today's Top Global Finance & AI Signals");
+  const hlLines = wrapCanvasText(tmp, hlText, innerW - 36, 2);
+  tmp.font = `500 23px ${fStack}`;
+  const sumLines = dig.summary ? wrapCanvasText(tmp, dig.summary, innerW - 36, 4) : [];
+
+  const itemLayouts = top5.map((ev, idx) => {
+    const d = dispEv(ev);
+    tmp.font = `700 28px ${fStack}`;
+    const tLines = wrapCanvasText(tmp, d.title, innerW - 76, 2);
+    tmp.font = `500 22px ${fStack}`;
+    const impTxt = (!isEn() && ev.impact_zh) ? ev.impact_zh : (ev.snippet || ev.impact_zh || "");
+    const iLines = impTxt ? wrapCanvasText(tmp, impTxt, innerW - 76, 2) : [];
+    const h = 34 + tLines.length * 38 + (iLines.length ? iLines.length * 32 + 8 : 0) + 24;
+    return { idx, ev, tLines, iLines, h };
+  });
+
+  const digestBoxH = 44 + hlLines.length * 46 + (sumLines.length ? sumLines.length * 34 + 14 : 0) + 22;
+  const mktBoxH = keyMkt.length ? 168 : 0;
+  const itemsTotalH = itemLayouts.reduce((s, it) => s + it.h, 0);
+  const H = 175 + digestBoxH + 26 + (mktBoxH ? mktBoxH + 28 : 0) + 54 + itemsTotalH + 130;
+
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+
+  ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = pal.brand; ctx.fillRect(0, 0, W, 12);
+
+  // Masthead
+  let y = 76;
+  ctx.fillStyle = pal.brand;
+  ctx.font = `800 26px ${fStack}`;
+  ctx.fillText(tx("信号早报 · 每日精选长图", "SIGNAL BRIEF · DAILY BRIEFING"), pad, y);
+  ctx.textAlign = "right";
+  ctx.fillStyle = pal.muted;
+  ctx.font = `600 22px "JetBrains Mono", monospace`;
+  ctx.fillText(`${D.date || ""}  ·  ${D.feeds_ok || 116}/${D.feeds_total || 116} ${tx("源", "SOURCES")}`, W - pad, y);
+  ctx.textAlign = "left";
+  y += 22;
+  ctx.fillStyle = pal.ink; ctx.fillRect(pad, y, innerW, 2.5);
+  y += 30;
+
+  // Digest Box
+  ctx.fillStyle = pal.card; ctx.fillRect(pad, y, innerW, digestBoxH);
+  ctx.fillStyle = pal.brand; ctx.fillRect(pad, y, 6, digestBoxH);
+  ctx.fillStyle = pal.brand; ctx.font = `800 18px "JetBrains Mono", ${fStack}`;
+  ctx.fillText(tx("AI 主编总览 · DAILY HEADLINE", "EDITOR'S BRIEF · DAILY HEADLINE"), pad + 24, y + 32);
+  ctx.fillStyle = pal.ink; ctx.font = `800 36px ${fStack}`;
+  let ly = y + 76;
+  hlLines.forEach(ln => { ctx.fillText(ln, pad + 24, ly); ly += 46; });
+  if (sumLines.length) {
+    ly += 6;
+    ctx.fillStyle = pal.ink2; ctx.font = `500 23px ${fStack}`;
+    sumLines.forEach(ln => { ctx.fillText(ln, pad + 24, ly); ly += 34; });
+  }
+  y += digestBoxH + 26;
+
+  // Market Strip (3x2 grid)
+  if (keyMkt.length) {
+    const cols = 3, gap = 14, cw = Math.floor((innerW - gap * (cols - 1)) / cols), ch = 74;
+    keyMkt.forEach((m, i) => {
+      const r = Math.floor(i / cols), c = i % cols;
+      const bx = pad + c * (cw + gap), by = y + r * (ch + 12);
+      ctx.fillStyle = pal.card; ctx.fillRect(bx, by, cw, ch);
+      ctx.strokeStyle = pal.rule; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, cw, ch);
+      ctx.fillStyle = pal.muted; ctx.font = `700 19px ${fStack}`;
+      ctx.fillText(mktName(m), bx + 16, by + 28);
+      const up = Number(m.pct || 0) >= 0;
+      ctx.fillStyle = pal.ink; ctx.font = `700 22px "JetBrains Mono", monospace`;
+      ctx.fillText(fmtPx(m.price, m.decimals ?? 1), bx + 16, by + 58);
+      ctx.textAlign = "right";
+      ctx.fillStyle = up ? upCol : dnCol; ctx.font = `800 21px "JetBrains Mono", monospace`;
+      ctx.fillText(`${up ? "+" : ""}${Number(m.pct || 0).toFixed(2)}%`, bx + cw - 16, by + 58);
+      ctx.textAlign = "left";
+    });
+    y += mktBoxH + 28;
+  }
+
+  // Top 5 Must-Reads
+  ctx.fillStyle = pal.ink; ctx.font = `800 24px ${fStack}`;
+  ctx.fillText(tx("今日 5 大必读要闻", "TODAY'S TOP 5 MUST-READS"), pad, y + 22);
+  y += 42;
+  ctx.fillStyle = pal.rule; ctx.fillRect(pad, y, innerW, 1.5);
+  y += 14;
+
+  itemLayouts.forEach(it => {
+    const ev = it.ev;
+    ctx.fillStyle = pal.brand; ctx.font = `800 28px "JetBrains Mono", monospace`;
+    ctx.fillText(`0${it.idx + 1}`, pad, y + 32);
+    const metaStr = `${catName(ev.category)} · ${ev.source}` + ((ev.count || 1) >= 2 ? ` · ${ev.count}${tx("源交叉验证", " sources")}` : "");
+    ctx.fillStyle = pal.muted; ctx.font = `600 18px ${fStack}`;
+    ctx.fillText(metaStr, pad + 60, y + 18);
+    ctx.fillStyle = pal.ink; ctx.font = `700 28px ${fStack}`;
+    let iy = y + 52;
+    it.tLines.forEach(ln => { ctx.fillText(ln, pad + 60, iy); iy += 38; });
+    if (it.iLines.length) {
+      iy += 4;
+      ctx.fillStyle = pal.ink2; ctx.font = `500 22px ${fStack}`;
+      it.iLines.forEach(ln => { ctx.fillText(ln, pad + 60, iy); iy += 32; });
+    }
+    y += it.h;
+    ctx.fillStyle = pal.rule; ctx.fillRect(pad, y - 10, innerW, 1);
+  });
+
+  // Footer
+  const fy = H - 56;
+  ctx.fillStyle = pal.ink; ctx.fillRect(pad, fy - 42, innerW, 2);
+  ctx.fillStyle = pal.muted; ctx.font = `600 20px ${fStack}`;
+  ctx.fillText(tx("免登录免费阅读 · Apple Podcasts 搜索「信号早报」听双人播客", "Free · No Login · Live 45-Asset Markets & 7-Tool Remote MCP"), pad, fy);
+  ctx.textAlign = "right";
+  ctx.fillStyle = pal.brand; ctx.font = `800 22px "JetBrains Mono", monospace`;
+  ctx.fillText(location.host || "signal-brief-e8i.pages.dev", W - pad, fy);
+  ctx.textAlign = "left";
+
+  const dataUrl = cv.toDataURL("image/png");
+  const permalink = `${location.origin}${location.pathname}${isEn() ? "?lang=en" : ""}`;
+  const textLines = [
+    `【信号早报 ${D.date || ""}】${hlText}`,
+    ...top5.map((ev, i) => `${i + 1}. ${dispEv(ev).title}${ev.impact_zh ? `（${ev.impact_zh}）` : ""}`),
+    `完整交互版 & 45 全球实时行情：${permalink}`,
+  ];
+  lastShareCard = { dataUrl, text: textLines.join("\n"), url: permalink, filename: `信号早报-${D.date || "daily"}-长图.png` };
   document.getElementById("shareImg").src = dataUrl;
   document.getElementById("shareMask").classList.add("open");
 }
@@ -4529,6 +4749,85 @@ document.getElementById("copyMcpBtn").addEventListener("click", () => {
   toast("已复制公开 MCP 地址");
 });
 
+function applyUiLang(nextLang, persist = true) {
+  uiLang = nextLang === "en" ? "en" : "zh";
+  document.documentElement.lang = isEn() ? "en" : "zh-CN";
+  if (persist) {
+    try { localStorage.setItem("sb_ui_lang", uiLang); } catch {}
+  }
+  const btn = document.getElementById("uiLangBtn");
+  if (btn) btn.textContent = isEn() ? "中文" : "EN";
+
+  // Sync news display mode automatically when toggling UI language
+  const desiredTrans = isEn() ? "orig" : (localStorage.getItem("sb_trans_zh") || "bi");
+  if (!isEn() && transMode !== "orig") {
+    try { localStorage.setItem("sb_trans_zh", transMode); } catch {}
+  }
+  if (typeof applyTrans === "function" && transMode !== desiredTrans) {
+    applyTrans(desiredTrans);
+  }
+
+  // Update primary chrome labels cleanly
+  const brandEl = document.getElementById("brandHome");
+  if (brandEl) brandEl.innerHTML = `<span class="brand-rule"></span>${tx("信号早报", "Signal Brief")}`;
+  const searchInp = document.getElementById("searchInput");
+  if (searchInp) searchInp.placeholder = tx("搜索公司、实体（+必含 !排除，按 ⌘K 聚焦）", "Search tickers, entities (+must !exclude, ⌘K)");
+  const audioTxt = document.getElementById("audioBtnTxt");
+  if (audioTxt) {
+    const dur = D?.audio_duration_sec ? ` ${fmtDur(D.audio_duration_sec)}` : "";
+    audioTxt.textContent = `${tx("听早报", "Podcast")}${dur}`;
+  }
+  const setLbl = document.querySelector("#settingsBtn .hide-xs");
+  if (setLbl) setLbl.textContent = tx("设置", "Settings");
+  const subJump = document.getElementById("subJumpBtn");
+  if (subJump) subJump.textContent = tx("订阅", "Subscribe");
+
+  // Stream toolbar
+  const viewLabels = isEn() ? { stream: "Featured", wire: "Live Wire", bento: "Channels" } : { stream: "精选要闻", wire: "实时电报", bento: "分频看板" };
+  document.querySelectorAll("#viewSeg button").forEach(b => { if (viewLabels[b.dataset.v]) b.textContent = viewLabels[b.dataset.v]; });
+  const sortLabels = isEn() ? { signal: "Top Signal", time: "Latest" } : { signal: "热度精选", time: "最新发布" };
+  document.querySelectorAll("#sortSeg button").forEach(b => { if (sortLabels[b.dataset.s]) b.textContent = sortLabels[b.dataset.s]; });
+  const mChk = document.getElementById("multiChk");
+  if (mChk && mChk.parentElement) mChk.parentElement.lastChild.textContent = tx(" 仅多源验证", " Multi-Source");
+  const dChk = document.getElementById("deepChk");
+  if (dChk && dChk.parentElement) dChk.parentElement.lastChild.textContent = tx(" 仅深度长文", " Deep Reads");
+
+  // Right sidebar markets & cards
+  const mktCardTitle = document.querySelector("#mktCard .card-title");
+  if (mktCardTitle) mktCardTitle.textContent = tx("全球市场行情", "Global Markets");
+  const hmBtn = document.getElementById("mktHeatmapBtn");
+  if (hmBtn) hmBtn.textContent = tx("热力图", "Heatmap");
+  const mktRef = document.getElementById("mktRefreshBtn");
+  if (mktRef) mktRef.textContent = tx("刷新", "Refresh");
+  const mktSearch = document.getElementById("mktSearchInp");
+  if (mktSearch) mktSearch.placeholder = tx("搜股票/ETF，如 AMD、拼多多、601318", "Search stock/ETF: AMD, NVDA, 0700.HK");
+  const mktMyBtn = document.getElementById("mktMyBtn");
+  if (mktMyBtn) {
+    const cnt = customTickers.length;
+    mktMyBtn.innerHTML = `${tx("自选", "Watch")} <span class="mono" id="mktMyCnt">${cnt}</span>`;
+  }
+  const mktTabMap = isEn()
+    ? { index: "Indices", tech: "AI & Tech", cn_hk: "China & HK", rates: "Rates & Vol", cmdty: "Commodities", crypto: "Crypto" }
+    : { index: "全球股指", tech: "AI科技", cn_hk: "中港龙头", rates: "利率恐慌", cmdty: "大宗外汇", crypto: "加密资产" };
+  document.querySelectorAll("#mktTabs button").forEach(b => { if (mktTabMap[b.dataset.k]) b.textContent = mktTabMap[b.dataset.k]; });
+  const trendTitle = document.querySelector("#trendCard .card-title");
+  if (trendTitle) trendTitle.textContent = tx("风控温度与热议实体", "Risk Pulse & Hot Entities");
+  const calTitle = document.querySelector("#calCard .card-title");
+  if (calTitle) calTitle.textContent = tx("近期重磅催化日程", "Upcoming Macro Catalysts");
+  const subTitle = document.querySelector("#subCard .card-title");
+  if (subTitle) subTitle.textContent = tx("每日 08:00 晨报订阅", "Daily Morning Brief");
+
+  if (D) {
+    document.getElementById("brandStatus").textContent = `${D.feeds_ok}/${D.feeds_total} ${tx("源", "sources")} · ${D.generated_at}`;
+    renderAll();
+  }
+}
+
+document.getElementById("uiLangBtn").addEventListener("click", () => {
+  applyUiLang(isEn() ? "zh" : "en", true);
+  toast(isEn() ? "Switched to English UI" : "已切换为中文界面");
+});
+
 // Owner mute UI indicator + first-party pageview, 30s active engagement & outbound article click tracking
 (() => {
   const muteRow = document.getElementById("ownerMuteRow");
@@ -4660,12 +4959,18 @@ fetch(`${DATA_BASE}/data/latest.json?t=${Math.floor(Date.now() / 60000)}`)
   .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
   .then(async json => {
     D = json;
-    document.getElementById("brandStatus").textContent = `${D.feeds_ok}/${D.feeds_total} 源 · ${D.generated_at}`;
-    if (D.audio_duration_sec) document.getElementById("audioBtnTxt").textContent = `听早报 ${fmtDur(D.audio_duration_sec)}`;
-    renderAll();
+    document.getElementById("brandStatus").textContent = `${D.feeds_ok}/${D.feeds_total} ${tx("源", "sources")} · ${D.generated_at}`;
+    if (D.audio_duration_sec) document.getElementById("audioBtnTxt").textContent = `${tx("听早报", "Podcast")} ${fmtDur(D.audio_duration_sec)}`;
+    applyUiLang(uiLang, false);
     setTimeout(() => refreshLiveQuotes(false), 600);
     const evParam = new URLSearchParams(location.search).get("event");
-    if (evParam) {
+    const tickerParam = (new URLSearchParams(location.search).get("ticker") || "").trim().toUpperCase();
+    if (tickerParam) {
+      const mHit = (D.market_ticker || []).find(x => x.symbol.toUpperCase() === tickerParam)
+        || customTickers.find(x => x.symbol.toUpperCase() === tickerParam)
+        || { symbol: tickerParam, label: ASSET_EN_NAMES[tickerParam] || tickerParam, kind: "custom", decimals: 2 };
+      setTimeout(() => openAssetSheet(mHit), 250);
+    } else if (evParam) {
       if (findEv(evParam)) {
         openSheet(evParam, "brief");
       } else {

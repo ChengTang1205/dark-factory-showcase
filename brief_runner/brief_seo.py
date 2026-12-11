@@ -1,9 +1,12 @@
-"""Zero-dependency SEO Static Daily Edition, Topic Landing Page, Sitemap & Robots generator.
+"""Zero-dependency SEO Static Daily Edition, Topic, Asset & Sitemap/Robots generator.
 
 Generates crawler-friendly, zero-JS-required HTML5 + JSON-LD pages inside brief_app/:
   - daily/YYYY-MM-DD.html   (Permanent static daily brief archive for Google/Bing/Baidu indexing)
   - daily/index.html        (Archive directory linking all daily editions & 13 topics)
   - topic/{cat}.html        (13 keyword-rich static vertical landing pages)
+  - asset/index.html        (Global 45-asset directory grouped by sector)
+  - asset/{slug}.html       (45 static ticker landing pages linking into /?ticker=<SYM>)
+  - weekly/YYYY-Www.html    (Automated weekly milestone digest)
   - sitemap.xml             (Full XML sitemap referencing SITE_BASE_URL)
   - robots.txt              (Crawler directives + Sitemap location)
 """
@@ -13,9 +16,10 @@ from __future__ import annotations
 import html
 import json
 import os
+import re
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 DEFAULT_SITE_URL = "https://signal-brief-e8i.pages.dev"
 SUBSCRIBE_API_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/subscribe"
@@ -87,6 +91,193 @@ TOPIC_SEO_META: dict[str, dict[str, str]] = {
         "desc": "NBA、英超、欧冠、F1 赛车与国际顶级体育赛事战报与转会焦点。",
     },
 }
+
+
+ASSET_KIND_META: dict[str, tuple[str, str, str]] = {
+    "index": ("全球股指", "Global Indices", "finance"),
+    "tech": ("美股 AI 科技", "AI & Big Tech", "ai_tech"),
+    "cn_hk": ("中港核心龙头", "China & HK Leaders", "cn"),
+    "rates": ("利率与波动率", "Rates & Volatility", "finance"),
+    "cmdty": ("大宗商品", "Commodities", "finance"),
+    "fx": ("核心外汇", "Global FX", "finance"),
+    "crypto": ("加密与概念股", "Crypto & Digital Assets", "crypto"),
+}
+
+ASSET_EN_MAP: dict[str, str] = {
+    "^GSPC": "S&P 500",
+    "^IXIC": "Nasdaq Composite",
+    "^DJI": "Dow Jones",
+    "^HSI": "Hang Seng Index",
+    "3033.HK": "Hang Seng Tech ETF",
+    "000001.SS": "Shanghai Composite",
+    "000300.SS": "CSI 300",
+    "^N225": "Nikkei 225",
+    "^GDAXI": "DAX 40",
+    "NVDA": "NVIDIA",
+    "AAPL": "Apple",
+    "MSFT": "Microsoft",
+    "GOOGL": "Alphabet Google",
+    "AMZN": "Amazon",
+    "META": "Meta Platforms",
+    "TSLA": "Tesla",
+    "TSM": "TSMC",
+    "AVGO": "Broadcom",
+    "0700.HK": "Tencent",
+    "9988.HK": "Alibaba",
+    "3690.HK": "Meituan",
+    "1810.HK": "Xiaomi",
+    "1211.HK": "BYD",
+    "600519.SS": "Kweichow Moutai",
+    "300750.SZ": "CATL",
+    "PDD": "PDD Holdings",
+    "^TNX": "US 10Y Treasury Yield",
+    "^IRX": "US 3M Treasury Bill",
+    "^FVX": "US 5Y Treasury Yield",
+    "^VIX": "CBOE VIX Index",
+    "DX-Y.NYB": "US Dollar Index DXY",
+    "GC=F": "Gold Futures",
+    "CL=F": "WTI Crude Oil",
+    "BZ=F": "Brent Crude Oil",
+    "SI=F": "Silver Futures",
+    "HG=F": "Copper Futures",
+    "CNH=X": "USD/CNH",
+    "EURUSD=X": "EUR/USD",
+    "JPY=X": "USD/JPY",
+    "BTC-USD": "Bitcoin",
+    "ETH-USD": "Ethereum",
+    "SOL-USD": "Solana",
+    "COIN": "Coinbase",
+    "MSTR": "Strategy MicroStrategy",
+    "IBIT": "BlackRock Bitcoin ETF",
+}
+
+ASSET_SYNONYM_GROUPS: list[tuple[str, ...]] = [
+    ("英伟达", "nvidia", "nvda"),
+    ("苹果", "apple", "aapl"),
+    ("微软", "microsoft", "msft"),
+    ("谷歌", "alphabet", "google", "googl", "gemini"),
+    ("亚马逊", "amazon", "amzn", "aws"),
+    ("meta", "facebook", "扎克伯格"),
+    ("特斯拉", "tesla", "tsla", "马斯克", "musk"),
+    ("台积电", "tsmc", "tsm"),
+    ("博通", "broadcom", "avgo"),
+    ("腾讯", "tencent", "0700.hk"),
+    ("阿里", "阿里巴巴", "alibaba", "9988.hk", "baba"),
+    ("美团", "meituan", "3690.hk"),
+    ("小米", "xiaomi", "1810.hk"),
+    ("比亚迪", "byd", "1211.hk"),
+    ("茅台", "贵州茅台", "moutai", "600519"),
+    ("宁德时代", "宁德", "catl", "300750"),
+    ("拼多多", "pdd", "temu"),
+    ("比特币", "bitcoin", "btc", "ibit"),
+    ("以太坊", "ethereum", "eth"),
+    ("solana", "sol"),
+    ("coinbase", "coin"),
+    ("microstrategy", "strategy", "mstr"),
+    ("黄金", "gold", "xau"),
+    ("原油", "油价", "crude", "wti", "brent", "oil"),
+    ("白银", "silver"),
+    ("铜", "copper"),
+    ("美元", "dxy", "dollar"),
+    ("人民币", "离岸人民币", "cnh", "rmb", "yuan"),
+    ("日元", "yen", "jpy", "日本央行", "日经", "nikkei"),
+    ("欧元", "euro", "ecb", "eurusd"),
+    ("美债", "美联储", "fed", "treasury", "yield", "fomc"),
+    ("标普", "美股", "s&p", "wall street", "dow", "道琼斯", "纳斯达克", "nasdaq"),
+    ("恒生", "港股", "hang seng", "hong kong"),
+    ("a股", "上证", "沪深300", "csi 300", "shanghai"),
+    ("vix", "恐慌", "volatility"),
+]
+
+
+def _asset_slug(symbol: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(symbol or "").strip().lower()).strip("-")
+
+
+def _asset_search_terms(asset: dict) -> list[str]:
+    sym = str(asset.get("symbol") or "").strip()
+    label = str(asset.get("label") or "").strip()
+    q_val = str(asset.get("q") or "").strip()
+    en_name = ASSET_EN_MAP.get(sym, "")
+    raw_terms = [q_val, label, en_name, sym]
+    # Add clean base ticker for symbols like BTC-USD, 0700.HK, ^GSPC
+    clean_sym = re.sub(r"^[\^]", "", sym).split(".")[0].split("-")[0].split("=")[0]
+    if len(clean_sym) >= 3 and not clean_sym.isdigit():
+        raw_terms.append(clean_sym)
+    for token in re.split(r"[\s/·,，()（）]+", f"{q_val} {label} {en_name}"):
+        if len(token) >= 2:
+            raw_terms.append(token)
+    terms: set[str] = set()
+    for t in raw_terms:
+        tl = t.strip().lower()
+        if len(tl) >= 2:
+            terms.add(tl)
+    # Expand synonyms when a term matches any group
+    expanded = set(terms)
+    for grp in ASSET_SYNONYM_GROUPS:
+        if any(g in terms or any(g in t for t in terms if len(g) >= 2) for g in grp):
+            for g in grp:
+                if len(g) >= 2:
+                    expanded.add(g)
+    return sorted(expanded, key=len, reverse=True)
+
+
+def _match_asset_events(asset: dict, events: list[dict], limit: int = 12) -> tuple[list[dict], bool]:
+    terms = _asset_search_terms(asset)
+    scored: list[tuple[int, float, dict]] = []
+    seen_ids: set[str] = set()
+    for ev in events:
+        title_blob = " ".join(
+            [
+                str(ev.get("title_zh") or ""),
+                str(ev.get("title") or ""),
+                " ".join(str(x) for x in (ev.get("entities") or [])),
+            ]
+        ).lower()
+        body_blob = " ".join(
+            [
+                str(ev.get("impact_zh") or ""),
+                str(ev.get("snippet_zh") or ""),
+                str(ev.get("snippet") or ""),
+            ]
+        ).lower()
+        score = 0
+        for term in terms:
+            if term in title_blob:
+                score += 4
+            elif term in body_blob:
+                score += 1
+        if score > 0:
+            eid = str(ev.get("id") or ev.get("url") or ev.get("title") or "")
+            if eid not in seen_ids:
+                seen_ids.add(eid)
+                scored.append((score, float(ev.get("published_ts") or 0), ev))
+    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    matched = [ev for _, _, ev in scored[:limit]]
+    if len(matched) >= 3:
+        return matched, True
+    # Supplement with same-sector events so the page is always rich & useful
+    kind = str(asset.get("kind") or "index")
+    _, _, fallback_cat = ASSET_KIND_META.get(kind, ("全球行情", "Global Markets", "finance"))
+    fallback_cats = {fallback_cat, "finance"}
+    for ev in events:
+        if len(matched) >= limit:
+            break
+        eid = str(ev.get("id") or ev.get("url") or ev.get("title") or "")
+        if eid in seen_ids:
+            continue
+        if ev.get("category") in fallback_cats:
+            seen_ids.add(eid)
+            matched.append(ev)
+    return matched, bool(scored)
+
+
+def _fmt_asset_price(val: object, decimals: object = 2) -> str:
+    try:
+        dec = max(0, min(4, int(decimals if decimals is not None else 2)))
+        return f"{float(val):,.{dec}f}"
+    except Exception:
+        return "—"
 
 
 def get_site_base_url(explicit: str | None = None) -> str:
@@ -341,7 +532,9 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
             pct = float(m.get("pct", 0) or 0)
             cls = "mkt-up" if pct >= 0 else "mkt-dn"
             arr = "▲" if pct >= 0 else "▼"
-            boxes.append(f'<div class="mkt-box"><span>{_esc(m.get("label"))}</span><span class="{cls}">{arr}{abs(pct):.2f}%</span></div>')
+            slug = _asset_slug(str(m.get("symbol") or ""))
+            href = f"../asset/{slug}.html" if slug else "../asset/"
+            boxes.append(f'<a class="mkt-box" style="text-decoration:none;color:inherit;" href="{_esc(href)}"><span>{_esc(m.get("label"))}</span><span class="{cls}">{arr}{abs(pct):.2f}%</span></a>')
         mkt_html = '<div class="mkt-grid">' + "".join(boxes) + "</div>"
 
     cal_html = ""
@@ -386,6 +579,7 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
     <div class="nav-links">
       <a class="pill primary" href="../index.html">⚡ 实时交互版（含 AI 追问）</a>
       <a class="pill" href="./index.html">📚 往期日刊</a>
+      <a class="pill" href="../asset/index.html">📊 45 标的百科</a>
       <a class="pill" href="../rss.xml">📡 RSS</a>
       <a class="pill" href="../podcast.xml">🎙️ 播客</a>
     </div>
@@ -441,6 +635,7 @@ def _render_daily_index(editions: list[dict], site_base: str) -> str:
     <a class="brand" href="../index.html">⚡ 信号早报</a>
     <div class="nav-links">
       <a class="pill primary" href="../index.html">⚡ 打开实时交互版</a>
+      <a class="pill" href="../asset/index.html">📊 45 标的百科</a>
       <a class="pill" href="../rss.xml">📡 全站 RSS</a>
       <a class="pill" href="../podcast.xml">🎙️ 播客订阅</a>
     </div>
@@ -644,6 +839,7 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
     <div class="nav-links">
       <a class="pill primary" href="../index.html">⚡ 实时交互版（含 AI 总编）</a>
       <a class="pill" href="../daily/index.html">📚 每日归档</a>
+      <a class="pill" href="../asset/index.html">📊 45 标的百科</a>
       <a class="pill" href="../rss-featured.xml">📡 精选 RSS</a>
       <a class="pill" href="../podcast.xml">🎙️ 双人播客</a>
     </div>
@@ -679,6 +875,251 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
 </html>"""
 
 
+def _render_asset_page(asset: dict, payload: dict, all_assets: list[dict], site_base: str) -> str:
+    sym = str(asset.get("symbol") or "").strip()
+    slug = _asset_slug(sym)
+    label = str(asset.get("label") or sym).strip()
+    en_name = ASSET_EN_MAP.get(sym, "")
+    kind = str(asset.get("kind") or "index")
+    kind_zh, kind_en, topic_cat = ASSET_KIND_META.get(kind, ("全球行情", "Global Markets", "finance"))
+    date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
+    gen_at = str(payload.get("generated_at") or date_str)
+    feeds_total = int(payload.get("feeds_total") or 116)
+    price_str = _fmt_asset_price(asset.get("price"), asset.get("decimals", 2))
+    pct = float(asset.get("pct") or 0.0)
+    pct_cls = "mkt-up" if pct >= 0 else "mkt-dn"
+    pct_sign = "+" if pct >= 0 else ""
+    pct_str = f"{pct_sign}{pct:.2f}%"
+    canon = f"{site_base}/asset/{slug}.html"
+    og_img = f"{site_base}/og-cover.png?v={date_str}"
+    sym_q = quote(sym, safe="")
+    interactive_zh = f"../index.html?ticker={sym_q}"
+    interactive_en = f"../index.html?ticker={sym_q}&lang=en"
+    yh_url = f"https://finance.yahoo.com/quote/{sym_q}/"
+
+    name_combo = f"{label} ({en_name} · {sym})" if (en_name and en_name.lower() != label.lower()) else f"{label} ({sym})"
+    page_title = f"{name_combo} 今日实时行情、技术指标与全球新闻 | Signal Brief 信号早报"
+    desc_txt = (
+        f"{name_combo} 最新报价 {price_str}（当日 {pct_str}）。"
+        f"查看 MA20/MA50/MA200、RSI(14)、MACD 技术指标、52 周分位，以及来自全球 {feeds_total} 个中英文权威信源的相关要闻与影响分析。"
+    )
+
+    events = payload.get("events") or []
+    matched_events, has_direct = _match_asset_events(asset, events, limit=12)
+    section_title = (
+        f"今日与「{label}」直接相关的全球高信号新闻（{len(matched_events)} 篇）"
+        if has_direct
+        else f"「{kind_zh}」板块今日高信号相关动态（{len(matched_events)} 篇）"
+    )
+
+    same_kind_peers = [
+        a for a in all_assets
+        if str(a.get("symbol") or "") != sym and (
+            a.get("kind") == kind or (kind in ("cmdty", "fx") and a.get("kind") in ("cmdty", "fx"))
+        )
+    ]
+    peer_links = "".join(
+        f'<a class="mkt-box" style="text-decoration:none;color:inherit;" href="./{_esc(_asset_slug(str(p.get("symbol") or "")))}.html">'
+        f'<span><strong>{_esc(p.get("label"))}</strong> <span style="color:var(--muted);font-size:11px;">{_esc(p.get("symbol"))}</span></span>'
+        f'<span class="{"mkt-up" if float(p.get("pct") or 0) >= 0 else "mkt-dn"}">'
+        f'{"+" if float(p.get("pct") or 0) >= 0 else ""}{float(p.get("pct") or 0):.2f}%</span></a>'
+        for p in same_kind_peers[:12]
+    )
+
+    json_ld = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "name": page_title,
+            "description": desc_txt,
+            "url": canon,
+            "dateModified": gen_at,
+            "inLanguage": ["zh-CN", "en"],
+            "breadcrumb": {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Signal Brief 信号早报", "item": f"{site_base}/"},
+                    {"@type": "ListItem", "position": 2, "name": "45 全球核心标的百科", "item": f"{site_base}/asset/"},
+                    {"@type": "ListItem", "position": 3, "name": name_combo, "item": canon},
+                ],
+            },
+        },
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>{_esc(page_title)}</title>
+<meta name="description" content="{_esc(desc_txt[:180])}" />
+<link rel="canonical" href="{_esc(canon)}" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="{_esc(page_title)}" />
+<meta property="og:description" content="{_esc(desc_txt[:180])}" />
+<meta property="og:image" content="{_esc(og_img)}" />
+<meta property="og:url" content="{_esc(canon)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<script type="application/ld+json">{json_ld}</script>
+<style>{_SEO_CSS}
+.asset-snap {{ display:flex; flex-wrap:wrap; align-items:baseline; gap:14px; margin:14px 0 12px; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); }}
+.asset-px {{ font-size:28px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }}
+.asset-chg {{ font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; }}
+.cta-row {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="../index.html">⚡ 信号早报</a>
+    <div class="nav-links">
+      <a class="pill primary" href="{_esc(interactive_zh)}">📈 打开交互 K 线</a>
+      <a class="pill" href="./index.html">📊 全部 45 标的</a>
+      <a class="pill" href="../daily/index.html">📚 每日归档</a>
+      <a class="pill" href="../topic/{_esc(topic_cat)}.html">{_esc((TOPIC_SEO_META.get(topic_cat) or {}).get("name", "相关板块"))}</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-kicker">GLOBAL ASSET SIGNAL · {_esc(kind_zh)} · {_esc(kind_en)} · {_esc(sym)}</div>
+    <h1>{_esc(name_combo)} 实时行情与全球新闻</h1>
+    <div class="meta">更新时间：{_esc(gen_at)} (GMT+8) · 实时聚合全球 {feeds_total} 个中英文一手信源 · 免登录免费查看</div>
+    <div class="asset-snap">
+      <span class="asset-px">{_esc(price_str)}</span>
+      <span class="asset-chg {pct_cls}">{_esc(pct_str)}</span>
+      <span style="font-size:12.5px;color:var(--muted);">含 1M / 3M / 6M / YTD / 1Y / 3Y / 5Y / MAX 交互走势 + MA20/50/200 · RSI(14) · MACD 技术诊断</span>
+    </div>
+    <div class="cta-row">
+      <a class="pill primary" href="{_esc(interactive_zh)}">📊 打开 {_esc(label)} 交互 K 线 &amp; 技术面诊断 ↗</a>
+      <a class="pill" href="{_esc(interactive_en)}">🌐 Open Interactive Chart (English) ↗</a>
+      <a class="pill" href="{_esc(yh_url)}" target="_blank" rel="noopener noreferrer">Yahoo Finance ↗</a>
+    </div>
+  </section>
+
+  <main>
+    <h2 style="font-size:17px;margin:18px 0 12px;">{_esc(section_title)}</h2>
+    {_render_event_articles(matched_events, limit=12)}
+  </main>
+
+  <section class="cal-box">
+    <div style="font-weight:900;font-size:14.5px;margin-bottom:8px;">同板块核心标的快速切换（{_esc(kind_zh)}）</div>
+    <div class="mkt-grid">{peer_links}</div>
+  </section>
+
+  {_render_sub_cta(topic_cat, heading=f"📬 追踪「{label}」与全球核心资产 · 免费订阅每日 08:00 晨报")}
+
+  <footer>
+    <span>⚡ Signal Brief 信号早报 · 45 全球核心资产百科 · 支持 Remote MCP AI 工具直连</span>
+    <span><a href="../index.html">实时交互版</a> · <a href="./index.html">全部标的</a> · <a href="../sitemap.xml">Sitemap</a></span>
+  </footer>
+</div>
+</body>
+</html>"""
+
+
+def _render_asset_index(all_assets: list[dict], payload: dict, site_base: str) -> str:
+    date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
+    gen_at = str(payload.get("generated_at") or date_str)
+    canon = f"{site_base}/asset/"
+    og_img = f"{site_base}/og-cover.png?v={date_str}"
+
+    buckets: list[tuple[str, str, list[str]]] = [
+        ("全球核心股指", "Global Equity Indices", ["index"]),
+        ("美股 AI 与科技巨头", "US AI & Big Tech", ["tech"]),
+        ("中港核心龙头股", "China & Hong Kong Leaders", ["cn_hk"]),
+        ("美债利率与恐慌波动率", "US Rates & Volatility", ["rates"]),
+        ("大宗商品与全球外汇", "Commodities & FX", ["cmdty", "fx"]),
+        ("加密资产与概念股", "Crypto & Digital Assets", ["crypto"]),
+    ]
+
+    sections_html = []
+    for zh_t, en_t, kinds in buckets:
+        grp = [a for a in all_assets if a.get("kind") in kinds]
+        if not grp:
+            continue
+        boxes = []
+        for a in grp:
+            sym = str(a.get("symbol") or "")
+            slug = _asset_slug(sym)
+            en_name = ASSET_EN_MAP.get(sym, "")
+            px = _fmt_asset_price(a.get("price"), a.get("decimals", 2))
+            pct = float(a.get("pct") or 0.0)
+            cls = "mkt-up" if pct >= 0 else "mkt-dn"
+            sign = "+" if pct >= 0 else ""
+            sub_lbl = f"{sym}" + (f" · {en_name}" if en_name and en_name.lower() != str(a.get("label") or "").lower() else "")
+            boxes.append(
+                f'<a class="mkt-box" style="text-decoration:none;color:inherit;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;" href="./{_esc(slug)}.html">'
+                f'<div style="width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:6px;">'
+                f'<strong style="font-size:13.5px;">{_esc(a.get("label"))}</strong>'
+                f'<span class="{cls}" style="font-variant-numeric:tabular-nums;">{sign}{pct:.2f}%</span></div>'
+                f'<div style="width:100%;display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);">'
+                f'<span>{_esc(sub_lbl)}</span><span style="font-variant-numeric:tabular-nums;color:var(--text);font-weight:700;">{_esc(px)}</span></div></a>'
+            )
+        sections_html.append(
+            f'<section class="cal-box"><div style="font-weight:900;font-size:15px;margin-bottom:8px;">'
+            f'{_esc(zh_t)} <span style="font-weight:600;font-size:12px;color:var(--muted);">· {_esc(en_t)} ({len(grp)})</span></div>'
+            f'<div class="mkt-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">{"".join(boxes)}</div></section>'
+        )
+
+    json_ld = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"全球 {len(all_assets)} 大核心金融资产行情与新闻百科 | Signal Brief 信号早报",
+            "description": "一站查看标普500、纳斯达克、英伟达、苹果、微软、腾讯、阿里、茅台、宁德时代、黄金、原油、美债收益率与比特币实时行情、技术指标与全球一手新闻。",
+            "url": canon,
+            "dateModified": gen_at,
+        },
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>全球 {len(all_assets)} 大核心资产实时行情、技术面与新闻百科 | Signal Brief 信号早报</title>
+<meta name="description" content="免费查看全球 {len(all_assets)} 个核心股指、美股 AI 巨头、中港龙头（腾讯/阿里/茅台/宁德时代）、美债利率、黄金原油与比特币实时行情、技术指标与 116 源双语相关新闻。" />
+<link rel="canonical" href="{_esc(canon)}" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="全球 {len(all_assets)} 大核心资产实时行情与新闻百科 | 信号早报" />
+<meta property="og:image" content="{_esc(og_img)}" />
+<meta property="og:url" content="{_esc(canon)}" />
+<script type="application/ld+json">{json_ld}</script>
+<style>{_SEO_CSS}</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="../index.html">⚡ 信号早报</a>
+    <div class="nav-links">
+      <a class="pill primary" href="../index.html">⚡ 实时交互终端（支持任意全球标的搜索）</a>
+      <a class="pill" href="../index.html?lang=en">🌐 English UI</a>
+      <a class="pill" href="../daily/index.html">📚 每日归档</a>
+      <a class="pill" href="../weekly/index.html">📰 每周周刊</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-kicker">GLOBAL MARKETS DIRECTORY · {len(all_assets)} CORE ASSETS</div>
+    <h1>全球 {len(all_assets)} 大核心资产行情与新闻百科</h1>
+    <div class="meta">更新时间：{_esc(gen_at)} (GMT+8) · 点击任意标的查看今日匹配双语新闻，并一键直达交互 K 线（1M–MAX + MA/RSI/MACD 技术指标）</div>
+  </section>
+
+  <main>{"".join(sections_html)}</main>
+
+  {_render_sub_cta("finance", heading="📬 免费订阅每日 08:00 全球财经与科技早报")}
+
+  <footer>
+    <span>⚡ Signal Brief 信号早报 · 全球 116 源中英文财经与科技实时情报站</span>
+    <span><a href="../index.html">实时交互版</a> · <a href="../daily/index.html">每日归档</a> · <a href="../sitemap.xml">Sitemap</a></span>
+  </footer>
+</div>
+</body>
+</html>"""
+
+
 def write_seo_static_bundle(
     app_dir: Path,
     payload: dict,
@@ -686,14 +1127,16 @@ def write_seo_static_bundle(
     site_url: str | None = None,
     arch_dir: Path | None = None,
 ) -> dict[str, int]:
-    """Generate static daily editions, 13 topic landing pages, Weekly Digest, sitemap.xml & robots.txt."""
+    """Generate static daily editions, 13 topic pages, 45 asset pages, Weekly Digest, sitemap.xml & robots.txt."""
     site_base = get_site_base_url(site_url)
     daily_dir = app_dir / "daily"
     topic_dir = app_dir / "topic"
     weekly_dir = app_dir / "weekly"
+    asset_dir = app_dir / "asset"
     daily_dir.mkdir(parents=True, exist_ok=True)
     topic_dir.mkdir(parents=True, exist_ok=True)
     weekly_dir.mkdir(parents=True, exist_ok=True)
+    asset_dir.mkdir(parents=True, exist_ok=True)
 
     today_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
     arch_payloads: dict[str, dict] = {today_str: payload}
@@ -744,17 +1187,41 @@ def write_seo_static_bundle(
     (weekly_dir / f"{week_id}.html").write_text(weekly_html, encoding="utf-8")
     (weekly_dir / "index.html").write_text(weekly_html, encoding="utf-8")
 
+    # Generate 45 core asset static SEO landing pages (/asset/index.html + /asset/<slug>.html)
+    raw_assets = [a for a in (payload.get("market_ticker") or []) if isinstance(a, dict) and a.get("symbol")]
+    seen_slugs: set[str] = set()
+    unique_assets: list[dict] = []
+    for a in raw_assets:
+        sl = _asset_slug(str(a.get("symbol") or ""))
+        if not sl or sl in seen_slugs:
+            continue
+        seen_slugs.add(sl)
+        unique_assets.append(a)
+    asset_slugs: list[str] = []
+    for a in unique_assets:
+        sl = _asset_slug(str(a.get("symbol") or ""))
+        (asset_dir / f"{sl}.html").write_text(_render_asset_page(a, payload, unique_assets, site_base), encoding="utf-8")
+        asset_slugs.append(sl)
+    keep_asset_html = {f"{sl}.html" for sl in asset_slugs} | {"index.html"}
+    for old_asset_html in asset_dir.glob("*.html"):
+        if old_asset_html.name not in keep_asset_html:
+            old_asset_html.unlink(missing_ok=True)
+    (asset_dir / "index.html").write_text(_render_asset_index(unique_assets, payload, site_base), encoding="utf-8")
+
     # Generate sitemap.xml & robots.txt
     url_entries: list[tuple[str, str, str, str]] = [
         (f"{site_base}/", today_str, "hourly", "1.0"),
         (f"{site_base}/daily/", today_str, "daily", "0.9"),
         (f"{site_base}/weekly/", today_str, "weekly", "0.9"),
         (f"{site_base}/weekly/{week_id}.html", today_str, "weekly", "0.85"),
+        (f"{site_base}/asset/", today_str, "hourly", "0.9"),
     ]
     for dt in all_dates:
         url_entries.append((f"{site_base}/daily/{dt}.html", dt, "daily", "0.85"))
     for cat_id in TOPIC_SEO_META:
         url_entries.append((f"{site_base}/topic/{cat_id}.html", today_str, "hourly", "0.8"))
+    for sl in asset_slugs:
+        url_entries.append((f"{site_base}/asset/{sl}.html", today_str, "hourly", "0.8"))
     url_entries.append((f"{site_base}/rss.xml", today_str, "hourly", "0.6"))
     url_entries.append((f"{site_base}/rss-featured.xml", today_str, "hourly", "0.65"))
     url_entries.append((f"{site_base}/podcast.xml", today_str, "daily", "0.6"))
@@ -780,4 +1247,9 @@ def write_seo_static_bundle(
     )
     (app_dir / "robots.txt").write_text(robots_txt, encoding="utf-8")
 
-    return {"daily_pages": len(all_dates), "topic_pages": len(TOPIC_SEO_META), "sitemap_urls": len(url_entries)}
+    return {
+        "daily_pages": len(all_dates),
+        "topic_pages": len(TOPIC_SEO_META),
+        "asset_pages": len(asset_slugs),
+        "sitemap_urls": len(url_entries),
+    }
