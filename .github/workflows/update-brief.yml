@@ -147,20 +147,6 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy brief_app --project-name=signal-brief --branch=main --commit-dirty=true
 
-      - name: Ping IndexNow (Bing / DuckDuckGo / AI Search instant indexing)
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        env:
-          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}
-          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY || '' }}
-          GH_EVENT_NAME: ${{ github.event_name }}
-        run: |
-          MIN=$(date +%-M)
-          if [ "$GH_EVENT_NAME" != "schedule" ] || [ "$MIN" -lt 25 ]; then
-            python3 brief_runner/ping_indexnow.py --sitemap brief_app/sitemap.xml || true
-          else
-            echo "[indexnow] Skipping :30 half-hour slot to stay polite (hourly ping runs at :00)."
-          fi
-
       - name: Stage GitHub Pages artifact (showcase + standalone /app/ PWA)
         run: |
           mkdir -p _site/app
@@ -198,7 +184,9 @@ jobs:
       - uses: actions/checkout@v4
         if: needs.build.outputs.podcast_sha != ''
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            brief_runner
           persist-credentials: false
 
       - name: Verify public feed and latest two podcast recordings
@@ -207,3 +195,17 @@ jobs:
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}
           PODCAST_SHA: ${{ needs.build.outputs.podcast_sha }}
         run: python3 .github/scripts/verify_deployed_podcast.py "$SITE_BASE_URL" "$PODCAST_MEDIA_BASE_URL" "$PODCAST_SHA"
+
+      - name: Ping IndexNow (Bing / DuckDuckGo / AI Search instant indexing)
+        if: needs.build.outputs.podcast_sha != ''
+        env:
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}
+          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY || '' }}
+          GH_EVENT_NAME: ${{ github.event_name }}
+        run: |
+          MIN=$(date +%-M)
+          if [ "$GH_EVENT_NAME" != "schedule" ] || [ "$MIN" -lt 25 ]; then
+            python3 brief_runner/ping_indexnow.py --sitemap "$SITE_BASE_URL/sitemap.xml" || true
+          else
+            echo "[indexnow] Skipping :30 half-hour slot to stay polite (hourly ping runs at :00)."
+          fi

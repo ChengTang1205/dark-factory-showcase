@@ -21,23 +21,33 @@ from brief_seo import get_indexnow_key, get_site_base_url
 INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
 
 
-def extract_sitemap_urls(sitemap_path: Path, site_base: str, limit: int = 100) -> list[str]:
+def extract_sitemap_urls(sitemap_src: str, site_base: str, limit: int = 100) -> list[str]:
     host = urlparse(site_base).netloc
     urls: list[str] = []
-    if sitemap_path.exists():
+    xml_bytes = b""
+    if sitemap_src.startswith(("http://", "https://")):
         try:
-            tree = ET.parse(sitemap_path)
-            root = tree.getroot()
+            req = urllib.request.Request(sitemap_src, headers={"User-Agent": "SignalBrief-IndexNow/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                xml_bytes = resp.read()
+        except Exception as exc:
+            print(f"[indexnow] Failed to fetch {sitemap_src}: {exc}", file=sys.stderr)
+    else:
+        p = Path(sitemap_src)
+        if p.exists():
+            xml_bytes = p.read_bytes()
+    if xml_bytes:
+        try:
+            root = ET.fromstring(xml_bytes)
             for elem in root.iter():
                 if elem.tag.endswith("loc") and elem.text:
                     u = elem.text.strip()
                     if u and urlparse(u).netloc == host and not u.endswith(".xml"):
                         urls.append(u)
         except Exception as exc:
-            print(f"[indexnow] Failed to parse {sitemap_path}: {exc}", file=sys.stderr)
+            print(f"[indexnow] Failed to parse {sitemap_src}: {exc}", file=sys.stderr)
     if not urls:
         urls = [f"{site_base}/", f"{site_base}/asset/", f"{site_base}/daily/", f"{site_base}/weekly/"]
-    # Deduplicate preserving order
     deduped = list(dict.fromkeys(urls))
     return deduped[:limit]
 
@@ -84,7 +94,7 @@ def main() -> int:
 
     site_base = get_site_base_url(args.site_url or os.environ.get("SITE_BASE_URL"))
     key = get_indexnow_key(args.key or os.environ.get("INDEXNOW_KEY"))
-    urls = extract_sitemap_urls(Path(args.sitemap), site_base, limit=args.limit)
+    urls = extract_sitemap_urls(args.sitemap, site_base, limit=args.limit)
     status, msg = submit_indexnow(site_base, key, urls, dry_run=args.dry_run)
     print(f"[indexnow] POST {INDEXNOW_ENDPOINT} -> HTTP {status} | {len(urls)} URLs | {msg[:160]}")
     if args.strict and status not in (200, 202):
