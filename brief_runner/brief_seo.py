@@ -23,6 +23,14 @@ from urllib.parse import quote, urlparse
 
 DEFAULT_SITE_URL = "https://signal-brief-e8i.pages.dev"
 SUBSCRIBE_API_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/subscribe"
+MCP_ENDPOINT_URL = "https://signal-brief-mcp.signal-brief-ctang.workers.dev/mcp"
+DEFAULT_INDEXNOW_KEY = "sb9a4f2c8e1d7b3a6f5e0c2d8a4b7e1f"
+
+
+def get_indexnow_key(explicit: str | None = None) -> str:
+    raw = (explicit or os.environ.get("INDEXNOW_KEY", "") or DEFAULT_INDEXNOW_KEY).strip()
+    clean = re.sub(r"[^a-zA-Z0-9-]", "", raw)
+    return clean if len(clean) >= 8 else DEFAULT_INDEXNOW_KEY
 
 TOPIC_SEO_META: dict[str, dict[str, str]] = {
     "finance": {
@@ -1120,6 +1128,266 @@ def _render_asset_index(all_assets: list[dict], payload: dict, site_base: str) -
 </html>"""
 
 
+def _truncate_svg_text(text: str, max_units: int = 58) -> str:
+    """Truncate mixed CJK/ASCII text neatly by visual width units (CJK ~2, ASCII ~1)."""
+    out: list[str] = []
+    units = 0
+    for ch in str(text or "").strip():
+        w = 2 if ord(ch) > 127 else 1
+        if units + w > max_units:
+            return "".join(out).rstrip() + "…"
+        out.append(ch)
+        units += w
+    return "".join(out)
+
+
+def _render_pulse_svg(payload: dict, unique_assets: list[dict], site_base: str, *, dark: bool = False) -> str:
+    """Render a crisp 800x164 pure-vector editorial market & risk pulse SVG widget for READMEs/blogs."""
+    host = urlparse(site_base).netloc or "signal-brief-e8i.pages.dev"
+    gen_at = str(payload.get("generated_at") or payload.get("date") or "")[:16]
+    feeds_ok = int(payload.get("feeds_ok") or payload.get("feeds_total") or 116)
+    feeds_total = int(payload.get("feeds_total") or 116)
+    dig = payload.get("daily_digest") if isinstance(payload.get("daily_digest"), dict) else {}
+    headline = _truncate_svg_text(str(dig.get("headline") or "Global Finance, AI & Macro Real-Time Signal Terminal"), 68)
+    rp = payload.get("risk_pulse") if isinstance(payload.get("risk_pulse"), dict) else {}
+    risk_score = rp.get("score")
+    risk_lbl = f"RISK {int(risk_score)}/100" if isinstance(risk_score, (int, float)) else "LIVE PULSE"
+
+    pal = (
+        {
+            "bg": "#0F141D",
+            "card": "#171E2C",
+            "border": "#2A3448",
+            "ink": "#F8FAFC",
+            "ink2": "#CBD5E1",
+            "muted": "#94A3B8",
+            "brand": "#60A5FA",
+            "up": "#34D399",
+            "dn": "#F87171",
+            "pill_bg": "#1E293B",
+        }
+        if dark
+        else {
+            "bg": "#FFFFFF",
+            "card": "#F8FAFC",
+            "border": "#E2E8F0",
+            "ink": "#0F172A",
+            "ink2": "#334155",
+            "muted": "#64748B",
+            "brand": "#0F4C81",
+            "up": "#0E7A4B",
+            "dn": "#C81E1E",
+            "pill_bg": "#EFF6FF",
+        }
+    )
+
+    preferred_syms = ["^GSPC", "^IXIC", "^HSI", "NVDA", "BTC-USD"]
+    by_sym = {str(a.get("symbol") or ""): a for a in unique_assets}
+    tiles = [by_sym[s] for s in preferred_syms if s in by_sym]
+    for a in unique_assets:
+        if len(tiles) >= 5:
+            break
+        if a not in tiles:
+            tiles.append(a)
+    tiles = tiles[:5]
+
+    tile_svgs: list[str] = []
+    start_x = 20
+    tile_w = 146
+    gap = 7
+    tile_y = 76
+    tile_h = 56
+    for idx, a in enumerate(tiles):
+        x = start_x + idx * (tile_w + gap)
+        sym = str(a.get("symbol") or "")
+        name = ASSET_EN_MAP.get(sym) or str(a.get("label") or sym)
+        if name == "S&P 500":
+            short_n = "S&P 500"
+        elif name == "Nasdaq Composite":
+            short_n = "Nasdaq"
+        elif name == "Hang Seng Index":
+            short_n = "Hang Seng"
+        else:
+            short_n = _truncate_svg_text(name, 14)
+        px = _fmt_asset_price(a.get("price"), a.get("decimals", 2))
+        pct = float(a.get("pct") or 0.0)
+        pct_col = pal["up"] if pct >= 0 else pal["dn"]
+        pct_txt = f"{'+' if pct >= 0 else ''}{pct:.2f}%"
+        tile_svgs.append(
+            f'  <g transform="translate({x},{tile_y})">\n'
+            f'    <rect width="{tile_w}" height="{tile_h}" rx="6" fill="{pal["card"]}" stroke="{pal["border"]}" stroke-width="1"/>\n'
+            f'    <text x="10" y="20" font-size="11" font-weight="700" fill="{pal["muted"]}">{_esc(short_n)}</text>\n'
+            f'    <text x="10" y="42" font-size="13.5" font-weight="800" fill="{pal["ink"]}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">{_esc(px)}</text>\n'
+            f'    <text x="{tile_w - 10}" y="42" text-anchor="end" font-size="11.5" font-weight="800" fill="{pct_col}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">{_esc(pct_txt)}</text>\n'
+            f"  </g>"
+        )
+
+    tiles_block = "\n".join(tile_svgs)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="164" viewBox="0 0 800 164" role="img" aria-label="Signal Brief Live Global Markets &amp; AI Pulse">
+  <title>Signal Brief · Live Global Markets &amp; AI Pulse ({_esc(gen_at)})</title>
+  <style>
+    text {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif; }}
+  </style>
+  <rect x="0.5" y="0.5" width="799" height="163" rx="8" fill="{pal["bg"]}" stroke="{pal["border"]}" stroke-width="1"/>
+  <rect x="0" y="0" width="800" height="4" rx="2" fill="{pal["brand"]}"/>
+  <rect x="20" y="16" width="4" height="18" rx="1" fill="{pal["brand"]}"/>
+  <text x="31" y="30" font-size="14" font-weight="800" fill="{pal["ink"]}">SIGNAL BRIEF</text>
+  <text x="134" y="30" font-size="12" font-weight="600" fill="{pal["muted"]}">信号早报 · {feeds_ok}/{feeds_total} SOURCES · {_esc(gen_at)} GMT+8</text>
+  <rect x="676" y="14" width="104" height="22" rx="11" fill="{pal["pill_bg"]}" stroke="{pal["border"]}" stroke-width="1"/>
+  <text x="728" y="29" text-anchor="middle" font-size="10.5" font-weight="800" fill="{pal["brand"]}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">{_esc(risk_lbl)}</text>
+  <text x="20" y="58" font-size="13.5" font-weight="700" fill="{pal["ink2"]}">{_esc(headline)}</text>
+{tiles_block}
+  <text x="20" y="151" font-size="10.5" font-weight="600" fill="{pal["muted"]}">Free Live Bilingual Terminal · 45 Assets &amp; Technicals · Dual-Host AI Podcast · 7-Tool Remote MCP</text>
+  <text x="780" y="151" text-anchor="end" font-size="10.5" font-weight="800" fill="{pal["brand"]}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">{_esc(host)} ↗</text>
+</svg>
+"""
+
+
+def _render_widgets_index(payload: dict, site_base: str) -> str:
+    gen_at = str(payload.get("generated_at") or payload.get("date") or "")
+    canon = f"{site_base}/widgets/"
+    light_url = f"{site_base}/widgets/pulse.svg"
+    dark_url = f"{site_base}/widgets/pulse-dark.svg"
+    md_light = f"[![Signal Brief Live Pulse]({light_url})]({site_base}/?lang=en)"
+    md_dark = f"[![Signal Brief Live Pulse]({dark_url})]({site_base}/?lang=en)"
+    html_embed = f'<a href="{site_base}/" target="_blank" rel="noopener"><img src="{light_url}" alt="Signal Brief Live Global Markets &amp; AI Pulse" width="800" /></a>'
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>实时信号 SVG 嵌入挂件 | Signal Brief 信号早报</title>
+<meta name="description" content="免费嵌入每 30 分钟自动更新的全球市场行情与 AI 早报实时 SVG 挂件，支持 GitHub README、个人博客、Notion 与 Obsidian。" />
+<link rel="canonical" href="{_esc(canon)}" />
+<style>{_SEO_CSS}
+.w-card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 16px; margin-bottom: 16px; }}
+.w-preview {{ margin: 10px 0 12px; overflow-x: auto; }}
+.w-preview img {{ max-width: 100%; height: auto; display: block; border-radius: 8px; }}
+.code-box {{ background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; color: var(--text); }}
+.copy-btn {{ margin-top: 8px; cursor: pointer; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 800; font-size: 12.5px; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="../index.html">⚡ 信号早报</a>
+    <div class="nav-links">
+      <a class="pill primary" href="../index.html">⚡ 实时交互终端</a>
+      <a class="pill" href="../asset/index.html">📊 45 标的百科</a>
+      <a class="pill" href="../llms.txt">🤖 llms.txt</a>
+      <a class="pill" href="../daily/index.html">📚 每日归档</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-kicker">EMBEDDABLE LIVE SVG WIDGETS · UPDATED EVERY 30 MIN</div>
+    <h1>实时全球行情与早报 SVG 嵌入挂件</h1>
+    <div class="meta">最近更新：{_esc(gen_at)} (GMT+8) · 纯矢量 SVG，零 JS、免鉴权、自动刷新，直接粘贴进 GitHub README / 个人博客 / Notion / Obsidian</div>
+  </section>
+
+  <section class="w-card">
+    <div style="font-weight:900;font-size:15px;">浅色主题 · Light Editorial Card</div>
+    <div class="w-preview"><img src="./pulse.svg" alt="Signal Brief Light SVG Widget" /></div>
+    <div class="code-box" id="cLight">{_esc(md_light)}</div>
+    <button type="button" class="copy-btn" data-copy="cLight">复制 Markdown 代码</button>
+  </section>
+
+  <section class="w-card">
+    <div style="font-weight:900;font-size:15px;">暗夜主题 · Dark Terminal Card</div>
+    <div class="w-preview"><img src="./pulse-dark.svg" alt="Signal Brief Dark SVG Widget" /></div>
+    <div class="code-box" id="cDark">{_esc(md_dark)}</div>
+    <button type="button" class="copy-btn" data-copy="cDark">复制 Markdown 代码</button>
+  </section>
+
+  <section class="w-card">
+    <div style="font-weight:900;font-size:15px;">HTML 网站嵌入代码</div>
+    <div class="code-box" id="cHtml">{_esc(html_embed)}</div>
+    <button type="button" class="copy-btn" data-copy="cHtml">复制 HTML 代码</button>
+  </section>
+
+  <footer>
+    <span>⚡ Signal Brief 信号早报 · 每 30 分钟自动更新</span>
+    <span><a href="../index.html">返回首页</a> · <a href="../asset/index.html">45 标的百科</a> · <a href="../sitemap.xml">Sitemap</a></span>
+  </footer>
+</div>
+<script>
+document.querySelectorAll("[data-copy]").forEach(function(btn) {{
+  btn.addEventListener("click", function() {{
+    var el = document.getElementById(btn.getAttribute("data-copy"));
+    if (!el) return;
+    navigator.clipboard && navigator.clipboard.writeText(el.textContent || "");
+    var old = btn.textContent;
+    btn.textContent = "✅ 已复制";
+    setTimeout(function() {{ btn.textContent = old; }}, 1500);
+  }});
+}});
+</script>
+</body>
+</html>"""
+
+
+def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -> str:
+    """Generate an llmstxt.org compliant /llms.txt index for AI search engines and agents."""
+    date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
+    gen_at = str(payload.get("generated_at") or date_str)
+    feeds_total = int(payload.get("feeds_total") or 116)
+    dig = payload.get("daily_digest") if isinstance(payload.get("daily_digest"), dict) else {}
+    headline = str(dig.get("headline") or "").strip()
+
+    asset_lines = "\n".join(
+        f"- [{a.get('label')} ({ASSET_EN_MAP.get(str(a.get('symbol') or ''), a.get('symbol'))} · {a.get('symbol')})]({site_base}/asset/{_asset_slug(str(a.get('symbol') or ''))}.html): Live price {_fmt_asset_price(a.get('price'), a.get('decimals', 2))} ({'+' if float(a.get('pct') or 0) >= 0 else ''}{float(a.get('pct') or 0):.2f}%)"
+        for a in unique_assets[:20]
+    )
+    topic_lines = "\n".join(
+        f"- [{meta['short']}]({site_base}/topic/{cid}.html): {meta['desc']}"
+        for cid, meta in TOPIC_SEO_META.items()
+    )
+
+    return f"""# Signal Brief (信号早报)
+
+> Zero-server-cost, 30-minute real-time bilingual (CN/EN) global finance, macro & AI news terminal, 45-asset live market & technical indicators workbench, daily dual-host AI podcast, and 7-tool zero-auth Remote MCP server.
+
+- Last Updated: {gen_at} (GMT+8)
+- Sources Tracked: {feeds_total} curated Chinese & English first-hand feeds across 13 verticals
+- Today's Lead Headline: {headline}
+
+## Live Interactive Terminal
+- [Chinese Flagship UI]({site_base}/): Full interactive terminal with 116-source deduplicated news, Ground News cross-lingual bars, Semafor impact splits, 45-asset live quotes, Market Heatmap, and 1-click Daily Poster.
+- [English Interactive UI]({site_base}/?lang=en): Full English interface with live market quotes, interactive charts, and original English headlines.
+- [Direct Ticker Diagnostics Deep-Link]({site_base}/?ticker=NVDA&lang=en): Replace `NVDA` with any global stock, ETF, index, commodity, or crypto ticker (e.g., `0700.HK`, `600519.SS`, `BTC-USD`, `^GSPC`).
+
+## Public Zero-Auth Remote MCP Server (Streamable HTTP JSON-RPC 2.0)
+- Endpoint: {MCP_ENDPOINT_URL}
+- Official MCP Registry ID: `io.github.ChengTang1205/signal-brief`
+- Glama Connector (Grade A): https://glama.ai/mcp/connectors/io.github.ChengTang1205/signal-brief
+- Tools: `get_top_signals`, `search_signals`, `get_market_and_risk_pulse`, `search_market_ticker`, `get_asset_technicals`, `get_entity_timeline`, `get_catalyst_calendar`
+
+## Machine-Readable Feeds & Audio Podcast
+- [Live JSON Payload]({site_base}/data/latest.json): Full structured daily events, 45-asset quotes, risk pulse, hot entities & catalyst calendar.
+- [Featured High-Signal RSS]({site_base}/rss-featured.xml)
+- [Full Site RSS]({site_base}/rss.xml)
+- [Daily Dual-Host AI Podcast RSS]({site_base}/podcast.xml)
+- [Apple Podcasts Show](https://podcasts.apple.com/hk/podcast/id6845326834)
+- [Embeddable Live SVG Market Pulse Widgets]({site_base}/widgets/)
+
+## Static Archives & Directories
+- [45 Core Global Assets Directory]({site_base}/asset/)
+- [Daily Static Archives]({site_base}/daily/)
+- [Weekly Milestone Digest]({site_base}/weekly/)
+- [XML Sitemap]({site_base}/sitemap.xml)
+
+## Top Tracked Assets (Sample of 45 Static SEO Pages)
+{asset_lines}
+
+## 13 News Verticals
+{topic_lines}
+
+## Open Source
+- [GitHub Repository (MIT License)](https://github.com/ChengTang1205/signal-brief)
+"""
+
+
 def write_seo_static_bundle(
     app_dir: Path,
     payload: dict,
@@ -1127,16 +1395,18 @@ def write_seo_static_bundle(
     site_url: str | None = None,
     arch_dir: Path | None = None,
 ) -> dict[str, int]:
-    """Generate static daily editions, 13 topic pages, 45 asset pages, Weekly Digest, sitemap.xml & robots.txt."""
+    """Generate static daily editions, 13 topic pages, 45 asset pages, Weekly Digest, llms.txt, IndexNow key, SVG widgets, sitemap.xml & robots.txt."""
     site_base = get_site_base_url(site_url)
     daily_dir = app_dir / "daily"
     topic_dir = app_dir / "topic"
     weekly_dir = app_dir / "weekly"
     asset_dir = app_dir / "asset"
+    widgets_dir = app_dir / "widgets"
     daily_dir.mkdir(parents=True, exist_ok=True)
     topic_dir.mkdir(parents=True, exist_ok=True)
     weekly_dir.mkdir(parents=True, exist_ok=True)
     asset_dir.mkdir(parents=True, exist_ok=True)
+    widgets_dir.mkdir(parents=True, exist_ok=True)
 
     today_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
     arch_payloads: dict[str, dict] = {today_str: payload}
@@ -1208,6 +1478,16 @@ def write_seo_static_bundle(
             old_asset_html.unlink(missing_ok=True)
     (asset_dir / "index.html").write_text(_render_asset_index(unique_assets, payload, site_base), encoding="utf-8")
 
+    # Generate embeddable live SVG widgets (/widgets/pulse.svg, pulse-dark.svg, index.html)
+    (widgets_dir / "pulse.svg").write_text(_render_pulse_svg(payload, unique_assets, site_base, dark=False), encoding="utf-8")
+    (widgets_dir / "pulse-dark.svg").write_text(_render_pulse_svg(payload, unique_assets, site_base, dark=True), encoding="utf-8")
+    (widgets_dir / "index.html").write_text(_render_widgets_index(payload, site_base), encoding="utf-8")
+
+    # Generate /llms.txt (AI search & agent index) + public IndexNow verification key file
+    (app_dir / "llms.txt").write_text(_render_llms_txt(payload, unique_assets, site_base), encoding="utf-8")
+    indexnow_key = get_indexnow_key()
+    (app_dir / f"{indexnow_key}.txt").write_text(f"{indexnow_key}\n", encoding="utf-8")
+
     # Generate sitemap.xml & robots.txt
     url_entries: list[tuple[str, str, str, str]] = [
         (f"{site_base}/", today_str, "hourly", "1.0"),
@@ -1215,6 +1495,7 @@ def write_seo_static_bundle(
         (f"{site_base}/weekly/", today_str, "weekly", "0.9"),
         (f"{site_base}/weekly/{week_id}.html", today_str, "weekly", "0.85"),
         (f"{site_base}/asset/", today_str, "hourly", "0.9"),
+        (f"{site_base}/widgets/", today_str, "hourly", "0.75"),
     ]
     for dt in all_dates:
         url_entries.append((f"{site_base}/daily/{dt}.html", dt, "daily", "0.85"))
@@ -1225,6 +1506,7 @@ def write_seo_static_bundle(
     url_entries.append((f"{site_base}/rss.xml", today_str, "hourly", "0.6"))
     url_entries.append((f"{site_base}/rss-featured.xml", today_str, "hourly", "0.65"))
     url_entries.append((f"{site_base}/podcast.xml", today_str, "daily", "0.6"))
+    url_entries.append((f"{site_base}/llms.txt", today_str, "daily", "0.7"))
 
     sitemap_body = "\n".join(
         f"  <url><loc>{_esc(loc)}</loc><lastmod>{_esc(lm)}</lastmod><changefreq>{cf}</changefreq><priority>{pr}</priority></url>"

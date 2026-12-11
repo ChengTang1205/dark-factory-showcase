@@ -147,6 +147,20 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy brief_app --project-name=signal-brief --branch=main --commit-dirty=true
 
+      - name: Ping IndexNow (Bing / DuckDuckGo / AI Search instant indexing)
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        env:
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}
+          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY || '' }}
+          GH_EVENT_NAME: ${{ github.event_name }}
+        run: |
+          MIN=$(date +%-M)
+          if [ "$GH_EVENT_NAME" != "schedule" ] || [ "$MIN" -lt 25 ]; then
+            python3 brief_runner/ping_indexnow.py --sitemap brief_app/sitemap.xml || true
+          else
+            echo "[indexnow] Skipping :30 half-hour slot to stay polite (hourly ping runs at :00)."
+          fi
+
       - name: Stage GitHub Pages artifact (showcase + standalone /app/ PWA)
         run: |
           mkdir -p _site/app
