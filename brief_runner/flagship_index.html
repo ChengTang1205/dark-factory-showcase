@@ -1057,10 +1057,10 @@
     .hero-media { min-height: 210px; max-height: 280px; }
     /* Horizontal Swipeable Must-Read Strip (Keeps Hero Above Fold on Mobile/Tablet!) */
     .must-strip {
-      display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+      display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
     }
     .must-strip::-webkit-scrollbar { display: none; }
-    .must-label { flex-shrink: 0; min-width: 96px; padding: 8px 10px; }
+    .must-label { flex-shrink: 0; min-width: 112px; padding: 8px 10px; scroll-snap-align: start; position: sticky; left: 0; z-index: 2; }
     .must-item { flex: 0 0 232px; scroll-snap-align: start; border-bottom: none; padding: 8px 10px; }
   }
 
@@ -4047,17 +4047,17 @@ function openDailyPoster() {
   const tmp = document.createElement("canvas").getContext("2d");
   tmp.font = `800 36px ${fStack}`;
   const hlText = dig.headline || tx("今日全球高信号热点早报", "Today's Top Global Finance & AI Signals");
-  const hlLines = wrapCanvasText(tmp, hlText, innerW - 36, 2);
+  const hlLines = wrapLines(tmp, hlText, innerW - 36, 2);
   tmp.font = `500 23px ${fStack}`;
-  const sumLines = dig.summary ? wrapCanvasText(tmp, dig.summary, innerW - 36, 4) : [];
+  const sumLines = dig.summary ? wrapLines(tmp, dig.summary, innerW - 36, 4) : [];
 
   const itemLayouts = top5.map((ev, idx) => {
     const d = dispEv(ev);
     tmp.font = `700 28px ${fStack}`;
-    const tLines = wrapCanvasText(tmp, d.title, innerW - 76, 2);
+    const tLines = wrapLines(tmp, d.title, innerW - 76, 2);
     tmp.font = `500 22px ${fStack}`;
     const impTxt = (!isEn() && ev.impact_zh) ? ev.impact_zh : (ev.snippet || ev.impact_zh || "");
-    const iLines = impTxt ? wrapCanvasText(tmp, impTxt, innerW - 76, 2) : [];
+    const iLines = impTxt ? wrapLines(tmp, impTxt, innerW - 76, 2) : [];
     const h = 34 + tLines.length * 38 + (iLines.length ? iLines.length * 32 + 8 : 0) + 24;
     return { idx, ev, tLines, iLines, h };
   });
@@ -4772,6 +4772,12 @@ function applyUiLang(nextLang, persist = true) {
   if (brandEl) brandEl.innerHTML = `<span class="brand-rule"></span>${tx("信号早报", "Signal Brief")}`;
   const searchInp = document.getElementById("searchInput");
   if (searchInp) searchInp.placeholder = tx("搜索公司、实体（+必含 !排除，按 ⌘K 聚焦）", "Search tickers, entities (+must !exclude, ⌘K)");
+  const searchGo = document.getElementById("searchGoBtn");
+  if (searchGo) searchGo.setAttribute("aria-label", tx("搜索", "Search"));
+  const searchClr = document.getElementById("searchClearBtn");
+  if (searchClr) searchClr.setAttribute("aria-label", tx("清空搜索", "Clear search"));
+  const mktHintSpan = document.querySelector("#mktCard .mkt-hint span:last-child");
+  if (mktHintSpan) mktHintSpan.textContent = tx("点击标的看走势、技术面与新闻", "Click any asset for chart, technicals & news");
   const audioTxt = document.getElementById("audioBtnTxt");
   if (audioTxt) {
     const dur = D?.audio_duration_sec ? ` ${fmtDur(D.audio_duration_sec)}` : "";
@@ -4916,7 +4922,7 @@ async function refreshLiveQuotes(manual = false) {
   if (!manual && document.visibilityState === "hidden") return;
   quotesBusy = true;
   const btn = document.getElementById("mktRefreshBtn");
-  if (manual && btn) { btn.textContent = "刷新中"; btn.disabled = true; }
+  if (manual && btn) { btn.textContent = tx("刷新中", "Syncing"); btn.disabled = true; }
   try {
     const builtinSet = new Set((D.market_ticker || []).map(b => b.symbol));
     const extraSyms = customTickers.map(c => c.symbol).filter(s => !builtinSet.has(s)).slice(0, 15);
@@ -4943,7 +4949,7 @@ async function refreshLiveQuotes(manual = false) {
     if (manual) toast("实时行情暂不可达，已保留最近快照");
   } finally {
     quotesBusy = false;
-    if (btn) { btn.textContent = "刷新"; btn.disabled = false; }
+    if (btn) { btn.textContent = tx("刷新", "Refresh"); btn.disabled = false; }
   }
 }
 document.getElementById("mktRefreshBtn").addEventListener("click", () => refreshLiveQuotes(true));
