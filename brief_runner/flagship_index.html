@@ -637,10 +637,22 @@
   }
   .mkt-refresh-btn {
     border: 1px solid var(--rule); background: var(--surface); color: var(--muted);
-    border-radius: 3px; height: 22px; padding: 0 6px; font-size: 11px; font-weight: 600;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+    border-radius: 3px; height: 22px; padding: 0 7px; font-size: 11px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    white-space: nowrap; flex-shrink: 0; line-height: 1;
   }
   .mkt-refresh-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .mkt-tool-strip {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--rule); background: var(--surface-subtle);
+  }
+  .mkt-tool-btn {
+    border: none; background: transparent; color: var(--brand); font-size: 12px; font-weight: 700;
+    padding: 7px 8px; cursor: pointer; white-space: nowrap; display: inline-flex;
+    align-items: center; justify-content: center; gap: 5px; transition: background 0.14s, color 0.14s;
+  }
+  .mkt-tool-btn + .mkt-tool-btn { border-left: 1px solid var(--rule); }
+  .mkt-tool-btn:hover { background: var(--brand-soft); }
   .mkt-hint {
     padding: 6px 14px; border-top: 1px solid var(--rule); background: var(--surface-subtle);
     font-size: 11px; color: var(--muted); display: flex; justify-content: space-between;
@@ -1298,13 +1310,15 @@
     <!-- 1. Tabbed Global Market Watchlist (45 Assets x 6 Tabs + Macro Pulse) -->
     <section class="card" id="mktCard" style="display:none;">
       <div class="card-hd">
-        <h2 class="card-title">全球市场行情</h2>
-        <div style="display:flex;align-items:center;gap:5px;">
-          <span class="mono" style="font-size:11px;color:var(--muted);" id="mktTime">LIVE</span>
-          <button type="button" class="mkt-refresh-btn" id="mktCompareBtn" title="多股归一化收益对比（可分享 /?compare= 链接与导图）" style="color:var(--brand);border-color:color-mix(in srgb,var(--brand) 38%,var(--rule));font-weight:700;">对比</button>
-          <button type="button" class="mkt-refresh-btn" id="mktHeatmapBtn" title="打开 45 资产全市场热力图与涨跌榜" style="color:var(--brand);border-color:color-mix(in srgb,var(--brand) 38%,var(--rule));font-weight:700;">热力图</button>
+        <h2 class="card-title" style="white-space:nowrap;">全球市场行情</h2>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <span class="mono" style="font-size:11px;color:var(--muted);white-space:nowrap;" id="mktTime">LIVE</span>
           <button type="button" class="mkt-refresh-btn" id="mktRefreshBtn" title="刷新实时行情" style="display:none;">刷新</button>
         </div>
+      </div>
+      <div class="mkt-tool-strip">
+        <button type="button" class="mkt-tool-btn" id="mktCompareBtn" title="多股归一化收益对比（可分享 /?compare= 链接与导图）">多股收益对比</button>
+        <button type="button" class="mkt-tool-btn" id="mktHeatmapBtn" title="打开 45 资产全市场热力图与涨跌榜">全市场热力图</button>
       </div>
       <div class="mkt-search-wrap" id="mktSearchWrap">
         <div class="mkt-search-row">
@@ -5262,9 +5276,9 @@ function applyUiLang(nextLang, persist = true) {
   const mktCardTitle = document.querySelector("#mktCard .card-title");
   if (mktCardTitle) mktCardTitle.textContent = tx("全球市场行情", "Global Markets");
   const hmBtn = document.getElementById("mktHeatmapBtn");
-  if (hmBtn) hmBtn.textContent = tx("热力图", "Heatmap");
+  if (hmBtn) hmBtn.textContent = tx("全市场热力图", "Market Heatmap");
   const cmpBtn = document.getElementById("mktCompareBtn");
-  if (cmpBtn) cmpBtn.textContent = tx("对比", "Compare");
+  if (cmpBtn) cmpBtn.textContent = tx("多股收益对比", "Multi-Compare");
   const mcpBtn = document.getElementById("copyMcpBtn");
   if (mcpBtn) mcpBtn.textContent = tx("MCP / AI 接入", "MCP / AI Setup");
   const mktRef = document.getElementById("mktRefreshBtn");
