@@ -21,7 +21,7 @@ from brief_seo import get_indexnow_key, get_site_base_url
 INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
 
 
-def extract_sitemap_urls(sitemap_src: str, site_base: str, limit: int = 100) -> list[str]:
+def extract_sitemap_urls(sitemap_src: str, site_base: str, limit: int = 300) -> list[str]:
     host = urlparse(site_base).netloc
     urls: list[str] = []
     xml_bytes = b""
@@ -87,7 +87,7 @@ def main() -> int:
     ap.add_argument("--sitemap", default="brief_app/sitemap.xml", help="Path to generated sitemap.xml")
     ap.add_argument("--site-url", default="", help="Override SITE_BASE_URL")
     ap.add_argument("--key", default="", help="Override INDEXNOW_KEY")
-    ap.add_argument("--limit", type=int, default=100, help="Max URLs per batch")
+    ap.add_argument("--limit", type=int, default=300, help="Max URLs per batch")
     ap.add_argument("--dry-run", action="store_true", help="Print payload summary without sending HTTP request")
     ap.add_argument("--strict", action="store_true", help="Return non-zero exit code on HTTP failure")
     args = ap.parse_args()

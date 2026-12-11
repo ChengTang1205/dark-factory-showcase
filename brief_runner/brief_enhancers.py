@@ -2360,9 +2360,9 @@ def write_pwa_app_bundle(
     app_dir: Path,
     payload: dict,
     html_standalone: str,
-    keep_days: int = 7,
+    keep_days: int = 60,
 ) -> list[str]:
-    """Write standalone PWA App + decoupled JSON + 7-day rolling archive + OG PNG + RSS."""
+    """Write standalone PWA App + decoupled JSON + 60-day JSON / permanent HTML archive + OG PNG + RSS."""
     app_dir.mkdir(parents=True, exist_ok=True)
     data_dir = app_dir / "data"
     arch_dir = data_dir / "archive"

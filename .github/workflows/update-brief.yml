@@ -57,6 +57,9 @@ jobs:
             ~/.cache/daily_brief_market_cache.json
             ~/.cache/daily_brief_img_cache.json
             brief_app/data/archive
+            brief_app/daily
+            brief_app/en/daily
+            brief_app/og/daily
           key: daily-brief-state-${{ github.run_id }}
           restore-keys: |
             daily-brief-state-
@@ -111,6 +114,9 @@ jobs:
             ~/.cache/daily_brief_market_cache.json
             ~/.cache/daily_brief_img_cache.json
             brief_app/data/archive
+            brief_app/daily
+            brief_app/en/daily
+            brief_app/og/daily
           key: daily-brief-state-${{ github.run_id }}
 
       - name: Optional 08:30 Morning Push to Telegram (Text + MP3 Audio), Feishu & WeCom
