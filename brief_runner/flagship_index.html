@@ -1296,7 +1296,7 @@
         <h2 class="card-title">全球市场行情</h2>
         <div style="display:flex;align-items:center;gap:5px;">
           <span class="mono" style="font-size:11px;color:var(--muted);" id="mktTime">LIVE</span>
-          <button type="button" class="mkt-refresh-btn" id="mktHeatmapBtn" title="全市场热力一览与涨跌榜">热力</button>
+          <button type="button" class="mkt-refresh-btn" id="mktHeatmapBtn" title="打开 45 资产全市场热力图与涨跌榜" style="color:var(--brand);border-color:color-mix(in srgb,var(--brand) 38%,var(--rule));font-weight:700;">热力图</button>
           <button type="button" class="mkt-refresh-btn" id="mktRefreshBtn" title="刷新实时行情" style="display:none;">刷新</button>
         </div>
       </div>
@@ -1379,7 +1379,7 @@
     <section class="card" id="subCard">
       <div class="card-hd"><h2 class="card-title">每日 08:00 晨报订阅</h2></div>
       <div class="sub-body">
-        <div style="font-size:12.5px;color:var(--muted);">免费推送每日 5 大核心信号与双人音频链接，随时一键退订。</div>
+        <div style="font-size:12.5px;color:var(--muted);">登记邮箱加入每日 5 大核心信号晨报名单；期间支持一键订阅 RSS 与 Apple Podcasts 追更。</div>
         <form class="sub-form" id="subForm">
           <input type="email" id="subEmail" required placeholder="输入邮箱地址..." />
           <button type="submit" class="btn primary" id="subBtn">订阅</button>
@@ -1405,6 +1405,7 @@
     <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
     <a data-rel="rss-featured.xml" href="./rss-featured.xml" target="_blank" rel="noopener">精选 RSS</a>
     <a data-rel="podcast.xml" href="./podcast.xml" target="_blank" rel="noopener">双人播客 RSS</a>
+    <a href="https://glama.ai/mcp/connectors/io.github.ChengTang1205/signal-brief" target="_blank" rel="noopener">Glama MCP</a>
     <button type="button" id="kbdHelpBtn" style="border:none;background:none;padding:0;color:inherit;cursor:pointer;font-size:inherit;">快捷键 ?</button>
     <a href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener">GitHub 开源 ↗</a>
   </div>
@@ -4511,7 +4512,12 @@ document.getElementById("subForm").addEventListener("submit", async e => {
       body: JSON.stringify({ email, categories: ["all"] }),
     });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { sbPulse("subscribe_open", "submit"); msg.style.color = "var(--up)"; msg.textContent = j.message || "订阅成功，明早 08:00 准时送达。"; document.getElementById("subEmail").value = ""; }
+    if (r.ok) {
+      sbPulse("subscribe_open", "submit");
+      msg.style.color = "var(--up)";
+      msg.textContent = j.message || (j.delivery_ready === false ? "已登记进优先订阅名单！邮件发信通道上线后自动开启，期间可先订阅 RSS 或 Apple Podcasts。" : "订阅成功，明早 08:00 准时送达。");
+      document.getElementById("subEmail").value = "";
+    }
     else { msg.style.color = "var(--down)"; msg.textContent = j.error || "订阅失败，请稍后重试。"; }
   } catch { msg.style.color = "var(--down)"; msg.textContent = "网络异常，请稍后重试。"; }
   btn.disabled = false;

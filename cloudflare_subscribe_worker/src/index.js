@@ -439,8 +439,11 @@ export default {
             active_subscribers: activeCount,
             welcome_sent: welcomeQueued,
             delivery_ready: Boolean(env.RESEND_API_KEY),
-            message:
-              statusTag === "updated"
+            message: !env.RESEND_API_KEY
+              ? statusTag === "updated"
+                ? "已更新优先订阅偏好！邮件发信通道上线后将每日 08:00 自动送达，期间可先订阅 RSS 或 Apple Podcasts 追更。"
+                : "已登记进优先订阅名单！邮件发信通道上线后将自动开启每日 08:00 晨报，期间可先订阅 RSS 或 Apple Podcasts 追更。"
+              : statusTag === "updated"
                 ? "✅ 订阅偏好已更新！每日 08:00 (GMT+8) 准点送达。"
                 : "✅ 订阅成功！已登记每日 08:00 (GMT+8) 信号早报邮件晨报。",
           },

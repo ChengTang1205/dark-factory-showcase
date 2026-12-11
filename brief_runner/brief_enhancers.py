@@ -611,18 +611,38 @@ def merge_structured_calendar(today_iso: str, news_cal: list[dict] | None) -> li
             "event_id": "",
         })
     macro_items.sort(key=lambda x: (x["days_until"], x["title"]))
-    chosen = macro_items[:4]
+    chosen = macro_items[:5]
 
-    # Merge up to 3 non-duplicate breaking news catalysts
+    # Strict deterministic filter so past/concluded headlines never sneak into upcoming catalysts
+    past_re = re.compile(
+        r"(胜出|当选|落幕|已公布|公布后|加息后|升息后|降息后|重挫|暴跌|大跌|暴涨|收涨|收跌|"
+        r"被控|遇袭|袭击|身亡|辞职|变天|已落地|落地后|创下|创出|宣布裁员|达成协议|完成收购|获批|已通过|清仓)"
+    )
+    future_re = re.compile(
+        r"(财报|业绩|决议|议息|听证|投票|大会|峰会|上市|IPO|生效|截止|下架|解锁|公布|数据|发布会|"
+        r"将发布|将公布|将举行|即将|前瞻|窗口|earnings|summit|keynote|launch|release|vote|decision|fomc|cpi|nfp|pmi)",
+        re.I,
+    )
+    explicit_date_re = re.compile(r"(\d{1,2}[-/月]\d{1,2}|明日|明天|下周|本周[一二三四五六日]|周[一二三四五六日]|月底|年底|Q[1-4])")
+
+    # Merge up to 2 high-confidence non-duplicate forward-looking breaking catalysts
     macro_titles_low = " ".join(m["title"].lower() for m in chosen)
+    news_added = 0
     for item in (news_cal or []):
         if not isinstance(item, dict) or not item.get("title"):
             continue
-        t_low = str(item.get("title", "")).lower()
+        title_str = str(item.get("title", "")).strip()
+        date_str = str(item.get("date", "")).strip()
+        t_low = title_str.lower()
+        if past_re.search(title_str):
+            continue
+        if not (future_re.search(title_str) or explicit_date_re.search(date_str)):
+            continue
         if any(k in t_low and k in macro_titles_low for k in ("fomc", "美联储", "cpi", "非农", "欧洲央行", "日本央行", "pmi")):
             continue
         chosen.append(item)
-        if len(chosen) >= 7:
+        news_added += 1
+        if news_added >= 2 or len(chosen) >= 7:
             break
     return chosen
 
@@ -714,7 +734,7 @@ def _enrich_angles_and_calendar(
         if _CAL_TRIGGER_RE.search(f"{ev.get('title_zh') or ev.get('title', '')} {ev.get('title', '')}")
     ][:18]
     cal_fp = hashlib.sha256((today_str + "|" + "|".join(e["id"] for e in fwd_pool[:8])).encode("utf-8")).hexdigest()[:12]
-    cal_key = f"calv1_{today_str}_{cal_fp}"
+    cal_key = f"calv2_{today_str}_{cal_fp}"
     c_hit = cache.get(cal_key)
     if c_hit and isinstance(c_hit.get("items"), list) and c_hit["items"]:
         c_hit["ts"] = now
@@ -727,8 +747,8 @@ def _enrich_angles_and_calendar(
             for ev in fwd_pool
         ]
         sys_c = (
-            f"今天是 {today_str}。你是金融与科技日程编辑。请从以下实时新闻中提炼 5~6 个「即将发生或正在进行的关键催化事件」（如美联储议息、关键投票、财报/数据公布、产品发布、代币下架、大赛等），严禁编造新闻里没提到的日期。\n"
-            '只返回合法 JSON：{"items":[{"date":"如 本周/12-10/明日/近期","tag":"宏观|AI|加密|地缘|科技|体育","title":"≤24字事件名","impact":"≤32字看点","importance":"high|med","event_id":"对应方括号内的id"}]}。'
+            f"今天是 {today_str}。你是金融与科技日程编辑。请从以下新闻中仅提炼「尚未发生、即将到来的明确催化事件」（如即将举行的议息、财报发布、重要数据公布、产品发布会、投票、代币解锁/下架），严格排除已经发生或已有结果的新闻（如大选胜出、加息落地、暴跌重挫），严禁编造新闻里没提到的日期；若无明确未来事件可返回空数组。\n"
+            '只返回合法 JSON：{"items":[{"date":"如 12-15/明日/下周/本周五","tag":"宏观|AI|加密|地缘|科技|体育","title":"≤24字未来事件名","impact":"≤32字前瞻看点","importance":"high|med","event_id":"对应方括号内的id"}]}。'
         )
         body = json.dumps(
             {

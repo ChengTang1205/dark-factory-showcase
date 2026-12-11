@@ -323,13 +323,21 @@ export async function handleStatsData(request, env, url) {
       env.DB.prepare(
         `SELECT COUNT(*) AS cnt FROM subscribers WHERE status = 'active'`
       ).first(),
-      env.DB.prepare(
-        `SELECT
-           SUM(CASE WHEN first_day_cst >= ? THEN 1 ELSE 0 END) AS new_uv,
-           SUM(CASE WHEN first_day_cst < ? THEN 1 ELSE 0 END) AS returning_uv
-         FROM site_visitors
-         WHERE last_day_cst >= ?`
-      ).bind(startDay, startDay, startDay).first(),
+      rangeKey === "today"
+        ? env.DB.prepare(
+            `SELECT
+               SUM(CASE WHEN first_day_cst >= ? THEN 1 ELSE 0 END) AS new_uv,
+               SUM(CASE WHEN first_day_cst < ? THEN 1 ELSE 0 END) AS returning_uv
+             FROM site_visitors
+             WHERE last_day_cst >= ?`
+          ).bind(startDay, startDay, startDay).first()
+        : env.DB.prepare(
+            `SELECT
+               SUM(CASE WHEN first_day_cst >= ? AND visit_days <= 1 THEN 1 ELSE 0 END) AS new_uv,
+               SUM(CASE WHEN first_day_cst < ? OR visit_days >= 2 THEN 1 ELSE 0 END) AS returning_uv
+             FROM site_visitors
+             WHERE last_day_cst >= ?`
+          ).bind(startDay, startDay, startDay).first(),
       rangeKey === "today"
         ? env.DB.prepare(
             `SELECT hour_cst AS bucket,
