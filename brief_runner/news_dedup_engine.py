@@ -527,6 +527,39 @@ _MINIS = re.compile(r"(?<![a-z0-9])minis(?![a-z0-9])", re.I)
 _GOOGLE_BRAND = re.compile(r"(?<![a-z0-9])(?:google|gemini)(?![a-z0-9])|谷歌", re.I)
 
 
+# A publisher, launch event or repeated lead can dominate the similarity score.
+# These anchors only veto contradictory pairs. A shared product alone is never
+# enough to join two reports about different incidents.
+_PRODUCT_ANCHOR = re.compile(
+    r"(?<![a-z0-9])(?P<name>nano\s+banana|medgemma|gemini\s+transcribe|gemini\s+live|"
+    r"pixel(?:\s+watch)?|apple\s+(?:watch|pay|pencil|tv|music|vision)|app\s+store|"
+    r"airpods(?:\s+pro)?|iphone|ipad(?:os)?|macbook|ios|chatgpt|gpt|dall-e|"
+    r"claude\s+(?:code|opus|sonnet|haiku)|galaxy\s+[sz]|surface\s+(?:pro|laptop))"
+    r"(?:[\s\-‑–]*(?:series\s+)?(?P<version>\d+(?:\.\d+)*))?(?![a-z0-9])",
+    re.I,
+)
+_APPLE_PAY_INSTALLMENTS = re.compile(r"pay later|pay in \d|分期|先买后付", re.I)
+_APPLE_PAY_DEALS = re.compile(r"\d+\s*%\s*off|discount|折扣|满减", re.I)
+
+
+def _product_constraints(title: str) -> dict[str, str]:
+    match = _PRODUCT_ANCHOR.search(title)
+    if not match:
+        return {}
+    family = " ".join(match["name"].lower().split())
+    if family == "chatgpt":
+        family = "gpt"
+    constraints = {"product_family": family}
+    if match["version"]:
+        constraints["product_version"] = match["version"]
+    if family == "apple pay":
+        if _APPLE_PAY_INSTALLMENTS.search(title):
+            constraints["payment_feature"] = "installments"
+        elif _APPLE_PAY_DEALS.search(title):
+            constraints["payment_feature"] = "discount"
+    return constraints
+
+
 def _headline_subject(title: str) -> dict[str, str]:
     title = title.strip()
     revenue = _MONTHLY_REVENUE.match(title)
@@ -540,19 +573,21 @@ def _headline_subject(title: str) -> dict[str, str]:
         return {"quote": _ASSET_SYMBOLS.get(quote[1], quote[1])}
     image = bool(_IMAGE_TOOL.search(title))
     agent = bool(_WORK_AGENT.search(title))
+    subject = _product_constraints(title)
     if image != agent:
-        subject = {"product_kind": "image" if image else "work_agent"}
-        edition = _NANO_BANANA.search(title) if image else None
-        if edition:
-            subject["product_id"] = "nano-banana-" + "-".join(part.lower() for part in edition.groups() if part)
-        elif agent and _MINIS.search(title) and _GOOGLE_BRAND.search(title):
-            subject["product_id"] = "google-minis"
+        subject["product_kind"] = "image" if image else "work_agent"
+    edition = _NANO_BANANA.search(title)
+    if edition:
+        subject["product_id"] = "nano-banana-" + "-".join(part.lower() for part in edition.groups() if part)
+    elif agent and _MINIS.search(title) and _GOOGLE_BRAND.search(title):
+        subject["product_id"] = "google-minis"
+        subject["product_family"] = "google-minis"
+    if subject:
         if _PRODUCT_REVIEW.search(title):
             subject["product_story"] = "review"
         elif _PRODUCT_LAUNCH.search(title):
             subject["product_story"] = "launch"
-        return subject
-    return {}
+    return subject
 
 
 def _conflicting_subjects(left: dict[str, str], right: dict[str, str]) -> bool:

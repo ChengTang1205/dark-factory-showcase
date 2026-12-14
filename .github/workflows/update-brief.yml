@@ -37,8 +37,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Test brief generation and podcast archive behavior
-        run: python3 -m unittest discover -s tests
+        run: |
+          python3 -m unittest discover -s tests
+          node --test tests/*.test.mjs
 
       - name: Cache local EN->ZH CTranslate2 model (~79 MB) & pip
         uses: actions/cache@v4
@@ -93,7 +99,14 @@ jobs:
             --app-dir brief_app \
             -o brief-sample.html
 
+      - name: Check site assets before deployment
+        run: |
+          for file in index.html pulse.js qrcode.js sitemap.xml tools/index.html tools/dca-calculator/index.html builder/index.html lab/dedup/signal-brief-dedup.zip; do
+            test -s "brief_app/$file" || { echo "::error::Missing $file"; exit 1; }
+          done
+
       - name: Optional Real-Time Telegram Multi-Source Breaking Alert (every 30m if configured)
+        if: github.event_name != 'push'
         env:
           TZ: Asia/Shanghai
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}
@@ -120,6 +133,7 @@ jobs:
           key: daily-brief-state-${{ github.run_id }}
 
       - name: Optional 08:30 Morning Push to Telegram (Text + MP3 Audio), Feishu & WeCom
+        if: github.event_name != 'push'
         env:
           TZ: Asia/Shanghai
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}

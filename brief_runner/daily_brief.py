@@ -60,6 +60,7 @@ from brief_enhancers import (
     write_pwa_app_bundle,
 )
 from brief_ui import render_brief_html
+from translation_guard import guard_translation
 
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -1076,6 +1077,12 @@ def run_brief(
             for idx, zh_txt in tr_map.items():
                 obj, field = slots[idx]
                 obj[field] = post_polish_ct2_zh(zh_txt) if fb_engine == "local-ct2" else zh_txt
+
+            # Validate only newly translated titles after the summary is filled,
+            # so a rejected title also falls back to the original summary.
+            for obj, field in slots:
+                if field == "title_zh":
+                    guard_translation(obj)
 
         if ds_engine == "deepseek-cached" and fb_engine == "none":
             translate_engine = "deepseek-cached"

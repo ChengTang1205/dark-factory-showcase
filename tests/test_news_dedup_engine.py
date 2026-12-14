@@ -75,6 +75,31 @@ class ArchivedHeadlines(unittest.TestCase):
                 found = memberships([NewsItem("left", left, left), NewsItem("right", right, right)])
                 self.assertNotEqual(found["left"], found["right"])
 
+    def test_google_models_and_apple_products_with_shared_leads(self):
+        samples = [
+            ["Google’s Nano Banana 3 editing tools", "Google MedGemma 2 for health",
+             "Gemini Transcribe 1 & Live 1 from Google"],
+            ["AirPods 5 charging case deal", "Apple discounts AirPods Pro 3 and MacBook",
+             "Apple Watch Series 12 weekend discount"],
+            ["Google unveils Pixel 10", "Google unveils Pixel 11"],
+        ]
+        for titles in samples:
+            with self.subTest(titles=titles):
+                lead = "Highlights from the same company event this week. " * 4
+                found = memberships([NewsItem(str(i), title, lead) for i, title in enumerate(titles)])
+                self.assertEqual(len(set(found.values())), len(titles))
+
+    def test_apple_pay_installments_distinct_from_promotions(self):
+        lead = "Apple Pay adds new benefits and options when paying for purchases. " * 3
+        articles = [
+            NewsItem("first", "Apple Pay gets another way to buy now and pay later", lead),
+            NewsItem("second", "Apple Pay now lets you pay later with PayPal", lead),
+            NewsItem("deal", "Apple Pay gets you 35% off pizza this weekend", lead),
+        ]
+        found = memberships(articles)
+        self.assertEqual(found["first"], found["second"])
+        self.assertNotEqual(found["first"], found["deal"])
+
     def test_independent_coverage_of_terminated_spacex_merger(self):
         day = "2026-12-08"
         self.assertEqual(len({self.members[day][k] for k in self.ids(day, 2)}), 1)

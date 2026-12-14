@@ -22,6 +22,13 @@ const VALID_EVENTS = new Set([
   "article_click",
   "brief_share",
   "subscribe_open",
+  "outbound",
+  "mcp_modal_open",
+  "mcp_copy",
+  "asset_compare_modal",
+  "share_preview",
+  "watch_updates",
+  "tool_use",
 ]);
 
 const BOT_UA_RE =
@@ -156,7 +163,7 @@ export async function handlePulse(request, env, cors, allowedOrigins) {
     return new Response(null, { status: 400, headers: cors });
   }
 
-  const eventType = String(body.e || "pv").trim();
+  const eventType = String(body.event || body.e || "pv").trim();
   if (!VALID_EVENTS.has(eventType)) {
     return new Response(null, { status: 400, headers: cors });
   }
@@ -302,7 +309,16 @@ export async function handleStatsData(request, env, url) {
            COUNT(DISTINCT ${visitorExpr}) AS uv,
            COUNT(DISTINCT visitor_hash) AS ip_ua_uv,
            SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv,
-           SUM(CASE WHEN event_type NOT IN ('pv', 'engage') THEN 1 ELSE 0 END) AS actions
+           COUNT(DISTINCT CASE WHEN event_type IN ('outbound','article_click') AND target GLOB 'github_*'
+                              THEN ${visitorExpr} END) AS github_uv,
+          COUNT(DISTINCT CASE WHEN event_type IN ('outbound','article_click') AND target = 'github_template'
+                              THEN ${visitorExpr} END) AS template_uv,
+          COUNT(DISTINCT CASE WHEN event_type IN ('tool_use', 'asset_compare', 'asset_compare_modal', 'mcp_copy', 'watch_updates')
+                              THEN ${visitorExpr} END) AS tool_uv,
+          COUNT(DISTINCT CASE WHEN event_type = 'pv' AND utm_source IN
+                             ('ticker_share', 'daily_poster', 'story_share', 'compare_share', 'tools_share')
+                              THEN ${visitorExpr} END) AS share_uv,
+          SUM(CASE WHEN event_type NOT IN ('pv', 'engage') THEN 1 ELSE 0 END) AS actions
          FROM site_events
          WHERE day_cst >= ? AND is_bot = 0`
       ).bind(startDay).first(),
@@ -514,6 +530,10 @@ export async function handleStatsData(request, env, url) {
           pv_per_uv: uv > 0 ? Number((pv / uv).toFixed(2)) : 0,
           new_uv: Number(retBreakdownRow?.new_uv || 0),
           returning_uv: Number(retBreakdownRow?.returning_uv || 0),
+          github_uv: Number(summaryRow?.github_uv || 0),
+          template_uv: Number(summaryRow?.template_uv || 0),
+          tool_uv: Number(summaryRow?.tool_uv || 0),
+          share_uv: Number(summaryRow?.share_uv || 0),
           engaged_uv: engagedUv,
           engage_rate: uv > 0 ? Number(((engagedUv / uv) * 100).toFixed(1)) : 0,
           actions: Number(summaryRow?.actions || 0),
@@ -722,6 +742,15 @@ export async function handleStatsPage(request, env, url) {
 
   <div class="panel">
     <div class="panel-hd">
+      <span class="panel-title">分享与 GitHub 引流</span>
+      <span class="panel-sub">各项独立去重 · 跳转与 Star 分开统计</span>
+    </div>
+    <div class="chips" id="conversions"></div>
+    <div class="panel-sub" id="githubSnapshot"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hd">
       <span class="panel-title" id="chartTitle">今日分时独立访客 UV / 浏览 PV（北京时间 GMT+8）</span>
       <span class="panel-sub">深蓝柱：独立访客 UV · 浅灰线：页面浏览 PV</span>
     </div>
@@ -809,7 +838,14 @@ export async function handleStatsPage(request, env, url) {
     ai_ask: "发起 AI 追问",
     podcast_play: "播放双人播客",
     article_click: "点击阅读原文",
-    brief_share: "分享卡片 / 同步码",
+    brief_share: "复制分享内容 / 下载",
+    share_preview: "预览海报",
+    outbound: "前往 GitHub",
+    mcp_modal_open: "打开接入配置",
+    mcp_copy: "复制接入配置",
+    asset_compare_modal: "多标的对比",
+    watch_updates: "查看关注更新",
+    tool_use: "使用工具",
     subscribe_open: "打开邮件订阅",
   };
   const COUNTRY_MAP = {
@@ -818,6 +854,25 @@ export async function handleStatsPage(request, env, url) {
     CA: "加拿大", AU: "澳大利亚", FR: "法国", KR: "韩国", NL: "荷兰",
   };
   let curRange = "today";
+  async function showStarCount() {
+    const el = document.getElementById("githubSnapshot");
+    try {
+      const response = await fetch("https://api.github.com/repos/ChengTang1205/signal-brief", { referrerPolicy: "no-referrer" });
+      if (!response.ok) return;
+      const repo = await response.json();
+      const day = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+      el.textContent = "GitHub 现有 " + repo.stargazers_count + " Stars · " + repo.forks_count + " Forks";
+      const log = JSON.parse(localStorage.getItem("sb_star_history") || "{}");
+      log[day] = repo.stargazers_count;
+      const dates = Object.keys(log).sort().slice(-31);
+      if (dates.length > 1) {
+        const delta = log[day] - log[dates[0]];
+        el.textContent += " · 自本机 " + dates[0] + " 记录以来净增 " + delta;
+      }
+      localStorage.setItem("sb_star_history", JSON.stringify(Object.fromEntries(dates.map(key => [key, log[key]]))));
+    } catch { /* GitHub rate limits must not block the private dashboard. */ }
+  }
+  showStarCount();
 
   function esc(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -904,6 +959,12 @@ export async function handleStatsPage(request, env, url) {
       document.getElementById("kOnline").textContent = d.realtime.online_5m_uv;
       document.getElementById("kOnlineSub").textContent = "近 30 分钟活跃 " + d.realtime.online_30m_uv + " 人";
 
+      const metrics = [
+        ["分享带来", d.summary.share_uv], ["主动使用工具", d.summary.tool_uv],
+        ["前往 GitHub", d.summary.github_uv], ["打开自建模板", d.summary.template_uv],
+      ];
+      document.getElementById("conversions").innerHTML = metrics.map(([label, count]) =>
+        '<span class="chip">' + label + ' <strong>' + Number(count) + '</strong> 人</span>').join("");
       document.getElementById("kUv").textContent = d.summary.uv;
       document.getElementById("kUvSub").textContent =
         "新客 " + d.summary.new_uv + " · 回访 " + d.summary.returning_uv + " · 独立网络指纹 " + d.summary.ip_ua_uv;

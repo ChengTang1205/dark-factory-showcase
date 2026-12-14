@@ -31,6 +31,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from brief_seo import get_site_base_url, write_seo_static_bundle
+from site_config import inject_page_services, service_urls
+from translation_guard import guard_translation
 
 # High-frequency journalistic Traditional -> Simplified Chinese map
 _TRAD_CHARS = (
@@ -913,6 +915,23 @@ def translate_events_incremental_deepseek(
                     if ohit and ohit.get("t"):
                         o["title_zh"] = ohit["t"]
 
+    # Apply editorial corrections before the digest and before persisting any
+    # cached or newly generated translation. Never reuse a reversed comparison.
+    for ev in events:
+        for article in [ev, *ev.get("others", [])]:
+            before = article.get("title_zh"), article.get("snippet_zh")
+            guard_translation(article)
+            if before == (article.get("title_zh"), article.get("snippet_zh")):
+                continue
+            source = article["title"]
+            snippet = article.get("snippet") or ""
+            ck = _cache_key(source, snippet if snippet != source else "")
+            if not article.get("title_zh"):
+                cache.pop(ck, None)
+            elif ck in cache:
+                cache[ck]["t"] = article["title_zh"]
+                cache[ck]["s"] = article.get("snippet_zh", "")
+
     daily_digest = _deepseek_cn_impacts_and_digest(events, cache, key, base_url, model)
     daily_digest["calendar"] = _enrich_angles_and_calendar(events, cache, key, base_url, model)
     if key:
@@ -1070,13 +1089,13 @@ _PWA_MANIFEST = {
     ],
 }
 
-_PWA_SW_JS = """const CACHE = "signal-brief-shell-v2";
-const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+_PWA_SW_JS = """const CACHE = "signal-brief-shell-v3";
+const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./qrcode.js", "./pulse.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("signal-brief-shell-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
@@ -2394,9 +2413,14 @@ def write_pwa_app_bundle(
     _make_og_cover_png(app_dir / "og-cover.png", payload_with_dates)
     _make_podcast_cover_png(app_dir / "podcast-cover.png", feeds_total=int(payload_with_dates.get("feeds_total") or 116))
     (app_dir / "sw.js").write_text(_PWA_SW_JS, encoding="utf-8")
+    services = service_urls(site_base)
+    for script in ("qrcode.js", "pulse.js"):
+        shutil.copyfile(Path(__file__).with_name(script), app_dir / script)
     flagship_tpl = Path(__file__).resolve().parent / "flagship_index.html"
     if flagship_tpl.exists():
         flagship_html = flagship_tpl.read_text(encoding="utf-8").replace("__SITE_BASE_URL__", site_base)
+        for key, value in services.items():
+            flagship_html = flagship_html.replace(f"__SIGNAL_{key}__", value)
         (app_dir / "index.html").write_text(flagship_html, encoding="utf-8")
     else:
         (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
@@ -2431,32 +2455,7 @@ def write_pwa_app_bundle(
                 injected += 1
         print(f"[analytics] Injected Cloudflare Web Analytics beacon into {injected} HTML pages.")
 
-    pulse_url = os.environ.get(
-        "SIGNAL_PULSE_URL",
-        "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/pulse",
-    ).strip()
-    if pulse_url and pulse_url.startswith("https://"):
-        static_pulse_js = (
-            '\n<script>(function(){try{'
-            'var sp=new URLSearchParams(location.search),ov=sp.get("owner");'
-            'if(ov==="1")localStorage.setItem("sb_owner_mute","1");'
-            'else if(ov==="0")localStorage.removeItem("sb_owner_mute");'
-            'if(localStorage.getItem("sb_owner_mute")==="1")return;'
-            'var cid=localStorage.getItem("sb_cid");'
-            'if(!cid){var a=new Uint8Array(12);crypto.getRandomValues(a);cid=Array.from(a,function(b){return b.toString(16).padStart(2,"0");}).join("");localStorage.setItem("sb_cid",cid);}'
-            'var u=(sp.get("utm_source")||"").slice(0,40),url=' + json.dumps(pulse_url) + ';'
-            'var send=function(e){var b=JSON.stringify({e:e,p:location.pathname||"/",r:document.referrer||"",u:u,cid:cid,wd:navigator.webdriver?1:0});'
-            'if(!(navigator.sendBeacon&&navigator.sendBeacon(url,b)))fetch(url,{method:"POST",body:b,keepalive:true}).catch(function(){});};'
-            'send("pv");var s=0,tm=setInterval(function(){if(document.visibilityState==="visible"){s+=5;if(s>=30){send("engage");clearInterval(tm);}}},5000);'
-            '}catch(e){}})();</script>\n'
-        )
-        pulse_injected = 0
-        for html_file in app_dir.rglob("*.html"):
-            txt = html_file.read_text(encoding="utf-8")
-            if "sbPulse" not in txt and "/pulse" not in txt and "</body>" in txt:
-                html_file.write_text(txt.replace("</body>", f"{static_pulse_js}</body>", 1), encoding="utf-8")
-                pulse_injected += 1
-        print(f"[analytics] Injected first-party pulse beacon into {pulse_injected} static archive pages.")
+    inject_page_services(app_dir, services)
 
     gsc_token = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
     bing_token = os.environ.get("BING_SITE_VERIFICATION", "").strip()

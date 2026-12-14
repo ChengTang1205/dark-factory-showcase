@@ -214,7 +214,7 @@ async function runTool(name, args, siteBase, quotesBase, env) {
     const data = await fetchQuotesJson(env, quotesBase, `/search?q=${encodeURIComponent(q)}`);
     const items = (data.results || []).map((r) => ({
       ...r,
-      interactive_chart_url: `${siteBase}/?ticker=${encodeURIComponent(r.symbol)}&lang=en`,
+      interactive_chart_url: `${siteBase}/?ticker=${encodeURIComponent(r.symbol)}&lang=en&utm_source=mcp`,
     }));
     return {
       query: q,
@@ -235,7 +235,7 @@ async function runTool(name, args, siteBase, quotesBase, env) {
     const out = {
       ...summary,
       history_points_1y: Array.isArray(series) ? series.length : 0,
-      interactive_chart_url: `${siteBase}/?ticker=${encodeURIComponent(sym)}&lang=en`,
+      interactive_chart_url: `${siteBase}/?ticker=${encodeURIComponent(sym)}&lang=en&utm_source=mcp`,
       ...(CORE_ASSET_SYMS.has(sym) && slug
         ? { asset_seo_url: `${siteBase}/asset/${slug}.html` }
         : { asset_directory_url: `${siteBase}/asset/` }),

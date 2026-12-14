@@ -1,4 +1,6 @@
 import json
+import os
+from unittest.mock import patch
 import struct
 import sys
 import unittest
@@ -7,8 +9,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "brief_runner"))
-from brief_seo import ENTITY_SEO_META, write_seo_static_bundle
+from brief_seo import ENTITY_SEO_META, _asset_news_sections, _match_asset_events, write_seo_static_bundle
 from ping_indexnow import extract_sitemap_urls
+from brief_tools import write_tools
+from site_config import service_urls, inject_page_services
 
 
 class SeoGrowthTests(unittest.TestCase):
@@ -65,6 +69,57 @@ class SeoGrowthTests(unittest.TestCase):
             ],
         }
 
+    @patch.dict(os.environ, {}, clear=True)
+    def test_tools_and_analytics_are_isolated_on_project_pages(self):
+        site = "https://example.github.io/design-news"
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_tools(root, site)
+            inject_page_services(root, service_urls(site))
+            compare = root / "tools/stock-compare/index.html"
+            self.assertNotIn('id="compare"', compare.read_text())
+            self.assertNotIn("workers.dev", compare.read_text())
+            self.assertFalse(any(service_urls(site).values()))
+            os.environ.update(SIGNAL_QUOTES_BASE="https://quote.example/",
+                              SIGNAL_PULSE_URL="https://report.example/pulse")
+            write_tools(root, site)
+            inject_page_services(root, service_urls(site))
+            self.assertIn('action="../../"', compare.read_text())
+            self.assertIn('src="../../pulse.js" data-endpoint="https://report.example/pulse"', compare.read_text())
+            self.assertIn('window.SIGNAL_QUOTES_BASE="https://quote.example"', (root / "tools/dca-calculator/index.html").read_text())
+            os.environ["SIGNAL_QUOTES_BASE"] = 'https://example.org/"><script>'
+            with self.assertRaises(ValueError):
+                service_urls(site)
+
+    def test_direct_coverage_is_never_padded_with_sector_stories(self):
+        aapl = {"symbol": "AAPL", "label": "苹果", "kind": "tech"}
+        stories = [{"title": "Apple 发布新产品", "category": "ai_tech"}]
+        stories.extend({"title": f"其他科技新闻 {n}", "category": "ai_tech"} for n in range(13))
+        direct, context = _match_asset_events(aapl, stories)
+        self.assertEqual(direct, stories[:1])
+        self.assertEqual(context, stories[1:5])
+        for english, marker in [(False, "板块背景"), (True, "Related sector news")]:
+            html = _asset_news_sections(aapl, stories, "Apple", english=english)
+            headlines, background = html.split(marker)
+            self.assertEqual(headlines.count("<article"), 1)
+            self.assertIn("其他科技新闻", background)
+
+    def test_direct_coverage_uses_full_words_and_specific_names(self):
+        for symbol, unrelated, related in [
+            ("SI=F", "GB wins cross country silver", "Silver futures rise"),
+            ("GC=F", "Goldman Sachs 新研究揭示黄金秒数", "黄金期货上涨"),
+            ("BZ=F", "Brentford 布伦特福德击败富勒姆", "Brent crude drops"),
+            ("META", "Google checks metadata", "Meta推出新设备"),
+            ("ETH-USD", "A new method for weather forecasting", "鲸鱼买入ETH"),
+            ("SOL-USD", "Solar power surges", "Solana 开发者大会"),
+            ("MSTR", "Bitcoin trading strategy", "MicroStrategy buys Bitcoin"),
+            ("^GSPC", "美股收盘，道指涨幅扩大", "标普500指数上涨"),
+        ]:
+            with self.subTest(symbol=symbol):
+                asset = {"symbol": symbol, "q": "美股"}
+                direct, _ = _match_asset_events(asset, [{"title": unrelated}, {"title": related}])
+                self.assertEqual([e["title"] for e in direct], [related])
+
     def test_permanent_daily_archive_en_hreflang_og_entities_and_blog(self):
         with TemporaryDirectory() as tmp:
             app_dir = Path(tmp) / "app"
@@ -100,6 +155,15 @@ class SeoGrowthTests(unittest.TestCase):
             self.assertIn("/og/asset/nvda.png", en_nvda)
             self.assertTrue((app_dir / "en" / "daily" / "2026-12-11.html").exists())
 
+            for index in ("asset/index.html", "en/asset/index.html"):
+                directory = (app_dir / index).read_text(encoding="utf-8")
+                self.assertIn('id="assetFilter"', directory)
+                self.assertIn('data-search="NVDA 英伟达 NVIDIA', directory)
+            self.assertIn("加入候补名单", zh_nvda)
+            self.assertNotIn("准点送达", zh_nvda)
+            self.assertIn("../rss-ai_tech.xml", zh_nvda)
+            self.assertIn("../podcast.xml", zh_nvda)
+
             # 3. Dedicated 1200x630 PNG OG images valid
             for png_p in [app_dir / "og" / "asset" / "nvda.png", app_dir / "og" / "daily" / "2026-12-11.png"]:
                 raw = png_p.read_bytes()
@@ -130,6 +194,11 @@ class SeoGrowthTests(unittest.TestCase):
             self.assertIn(f"{site}/en/asset/nvda.html", locs)
             self.assertIn(f"{site}/entity/fed.html", locs)
             self.assertIn(f"{site}/blog/zero-cost-serverless-finance-terminal-en.html", locs)
+            for path in ("builder", "lab/dedup", "tools", "tools/compound-interest",
+                         "tools/dca-calculator", "tools/stock-compare", "compare/qqq-vs-voo",
+                         "compare/nvda-vs-tsm", "compare/nvda-vs-tsm-vs-avgo", "compare/0700-hk-vs-9988-hk"):
+                self.assertIn(f"{site}/{path}/", locs)
+                self.assertTrue((app_dir / path / "index.html").is_file())
             inow_urls = extract_sitemap_urls(str(sm_path), site)
             self.assertGreater(len(inow_urls), 50)
 

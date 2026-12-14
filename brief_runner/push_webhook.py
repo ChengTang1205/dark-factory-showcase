@@ -22,7 +22,6 @@ import uuid
 from pathlib import Path
 
 DEFAULT_SITE_URL = "https://signal-brief-e8i.pages.dev"
-PREVIEW_URL = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev/preview"
 
 
 def _site_base() -> str:
@@ -170,7 +169,8 @@ def build_telegram_morning_html(payload: dict, top_n: int = 8) -> tuple[str, dic
         for c in cal:
             parts.append(f"• <b>[{_esc(c.get('date', '近期'))} · {_esc(c.get('tag', '焦点'))}]</b> {_esc(c.get('title', ''))}")
 
-    parts.append(f"\n📡 {payload.get('feeds_ok', 102)} 源实时双语 · 站内 AI 流式追问 · 每日 08:00 邮件晨报")
+    if "feeds_ok" in payload:
+        parts.append(f"\n📡 本期信源 {int(payload['feeds_ok'])} 个")
     text = "\n".join(parts)[:3950]
 
     keyboard = {
@@ -178,9 +178,6 @@ def build_telegram_morning_html(payload: dict, top_n: int = 8) -> tuple[str, dic
             [
                 {"text": "⚡ 打开信号早报交互版", "url": f"{site}/"},
                 {"text": "📚 今日静态日刊", "url": f"{site}/daily/{date_str}.html" if date_str else f"{site}/daily/"},
-            ],
-            [
-                {"text": "📬 预览每日邮件晨报", "url": PREVIEW_URL},
             ],
         ]
     }
@@ -210,7 +207,7 @@ def build_telegram_breaking_html(ev: dict) -> tuple[str, dict]:
     keyboard = {
         "inline_keyboard": [
             [
-                {"text": "📖 站内速读 & AI 深度追问", "url": f"{site}/"},
+                {"text": "📖 阅读早报", "url": f"{site}/"},
                 {"text": "↗ 阅读原文", "url": url},
             ]
         ]
@@ -298,6 +295,9 @@ def main() -> int:
     wecom = os.environ.get("WECOM_WEBHOOK_URL", "").strip()
 
     if args.dry_run:
+        title, lines = build_digest_lines(payload)
+        print("=== DRY-RUN FEISHU / WECOM ===")
+        print(title, *lines, sep="\n")
         tg_html, tg_kb = build_telegram_morning_html(payload)
         print("=== DRY-RUN TELEGRAM MORNING HTML ===")
         print(tg_html[:1200])

@@ -256,11 +256,34 @@ async function fetchLatestBrief(env) {
   return await r.json();
 }
 
+function scheduledSubscriptionOrigin(env) {
+  // A cron trigger has no request URL from which to build unsubscribe links.
+  const configured = String(env.SUBSCRIBE_ORIGIN || env.SIGNAL_SUBSCRIBE_URL || "").trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === "https:" && !url.username && !url.password) return url.origin;
+    } catch {
+      return null;
+    }
+    return null;
+  }
+  const site = String(env.SITE_BASE_URL || "https://signal-brief-e8i.pages.dev").replace(/\/$/, "");
+  return site === "https://signal-brief-e8i.pages.dev"
+    ? "https://signal-brief-subscribe.signal-brief-ctang.workers.dev"
+    : null;
+}
+
 async function dispatchMorningDigest(env, workerOrigin, { force = false } = {}) {
   const apiKey = String(env.RESEND_API_KEY || "").trim();
   if (!apiKey) {
     console.log(JSON.stringify({ event: "digest_skipped", reason: "RESEND_API_KEY not set" }));
     return { ok: true, skipped: true, sent: 0, failed: 0, reason: "RESEND_API_KEY not configured" };
+  }
+  if (!workerOrigin) {
+    const reason = "Configure SIGNAL_SUBSCRIBE_URL or SUBSCRIBE_ORIGIN for scheduled email";
+    console.log(JSON.stringify({ event: "digest_skipped", reason }));
+    return { ok: true, skipped: true, sent: 0, failed: 0, reason };
   }
   const payload = await fetchLatestBrief(env);
   const dateStr = payload.date || new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
@@ -504,7 +527,7 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    const workerOrigin = "https://signal-brief-subscribe.signal-brief-ctang.workers.dev";
+    const workerOrigin = scheduledSubscriptionOrigin(env);
     ctx.waitUntil(
       Promise.all([
         dispatchMorningDigest(env, workerOrigin, { force: false }),
