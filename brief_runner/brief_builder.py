@@ -4,12 +4,18 @@ import html
 import json
 from pathlib import Path
 
+if __package__:
+    from .en_labels import SOURCES
+else:
+    from en_labels import SOURCES
+
 
 def write_builder(app_dir: Path, site_base: str) -> None:
     config = json.loads(Path(__file__).with_name("feeds.json").read_text(encoding="utf-8"))
     # A feed title or URL can contain HTML. Keep it inside the JSON script.
     encoded = json.dumps(config, ensure_ascii=False).replace("<", r"\u003c")
     page = _PAGE.replace("__BASE__", html.escape(site_base.rstrip("/"))).replace("__CONFIG__", encoded)
+    page = page.replace("__SOURCE_LABELS__", json.dumps(SOURCES, ensure_ascii=True))
     folder = app_dir / "builder"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.html").write_text(page, encoding="utf-8")
@@ -94,7 +100,7 @@ aside{position:sticky;top:12px;overflow-wrap:anywhere}
 <label><span data-en="Public feed URL">公开订阅地址</span><input id="url" type="url" placeholder="https://example.org/feed.xml" required></label>
 <div class="grid">
 <label><span data-en="Section">频道</span><select id="category"></select></label>
-<label><span data-en="Language">语言</span><select id="lang"><option value="zh">中文</option><option value="en">English</option></select></label>
+<label><span data-en="Language">语言</span><select id="lang"><option data-en="Chinese" value="zh">中文</option><option value="en">English</option></select></label>
 </div>
 <p data-en="Use public URLs only. The repository and generated site can expose feed URLs. The first build checks availability.">请仅添加公开链接。仓库与生成的网站会展示信源地址，首次构建时检查可用性。</p>
 <button data-en="Add source">添加信源</button>
@@ -137,6 +143,7 @@ aside{position:sticky;top:12px;overflow-wrap:anywhere}
 const el = id => document.getElementById(id);
 const config = JSON.parse(el("settings").textContent);
 const feeds = [...config.feeds];
+const sourceLabels = new Map(Object.entries(__SOURCE_LABELS__));
 const presets = [
   ["综合早报", "All topics", []],
   ["全球市场", "Markets", ["finance", "world", "cn"]],
@@ -187,7 +194,7 @@ function update() {
 }
 function matchingFeeds() {
   const query = el("find").value.trim().toLowerCase();
-  return feeds.filter(feed => (feed.name + " " + feed.category).toLowerCase().includes(query));
+  return feeds.filter(feed => (feed.name + " " + (sourceLabels.get(feed.name) || "") + " " + feed.category).toLowerCase().includes(query));
 }
 function renderSources() {
   el("sources").replaceChildren();
@@ -202,7 +209,7 @@ function renderSources() {
       preset = -1;
       update();
     };
-    label.append(box, feed.name);
+    label.append(box, english ? sourceLabels.get(feed.name) || feed.name : feed.name);
     el("sources").append(label);
   }
 }
@@ -224,6 +231,11 @@ function guide() {
 }
 function translate() {
   document.documentElement.lang = english ? "en" : "zh-CN";
+  document.title = english ? "Signal Brief Builder" : "自建早报配置器 · 信号早报";
+  el("find").placeholder = english ? "Search sources" : "搜索信源";
+  el("boost").placeholder = english ? "OpenAI, NVIDIA, robotics" : "OpenAI, NVIDIA, 机器人";
+  el("mute").placeholder = english ? "Giveaway, sales" : "Giveaway, 促销";
+  renderSources();
   el("language").textContent = english ? "中文" : "English";
   for (const node of document.querySelectorAll("[data-en]")) {
     if (!labels.has(node)) labels.set(node, node.textContent);
@@ -283,7 +295,6 @@ el("download").onclick = () => {
 el("delivery").onchange = guide;
 el("boost").oninput = update;
 el("mute").oninput = update;
-renderSources();
 translate();
 </script>
 </body>

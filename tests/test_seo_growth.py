@@ -94,7 +94,7 @@ class SeoGrowthTests(unittest.TestCase):
     def test_direct_coverage_is_never_padded_with_sector_stories(self):
         aapl = {"symbol": "AAPL", "label": "苹果", "kind": "tech"}
         stories = [{"title": "Apple 发布新产品", "category": "ai_tech"}]
-        stories.extend({"title": f"其他科技新闻 {n}", "category": "ai_tech"} for n in range(13))
+        stories.extend({"title": f"其他科技新闻 {n}", "title_en": f"Other tech news {n}", "category": "ai_tech"} for n in range(13))
         direct, context = _match_asset_events(aapl, stories)
         self.assertEqual(direct, stories[:1])
         self.assertEqual(context, stories[1:5])
@@ -102,7 +102,29 @@ class SeoGrowthTests(unittest.TestCase):
             html = _asset_news_sections(aapl, stories, "Apple", english=english)
             headlines, background = html.split(marker)
             self.assertEqual(headlines.count("<article"), 1)
-            self.assertIn("其他科技新闻", background)
+            self.assertIn("Other tech news" if english else "其他科技新闻", background)
+
+    def test_english_editions_use_translated_headlines_and_keep_source_links(self):
+        from brief_seo import _render_daily_page_en, _render_asset_page_en
+        story = dict(title="英伟达发布新产品", title_en="NVIDIA launches a new product",
+                     source="中文科技", source_en="Tech Today", snippet="测试", snippet_en="Launch details",
+                     category="ai_tech", url="https://example.org/zh", lang="zh")
+        native = dict(title="NVIDIA adds new features", title_zh="英伟达发布新功能",
+                      source="English News", category="ai_tech", lang="en")
+        old = dict(title="英伟达旧闻", lang="zh", source="中文媒体", url="https://example.org/old")
+        payload = dict(events=[story, native, old], date="2026-12-14")
+        site = "https://example.org"
+        daily = _render_daily_page_en(payload, [], site)
+        self.assertIn("<h1>NVIDIA launches a new product</h1>", daily)
+        stock = _render_asset_page_en({"symbol": "NVDA", "kind": "tech"}, payload, [], site)
+        for page in [daily, stock]:
+            self.assertIn("NVIDIA launches a new product", page)
+            self.assertIn("Tech Today", page)
+            self.assertIn("Launch details", page)
+            self.assertIn("NVIDIA adds new features", page)
+            self.assertIn("https://example.org/zh", page)
+            self.assertIn("https://example.org/old", page)
+            self.assertNotRegex(page, "[一-龥]")
 
     def test_direct_coverage_uses_full_words_and_specific_names(self):
         for symbol, unrelated, related in [

@@ -1029,6 +1029,7 @@ def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
                     {
                         "title": ej["title"],
                         "title_zh": ej.get("title_zh", ""),
+                        **({"snippet": ej.get("snippet", "")} if ej.get("lang") == "en" else {}),
                         "source": ej["source"],
                         "url": ej["url"],
                         "published_ts": ej.get("published_ts", 0),

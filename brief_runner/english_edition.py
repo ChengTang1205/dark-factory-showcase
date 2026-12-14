@@ -1,0 +1,258 @@
+"""Enrich the English edition at build time. Never replace the original report."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+from zipfile import ZipFile
+
+if __package__:
+    from .en_labels import english_source, ENTITIES, SOURCES
+else:
+    from en_labels import english_source, ENTITIES, SOURCES
+
+
+_CHINESE = re.compile(r"[\u3400-\u9fff\uf900-\ufaff\U00020000-\U000323af]")
+_MODEL = "translate-zh_en-1_9"
+_SHA256 = "62e7af5a3a48b530e47b7b3e5c78c2de79073ecd815750d2bf3ab35b4a67da2d"
+_FILES = ("model/model.bin", "model/config.json", "model/shared_vocabulary.json", "sentencepiece.model")
+_CACHE_VERSION = "argos-zh-en-1.9-3"
+# Protect recurring proper names and distinguish ambiguous Chinese time phrases.
+_NAMES = {
+    "贾跃亭": "Jia Yueting", "台积电": "TSMC", "英伟达": "NVIDIA", "英特尔": "Intel",
+    "马斯克": "Elon Musk", "黄仁勋": "Jensen Huang", "快手": "Kuaishou", "小米集团": "Xiaomi",
+    "比亚迪": "BYD", "赛诺菲": "Sanofi", "百奥赛图": "Biocytogen", "理想汽车": "Li Auto",
+    "科创板": "STAR Market", "特斯拉": "Tesla", "台股": "台湾股市", "港股": "香港股市",
+    "高市早苗": "Sanae Takaichi", "华为": "Huawei", "多智能体": "multi-agent",
+}
+_NAME_PATTERN = re.compile("|".join(map(re.escape, sorted(_NAMES, key=len, reverse=True))))
+
+
+# Human-reviewed corrections apply only to the exact source headline.
+_REVIEWED = {
+    "贾跃亭解释为何放弃造车：AI 递归时代让传统巨头、公司失去竞争优势，未来三年 95% 车企可能都会消失":
+        "Jia Yueting explains why he gave up making cars and predicts 95% of automakers could disappear within three years as AI erodes their advantage",
+    "DeepSeek冲刺科创板 估值目标2500亿美元":
+        "DeepSeek targets a $250 billion valuation as it seeks a STAR Market listing",
+    "详讯2：高市启程赴美出席G20峰会 与特朗普对话受关注":
+        "Takaichi heads to the US for the G20 summit as attention turns to talks with Trump",
+    "SOL财库公司Forward董事长Kyle Samani半个月向FalconX及Wintermute转入115.9万枚SOL":
+        "Forward chairman Kyle Samani transferred 1,159,000 SOL to FalconX and Wintermute in 15 days",
+    "科技爱好者周刊（第 422 期）：Anthropic 员工如何看待 AI":
+        "Tech Weekly, issue 422: How Anthropic employees view AI",
+    "台股早盘涨逾800点 台积电涨65元":
+        "Taiwan stocks gain more than 800 points in early trading, TSMC rises NT$65",
+}
+
+
+def _expand_quantity(match):
+    factors = {"万": 10000, "亿": 100000000, "万亿": 1000000000000}
+    value = Decimal(match[1]) * factors[match[2]]
+    return f"{int(value):,}" if value == int(value) else format(value, ",f")
+
+
+def _prepare(text):
+    text = re.sub(r"^详讯\d*[：:]", "", text)
+    text = re.sub(r"^高市(?=启程|首相|赴美|将与|会晤)", "高市早苗", text)
+    text = re.sub(r"(?<![一二三四五六七八九十两0-9])半个月", "十五天", text)
+    # Convert explicit token/share counts before translation to protect decimal scale.
+    text = re.sub(r"(?<![.,\d])(\d{1,12}(?:\.\d+)?)\s*(万亿|亿|万)(?=枚|股|辆|台|件|人|份)", _expand_quantity, text)
+    text = re.sub(r"冲刺科创板", "计划在科创板上市", text)
+    return re.sub(r"\s+", " ", _NAME_PATTERN.sub(lambda m: " " + _NAMES[m[0]] + " ", text)).strip()
+
+
+def model_path(root: Path) -> Path:
+    directory = root / _MODEL
+    if all((directory / f).is_file() for f in _FILES):
+        return directory
+    root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root) as temp:
+        archive = Path(temp) / "model.zip"
+        subprocess.run(["curl", "-fsSL", "--retry", "2", "--max-time", "120",
+                        "-o", str(archive), f"https://argos-net.com/v1/{_MODEL}.argosmodel"], check=True)
+        install_model(archive, directory)
+    return directory
+
+
+def install_model(archive: Path, directory: Path) -> None:
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != _SHA256:
+        raise ValueError("Unexpected Chinese to English model checksum")
+    with ZipFile(archive) as model:
+        for filename in _FILES:
+            dst = directory / filename
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(model.read(f"{_MODEL}/{filename}"))
+
+
+def _sentences(text: str):
+    # Split long Chinese summaries at sentence boundaries, not in the middle of numbers.
+    for sentence in re.split(r"(?<=[。！？；])", text):
+        sentence = sentence.strip()
+        while len(sentence) > 110:
+            cut = max(sentence.rfind(mark, 0, 110) for mark in "，、： ")
+            cut = cut + 1 if cut >= 48 else 110
+            yield sentence[:cut]
+            sentence = sentence[cut:].strip()
+        if sentence:
+            yield sentence
+
+
+def translate_local(texts: list[str], root: Path) -> list[str]:
+    import ctranslate2
+    import sentencepiece
+
+    model = model_path(root)
+    tokenizer = sentencepiece.SentencePieceProcessor(model_file=str(model / "sentencepiece.model"))
+    engine = ctranslate2.Translator(str(model / "model"), device="cpu", compute_type="int8",
+                                   inter_threads=4, intra_threads=1)
+    pieces = [(i, segment) for i, text in enumerate(texts) for segment in _sentences(text)]
+    batches = [tokenizer.encode(_prepare(segment), out_type=str) for _, segment in pieces]
+    answers = engine.translate_batch(batches, beam_size=2, max_batch_size=32, max_decoding_length=192)
+    translated = [[] for _ in texts]
+    for (i, part), answer in zip(pieces, answers):
+        result = "".join(answer.hypotheses[0]).replace("▁", " ").strip()
+        if _CHINESE.search(result) or not result:
+            # An alternative beam can resolve untranslated tokens on mixed-script headlines.
+            retry = engine.translate_batch([tokenizer.encode(part, out_type=str)], beam_size=4)[0]
+            result = "".join(retry.hypotheses[0]).replace("▁", " ").strip()
+        translated[i].append(result)
+    return [" ".join(strings).strip() for strings in translated]
+
+
+def _anchors(text: str) -> set[str]:
+    # Generic topical terms alone do not identify a story.
+    words = re.findall(r"[a-z][a-z0-9-]{1,}", text.lower())
+    return {w.rstrip("s") for w in words} - {
+        "ai", "llm", "the", "and", "for", "to", "it", "in", "on", "of", "new",
+        "an", "by", "or", "is", "from", "more", "with", "ha", "after", "about",
+        "will", "agent", "model", "tech", "report", "market", "stock", "than",
+    }
+
+
+def _confirmed_english(ev: dict) -> dict | None:
+    """Use only an original, linked English article with corroborating headline cues."""
+    title = ev.get("title") or ""
+    if not _CHINESE.search(title):
+        return None
+    anchors = _anchors(title)
+    for other in ev.get("others") or []:
+        headline = other.get("title", "")
+        if not (headline and other.get("url") and re.search("[a-zA-Z]{3}", headline)):
+            continue
+        if _CHINESE.search(headline):
+            continue
+        translated = other.get("title_zh") or ""
+        # Require two independent names, or substantial overlap with the reverse translation.
+        shared = anchors & _anchors(headline)
+        def grams(s):
+            return {s[i:i+2] for i in range(len(s)-1) if _CHINESE.fullmatch(s[i]) and _CHINESE.fullmatch(s[i+1])}
+        left, right = grams(title), grams(translated)
+        overlap = len(left & right)
+        if len(shared) >= 2 or (overlap >= (2 if shared else 4)
+                                and overlap >= 0.32 * min(len(left), len(right))):
+            return other
+    return None
+
+
+def _usable(text: str) -> bool:
+    return bool(text and re.search(r"[a-zA-Z]", text) and not _CHINESE.search(text))
+
+
+def _translate_cached(texts: list[str], cache_file: Path, translate) -> tuple[dict, int]:
+    keys = {t: hashlib.sha256((_CACHE_VERSION + t).encode()).hexdigest() for t in texts}
+    try:
+        cache = json.loads(cache_file.read_text(encoding="utf-8"))
+        if not isinstance(cache, dict):
+            cache = {}
+    except (OSError, ValueError):
+        cache = {}
+    output = {text: cache[key] for text, key in keys.items()
+              if isinstance(cache.get(key), str) and _usable(cache[key])}
+    hits = len(output)
+    missing = [text for text in keys if text not in output]
+    if missing:
+        try:
+            values = translate(missing)
+        except Exception as exc:
+            print(f"[english] Local translation unavailable ({type(exc).__name__}). Keeping originals and cache.")
+            return output, hits
+        for text, value in zip(missing, values):
+            if _usable(value):
+                output[text] = value
+        try:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            # Keep only this edition plus a bounded tail from previous runs.
+            kept = dict(list(cache.items())[-12000:])
+            kept.update({keys[text]: value for text, value in output.items()})
+            with tempfile.NamedTemporaryFile("w", dir=cache_file.parent, encoding="utf-8", delete=False) as file:
+                json.dump(kept, file, ensure_ascii=False)
+            os.replace(file.name, cache_file)
+        except OSError as exc:
+            print(f"[english] Cache unavailable ({type(exc).__name__})")
+    return output, hits
+
+
+def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
+    """Preserve IDs, scores, original attribution and the complete list of sources."""
+    events = payload.get("events") or []
+    payload["en_labels"] = {"sources": SOURCES, "entities": ENTITIES}
+    tasks = []
+    def schedule(obj, field, text):
+        text = (text or "").strip()
+        if not text:
+            return
+        if _CHINESE.search(text):
+            tasks.append((obj, field, text))
+        elif _usable(text):
+            obj[field] = text
+
+    for ev in events:
+        for report in [ev, *(ev.get("others") or [])]:
+            report["source_en"] = english_source(report.get("source", ""), report.get("url", ""))
+            for field in ("title", "snippet"):
+                value = report.get(field, "")
+                if field == "title" and value in _REVIEWED:
+                    report["title_en"] = _REVIEWED[value]
+                elif _CHINESE.search(value or ""):
+                    schedule(report, field + "_en", value)
+        for field in ("impact", "angles"):
+            schedule(ev, field + "_en", ev.get(field + "_zh"))
+        if ev.get("bullets_zh"):
+            ev["bullets_en"] = [""] * len(ev["bullets_zh"])
+            for i, bullet in enumerate(ev["bullets_zh"]):
+                schedule(ev["bullets_en"], i, bullet)
+    for row in payload.get("upcoming_calendar") or []:
+        for key in ("title", "impact"):
+            schedule(row, key + "_en", row.get(key))
+    digest = payload.get("daily_digest") or {}
+    if digest.get("source") == "deepseek":
+        for key in ("headline", "summary"):
+            schedule(digest, key + "_en", digest.get(key))
+    output, hits = _translate_cached([text for _, _, text in tasks],
+        cache_dir / "daily_brief_en_cache.json",
+        translate or (lambda items: translate_local(items, cache_dir / "daily_brief_nmt")))
+    for obj, key, text in tasks:
+        if text in output:
+            obj[key] = output[text]
+
+    stats = {"translated_fields": len(output) - hits, "cache_hits": hits,
+             "english_reports": 0, "missing_headlines": 0}
+    for ev in events:
+        ev.pop("preferred_en", None)
+        preferred = _confirmed_english(ev)
+        if preferred:
+            # Keep title_en as the translation of this publisher's own story for the timeline.
+            ev["preferred_en"] = {k: preferred[k] for k in ("title", "source", "source_en", "url", "snippet")
+                                  if preferred.get(k)}
+            stats["english_reports"] += 1
+        if not (preferred or _usable(ev.get("title", "")) or ev.get("title_en")):
+            stats["missing_headlines"] += 1
+    payload["english_edition"] = stats
+    print("[english]", stats)
+    return stats

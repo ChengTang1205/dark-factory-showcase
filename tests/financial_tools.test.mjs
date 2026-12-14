@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 
-const app = {};
+const app = {URL};
 vm.runInNewContext(readFileSync(new URL("../brief_runner/tools/tools.js", import.meta.url), "utf8"), app);
 
 test("effective annual return compounds from month to month", () => {
@@ -51,4 +51,12 @@ test("backtest uses consecutive completed months in New York and buys fractional
   assert.throws(() => app.monthlyPurchases(prices, "QQQ", 3, 100, now), /missing/);
   assert.throws(() => app.monthlyPurchases(prices, "SPY", 1, 100, now), /unavailable/);
   assert.throws(() => app.monthlyPurchases({...prices, interval: "1wk"}, "QQQ", 2, 100, now), /unavailable/);
+});
+
+test("tool shares retain the English view without including unrelated input", () => {
+  const href = "https://example.org/custom/tools/dca-calculator/?lang=en&initial=100#history";
+  assert.equal(app.shareToolUrl(href, true).href,
+    "https://example.org/custom/tools/dca-calculator/?utm_source=tools_share&lang=en");
+  assert.equal(app.shareToolUrl(href, false).href,
+    "https://example.org/custom/tools/dca-calculator/?utm_source=tools_share");
 });

@@ -366,21 +366,43 @@ def _render_hreflang(zh_url: str, en_url: str, default_url: str | None = None) -
     )
 
 
+def _english_value(*options: object) -> str:
+    """Old archive entries may predate the English fields."""
+    for value in options:
+        text = str(value or "").strip()
+        if text and not re.search(r"[\u3400-\u9fff\uf900-\ufaff]", text):
+            return text
+    return ""
+
+
+def _english_headline(event: dict) -> str:
+    return _english_value((event.get("preferred_en") or {}).get("title"), event.get("title_en"), event.get("title"))
+
+
+def _english_lead(events: list[dict], date: str) -> str:
+    for event in events:
+        title = _english_headline(event)
+        if title:
+            return title
+    return f"Signal Brief Daily Edition — {date}"
+
+
 def _render_event_articles_en(events: list[dict], limit: int = 20) -> str:
-    """Render clean English-first article cards for /en/ static SEO pages."""
-    en_first = sorted(events, key=lambda e: (0 if e.get("lang") == "en" else 1, -float(e.get("signal_score") or 0)))
+    """Keep ranked translated reports alongside native English coverage."""
+    # Prefer available headlines over placeholders on older archive pages.
+    ranked = sorted(events, key=lambda e: not _english_headline(e))
     blocks = []
-    for idx, ev in enumerate(en_first[:limit], 1):
-        title = (ev.get("title") or ev.get("title_zh") or "").strip()
-        zh_sub = (ev.get("title_zh") or "").strip() if ev.get("lang") == "en" else ""
+    for idx, ev in enumerate(ranked[:limit], 1):
+        title = _english_headline(ev) or "Read the original report in Chinese"
         cat = str(ev.get("category") or "")
-        cat_lbl = TOPIC_EN_SHORT.get(cat, cat or "Global")
-        src = str(ev.get("source") or "")
+        cat_lbl = TOPIC_EN_SHORT.get(cat) or _english_value(cat, "Global")
+        report = ev.get("preferred_en") or ev
+        src = _english_value(report.get("source_en"), report.get("source"), "Chinese-language source")
         ts_str = _fmt_ts(ev.get("published_ts", 0))
         cnt = int(ev.get("count", 1) or 1)
         uniq = int(ev.get("unique_sources", 1) or 1)
         hot_html = f'<span class="hot">{cnt} articles · {uniq} sources</span>' if cnt >= 2 else ""
-        snip = (ev.get("snippet") or "").strip() if ev.get("lang") == "en" else (ev.get("snippet") or ev.get("snippet_zh") or "").strip()
+        snip = _english_value(report.get("snippet_en"), report.get("snippet"))
 
         parts = [
             '<article class="card">',
@@ -388,12 +410,10 @@ def _render_event_articles_en(events: list[dict], limit: int = 20) -> str:
             + (f"<span>· {_esc(ts_str)}</span>" if ts_str else "")
             + (f"<span>·</span>{hot_html}" if hot_html else "")
             + "</div>",
-            f'<h2><a href="{_esc(ev.get("url", "#"))}" target="_blank" rel="noopener noreferrer">{idx}. {_esc(title)} ↗</a></h2>',
+            f'<h2><a href="{_esc(report.get("url", "#"))}" target="_blank" rel="noopener noreferrer">{idx}. {_esc(title)} ↗</a></h2>',
         ]
         if snip and snip != title:
             parts.append(f'<p class="snip">{_esc(snip[:280])}</p>')
-        if zh_sub and zh_sub != title:
-            parts.append(f'<div class="orig" style="margin-top:6px;">中文标题：{_esc(zh_sub)}</div>')
         parts.append("</article>")
         blocks.append("\n".join(parts))
     return "\n".join(blocks)
@@ -811,7 +831,7 @@ def _render_daily_page_en(payload: dict, all_dates: list[str], site_base: str) -
     feeds_total = int(payload.get("feeds_total") or 116)
     events = payload.get("events") or []
     en_events = [e for e in events if e.get("lang") == "en"]
-    lead_en = (en_events[0].get("title") if en_events else f"Global Finance & AI Signals — {date_str}").strip()
+    lead_en = _english_lead(events, date_str)
     mkt = (payload.get("market_ticker") or [])[:6]
     canon = f"{site_base}/en/daily/{date_str}.html"
     zh_canon = f"{site_base}/daily/{date_str}.html"
@@ -825,7 +845,7 @@ def _render_daily_page_en(payload: dict, all_dates: list[str], site_base: str) -
         cls = "mkt-up" if pct >= 0 else "mkt-dn"
         arr = "▲" if pct >= 0 else "▼"
         slug = _asset_slug(sym)
-        nm = ASSET_EN_MAP.get(sym) or m.get("label") or sym
+        nm = ASSET_EN_MAP.get(sym) or _english_value(m.get("label"), sym)
         mkt_boxes.append(f'<a class="mkt-box" style="text-decoration:none;color:inherit;" href="../asset/{_esc(slug)}.html"><span>{_esc(nm)}</span><span class="{cls}">{arr}{abs(pct):.2f}%</span></a>')
     mkt_html = '<div class="mkt-grid">' + "".join(mkt_boxes) + "</div>" if mkt_boxes else ""
 
@@ -875,7 +895,7 @@ def _render_daily_page_en(payload: dict, all_dates: list[str], site_base: str) -
     <a class="brand" href="../../index.html?lang=en">⚡ Signal Brief</a>
     <div class="nav-links">
       <a class="pill primary" href="../../index.html?lang=en">Live Interactive Terminal</a>
-      <a class="pill" href="../../daily/{_esc(date_str)}.html">中文版</a>
+      <a class="pill" href="../../daily/{_esc(date_str)}.html">Chinese edition</a>
       <a class="pill" href="../asset/index.html">45 Core Assets</a>
       <a class="pill" href="./index.html">Daily Archive</a>
     </div>
@@ -884,7 +904,7 @@ def _render_daily_page_en(payload: dict, all_dates: list[str], site_base: str) -
   <section class="hero">
     <div class="hero-kicker">SIGNAL BRIEF DAILY EDITION · {_esc(date_str)}</div>
     <h1>{_esc(lead_en)}</h1>
-    <div class="meta">Updated {_esc(gen_at)} (GMT+8) · {payload.get("feeds_ok", feeds_total)}/{feeds_total} global feeds online · {len(en_events)} English &amp; {len(events)} total deduplicated signals</div>
+    <div class="meta">Updated {_esc(gen_at)} (GMT+8) · {payload.get("feeds_ok", feeds_total)}/{feeds_total} global feeds online · {len(events)} stories, including {len(en_events)} English originals</div>
     {mkt_html}
   </section>
 
@@ -909,7 +929,7 @@ def _render_daily_index_en(editions: list[dict], site_base: str) -> str:
         f"""<article class="card">
           <div class="card-meta"><span class="tag">{_esc(ed["date"])}</span><span>Updated {_esc(ed["generated_at"])}</span><span>· {int(ed.get("count") or 0)} signals</span></div>
           <h2><a href="./{_esc(ed["date"])}.html">Signal Brief Daily Edition — {_esc(ed["date"])} →</a></h2>
-          <p class="snip">{_esc(str(ed.get("en_headline") or ed.get("headline") or "")[:200])}</p>
+          <p class="snip">{_esc(_english_value(ed.get("en_headline"), ed.get("headline"))[:200])}</p>
         </article>"""
         for ed in editions
     )
@@ -930,7 +950,7 @@ def _render_daily_index_en(editions: list[dict], site_base: str) -> str:
     <a class="brand" href="../../index.html?lang=en">⚡ Signal Brief</a>
     <div class="nav-links">
       <a class="pill primary" href="../../index.html?lang=en">Live Terminal (EN)</a>
-      <a class="pill" href="../../daily/index.html">中文归档</a>
+      <a class="pill" href="../../daily/index.html">Chinese archive</a>
       <a class="pill" href="../asset/index.html">45 Core Assets</a>
       <a class="pill" href="../../blog/zero-cost-serverless-finance-terminal-en.html">Architecture Blog</a>
     </div>
@@ -1440,7 +1460,7 @@ def _render_asset_page_en(asset: dict, payload: dict, all_assets: list[dict], si
     """Render an English-language static SEO page (/en/asset/<slug>.html) with hreflang & dedicated OG PNG."""
     sym = str(asset.get("symbol") or "").strip()
     slug = _asset_slug(sym)
-    en_name = ASSET_EN_MAP.get(sym) or str(asset.get("label") or sym).strip()
+    en_name = ASSET_EN_MAP.get(sym) or _english_value(asset.get("label"), sym)
     kind = str(asset.get("kind") or "index")
     _, kind_en, _ = ASSET_KIND_META.get(kind, ("全球行情", "Global Markets", "finance"))
     date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
@@ -1472,7 +1492,7 @@ def _render_asset_page_en(asset: dict, payload: dict, all_assets: list[dict], si
     ]
     peer_links = "".join(
         f'<a class="mkt-box" style="text-decoration:none;color:inherit;" href="./{_esc(_asset_slug(str(p.get("symbol") or "")))}.html">'
-        f'<span><strong>{_esc(ASSET_EN_MAP.get(str(p.get("symbol") or "")) or p.get("label"))}</strong> <span style="color:var(--muted);font-size:11px;">{_esc(p.get("symbol"))}</span></span>'
+        f'<span><strong>{_esc(ASSET_EN_MAP.get(str(p.get("symbol") or "")) or _english_value(p.get("label"), p.get("symbol")))}</strong> <span style="color:var(--muted);font-size:11px;">{_esc(p.get("symbol"))}</span></span>'
         f'<span class="{"mkt-up" if float(p.get("pct") or 0) >= 0 else "mkt-dn"}">'
         f'{"+" if float(p.get("pct") or 0) >= 0 else ""}{float(p.get("pct") or 0):.2f}%</span></a>'
         for p in peers[:12]
@@ -1530,7 +1550,7 @@ def _render_asset_page_en(asset: dict, payload: dict, all_assets: list[dict], si
     <a class="brand" href="../../index.html?lang=en">⚡ Signal Brief</a>
     <div class="nav-links">
       <a class="pill primary" href="{_esc(interactive_en)}">Open Interactive Chart</a>
-      <a class="pill" href="../../asset/{_esc(slug)}.html">中文版</a>
+      <a class="pill" href="../../asset/{_esc(slug)}.html">Chinese edition</a>
       <a class="pill" href="./index.html">All 45 Assets</a>
       <a class="pill" href="../daily/index.html">Daily Archive</a>
     </div>
@@ -1595,7 +1615,7 @@ def _render_asset_index_en(all_assets: list[dict], payload: dict, site_base: str
         for a in grp:
             sym = str(a.get("symbol") or "")
             slug = _asset_slug(sym)
-            en_name = ASSET_EN_MAP.get(sym) or str(a.get("label") or sym)
+            en_name = ASSET_EN_MAP.get(sym) or _english_value(a.get("label"), sym)
             px = _fmt_asset_price(a.get("price"), a.get("decimals", 2))
             pct = float(a.get("pct") or 0.0)
             cls = "mkt-up" if pct >= 0 else "mkt-dn"
@@ -1636,7 +1656,7 @@ def _render_asset_index_en(all_assets: list[dict], payload: dict, site_base: str
     <a class="brand" href="../../index.html?lang=en">⚡ Signal Brief</a>
     <div class="nav-links">
       <a class="pill primary" href="../../index.html?lang=en">Live Terminal (Search Any Ticker)</a>
-      <a class="pill" href="../../asset/index.html">中文百科</a>
+      <a class="pill" href="../../asset/index.html">Chinese directory</a>
       <a class="pill" href="../daily/index.html">Daily Archive</a>
       <a class="pill" href="../../blog/zero-cost-serverless-finance-terminal-en.html">Engineering Blog</a>
     </div>
@@ -2211,8 +2231,7 @@ def write_seo_static_bundle(
         p = arch_payloads[dt]
         dig = p.get("daily_digest") if isinstance(p.get("daily_digest"), dict) else {}
         evs = p.get("events") or []
-        en_evs = [e for e in evs if e.get("lang") == "en"]
-        en_lead = (en_evs[0].get("title") if en_evs else f"Signal Brief Daily Edition — {dt}").strip()
+        en_lead = _english_lead(evs, dt)
         (daily_dir / f"{dt}.html").write_text(_render_daily_page(p, all_perm_dates, site_base), encoding="utf-8")
         (en_daily_dir / f"{dt}.html").write_text(_render_daily_page_en(p, all_perm_dates, site_base), encoding="utf-8")
         write_daily_og_png(og_daily_dir / f"{dt}.png", p, site_base=site_base)

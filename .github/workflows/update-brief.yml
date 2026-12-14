@@ -46,19 +46,20 @@ jobs:
           python3 -m unittest discover -s tests
           node --test tests/*.test.mjs
 
-      - name: Cache local EN->ZH CTranslate2 model (~79 MB) & pip
+      - name: Cache local translation models and pip
         uses: actions/cache@v4
         with:
           path: |
             ~/.cache/daily_brief_nmt
             ~/.cache/pip
-          key: daily-brief-ct2-en-zh-v1
+          key: daily-brief-ct2-en-zh-zh-en-v2
 
       - name: Restore incremental translation cache, feed/market cache & 7-day archive
         uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cache/daily_brief_trans_cache.json
+            ~/.cache/daily_brief_en_cache.json
             ~/.cache/daily_brief_feed_cache.json
             ~/.cache/daily_brief_market_cache.json
             ~/.cache/daily_brief_img_cache.json
@@ -101,6 +102,14 @@ jobs:
 
       - name: Check site assets before deployment
         run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("brief_app/data/latest.json").read_text())
+          stats = data["english_edition"]
+          if stats["missing_headlines"] > max(2, len(data["events"]) // 50):
+              raise SystemExit("Too many missing English headlines. Keeping the previous deployment.")
+          PY
           for file in index.html pulse.js qrcode.js sitemap.xml tools/index.html tools/dca-calculator/index.html builder/index.html lab/dedup/signal-brief-dedup.zip; do
             test -s "brief_app/$file" || { echo "::error::Missing $file"; exit 1; }
           done
@@ -123,6 +132,7 @@ jobs:
         with:
           path: |
             ~/.cache/daily_brief_trans_cache.json
+            ~/.cache/daily_brief_en_cache.json
             ~/.cache/daily_brief_feed_cache.json
             ~/.cache/daily_brief_market_cache.json
             ~/.cache/daily_brief_img_cache.json

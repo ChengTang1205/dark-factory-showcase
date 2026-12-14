@@ -1,5 +1,39 @@
 "use strict";
 
+const toolsEnglish = typeof location !== "undefined" && new URLSearchParams(location.search).get("lang") === "en";
+
+function toolText(zh, en) {
+  return toolsEnglish ? en : zh;
+}
+
+function applyEnglishTools() {
+  document.documentElement.lang = "en";
+  for (const node of document.querySelectorAll("[data-en]")) {
+    // Translate only the leading text so nested controls and result values stay in place.
+    if (node.tagName === "OPTGROUP") node.label = node.dataset.en;
+    else if (node.matches(".brand")) node.textContent = node.dataset.en;
+    else if (node.firstChild?.nodeType === Node.TEXT_NODE) node.firstChild.nodeValue = node.dataset.en;
+  }
+  document.title = document.querySelector("h1").textContent + " | Signal Brief";
+  document.querySelector('meta[name="description"]').content = document.querySelector(".intro").textContent;
+  for (const link of document.links) {
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || link.getAttribute("href").startsWith("#")) continue;
+    url.searchParams.set("lang", "en");
+    link.href = url.href;
+  }
+  const language = document.querySelector('#compare input[name="lang"]');
+  if (language) language.disabled = false;
+}
+
+function shareToolUrl(href, english) {
+  const url = new URL(href);
+  url.search = "?utm_source=tools_share";
+  url.hash = "";
+  if (english) url.searchParams.set("lang", "en");
+  return url;
+}
+
 function projectBalance(initial, deposit, annual, years, timing) {
   const factor = (1 + annual / 100) ** (1 / 12);
   const history = [];
@@ -25,7 +59,7 @@ function normalizeSymbols(value) {
 
 function validateSymbols(input) {
   const symbols = normalizeSymbols(input.value);
-  input.setCustomValidity(symbols ? "" : "请输入 2 至 4 个不同的有效代码，例如 NVDA, TSM。");
+  input.setCustomValidity(symbols ? "" : toolText("请输入 2 至 4 个不同的有效代码，例如 NVDA, TSM。", "Enter two to four different symbols, e.g. NVDA, TSM."));
   if (!input.reportValidity()) return false;
   input.value = symbols;
   return true;
@@ -42,9 +76,9 @@ function showProjection(form) {
     fields.annual.valueAsNumber, fields.years.valueAsNumber, fields.timing.value
   );
   const last = history.at(-1);
-  const fmt = new Intl.NumberFormat("zh-CN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const fmt = new Intl.NumberFormat(toolText("zh-CN", "en-US"), {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const amount = n => fmt.format(Math.abs(n) < 0.005 ? 0 : n);
-  document.getElementById("term").textContent = "第 " + last.year + " 年末余额";
+  document.getElementById("term").textContent = toolText(`第 ${last.year} 年末余额`, `Balance at the end of year ${last.year}`);
   document.getElementById("balance").textContent = amount(last.balance);
   document.getElementById("cost").textContent = amount(last.cost);
   document.getElementById("gain").textContent = amount(last.balance - last.cost);
@@ -57,7 +91,10 @@ function showProjection(form) {
     const bar = document.createElement("div");
     bar.style.setProperty("--balance", (100 * balance / max) + "%");
     bar.style.setProperty("--cost", (100 * cost / max) + "%");
-    bar.title = "第 " + year + " 年 · 余额 " + amount(balance) + " · 投入 " + amount(cost);
+    bar.title = toolText(
+      `第 ${year} 年 · 余额 ${amount(balance)} · 投入 ${amount(cost)}`,
+      `Year ${year} · Balance ${amount(balance)} · Contributions ${amount(cost)}`
+    );
     plot.append(bar);
     const row = rows.insertRow();
     for (const value of [year, amount(cost), amount(balance)]) {
@@ -105,14 +142,14 @@ function initBacktest(form, base) {
   const status = document.getElementById("historical-status");
   const button = form.querySelector("button");
   const fields = form.elements;
-  const fmt = new Intl.NumberFormat("zh-CN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const fmt = new Intl.NumberFormat(toolText("zh-CN", "en-US"), {minimumFractionDigits: 2, maximumFractionDigits: 2});
   let pending;
   form.addEventListener("input", () => {
     pending?.abort();
     pending = null;
     result.hidden = true;
     button.disabled = false;
-    status.textContent = "参数已更改，请重新运行回测。";
+    status.textContent = toolText("参数已更改，请重新运行回测。", "Inputs changed. Run the backtest again.");
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -124,7 +161,7 @@ function initBacktest(form, base) {
     const deposit = fields.deposit.valueAsNumber;
     const months = Number(fields.months.value);
     result.hidden = true;
-    status.textContent = "正在查询历史月线…";
+    status.textContent = toolText("正在查询历史月线…", "Loading monthly prices…");
     button.disabled = true;
     try {
       const url = new URL(base.replace(/\/$/, "") + "/history");
@@ -137,7 +174,10 @@ function initBacktest(form, base) {
       const final = rows.at(-1);
       const cost = deposit * months;
       const gain = final.value - cost;
-      status.textContent = symbol + " · " + rows[0].month + " 至 " + final.month + " · 共 " + months + " 次买入";
+      status.textContent = toolText(
+        `${symbol} · ${rows[0].month} 至 ${final.month} · 共 ${months} 次买入`,
+        `${symbol} · ${rows[0].month} to ${final.month} · ${months} purchases`
+      );
       document.getElementById("market-value").textContent = fmt.format(final.value);
       document.getElementById("historical-cost").textContent = fmt.format(cost);
       document.getElementById("historical-gain").textContent = fmt.format(Math.abs(gain) < 0.005 ? 0 : gain);
@@ -152,7 +192,7 @@ function initBacktest(form, base) {
       result.hidden = false;
       window.sbPulse?.("tool_use", "dca_history");
     } catch {
-      if (pending === controller) status.textContent = "暂时无法取得连续完整月线，请缩短期限、更换标的或稍后重试。";
+      if (pending === controller) status.textContent = toolText("暂时无法取得连续完整月线，请缩短期限、更换标的或稍后重试。", "Monthly data is incomplete. Try a shorter period, another symbol or retry later.");
     } finally {
       clearTimeout(timer);
       if (pending === controller) button.disabled = false;
@@ -161,6 +201,7 @@ function initBacktest(form, base) {
 }
 
 function initTools() {
+  if (toolsEnglish) applyEnglishTools();
   const backtest = document.getElementById("backtest");
   if (backtest && window.SIGNAL_QUOTES_BASE) initBacktest(backtest, window.SIGNAL_QUOTES_BASE);
   const compare = document.getElementById("compare");
@@ -186,9 +227,7 @@ function initTools() {
     showProjection(calculator);
   }
   document.getElementById("copy").addEventListener("click", async () => {
-    const url = new URL(location.href);
-    url.search = "?utm_source=tools_share";
-    url.hash = "";
+    const url = shareToolUrl(location.href, toolsEnglish);
     const period = compare?.elements.range.value;
     if (period) {
       const input = compare.elements.compare;
@@ -198,10 +237,10 @@ function initTools() {
     }
     try {
       await navigator.clipboard.writeText(url.href);
-      document.getElementById("status").textContent = "链接已复制";
+      document.getElementById("status").textContent = toolText("链接已复制", "Link copied");
       window.sbPulse?.("brief_share", "tools_link");
     } catch {
-      window.prompt("复制本页链接", url.href);
+      window.prompt(toolText("复制本页链接", "Copy page link"), url.href);
     }
   });
   if (compare) {

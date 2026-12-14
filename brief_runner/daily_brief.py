@@ -61,6 +61,7 @@ from brief_enhancers import (
 )
 from brief_ui import render_brief_html
 from translation_guard import guard_translation
+from english_edition import add_english_edition
 
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -1004,6 +1005,8 @@ def run_brief(
                     {
                         "title": o["title"],
                         "title_zh": "",
+                        **({"snippet": _trim_snippet_clean(o.get("snippet", ""), o["title"], max_len=230)}
+                           if ev_lang == "zh" and not _is_mostly_chinese(o["title"]) else {}),
                         "source": o["source"],
                         "url": o["url"],
                         "published_ts": round(o["published_ts"], 1),
@@ -1148,6 +1151,9 @@ def run_brief(
         "events": final_events,
     }
 
+    if translate:
+        add_english_edition(payload, c_path.parent)
+
     if app_dir is not None:
         arch_dir = app_dir / "data" / "archive"
         existing_dates = sorted([f.stem for f in arch_dir.glob("????-??-??.json")], reverse=True) if arch_dir.exists() else []
@@ -1196,7 +1202,7 @@ def main() -> int:
     p.add_argument("--feed-cache", help="Optional 24h per-feed fallback cache JSON path")
     p.add_argument("--markdown", help="Optional Markdown output path")
     p.add_argument("--no-seen", action="store_true", help="Do not read/update cross-day seen cache")
-    p.add_argument("--no-translate", action="store_true", help="Skip automatic EN->ZH batch translation")
+    p.add_argument("--no-translate", action="store_true", help="Skip automatic translation in both directions")
     p.add_argument("--hub-nav", action="store_true", help="Include Showcase Hub top navigation bar")
     p.add_argument("--open", action="store_true", help="Open generated brief in browser")
     args = p.parse_args()
