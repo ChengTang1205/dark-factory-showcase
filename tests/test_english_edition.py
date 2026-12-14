@@ -71,6 +71,16 @@ class EnglishEditionTests(unittest.TestCase):
         self.assertIn("20,000,000,000,000", _prepare("20万亿枚"))
         self.assertEqual(_prepare("12.5%"), "12.5%")
 
+    def test_robotics_is_a_business_pivot_not_a_person_changing_form(self):
+        prepared = _prepare("贾跃亭放弃造车、转战机器人！法拉第未来宣布调整")
+        self.assertIn("Jia Yueting", prepared)
+        self.assertIn("Faraday Future", prepared)
+        self.assertIn("将业务重心转向机器人行业", prepared)
+        self.assertEqual(_prepare("如何转型机器人公司"), "如何转型机器人公司")
+        article = {"title": "贾跃亭放弃造车、转战机器人！法拉第未来宣布业务大转向，12年已烧掉40亿美元"}
+        add_english_edition({"events": [article]}, self.root, lambda texts: [])
+        self.assertIn("from cars to robotics", article["title_en"])
+
     def test_model_archive_integrity_checked_before_install(self):
         bad = self.root / "download"
         bad.write_bytes(b"not a translation model")

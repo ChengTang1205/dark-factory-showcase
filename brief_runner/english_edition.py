@@ -25,7 +25,7 @@ _FILES = ("model/model.bin", "model/config.json", "model/shared_vocabulary.json"
 _CACHE_VERSION = "argos-zh-en-1.9-3"
 # Protect recurring proper names and distinguish ambiguous Chinese time phrases.
 _NAMES = {
-    "贾跃亭": "Jia Yueting", "台积电": "TSMC", "英伟达": "NVIDIA", "英特尔": "Intel",
+    "贾跃亭": "Jia Yueting", "法拉第未来": "Faraday Future", "台积电": "TSMC", "英伟达": "NVIDIA", "英特尔": "Intel",
     "马斯克": "Elon Musk", "黄仁勋": "Jensen Huang", "快手": "Kuaishou", "小米集团": "Xiaomi",
     "比亚迪": "BYD", "赛诺菲": "Sanofi", "百奥赛图": "Biocytogen", "理想汽车": "Li Auto",
     "科创板": "STAR Market", "特斯拉": "Tesla", "台股": "台湾股市", "港股": "香港股市",
@@ -36,6 +36,12 @@ _NAME_PATTERN = re.compile("|".join(map(re.escape, sorted(_NAMES, key=len, rever
 
 # Human-reviewed corrections apply only to the exact source headline.
 _REVIEWED = {
+    "贾跃亭放弃造车、转战机器人！法拉第未来宣布业务大转向，12年已烧掉40亿美元":
+        "Jia Yueting’s Faraday Future shifts from cars to robotics after spending $4 billion in 12 years",
+    "贾跃亭造车 12 年仅交付约 20 辆，法拉第未来官宣退出整车制造业务":
+        "Faraday Future announces exit from car manufacturing after delivering about 20 cars in 12 years",
+    "贾跃亭宣布放弃整车制造业务：12年花费近40亿美元，转向具身机器人":
+        "Jia Yueting announces shift from car manufacturing to embodied robotics after spending nearly $4 billion in 12 years",
     "贾跃亭解释为何放弃造车：AI 递归时代让传统巨头、公司失去竞争优势，未来三年 95% 车企可能都会消失":
         "Jia Yueting explains why he gave up making cars and predicts 95% of automakers could disappear within three years as AI erodes their advantage",
     "DeepSeek冲刺科创板 估值目标2500亿美元":
@@ -58,6 +64,10 @@ def _expand_quantity(match):
 
 
 def _prepare(text):
+    text = re.sub(r"(?:转战|转型|转向)(?:具身)?机器人(?=[！。，、；。!?]|$)",
+                  lambda m: "将业务重心转向" + ("具身" if "具身" in m[0] else "") + "机器人行业", text)
+    text = text.replace("法拉第未来（Faraday Future Intelligent Electric Inc.）", "Faraday Future Intelligent Electric Inc.")
+    text = text.replace("退出造车", "停止汽车生产").replace("整车业务", "汽车制造业务")
     text = re.sub(r"^详讯\d*[：:]", "", text)
     text = re.sub(r"^高市(?=启程|首相|赴美|将与|会晤)", "高市早苗", text)
     text = re.sub(r"(?<![一二三四五六七八九十两0-9])半个月", "十五天", text)
@@ -121,6 +131,10 @@ def translate_local(texts: list[str], root: Path) -> list[str]:
             # An alternative beam can resolve untranslated tokens on mixed-script headlines.
             retry = engine.translate_batch([tokenizer.encode(part, out_type=str)], beam_size=4)[0]
             result = "".join(retry.hypotheses[0]).replace("▁", " ").strip()
+        if "Faraday Future Intelligent Electric Inc." in part:
+            result = result.replace("Faraday Future Industrial Electric Inc.", "Faraday Future Intelligent Electric Inc.")
+        if "贾跃亭" in part:
+            result = result.replace("Jia Yuering", "Jia Yueting")
         translated[i].append(result)
     return [" ".join(strings).strip() for strings in translated]
 
@@ -165,7 +179,13 @@ def _usable(text: str) -> bool:
 
 
 def _translate_cached(texts: list[str], cache_file: Path, translate) -> tuple[dict, int]:
-    keys = {t: hashlib.sha256((_CACHE_VERSION + t).encode()).hexdigest() for t in texts}
+    # Refresh only affected cached stories when editorial vocabulary changes.
+    def cache_key(text):
+        prepared = _prepare(text)
+        identity = text if prepared == text else text + "\0" + prepared
+        return hashlib.sha256((_CACHE_VERSION + identity).encode()).hexdigest()
+
+    keys = {t: cache_key(t) for t in texts}
     try:
         cache = json.loads(cache_file.read_text(encoding="utf-8"))
         if not isinstance(cache, dict):
