@@ -97,3 +97,16 @@ test("the editor's global and channel summaries use localized copy, with a fallb
   assert.equal(digest("en", copy, "world").summary, "World brief");
   assert.equal(digest("en", {...copy, summary_en: "中文"}, "all").summary, "New chips arrive · Summit opens");
 });
+
+test("manual quote refresh follows language changes both during and after a request", () => {
+  const code = html.slice(html.indexOf("function renderQuoteRefresh("), html.indexOf("async function refreshLiveQuotes("));
+  const button = {disabled: true};
+  const label = lang => vm.runInNewContext(code + "\nrenderQuoteRefresh(button); button.textContent", {
+    button, tx: (zh, en) => lang === "en" ? en : zh,
+  });
+  assert.equal(label("zh"), "刷新中");
+  assert.equal(label("en"), "Syncing");
+  button.disabled = false;
+  assert.equal(label("en"), "Refresh");
+  assert.equal(label("zh"), "刷新");
+});

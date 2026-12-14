@@ -5600,6 +5600,7 @@ function applyUiLang(nextLang, persist = true) {
   document.getElementById("transSel").style.display = isEn() ? "none" : "";
   document.getElementById("transSeg").closest(".set-row").style.display = isEn() ? "none" : "";
   renderFixedLabels();
+  renderQuoteRefresh(document.getElementById("mktRefreshBtn"));
   const audioTxt = document.getElementById("audioBtnTxt");
   const dur = D?.audio_duration_sec ? ` ${fmtDur(D.audio_duration_sec)}` : "";
   audioTxt.textContent = `${tx("听早报", "Podcast")}${dur}`;
@@ -5660,7 +5661,7 @@ const renderFixedLabels = (() => {
     "添加关注词或 !屏蔽词（如：英伟达、降息、!NBA）": "Follow or exclude terms, e.g. NVIDIA, !NBA",
     "添加": "Add", "+ 加入我的关注": "+ Follow", "回溯近 7 天脉络": "Past 7 days", "退出追踪": "Clear filter",
     "正在同步全球 116 个一手信源...": "Loading today’s briefing…",
-    "全球市场行情": "Global Markets", "刷新实时行情": "Refresh live quotes", "刷新": "Refresh",
+    "全球市场行情": "Global Markets", "刷新实时行情": "Refresh live quotes",
     "多股归一化收益对比（可分享 /?compare= 链接与导图）": "Compare returns and share a chart or link",
     "多股收益对比": "Compare assets", "打开 45 资产全市场热力图与涨跌榜": "Open market heatmap and rankings",
     "全市场热力图": "Market heatmap", "搜股票/ETF，如 AMD、拼多多、601318": "Search stocks or ETFs, e.g. AMD",
@@ -5795,13 +5796,19 @@ if ("serviceWorker" in navigator && !IS_DESIGN_PREVIEW) {
 // 60-Second Live Edge Market Quotes Auto-Refresh (pauses when tab is hidden)
 let quotesBusy = false;
 let lastQuotesFetchAt = 0;
+// Manual refresh replaces the button's text node. Read its current state
+// when switching editions, including while a request is in flight.
+function renderQuoteRefresh(btn) {
+  if (btn) btn.textContent = btn.disabled ? tx("刷新中", "Syncing") : tx("刷新", "Refresh");
+}
+
 async function refreshLiveQuotes(manual = false) {
   if (!QUOTES_BASE) return;
   if (!D || quotesBusy) return;
   if (!manual && document.visibilityState === "hidden") return;
   quotesBusy = true;
   const btn = document.getElementById("mktRefreshBtn");
-  if (manual && btn) { btn.textContent = tx("刷新中", "Syncing"); btn.disabled = true; }
+  if (manual && btn) { btn.disabled = true; renderQuoteRefresh(btn); }
   try {
     const builtinSet = new Set((D.market_ticker || []).map(b => b.symbol));
     const extraSyms = customTickers.map(c => c.symbol).filter(s => !builtinSet.has(s)).slice(0, 15);
@@ -5828,7 +5835,7 @@ async function refreshLiveQuotes(manual = false) {
     if (manual) toast(tx("实时行情暂不可达，已保留最近快照", "Live prices unavailable. Showing the last snapshot."));
   } finally {
     quotesBusy = false;
-    if (btn) { btn.textContent = tx("刷新", "Refresh"); btn.disabled = false; }
+    if (manual && btn) { btn.disabled = false; renderQuoteRefresh(btn); }
   }
 }
 document.getElementById("mktRefreshBtn").addEventListener("click", () => refreshLiveQuotes(true));
