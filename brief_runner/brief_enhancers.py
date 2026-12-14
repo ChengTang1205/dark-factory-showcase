@@ -477,18 +477,65 @@ def _deepseek_cn_impacts_and_digest(
         except Exception:
             pass
 
-    top_titles = [(ev.get("title_zh") or ev.get("title", "")) for ev in top15[:3]]
-    ch_fb = {}
-    for ch_id in all_channels:
-        ts = [(e.get("title_zh") or e.get("title", ""))[:34] for e in events if e.get("category") == ch_id][:2]
-        if ts:
-            ch_fb[ch_id] = "重点关注：" + "；".join(ts) + "。"
+    # Local translation and cross-language ranking have not run yet.
+    return {"source": "rule-fallback"}
+
+
+_ENGLISH_SENTENCE = re.compile(r"(?:[A-Za-z][A-Za-z0-9'’-]*[ \t]+){6}[A-Za-z]")
+
+
+def _chinese_copy(text: str | None) -> str:
+    """Retain mixed brand names, but reject missing or echoed English translations."""
+    value = (text or "").strip()
+    return value if _CJK_ONLY_RE.search(value) and not _ENGLISH_SENTENCE.search(value) else ""
+
+
+def _chinese_headline(event: dict) -> str:
+    return _chinese_copy(event.get("title_zh")) or _chinese_copy(event.get("title"))
+
+
+def _headline_summary(titles: list[str], prefix: str, limit: int) -> str:
+    if not titles:
+        return "本期中文摘要暂不可用，可查看原文。"
+    parts = []
+    for title in titles:
+        part = title[:limit].rstrip(" ，,。；;：:")
+        parts.append(part + "…" if len(title) > limit else part)
+    suffix = "" if parts[-1].endswith(("！", "？", "!", "?", "…")) else "。"
+    return prefix + "；".join(parts) + suffix
+
+
+def finalize_chinese_digest(events: list[dict], digest: dict) -> dict:
+    """Fill missing editorial copy from the final, translated and ranked event list."""
+    headlines = []
+    by_channel: dict[str, list[str]] = {}
+    for event in events:
+        channel = event.get("category")
+        if channel in _CHANNEL_RSS_META:
+            by_channel.setdefault(channel, [])
+        title = _chinese_headline(event)
+        if not title:
+            continue
+        if len(headlines) < 3:
+            headlines.append(title)
+        if channel in by_channel and len(by_channel[channel]) < 2:
+            by_channel[channel].append(title)
+
+    editorial = digest.get("source") in ("deepseek", "deepseek-cached")
+    channels = dict(digest.get("channels") or {}) if editorial else {}
+    for channel, titles in by_channel.items():
+        if not _chinese_copy(channels.get(channel)):
+            channels[channel] = _headline_summary(titles, "重点关注：", 34)
+    if editorial and _chinese_copy(digest.get("summary")):
+        return {**digest, "channels": channels}
+
     return {
         "headline": "今日全球多主题核心焦点速览",
-        "summary": "今日重点关注：" + "；".join(t[:38] for t in top_titles if t) + "。",
+        "summary": _headline_summary(headlines, "今日重点关注：", 38),
         "themes": ["跨源共振热点", "全球市场动态", "AI与前沿科技"],
-        "channels": ch_fb,
+        "channels": channels,
         "source": "rule-fallback",
+        "calendar": digest.get("calendar"),
     }
 
 
@@ -499,7 +546,7 @@ _CAL_TRIGGER_RE = re.compile(
 _CAL_DATE_RE = re.compile(r"(\d{1,2}\s*月\s*\d{1,2}\s*日|\d{1,2}/\d{1,2}|本周[一二三四五六日天]?|明日|明天|下周[一二三四五六日天]?|今晚)")
 
 
-def build_rule_calendar(events: list[dict]) -> list[dict]:
+def build_rule_calendar(events: list[dict], *, chinese_only: bool = False) -> list[dict]:
     """Deterministic fallback extracting real forward-looking catalysts from current events."""
     out: list[dict] = []
     seen: set[str] = set()
@@ -508,7 +555,7 @@ def build_rule_calendar(events: list[dict]) -> list[dict]:
         "ev_auto": "智驾", "gaming": "影音", "sports": "体育", "science": "科研", "cn": "商业",
     }
     for ev in events[:120]:
-        t = (ev.get("title_zh") or ev.get("title") or "").strip()
+        t = _chinese_headline(ev) if chinese_only else (ev.get("title_zh") or ev.get("title") or "").strip()
         if not t or not _CAL_TRIGGER_RE.search(f"{t} {ev.get('title', '')}"):
             continue
         key = t[:16]
@@ -517,12 +564,13 @@ def build_rule_calendar(events: list[dict]) -> list[dict]:
         seen.add(key)
         dm = _CAL_DATE_RE.search(t)
         when = dm.group(1).replace(" ", "") if dm else "近期关注"
+        impact = _chinese_copy(ev.get("impact_zh")) if chinese_only else ev.get("impact_zh")
         out.append(
             {
                 "date": when,
                 "tag": cat_tag.get(ev.get("category", ""), "焦点"),
                 "title": t[:36] + ("…" if len(t) > 36 else ""),
-                "impact": (ev.get("impact_zh") or f"来源：{ev.get('source', '')}")[:42],
+                "impact": (impact or f"来源：{ev.get('source', '')}")[:42],
                 "importance": "high" if ev.get("category") in ("finance", "world", "ai_tech") or ev.get("count", 1) >= 2 else "med",
                 "event_id": ev.get("id", ""),
             }
@@ -796,7 +844,8 @@ def _enrich_angles_and_calendar(
         except Exception:
             pass
 
-    return build_rule_calendar(events)
+    # Resolve fallback titles and event IDs after the cross-language merge.
+    return []
 
 
 def translate_events_incremental_deepseek(

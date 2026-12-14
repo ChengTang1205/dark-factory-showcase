@@ -37,3 +37,63 @@ test("English edition handles a missing translation without reverting to Chinese
   assert.equal(render(native, "zh", "zh").title, "译文");
   assert.equal(render(native, "zh", "bi").sub, "Native");
 });
+
+test("Chinese reading mode keeps originals opt-in, including timeline reports without a language tag", () => {
+  const story = { title: "Apple previews new devices", snippet: "News from the US", title_zh: "苹果预告新款 iPhone" };
+  const result = render(story, "zh", "zh", true);
+  assert.equal(result.title, story.title_zh);
+  assert.equal(result.snip, "");
+  assert.equal(result.sub, "");
+  assert.equal(render(story, "zh", "orig").title, story.title);
+  assert.equal(render(story, "zh", "bi").sub, story.title);
+  const missing = render({title: story.title, title_zh: story.title, snippet: story.snippet}, "zh", "zh");
+  assert.match(missing.title, /译文暂不可用/);
+  assert.equal(missing.snip, "");
+});
+
+const preferences = html.slice(html.indexOf("const ZH_READING_KEY ="), html.indexOf("function applyTrans("));
+test("old original-only preferences cannot override Chinese, including explicit edition URLs", () => {
+  const preferred = (search, storage) => vm.runInNewContext(preferences + "\ninitialReadingMode()", {
+    isEn: () => false, location: { search }, URLSearchParams,
+    localStorage: { getItem: k => storage[k] },
+  });
+  assert.equal(preferred("", { signal_brief_trans_y: "orig" }), "zh");
+  assert.equal(preferred("", { signal_brief_trans_y: "bi" }), "zh");
+  assert.equal(preferred("", { sb_zh_reading_v2: "bi" }), "bi");
+  assert.equal(preferred("?lang=zh", { sb_zh_reading_v2: "orig" }), "zh");
+});
+
+const digestCode = html.slice(html.indexOf("function editionDigest("), html.indexOf("function renderSidebar("));
+const stories = [
+  {id: "en", category: "ai_tech", title: "New chips arrive", title_zh: "新款芯片上市"},
+  {id: "zh", category: "world", title: "国际会议开幕", title_en: "Summit opens"},
+];
+function digest(lang, daily_digest, category = "all") {
+  const env = {
+    isEn: () => lang === "en", tx: (zh, en) => lang === "en" ? en : zh, catName: () => category,
+    D: {events: stories, daily_digest}, category, getFiltered: () => stories.filter(e => e.category === category),
+  };
+  return vm.runInNewContext(reader + digestCode + "\neditionDigest(category)", env);
+}
+
+test("the editor's fallback ignores stale mixed-language summaries and follows the same ranked stories", () => {
+  const old = {source: "rule-fallback", summary: "今日重点关注：New chips arrive", channels: {world: "New chips arrive"}};
+  const zh = digest("zh", old);
+  const en = digest("en", old);
+  assert.equal(zh.summary, "新款芯片上市；国际会议开幕");
+  assert.equal(en.summary, "New chips arrive · Summit opens");
+  assert.equal(zh.links[0].id, en.links[0].id);
+  assert.equal(digest("zh", old, "world").summary, "国际会议开幕");
+  assert.equal(digest("en", old, "world").summary, "Summit opens");
+});
+
+test("the editor's global and channel summaries use localized copy, with a fallback if a translation failed", () => {
+  const copy = {source: "deepseek-cached", headline: "主编点评", headline_en: "Editor’s note",
+    summary: "今日简报", summary_en: "Daily brief", channels: { world: "频道简报" }, channels_en: { world: "World brief" }};
+  assert.equal(digest("zh", copy).summary, copy.summary);
+  assert.equal(digest("en", copy).headline, copy.headline_en);
+  assert.equal(digest("en", copy).summary, copy.summary_en);
+  assert.equal(digest("zh", copy, "world").summary, "频道简报");
+  assert.equal(digest("en", copy, "world").summary, "World brief");
+  assert.equal(digest("en", {...copy, summary_en: "中文"}, "all").summary, "New chips arrive · Summit opens");
+});

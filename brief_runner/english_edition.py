@@ -251,9 +251,14 @@ def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
         for key in ("title", "impact"):
             schedule(row, key + "_en", row.get(key))
     digest = payload.get("daily_digest") or {}
-    if digest.get("source") == "deepseek":
+    # Both live and cached editorials can reuse the same translated text.
+    # Rule-based digests are composed from localized story links in the reader.
+    if digest.get("source") in ("deepseek", "deepseek-cached"):
         for key in ("headline", "summary"):
             schedule(digest, key + "_en", digest.get(key))
+        digest["channels_en"] = {}
+        for channel, copy in (digest.get("channels") or {}).items():
+            schedule(digest["channels_en"], channel, copy)
     output, hits = _translate_cached([text for _, _, text in tasks],
         cache_dir / "daily_brief_en_cache.json",
         translate or (lambda items: translate_local(items, cache_dir / "daily_brief_nmt")))

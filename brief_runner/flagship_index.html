@@ -764,10 +764,11 @@
   .sheet {
     position: fixed; top: 0; right: 0; bottom: 0; width: min(600px, 100vw);
     background: var(--surface); border-left: 1px solid var(--rule); z-index: 65;
-    transform: translateX(102%); transition: transform 0.22s ease;
+    visibility: hidden; transform: translateX(102%);
+    transition: transform 0.22s ease, visibility 0s linear 0.22s;
     display: flex; flex-direction: column; box-shadow: var(--shadow-lg);
   }
-  .sheet.open { transform: translateX(0); }
+  .sheet.open { visibility: visible; transform: translateX(0); transition-delay: 0s; }
   .sheet-hd { padding: 11px 18px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; }
   .sheet-tabs { display: flex; border-bottom: 1px solid var(--rule); background: var(--surface-subtle); padding: 0 18px; gap: 4px; }
   .sheet-tabs button {
@@ -1220,8 +1221,8 @@
             <div class="set-row">
               <div class="set-lbl"><span>外文显示方式</span></div>
               <div class="seg" id="transSeg" aria-label="语言切换">
-                <button type="button" data-tr="bi" class="active">中英双语</button>
-                <button type="button" data-tr="zh">纯中文</button>
+                <button type="button" data-tr="bi">中英双语</button>
+                <button type="button" data-tr="zh" class="active">纯中文</button>
                 <button type="button" data-tr="orig">仅原文</button>
               </div>
             </div>
@@ -1297,7 +1298,7 @@
           </div>
           <select class="mini-sel" id="transSel" aria-label="语言">
             <option value="bi">中英双语</option>
-            <option value="zh">纯中文</option>
+            <option value="zh" selected>纯中文</option>
             <option value="orig">仅原文</option>
           </select>
           <label class="chk-lbl"><input type="checkbox" id="multiChk" /> 仅多源验证</label>
@@ -1721,14 +1722,13 @@ const ASSET_EN_NAMES = {
   "COIN": "Coinbase", "MSTR": "Strategy", "IBIT": "BlackRock BTC ETF",
 };
 let uiLang = (() => {
-  try {
-    const qp = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
-    if (qp === "en" || qp === "zh") {
-      localStorage.setItem("sb_ui_lang", qp);
-      return qp;
-    }
-    return localStorage.getItem("sb_ui_lang") === "en" ? "en" : "zh";
-  } catch { return "zh"; }
+  const qp = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
+  if (qp === "en" || qp === "zh") {
+    try { localStorage.setItem("sb_ui_lang", qp); } catch {}
+    return qp;
+  }
+  try { return localStorage.getItem("sb_ui_lang") === "en" ? "en" : "zh"; }
+  catch { return "zh"; }
 })();
 const isEn = () => uiLang === "en";
 const catName = (k) => (isEn() ? (CAT_EN[k] || CAT_LABEL[k] || k) : (CAT_LABEL[k] || k));
@@ -1736,6 +1736,14 @@ const englishText = (text, fallback = "") => {
   const value = String(text || "").trim();
   return value && !/\p{Script=Han}/u.test(value) ? value : fallback;
 };
+const chineseText = (text, fallback = "") => {
+  const value = String(text || "").trim();
+  if (!/\p{Script=Han}/u.test(value)) return fallback;
+  // Keep ticker symbols and product names, but not a copied sentence or a feed script.
+  if (/^(?:\(function\b|<script\b)|(?:[a-z][\w'’-]*[ \t]+){6}[a-z]/i.test(value)) return fallback;
+  return value;
+};
+const chineseTitle = ev => chineseText(ev.title_zh).replace(/[，,]+$/, "") || chineseText(ev.title);
 const entityName = label => isEn() ? (D?.en_labels?.entities?.[label] || englishText(label, "Topic")) : label;
 const activeReport = ev => isEn() && ev.preferred_en?.title && ev.preferred_en.url ? ev.preferred_en : ev;
 const sourceName = (ev, original = false) => {
@@ -1754,7 +1762,7 @@ let activeEntity = "";
 let activeMktTab = "index";
 let viewMode = "stream";
 let sortMode = "signal";
-let transMode = "bi";
+let transMode = "zh";
 let multiOnly = false;
 let deepOnly = false;
 let searchRaw = "";
@@ -1839,8 +1847,8 @@ const sparkSvg = (pct, spark) => {
   const pts = up ? "1,13 7,10 13,11 19,6 26,7 34,2" : "1,2 7,5 13,4 19,9 26,8 34,13";
   return `<svg class="spark" style="width:36px;height:16px;" viewBox="0 0 36 16" fill="none"><polyline points="${pts}" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 };
-const storyImpact = ev => isEn() ? englishText(ev.impact_en) : (ev.impact_zh || "");
-const storyAngles = ev => isEn() ? englishText(ev.angles_en) : (ev.angles_zh || "");
+const storyImpact = ev => isEn() ? englishText(ev.impact_en) : chineseText(ev.impact_zh);
+const storyAngles = ev => isEn() ? englishText(ev.angles_en) : chineseText(ev.angles_zh);
 const dispEv = (ev, original = false) => {
   if (isEn()) {
     if (!original) ev = activeReport(ev);
@@ -1850,11 +1858,12 @@ const dispEv = (ev, original = false) => {
     const snip = englishText(ev.snippet) || englishText(ev.snippet_en);
     return { title: title || "English translation unavailable · Read original", sub: "", snip };
   }
-  const hasZh = ev.lang === "en" && !!(ev.title_zh && ev.title_zh.trim());
-  const hasSnipZh = ev.lang === "en" && !!(ev.snippet_zh && ev.snippet_zh.trim());
-  if (transMode === "orig" || !hasZh) return { title: ev.title, sub: "", snip: (transMode !== "orig" && hasSnipZh ? ev.snippet_zh : ev.snippet) || "" };
-  if (transMode === "zh") return { title: ev.title_zh, sub: "", snip: (hasSnipZh ? ev.snippet_zh : ev.snippet) || "" };
-  return { title: ev.title_zh, sub: ev.title, snip: (hasSnipZh ? ev.snippet_zh : ev.snippet) || "" };
+  if (transMode === "orig") return { title: ev.title, sub: "", snip: ev.snippet || "" };
+  const title = chineseTitle(ev);
+  const snip = chineseText(ev.snippet_zh) || chineseText(ev.snippet);
+  if (transMode === "zh") return { title: title || "中文译文暂不可用，点击查看原文", sub: "", snip };
+  const sub = title && title !== ev.title && ev.lang !== "zh" ? ev.title : "";
+  return { title: title || ev.title, sub, snip: snip || ev.snippet || "" };
 };
 const parseQuery = raw => {
   const inc = [], exc = [];
@@ -2054,11 +2063,11 @@ function renderSemaforSplit(ev) {
   const single = !(hasImp && hasAng);
   return `<div class="semafor-split ${single ? "single" : ""}">
     ${hasImp ? `<div class="semafor-col">
-      <div class="semafor-kicker imp">${tx("核心影响 · WHY IT MATTERS", "WHY IT MATTERS")}</div>
+      <div class="semafor-kicker imp">${tx("核心影响", "WHY IT MATTERS")}</div>
       <p class="semafor-text">${esc(hasImp)}</p>
     </div>` : ""}
     ${hasAng ? `<div class="semafor-col">
-      <div class="semafor-kicker ang">${tx("多源视角 · VIEWPOINTS", "VIEWPOINTS")}</div>
+      <div class="semafor-kicker ang">${tx("多源视角", "VIEWPOINTS")}</div>
       <p class="semafor-text">${esc(hasAng)}</p>
     </div>` : ""}
   </div>`;
@@ -2224,10 +2233,10 @@ function getFiltered() {
   if (!D) return [];
   let list;
   if (activeCat === "saved") {
-    // A saved snapshot may predate the English edition. Prefer a current
+    // A saved snapshot may predate translation. Prefer a current
     // translation for the same story without overwriting the saved record.
     const latest = new Map((D.events || []).map(ev => [ev.id, ev]));
-    list = Object.values(savedMap).map(ev => isEn() ? latest.get(ev.id) || ev : ev);
+    list = Object.values(savedMap).map(ev => latest.get(ev.id) || ev);
   }
   else if (activeCat === "following") list = (D.events || []).filter(matchesWatchlist);
   else list = (D.events || []).filter(e => activeCat === "all" || e.category === activeCat);
@@ -2496,8 +2505,12 @@ function renderTapeAndMarket(isLiveTick = false) {
 
 // Dates and link targets stay attached to the original calendar item.
 function displayCalendarItem(c) {
-  if (!isEn()) return c;
   const event = c.event_id && findEv(c.event_id);
+  if (!isEn()) {
+    // Older editions may have copied an untranslated headline into the calendar.
+    const title = chineseText(c.title) || (event && chineseTitle(event)) || "近期关注";
+    return { ...c, title, impact: chineseText(c.impact) };
+  }
   const date = { "近期关注": "On the radar", "下周": "Next week", "本周": "This week", "明天": "Tomorrow", "明日": "Tomorrow", "今天": "Today" };
   const metadata = {
     date: date[c.date] || englishText(c.date, "Upcoming"),
@@ -2517,6 +2530,38 @@ function displayCalendarItem(c) {
     ...metadata,
     title: title || englishText(c.title_en || c.title, "Upcoming market event"),
     impact: englishText(c.impact_en || c.impact, note || ""),
+  };
+}
+
+// The editor's brief follows the edition even when the reader opts into originals.
+// Rule-based summaries in cached editions may predate translation or reranking.
+function editionDigest(category = "all") {
+  const dig = D?.daily_digest || {};
+  const global = category === "all";
+  const copy = isEn() ? englishText : chineseText;
+  const section = global ? tx("今日要闻", "Today’s top stories") : catName(category);
+  const editorial = dig.source === "deepseek" || dig.source === "deepseek-cached";
+  const channels = isEn() ? dig.channels_en : dig.channels;
+  const summary = global ? (isEn() ? dig.summary_en : dig.summary) : channels?.[category];
+  if (editorial && copy(summary)) {
+    const headline = global ? copy(isEn() ? dig.headline_en : dig.headline) : "";
+    return { headline: headline || section, summary: copy(summary), links: [] };
+  }
+
+  const events = global ? (D?.events || []) : getFiltered();
+  const links = [];
+  for (const ev of events) {
+    const report = activeReport(ev);
+    const title = isEn() ? englishText(report.title) || englishText(report.title_en) : chineseTitle(ev);
+    if (title) links.push({ id: ev.id, title });
+    if (links.length === (global ? 3 : 2)) break;
+  }
+  const empty = events.length ? tx("本期中文摘要暂不可用。", "This brief is unavailable in English.")
+    : tx("此栏目暂无新闻。", "No stories in this section yet.");
+  return {
+    headline: section,
+    summary: links.map(link => link.title).join(tx("；", " · ")) || empty,
+    links,
   };
 }
 
@@ -2560,34 +2605,21 @@ function renderSidebar() {
     }));
   }
 
-  const dig = D?.daily_digest || {};
-  const chText = activeCat !== "all" && activeCat !== "saved" && dig.channels && dig.channels[activeCat];
-  if (isEn()) {
-    const events = activeCat === "all" ? (D?.events || []) : getFiltered();
-    const picks = events.slice(0, 5);
-    const heading = document.getElementById("deskHl");
-    const summary = document.getElementById("deskSum");
-    heading.textContent = catName(activeCat);
-    summary.replaceChildren();
-    for (const event of picks) {
-      const link = document.createElement("a");
-      link.href = linkTo("./", "brief", {event: event.id});
-      link.textContent = dispEv(event).title;
-      link.style.cssText = "display:block;margin-top:6px;color:var(--brand);overflow-wrap:anywhere;";
-      link.addEventListener("click", e => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        openSheet(event.id, "brief");
-      });
-      summary.append(link);
-    }
-    if (!picks.length) summary.textContent = "No stories in this section yet.";
-  } else if (typeof chText === "string" && chText.trim()) {
-    document.getElementById("deskHl").textContent = `${CAT_LABEL[activeCat]} · 频道导读`;
-    document.getElementById("deskSum").textContent = chText;
-  } else {
-    document.getElementById("deskHl").textContent = dig.headline || "全球 116 源实时要闻";
-    document.getElementById("deskSum").textContent = dig.summary || "";
+  const brief = editionDigest(activeCat);
+  document.getElementById("deskHl").textContent = brief.headline;
+  const summary = document.getElementById("deskSum");
+  summary.textContent = brief.links.length ? "" : brief.summary;
+  for (const item of brief.links) {
+    const link = document.createElement("a");
+    link.href = linkTo("./", "brief", {event: item.id});
+    link.textContent = item.title;
+    link.style.cssText = "display:block;margin-top:6px;color:var(--brand);overflow-wrap:anywhere;";
+    link.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      openSheet(item.id, "brief");
+    });
+    summary.append(link);
   }
 
   const cal = D?.upcoming_calendar || [];
@@ -2674,7 +2706,7 @@ function renderHeroAndFeed() {
         ${hasLeadImg ? `<div class="hero-media" data-open="${esc(lead.id)}">
           <img class="editorial-img" data-hero-cover ${coverSrc !== lead.image_url ? `data-hero-original="${esc(lead.image_url)}"` : ""} src="${esc(coverSrc)}" alt="" loading="eager" fetchpriority="high" referrerpolicy="no-referrer" />
           <span class="hero-badge">${tx("头版头条", "Top story")} · ${esc(catName(lead.category))}</span>
-          <div class="hero-credit"><span>${tx("实景原图", "Photo")} · ${esc(sourceName(lead, true))}</span><span class="mono">Signal ${Number(lead.signal_score || 0).toFixed(1)}</span></div>
+          <div class="hero-credit"><span>${tx("实景原图", "Photo")} · ${esc(sourceName(lead, true))}</span><span class="mono">${tx("热度", "Signal")} ${Number(lead.signal_score || 0).toFixed(1)}</span></div>
         </div>` : ""}
         <div class="hero-copy">
           <div>
@@ -2716,7 +2748,7 @@ function renderHeroAndFeed() {
             ${renderGnBar(ev, true)}
             ${storyImpact(ev) ? `<p class="sub-imp">${esc(storyImpact(ev))}</p>` : ""}
             <div class="sub-foot">
-              <span class="mono">${fmtRel(ev.published_ts)} · Signal ${Number(ev.signal_score || 0).toFixed(1)}</span>
+              <span class="mono">${fmtRel(ev.published_ts)} · ${tx("热度", "Signal")} ${Number(ev.signal_score || 0).toFixed(1)}</span>
               ${sentBadge(ev.sentiment)}
             </div>
           </article>`;
@@ -2932,9 +2964,9 @@ function openSheet(id, initialTab = "brief") {
   const allSrc = [ev, ...(ev.others || [])].sort((a, b) => (a.published_ts || 0) - (b.published_ts || 0));
   const bullets = isEn()
     ? (ev.bullets_en || []).map(b => englishText(b)).filter(Boolean)
-    : ev.bullets_zh || [];
+    : (ev.bullets_zh || []).map(b => chineseText(b)).filter(Boolean);
 
-  document.getElementById("sheetMeta").textContent = `${catName(ev.category)} · Signal ${Number(ev.signal_score || 0).toFixed(1)}`;
+  document.getElementById("sheetMeta").textContent = `${catName(ev.category)} · ${tx("热度", "Signal")} ${Number(ev.signal_score || 0).toFixed(1)}`;
   document.getElementById("sheetSrcTab").textContent = tx(`多源演进 (${allSrc.length} 篇)`, `Coverage (${allSrc.length})`);
 
   const sheetBody = document.getElementById("sheetBody");
@@ -2948,7 +2980,7 @@ function openSheet(id, initialTab = "brief") {
       ${trendBadge(ev)}
     </div>
     <h2 style="margin:0 0 6px;font-size:21px;line-height:1.35;font-weight:800;">${esc(d.title)}</h2>
-    ${!isEn() && ev.lang === "en" && ev.title_zh ? `<p class="orig-sub" style="margin-bottom:10px;">${esc(ev.title)}</p>` : ""}
+    ${d.sub ? `<p class="orig-sub" style="margin-bottom:10px;">${esc(d.sub)}</p>` : ""}
     <div style="display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 16px;">
       <a class="btn primary" href="${esc(activeReport(ev).url)}" target="_blank" rel="noopener">${tx("阅读原文 ↗", "Read original ↗")}</a>
       ${isEn() && activeReport(ev) !== ev ? `<a class="btn" href="${esc(ev.url)}" target="_blank" rel="noopener">Chinese source ↗</a>` : ""}
@@ -2962,7 +2994,7 @@ function openSheet(id, initialTab = "brief") {
       ${renderGnBar(ev, false)}
       ${renderSemaforSplit(ev)}
       ${bullets.length ? `<div style="margin:14px 0;padding:12px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--surface-subtle);">
-        <div class="semafor-kicker imp" style="margin-bottom:6px;">${tx("30 秒核心事实 · KEY FACTS", "KEY FACTS")}</div>
+        <div class="semafor-kicker imp" style="margin-bottom:6px;">${tx("30 秒核心事实", "KEY FACTS")}</div>
         <ol style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;">${bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ol>
       </div>` : ""}
       ${d.snip && d.snip !== d.title ? `<p style="font-size:14px;line-height:1.75;color:var(--ink-2);margin:14px 0;">${esc(d.snip)}</p>` : ""}
@@ -2983,7 +3015,7 @@ function openSheet(id, initialTab = "brief") {
           <span class="mono" style="margin-right:8px;">${fmtHHMM(s.published_ts)}</span>
           <strong style="color:var(--ink);">${esc(sourceName(s, true))}</strong>
         </div>
-        <a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">${esc(isEn() ? dispEv(s, true).title : s.title_zh || s.title)} ↗</a>
+        <a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">${esc(dispEv(s, true).title)} ↗</a>
       </div>`).join("")}
     </div>
 
@@ -3999,7 +4031,7 @@ function openAssetSheet(m, direct = false) {
 
   const renderNewsRows = arr => arr.slice(0, 8).map(ev => {
     const d = dispEv(ev);
-    const impact = isEn() ? englishText(ev.impact_en) : ev.impact_zh;
+    const impact = storyImpact(ev);
     return `<button type="button" class="asset-news-row" data-a-open="${esc(ev.id)}">
       <div class="asset-news-meta">
         <span class="cat-tag">${esc(catName(ev.category))}</span>
@@ -4306,14 +4338,14 @@ function openShareCard(ev, d, sp, permalink) {
   ctx.font = `800 46px ${fStack}`;
   const titleLines = wrapLines(ctx, d.title, innerW, 4);
   ctx.font = `400 24px ${fStack}`;
-  const subLines = (!isEn() && ev.lang === "en" && ev.title_zh) ? wrapLines(ctx, ev.title, innerW, 2) : [];
+  const subLines = d.sub ? wrapLines(ctx, d.sub, innerW, 2) : [];
   ctx.font = `500 28px ${fStack}`;
-  const impact = isEn() ? englishText(ev.impact_en) : ev.impact_zh;
-  const angles = isEn() ? englishText(ev.angles_en) : ev.angles_zh;
+  const impact = storyImpact(ev);
+  const angles = storyAngles(ev);
   const summary = isEn() && !impact && !angles && d.snip && d.snip !== d.title ? d.snip : "";
   const impLines = impact || summary ? wrapLines(ctx, impact || summary, innerW - 44, 4) : [];
   const angLines = angles ? wrapLines(ctx, angles, innerW - 44, 4) : [];
-  const buls = isEn() ? [] : (ev.bullets_zh || []).slice(0, 3);
+  const buls = isEn() ? [] : (ev.bullets_zh || []).map(b => chineseText(b)).filter(Boolean).slice(0, 3);
   const bulLines = [];
   if (!impLines.length && !angLines.length && buls.length) {
     buls.forEach((b, i) => bulLines.push(...wrapLines(ctx, `0${i + 1}  ${b}`, innerW - 44, 2)));
@@ -4408,9 +4440,9 @@ function openShareCard(ev, d, sp, permalink) {
     y += bh + 22;
   };
 
-  drawBlock(tx("核心影响 · WHY IT MATTERS", summary ? "SUMMARY" : "WHY IT MATTERS"), impLines, pal.brand);
-  drawBlock(tx("多源视角 · VIEWPOINTS", "VIEWPOINTS"), angLines, pal.muted);
-  drawBlock(tx("核心事实 · KEY FACTS", "KEY FACTS"), bulLines, pal.brand);
+  drawBlock(tx("核心影响", summary ? "SUMMARY" : "WHY IT MATTERS"), impLines, pal.brand);
+  drawBlock(tx("多源视角", "VIEWPOINTS"), angLines, pal.muted);
+  drawBlock(tx("核心事实", "KEY FACTS"), bulLines, pal.brand);
 
   // Footer
   const fy = H - 132;
@@ -4456,7 +4488,7 @@ function openDailyPoster() {
     : '"PingFang SC", "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif';
 
   const W = 1080, pad = 64, innerW = W - pad * 2;
-  const dig = isEn() ? { headline: englishText(D.daily_digest?.headline_en), summary: englishText(D.daily_digest?.summary_en) } : (D.daily_digest || {});
+  const dig = editionDigest();
   const top5 = (D.events || []).slice(0, 5);
   const keySyms = ["^GSPC", "^IXIC", "^HSI", "000001.SS", "GC=F", "BTC-USD"];
   const mktMap = Object.fromEntries((D.market_ticker || []).map(x => [x.symbol, x]));
@@ -4474,7 +4506,7 @@ function openDailyPoster() {
     tmp.font = `700 28px ${fStack}`;
     const tLines = wrapLines(tmp, d.title, innerW - 76, 2);
     tmp.font = `500 22px ${fStack}`;
-    const impTxt = (isEn() ? englishText(ev.impact_en) : ev.impact_zh) || (d.snip !== d.title ? d.snip : "");
+    const impTxt = storyImpact(ev) || (d.snip !== d.title ? d.snip : "");
     const iLines = impTxt ? wrapLines(tmp, impTxt, innerW - 76, 2) : [];
     const h = 34 + tLines.length * 38 + (iLines.length ? iLines.length * 32 + 8 : 0) + 24;
     return { idx, ev, tLines, iLines, h };
@@ -4584,7 +4616,7 @@ function openDailyPoster() {
   const dataUrl = cv.toDataURL("image/png");
   const textLines = [
     tx(`【信号早报 ${D.date || ""}】${hlText}`, `Signal Brief · ${D.date || ""} — ${hlText}`),
-    ...top5.map((ev, i) => `${i + 1}. ${dispEv(ev).title}${!isEn() && ev.impact_zh ? `（${ev.impact_zh}）` : ""}`),
+    ...top5.map((ev, i) => `${i + 1}. ${dispEv(ev).title}${!isEn() && storyImpact(ev) ? `（${storyImpact(ev)}）` : ""}`),
     tx(`阅读本期早报 ${permalink}`, `Read this edition: ${permalink}`),
   ];
   lastShareCard = { type: "daily", dataUrl, text: textLines.join("\n"), url: permalink, filename: tx(`信号早报-${D.date || "daily"}-长图.png`, `signal-brief-${D.date || "daily"}.png`) };
@@ -4657,19 +4689,29 @@ const applyMktColor = mc => {
 applyMktColor(localStorage.getItem("signal_brief_mktcolor_y") || "intl");
 document.querySelectorAll("#mktColorSeg button").forEach(b => b.addEventListener("click", () => applyMktColor(b.dataset.mc)));
 
-const applyTrans = tr => {
-  const v = ["bi", "zh", "orig"].includes(tr) ? tr : "bi";
-  transMode = v;
-  document.getElementById("transSel").value = v;
-  document.querySelectorAll("#transSeg button").forEach(b => b.classList.toggle("active", b.dataset.tr === v));
-  try { localStorage.setItem("signal_brief_trans_y", v); } catch {}
-  if (D) { renderMustRead(); renderHeroAndFeed(); }
-};
-applyTrans(localStorage.getItem("signal_brief_trans_y") || "bi");
+// Older clients saved "orig" while switching to English. Only accept an
+// explicit reading choice made in a Chinese edition after that behavior ended.
+const ZH_READING_KEY = "sb_zh_reading_v2";
+function initialReadingMode() {
+  const explicit = new URLSearchParams(location.search).get("lang");
+  if (isEn() || explicit?.toLowerCase() === "zh") return "zh";
+  try { return localStorage.getItem(ZH_READING_KEY) || "zh"; }
+  catch { return "zh"; }
+}
+function applyTrans(tr, { remember = true, render = true } = {}) {
+  transMode = ["bi", "zh", "orig"].includes(tr) ? tr : "zh";
+  document.getElementById("transSel").value = transMode;
+  document.querySelectorAll("#transSeg button").forEach(b => b.classList.toggle("active", b.dataset.tr === transMode));
+  if (remember) {
+    try { localStorage.setItem(ZH_READING_KEY, transMode); } catch {}
+  }
+  if (D && render) renderAll();
+}
+applyTrans(initialReadingMode(), { remember: false });
 document.querySelectorAll("#transSeg button").forEach(b => b.addEventListener("click", () => applyTrans(b.dataset.tr)));
 
 document.getElementById("resetSettingsBtn").addEventListener("click", () => {
-  applyTheme("yahoo"); applyFont("hei"); applyMktColor("intl"); applyTrans("bi");
+  applyTheme("yahoo"); applyFont("hei"); applyMktColor("intl"); applyTrans("zh");
   toast(tx("已恢复默认阅读设置", "Reading preferences reset"));
 });
 
@@ -4683,7 +4725,7 @@ function encodeSyncCode() {
     t: document.documentElement.getAttribute("data-theme") || "yahoo",
     f: document.documentElement.getAttribute("data-font") || "hei",
     m: document.documentElement.getAttribute("data-mktcolor") || "intl",
-    tr: transMode || "bi",
+    tr: transMode || "zh",
   };
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let bin = "";
@@ -5063,7 +5105,7 @@ const askBrief = (q, chipEl = null) => {
   streamAi({
     mode: "brief", eventId: `brief_${D.generated_ts}_${activeCat}`,
     scope: catName(activeCat) || tx("全站早报", "All stories"),
-    digestSummary: isEn() ? ctx.slice(0, 3).join(" · ") : (D.daily_digest && D.daily_digest.summary) || "",
+    digestSummary: editionDigest(activeCat).summary,
     contextList: ctx, question: q.trim(),
   }, document.getElementById("briefOut"), "brief", document.getElementById("briefStop"));
 };
@@ -5552,7 +5594,9 @@ function applyUiLang(nextLang, persist = true) {
   btn.textContent = isEn() ? "中文" : "EN";
   btn.setAttribute("aria-label", tx("Switch to English", "切换到中文"));
   btn.title = btn.getAttribute("aria-label");
-  // Chinese display preference is independent of English mode.
+  // Explicit edition switches reset the reading mode. Async rerenders
+  // (including the initial data fetch) must not undo a manual selection.
+  if (persist && !isEn()) applyTrans("zh", { render: false });
   document.getElementById("transSel").style.display = isEn() ? "none" : "";
   document.getElementById("transSeg").closest(".set-row").style.display = isEn() ? "none" : "";
   renderFixedLabels();
@@ -5692,7 +5736,6 @@ document.getElementById("uiLangBtn").addEventListener("click", () => {
   applyUiLang(isEn() ? "zh" : "en", true);
   toast(isEn() ? "Switched to English" : "已切换为中文界面");
 });
-applyUiLang(uiLang, false);
 
 // Owner mute UI indicator + first-party pageview, 30s active engagement & outbound article click tracking
 (() => {

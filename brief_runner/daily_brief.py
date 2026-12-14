@@ -48,6 +48,7 @@ from brief_enhancers import (
     compute_risk_pulse_and_trends,
     enrich_entities_sentiment_and_radar,
     fetch_market_ticker,
+    finalize_chinese_digest,
     generate_daily_audio_mp3,
     load_feed_cache,
     merge_cross_lingual,
@@ -1099,6 +1100,7 @@ def run_brief(
 
         # Post-translation cross-lingual deduplication (merge CN + EN coverage of same event)
         final_events = merge_cross_lingual(final_events, now)
+        daily_digest = finalize_chinese_digest(final_events, daily_digest)
 
     # Enrich Top hot / per-vertical events with cached real editorial og:image cover photos
     _enrich_top_event_images(final_events, Path.home() / ".cache" / "daily_brief_img_cache.json")
@@ -1108,7 +1110,7 @@ def run_brief(
     for ev in final_events:
         ev.pop("feed_style", None)
     today_date = datetime.now().strftime("%Y-%m-%d")
-    raw_cal = daily_digest.pop("calendar", None) or build_rule_calendar(final_events)
+    raw_cal = daily_digest.pop("calendar", None) or build_rule_calendar(final_events, chinese_only=translate)
     upcoming_calendar = merge_structured_calendar(today_date, raw_cal)
     arch_dir_for_trends = (app_dir / "data" / "archive") if app_dir is not None else None
     risk_pulse = compute_risk_pulse_and_trends(final_events, market_ticker, hot_entities, arch_dir=arch_dir_for_trends)

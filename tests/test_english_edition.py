@@ -65,6 +65,36 @@ class EnglishEditionTests(unittest.TestCase):
         self.assertEqual(stats["cache_hits"], 1)
         self.assertEqual(len(data["events"]), 2)
 
+    def test_fresh_and_cached_editorials_share_english_channel_translations(self):
+        translated = {"全球焦点": "Global highlights", "今日导读": "Daily briefing",
+                      "财报周": "Earnings week", "芯片新闻": "Chip news"}
+        for source in ("deepseek", "deepseek-cached"):
+            with self.subTest(source=source):
+                digest = {"source": source, "headline": "全球焦点", "summary": "今日导读",
+                          "channels": {"finance": "财报周", "ai_tech": "芯片新闻", "sports": ""}}
+                stats = add_english_edition({"daily_digest": digest}, self.root,
+                                            lambda texts: [translated[text] for text in texts])
+                self.assertEqual(digest["headline_en"], "Global highlights")
+                self.assertEqual(digest["summary_en"], "Daily briefing")
+                self.assertEqual(digest["channels_en"], {"finance": "Earnings week", "ai_tech": "Chip news"})
+                self.assertEqual(digest["channels"]["finance"], "财报周")
+                self.assertEqual(stats["cache_hits"], 4 if source == "deepseek-cached" else 0)
+
+    def test_rule_digest_is_not_translated_and_failed_channels_are_omitted(self):
+        digest = {"source": "rule-fallback", "headline": "每日聚焦", "summary": "今日摘要",
+                  "channels": {"world": "国际新闻", "science": "Science round-up"}}
+        stats = add_english_edition({"daily_digest": digest}, self.root,
+                                    lambda texts: ["Unexpected translation"] * len(texts))
+        self.assertEqual(stats["translated_fields"], 0)
+        self.assertNotIn("channels_en", digest)
+        self.assertNotIn("summary_en", digest)
+        self.assertNotIn("headline_en", digest)
+        digest["source"] = "deepseek-cached"
+        add_english_edition({"daily_digest": digest}, self.root,
+                            lambda texts: ["Daily focus", "Summary", "未完成 translation"])
+        self.assertEqual(digest["channels_en"], {"science": "Science round-up"})
+        self.assertEqual(digest["summary_en"], "Summary")
+
     def test_token_counts_and_share_counts_preserve_scale(self):
         self.assertIn("1,159,000", _prepare("半个月转入115.9万枚SOL"))
         self.assertIn("250,000,000", _prepare("增发2.5亿股"))
