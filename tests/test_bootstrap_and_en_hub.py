@@ -79,6 +79,38 @@ class BootstrapAndBilingualSeoTests(unittest.TestCase):
             self.assertIn('id="lang-switch"', tools_html)
             self.assertIn('href="?lang=en"', tools_html)
 
+    def test_sw_caches_latest_top_and_podcast_avoids_dead_daily_links(self):
+        import xml.etree.ElementTree as ET
+        import brief_enhancers as enhancers
+
+        self.assertIn("latest-top.json", enhancers._PWA_SW_JS)
+        with TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            pdir = app / enhancers._PODCAST_DIR
+            pdir.mkdir(parents=True, exist_ok=True)
+            daily = app / "daily"
+            daily.mkdir(parents=True, exist_ok=True)
+            (daily / "index.html").write_text("<!doctype html><title>Archive</title>", encoding="utf-8")
+            (daily / "2026-12-15.html").write_text("<!doctype html><title>12-15</title>", encoding="utf-8")
+            for dt in ("2026-12-10", "2026-12-15"):
+                mp3 = pdir / f"{dt}-{'a'*64}.mp3"
+                mp3.write_bytes(b"ID3" + b"\x00" * 2048)
+                item = enhancers._episode_item(
+                    {"date": dt, "generated_ts": 1797300000, "daily_digest": {"headline": f"期 {dt}"}, "events": []},
+                    "https://signal-brief-e8i.pages.dev",
+                    mp3.name,
+                    mp3.stat().st_size,
+                    "双人",
+                )
+                (pdir / f"{dt}.xml").write_text(ET.tostring(item, encoding="unicode"), encoding="utf-8")
+            enhancers.write_podcast_xml(app / "podcast.xml", {"feeds_total": 116}, "https://signal-brief-e8i.pages.dev/")
+            links = {
+                el.findtext("guid"): el.findtext("link")
+                for el in ET.parse(app / "podcast.xml").findall("./channel/item")
+            }
+            self.assertEqual(links["signal-brief-daily-2026-12-15"], "https://signal-brief-e8i.pages.dev/daily/2026-12-15.html")
+            self.assertEqual(links["signal-brief-daily-2026-12-10"], "https://signal-brief-e8i.pages.dev/daily/")
+
 
 if __name__ == "__main__":
     unittest.main()

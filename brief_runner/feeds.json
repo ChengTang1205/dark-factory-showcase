@@ -543,12 +543,12 @@
       "url": "https://www.ftchinese.com/rss/feed"
     },
     {
-      "name": "雪球今日话题",
+      "name": "FT中文网热门深度",
       "category": "finance",
-      "weight": 1.15,
+      "weight": 1.25,
       "style": "deep",
       "lang": "zh",
-      "url": "https://xueqiu.com/hots/topic/rss"
+      "url": "https://www.ftchinese.com/rss/hotstoryby7day"
     },
     {
       "name": "英为财情中文",

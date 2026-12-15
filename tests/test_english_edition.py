@@ -112,6 +112,50 @@ class EnglishEditionTests(unittest.TestCase):
         prepared_agent = _prepare("豆包手机官宣下线智能体服务")
         self.assertIn("Doubao phone", prepared_agent)
         self.assertIn("AI agent", prepared_agent)
+        self.assertIn("NVIDIA", _prepare("传辉达对中销售策略急转弯，出货喊卡"))
+
+    def test_gemini_editorial_zh_en_translates_digest_and_falls_back_for_tail(self):
+        from unittest.mock import patch
+        import os
+        from brief_runner import english_edition as ee
+
+        data = {
+            "daily_digest": {
+                "source": "gemini",
+                "headline": "AI系统级代操作爆发与巨头基建博弈",
+                "summary": "全球科技与资本市场深度联动。",
+                "channels": {"finance": "甲骨文澄清基建资金落实。"},
+            },
+            "events": [
+                {"id": "1", "title": "传辉达对中销售策略急转弯", "lang": "zh", "source": "FT中文网热门深度", "url": "https://example.test/1", "others": []},
+            ],
+        }
+        fake_map = {
+            "AI系统级代操作爆发与巨头基建博弈": "AI System-Level Agents Surge Amid Big Tech Infrastructure Race",
+            "全球科技与资本市场深度联动。": "Global tech and capital markets move in lockstep.",
+            "甲骨文澄清基建资金落实。": "Oracle says its AI infrastructure funding is secured.",
+            "传辉达对中销售策略急转弯": "NVIDIA reportedly pivots its China sales strategy",
+        }
+        def fake_batch(batch, api_key, base_url, model, timeout=40):
+            return {iid: fake_map[txt] for iid, txt in batch if txt in fake_map}
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test_gem_key"}),
+            patch.object(ee, "_translate_gemini_batch_zh_en", side_effect=fake_batch) as mock_gem,
+            patch.object(ee, "translate_local", side_effect=AssertionError("local fallback should not run when Gemini covers all priority items")),
+        ):
+            stats1 = add_english_edition(data, self.root)
+            self.assertEqual(data["daily_digest"]["headline_en"], "AI System-Level Agents Surge Amid Big Tech Infrastructure Race")
+            self.assertEqual(data["events"][0]["title_en"], "NVIDIA reportedly pivots its China sales strategy")
+            self.assertEqual(data["events"][0]["source_en"], "FT Chinese Top Stories")
+            self.assertEqual(stats1["llm_en_fields"], 4)
+            self.assertEqual(stats1["llm_en_cache_hits"], 0)
+            self.assertEqual(mock_gem.call_count, 1)
+
+            # Second run should hit cache 100% with 0 Gemini calls!
+            stats2 = add_english_edition(data, self.root)
+            self.assertEqual(stats2["llm_en_cache_hits"], 4)
+            self.assertEqual(mock_gem.call_count, 1)
 
     def test_robotics_is_a_business_pivot_not_a_person_changing_form(self):
         prepared = _prepare("贾跃亭放弃造车、转战机器人！法拉第未来宣布调整")

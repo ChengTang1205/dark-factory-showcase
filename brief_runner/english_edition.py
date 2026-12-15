@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 from decimal import Decimal
 import hashlib
 import json
@@ -9,6 +10,9 @@ import os
 import re
 import subprocess
 import tempfile
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -23,9 +27,10 @@ _MODEL = "translate-zh_en-1_9"
 _SHA256 = "62e7af5a3a48b530e47b7b3e5c78c2de79073ecd815750d2bf3ab35b4a67da2d"
 _FILES = ("model/model.bin", "model/config.json", "model/shared_vocabulary.json", "sentencepiece.model")
 _CACHE_VERSION = "argos-zh-en-1.9-3"
+_GEMINI_CACHE_VERSION = "gemini-zh-en-v1"
 # Protect recurring proper names and distinguish ambiguous Chinese time phrases.
 _NAMES = {
-    "贾跃亭": "Jia Yueting", "法拉第未来": "Faraday Future", "台积电": "TSMC", "英伟达": "NVIDIA", "英特尔": "Intel",
+    "贾跃亭": "Jia Yueting", "法拉第未来": "Faraday Future", "台积电": "TSMC", "英伟达": "NVIDIA", "辉达": "NVIDIA", "英特尔": "Intel",
     "马斯克": "Elon Musk", "黄仁勋": "Jensen Huang", "快手": "Kuaishou", "小米集团": "Xiaomi",
     "比亚迪": "BYD", "赛诺菲": "Sanofi", "百奥赛图": "Biocytogen", "理想汽车": "Li Auto",
     "科创板": "STAR Market", "特斯拉": "Tesla", "台股": "台湾股市", "港股": "香港股市",
@@ -34,6 +39,7 @@ _NAMES = {
     "豆包手机": "Doubao phone", "豆包": "Doubao", "智能体": "AI agent", "夜盘": "overnight trading",
     "限售股": "restricted shares", "解禁": "lock-up expiry", "宁德时代": "CATL", "贵州茅台": "Kweichow Moutai",
     "拼多多": "PDD Holdings", "阿里巴巴": "Alibaba", "腾讯": "Tencent", "中芯国际": "SMIC", "美团": "Meituan",
+    "算力": "AI compute", "大模型": "foundation model", "喊卡": "halted", "智驾": "autonomous driving",
 }
 _NAME_PATTERN = re.compile("|".join(map(re.escape, sorted(_NAMES, key=len, reverse=True))))
 
@@ -245,56 +251,204 @@ def _translate_cached(texts: list[str], cache_file: Path, translate) -> tuple[di
     return output, hits
 
 
+def _translate_gemini_batch_zh_en(
+    batch: list[tuple[str, str]],
+    api_key: str,
+    base_url: str,
+    model: str,
+    timeout: int = 40,
+) -> dict[str, str]:
+    """Translate a batch of Chinese finance/tech items into natural FT/Bloomberg-style English JSON."""
+    sys_prompt = (
+        "You are a senior English financial and technology news editor (Financial Times / Bloomberg style).\n"
+        "Translate each Chinese news headline, summary, impact note, or briefing into crisp, accurate, idiomatic English.\n"
+        "Strict rules:\n"
+        "1. Preserve exact proper nouns and product names (英伟达/辉达 -> NVIDIA, 台积电 -> TSMC, 甲骨文 -> Oracle, "
+        "豆包 -> Doubao, 宁德时代 -> CATL, 贵州茅台 -> Kweichow Moutai, OpenAI, Skydive, Gemini, iOS, Siri).\n"
+        "2. Convert Chinese numeric scales accurately (1万=10,000, 1亿=100 million, 10亿=1 billion, 1万亿=1 trillion; "
+        "e.g. 2320亿美元 -> $232 billion, 244亿美元 -> $24.4 billion).\n"
+        "3. Use accurate financial English (电话会/业绩会 -> earnings call, 基建博弈 -> infrastructure race, "
+        "唱空者 -> bears/skeptics, 账期 -> payment terms, 喊卡 -> halted).\n"
+        "4. Output zero Chinese characters. Return ONLY valid JSON: {\"items\": [{\"id\": \"0\", \"en\": \"...\"}]}."
+    )
+    payload = {"items": [{"id": iid, "zh": txt} for iid, txt in batch]}
+    req_body = json.dumps(
+        {
+            "model": model,
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": sys_prompt},
+                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+            ],
+        },
+        ensure_ascii=False,
+    ).encode("utf-8")
+    url = f"{base_url.rstrip('/')}/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "User-Agent": "DailySignalBrief/2.0",
+    }
+    for attempt in range(2):
+        req = urllib.request.Request(url, data=req_body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            content = (body["choices"][0]["message"]["content"] or "").strip()
+            if content.startswith("```"):
+                content = re.sub(r"^```(?:json)?\s*", "", content)
+                content = re.sub(r"\s*```$", "", content)
+            parsed = json.loads(content)
+            out: dict[str, str] = {}
+            for item in parsed.get("items") or []:
+                iid = str(item.get("id", ""))
+                en = str(item.get("en", "")).strip()
+                if iid and _usable(en):
+                    out[iid] = en
+            return out
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 503) and attempt == 0:
+                time.sleep(4.0)
+                continue
+            print(f"[english-gemini] batch failed: HTTP {exc.code}")
+            return {}
+        except Exception as exc:
+            print(f"[english-gemini] batch failed: {type(exc).__name__}")
+            return {}
+    return {}
+
+
+def _translate_cached_gemini(
+    texts: list[str],
+    cache_file: Path,
+    api_key: str,
+    base_url: str,
+    model: str,
+) -> tuple[dict[str, str], int]:
+    """Incrementally translate high-priority Chinese texts with free Gemini, caching under a separate key prefix."""
+    unique_texts = list(dict.fromkeys(texts))
+    if not unique_texts:
+        return {}, 0
+    keys = {t: hashlib.sha256((_GEMINI_CACHE_VERSION + "\0" + t).encode("utf-8")).hexdigest() for t in unique_texts}
+    try:
+        cache = json.loads(cache_file.read_text(encoding="utf-8"))
+        if not isinstance(cache, dict):
+            cache = {}
+    except (OSError, ValueError):
+        cache = {}
+
+    output = {t: cache[k] for t, k in keys.items() if isinstance(cache.get(k), str) and _usable(cache[k])}
+    hits = len(output)
+    missing = [t for t in unique_texts if t not in output]
+    if missing:
+        batches = [
+            [(str(i), txt) for i, txt in enumerate(missing[start : start + 20])]
+            for start in range(0, len(missing), 20)
+        ]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+            futs = [
+                (batch, ex.submit(_translate_gemini_batch_zh_en, batch, api_key, base_url, model))
+                for batch in batches
+            ]
+            for batch, fut in futs:
+                res = fut.result()
+                for iid, orig_txt in batch:
+                    en = res.get(iid, "")
+                    if _usable(en):
+                        output[orig_txt] = en
+        try:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            kept = dict(list(cache.items())[-14000:])
+            kept.update({keys[t]: v for t, v in output.items()})
+            with tempfile.NamedTemporaryFile("w", dir=cache_file.parent, encoding="utf-8", delete=False) as file:
+                json.dump(kept, file, ensure_ascii=False)
+            os.replace(file.name, cache_file)
+        except OSError as exc:
+            print(f"[english-gemini] Cache unavailable ({type(exc).__name__})")
+    return output, hits
+
+
 def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
     """Preserve IDs, scores, original attribution and the complete list of sources."""
     events = payload.get("events") or []
     payload["en_labels"] = {"sources": SOURCES, "entities": ENTITIES}
     tasks = []
-    def schedule(obj, field, text):
+    priority_texts: list[str] = []
+    def schedule(obj, field, text, *, priority: bool = False):
         text = (text or "").strip()
         if not text:
             return
         if _CHINESE.search(text):
             tasks.append((obj, field, text))
+            if priority:
+                priority_texts.append(text)
         elif _usable(text):
             obj[field] = text
 
-    for ev in events:
-        for report in [ev, *(ev.get("others") or [])]:
+    for idx, ev in enumerate(events):
+        is_top = idx < 45 or ev.get("count", 1) >= 3
+        for r_idx, report in enumerate([ev, *(ev.get("others") or [])]):
             report["source_en"] = english_source(report.get("source", ""), report.get("url", ""))
             for field in ("title", "snippet"):
                 value = report.get(field, "")
                 if field == "title" and value in _REVIEWED:
                     report["title_en"] = _REVIEWED[value]
                 elif _CHINESE.search(value or ""):
-                    schedule(report, field + "_en", value)
+                    schedule(report, field + "_en", value, priority=(is_top and r_idx == 0))
         for field in ("impact", "angles"):
-            schedule(ev, field + "_en", ev.get(field + "_zh"))
+            schedule(ev, field + "_en", ev.get(field + "_zh"), priority=(idx < 30))
         if ev.get("bullets_zh"):
             ev["bullets_en"] = [""] * len(ev["bullets_zh"])
             for i, bullet in enumerate(ev["bullets_zh"]):
-                schedule(ev["bullets_en"], i, bullet)
+                schedule(ev["bullets_en"], i, bullet, priority=(idx < 15))
     for row in payload.get("upcoming_calendar") or []:
         for key in ("title", "impact"):
-            schedule(row, key + "_en", row.get(key))
+            schedule(row, key + "_en", row.get(key), priority=True)
     digest = payload.get("daily_digest") or {}
     # Both live and cached editorials can reuse the same translated text.
     # Rule-based digests are composed from localized story links in the reader.
     if digest.get("source") in ("deepseek", "deepseek-cached", "gemini", "gemini-cached"):
         for key in ("headline", "summary"):
-            schedule(digest, key + "_en", digest.get(key))
+            schedule(digest, key + "_en", digest.get(key), priority=True)
         digest["channels_en"] = {}
         for channel, copy in (digest.get("channels") or {}).items():
-            schedule(digest["channels_en"], channel, copy)
-    output, hits = _translate_cached([text for _, _, text in tasks],
-        cache_dir / "daily_brief_en_cache.json",
-        translate or (lambda items: translate_local(items, cache_dir / "daily_brief_nmt")))
+            schedule(digest["channels_en"], channel, copy, priority=True)
+
+    cache_file = cache_dir / "daily_brief_en_cache.json"
+    output: dict[str, str] = {}
+    hits = 0
+    llm_en_fields = 0
+    llm_en_hits = 0
+    gem_key = os.environ.get("GEMINI_API_KEY", "").strip() if translate is None else ""
+    if gem_key and priority_texts:
+        gem_base = os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").strip() or "https://generativelanguage.googleapis.com/v1beta/openai"
+        gem_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+        gem_out, gem_hits = _translate_cached_gemini(priority_texts, cache_file, gem_key, gem_base, gem_model)
+        output.update(gem_out)
+        llm_en_hits = gem_hits
+        llm_en_fields = max(0, len(gem_out) - gem_hits)
+        hits += gem_hits
+
+    remaining_texts = [text for _, _, text in tasks if text not in output]
+    if remaining_texts:
+        local_out, local_hits = _translate_cached(
+            remaining_texts,
+            cache_file,
+            translate or (lambda items: translate_local(items, cache_dir / "daily_brief_nmt")),
+        )
+        output.update(local_out)
+        hits += local_hits
+
     for obj, key, text in tasks:
         if text in output:
             obj[key] = output[text]
 
     stats = {"translated_fields": len(output) - hits, "cache_hits": hits,
              "english_reports": 0, "missing_headlines": 0}
+    if gem_key:
+        stats["llm_en_fields"] = llm_en_fields
+        stats["llm_en_cache_hits"] = llm_en_hits
     for ev in events:
         ev.pop("preferred_en", None)
         preferred = _confirmed_english(ev)

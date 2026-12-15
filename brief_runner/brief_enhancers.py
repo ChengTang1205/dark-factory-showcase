@@ -1201,7 +1201,7 @@ _PWA_MANIFEST = {
     ],
 }
 
-_PWA_SW_JS = """const CACHE = "signal-brief-shell-v3";
+_PWA_SW_JS = """const CACHE = "signal-brief-shell-v4";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./qrcode.js", "./pulse.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -1215,7 +1215,7 @@ self.addEventListener("fetch", e => {
   // Network-first for live data & HTML so user always gets freshest news when online
   e.respondWith(
     fetch(e.request).then(res => {
-      if (res.ok && (url.pathname.endsWith(".html") || url.pathname.endsWith("latest.json") || url.pathname.endsWith("icon.svg"))) {
+      if (res.ok && (url.pathname.endsWith(".html") || url.pathname.endsWith("latest.json") || url.pathname.endsWith("latest-top.json") || url.pathname.endsWith("icon.svg"))) {
         const clone = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, clone));
       }
@@ -1631,6 +1631,9 @@ def generate_daily_audio_mp3(
 def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal-brief-e8i.pages.dev/") -> None:
     """Publish all archived episodes newest first, even when today's synthesis failed."""
     directory = path.parent / _PODCAST_DIR
+    base = site_url.rstrip("/")
+    daily_dir = path.parent / "daily"
+    has_daily_index = (daily_dir / "index.html").is_file()
     items = []
     for episode in sorted(directory.glob("????-??-??.xml"), reverse=True):
         item = ET.parse(episode).getroot()
@@ -1639,10 +1642,13 @@ def write_podcast_xml(path: Path, payload: dict, site_url: str = "https://signal
         if media.stat().st_size != int(enclosure.attrib["length"]):
             raise ValueError(f"Incomplete archived podcast: {episode.name}")
         enclosure.set("url", _podcast_media_url(enclosure.attrib["url"]))
+        if has_daily_index and not (daily_dir / f"{episode.stem}.html").is_file():
+            link_el = item.find("link")
+            if link_el is not None:
+                link_el.text = f"{base}/daily/"
         items.append(ET.tostring(item, encoding="unicode"))
     if not items:
         return
-    base = site_url.rstrip("/")
     cover_url = f"{base}/podcast-cover.png"
     owner_email = os.environ.get("PODCAST_OWNER_EMAIL", "").strip() or "brief@signal-brief.dev"
     feeds_total = int(payload.get("feeds_total") or 116)
@@ -2575,11 +2581,11 @@ def write_pwa_app_bundle(
             category=ch_id,
             channel_label=ch_lbl,
         )
-    write_podcast_xml(app_dir / "podcast.xml", payload_with_dates, site_url=site_slash)
     try:
         write_seo_static_bundle(app_dir, payload_with_dates, site_url=site_base, arch_dir=arch_dir)
     except Exception as exc:  # SEO pages must never block the core site build
         print(f"[seo] WARNING: static SEO bundle failed: {type(exc).__name__}: {exc}")
+    write_podcast_xml(app_dir / "podcast.xml", payload_with_dates, site_url=site_slash)
     cf_wa_token = os.environ.get("CF_WEB_ANALYTICS_TOKEN", "").strip()
     if cf_wa_token and re.fullmatch(r"[A-Za-z0-9_-]{16,64}", cf_wa_token):
         beacon = (

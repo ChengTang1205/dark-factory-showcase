@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 SOURCES = {
     "FT中文网": "FT Chinese",
+    "FT中文网热门深度": "FT Chinese Top Stories",
     "雪球今日话题": "Xueqiu Daily Topics",
     "英为财情中文": "Investing.com China",
     "中新网财经": "China News Service · Finance",
