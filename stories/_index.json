@@ -22,17 +22,6 @@
       "db0dc8bb8f48915592025c28"
     ]
   },
-  "stories/2026-12-15/ev_art_cab7dfe08f18/": {
-    "zh": "苹果或于2027年推出智能眼镜及多款iPhone",
-    "en": "In 2027, Apple could launch smart glasses and so many iPhones",
-    "count": 4,
-    "links": [
-      "25f6eb200347b54344e9545e",
-      "7d9bd49f7a3238b9e7215246",
-      "c723ba930564f17ebc18aa88",
-      "fdc009762c8dcfaa9b69f0d9"
-    ]
-  },
   "stories/2026-12-15/ev_art_fd463f9e3df3/": {
     "zh": "普京在G20发表演说后 特朗普称结束乌克兰战争“一个巴掌拍不响”",
     "en": "Trump says 'it takes two to tango' to end war in Ukraine after Putin addresses G20",
@@ -44,17 +33,6 @@
       "d499c211206ba12a63f6a283"
     ]
   },
-  "stories/2026-12-15/ev_art_c75619e04dbb/": {
-    "zh": "美国 11 月 PPI 环比降 0.1%，内核 PPI 升 0.4% 高于预期",
-    "en": "U.S. November PPI falls 0.1% month-on-month, core PPI rises 0.4% above expectations.",
-    "count": 4,
-    "links": [
-      "33ef9e1961a004979f469ee6",
-      "5276dd25004b87d0dc9a3e03",
-      "66432c4ddb80e88b4d9f2946",
-      "d505a11dad3b272fb5ac1a91"
-    ]
-  },
   "stories/2026-12-15/ev_art_d916036f61a4/": {
     "zh": "微软365漏洞让攻击者对100多个品牌进行偷袭并绕过电子邮件认证",
     "en": "Microsoft 365 Flaw Let Attackers Spoof Over 100 Brands and Bypass Email Authentication",
@@ -63,6 +41,37 @@
       "4af54235033843365e929e4d",
       "89f4fff0c56d76b67676dbf4",
       "bf1601f51e87cd7516f66fde"
+    ]
+  },
+  "stories/2026-12-15/ev_art_c75619e04dbb/": {
+    "zh": "今天的股市:甲骨文收入让纳斯达克得到升降",
+    "en": "Stock Market Today: Oracle Earnings Give Nasdaq a Lift",
+    "count": 3,
+    "links": [
+      "33ef9e1961a004979f469ee6",
+      "6a3e97abf3e7d64f2a1c72a6",
+      "d505a11dad3b272fb5ac1a91"
+    ]
+  },
+  "stories/2026-12-15/ev_art_fe082628bf64/": {
+    "zh": "疑似AI代理在6小时攻击中利用Citrix NetScaler高危漏洞窃取配置",
+    "en": "Suspected AI Agent Exploits Critical Citrix NetScaler Flaw, Steals Configs in Six-Hour Attack",
+    "count": 3,
+    "links": [
+      "0523098e828357b03b3ebaa9",
+      "83953c9eafac13db26b8068d",
+      "83d46b96bd2709573986f3e4"
+    ]
+  },
+  "stories/2026-12-15/ev_art_cab7dfe08f18/": {
+    "zh": "苹果或于2027年推出智能眼镜及多款iPhone",
+    "en": "In 2027, Apple could launch smart glasses and so many iPhones",
+    "count": 4,
+    "links": [
+      "25f6eb200347b54344e9545e",
+      "7d9bd49f7a3238b9e7215246",
+      "c723ba930564f17ebc18aa88",
+      "fdc009762c8dcfaa9b69f0d9"
     ]
   },
   "stories/2026-12-15/ev_art_6f1a3b2861ef/": {
@@ -83,18 +92,6 @@
       "2e5a941dbccb1e25d9f9a316",
       "450e7a436c2c67c86499434b",
       "8666d4bfda34aadc999624df"
-    ]
-  },
-  "stories/2026-12-15/ev_art_fe082628bf64/": {
-    "zh": "疑似AI代理在6小时攻击中利用Citrix NetScaler高危漏洞窃取配置",
-    "en": "Suspected AI Agent Exploits Critical Citrix NetScaler Flaw, Steals Configs in Six-Hour Attack",
-    "count": 5,
-    "links": [
-      "0523098e828357b03b3ebaa9",
-      "6296960040bb941af507ee67",
-      "83953c9eafac13db26b8068d",
-      "83d46b96bd2709573986f3e4",
-      "cc535000415f234ccf7c6561"
     ]
   },
   "stories/2026-12-15/ev_art_c4b34c1fea92/": {
