@@ -1,4 +1,17 @@
 {
+  "stories/2026-12-16/ev_art_b94e130cc036/": {
+    "zh": "OpenAI 的 Skydive 提供了高速语音控制计算机的使用",
+    "en": "OpenAI’s Skydive offers high-speed voice-controlled computer use",
+    "count": 6,
+    "links": [
+      "025a559b3b58a01e2ea75dd3",
+      "8e73f5f1c68ab7d70282beb2",
+      "c1bbe827e2b5c10ab5ca2b01",
+      "d1b2e82c44f78c762d36999b",
+      "d4be3b1c3af080c8e97f00fb",
+      "db0dc8bb8f48915592025c28"
+    ]
+  },
   "stories/2026-12-16/ev_art_b8bd6ef59ec4/": {
     "zh": "苹果发布 iOS 27.4 Beta 1：Safari、Siri AI 及壁纸迎来更新",
     "en": "Everything new in iOS 27.4 beta 1 so far",
@@ -19,17 +32,6 @@
       "6043eb3673f217d2459262d5",
       "925136158cc0b0d31bdaf763",
       "ab261a35e31a48be685394a5"
-    ]
-  },
-  "stories/2026-12-16/ev_art_b94e130cc036/": {
-    "zh": "ChatGPT迎来重磅升级，OpenAI推出语音控制电脑工具Skydive，操作速度可媲美人类",
-    "en": "OpenAI’s Skydive offers high-speed voice-controlled computer use",
-    "count": 4,
-    "links": [
-      "025a559b3b58a01e2ea75dd3",
-      "8e73f5f1c68ab7d70282beb2",
-      "d4be3b1c3af080c8e97f00fb",
-      "db0dc8bb8f48915592025c28"
     ]
   },
   "stories/2026-12-16/ev_art_42a8c2066432/": {
