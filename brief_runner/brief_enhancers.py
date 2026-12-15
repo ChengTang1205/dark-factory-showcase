@@ -595,7 +595,7 @@ def finalize_chinese_digest(events: list[dict], digest: dict) -> dict:
         if channel in by_channel and len(by_channel[channel]) < 2:
             by_channel[channel].append(title)
 
-    editorial = digest.get("source") in ("deepseek", "deepseek-cached")
+    editorial = digest.get("source") in ("deepseek", "deepseek-cached", "gemini", "gemini-cached")
     channels = dict(digest.get("channels") or {}) if editorial else {}
     for channel, titles in by_channel.items():
         if not _chinese_copy(channels.get(channel)):

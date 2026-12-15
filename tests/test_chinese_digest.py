@@ -32,7 +32,7 @@ class ChineseDigestTests(unittest.TestCase):
                 "id": "1", "feed_weight": 1.0, "published_ts": time.time(),
             }
             with (
-                patch.dict(os.environ, {"DEEPSEEK_API_KEY": ""}),
+                patch.dict(os.environ, {"DEEPSEEK_API_KEY": "", "GEMINI_API_KEY": ""}),
                 patch.object(runner, "_fetch_one_feed", return_value=(feed["name"], "gadgets", [item], "", 0)),
                 patch.object(runner, "fetch_market_ticker", return_value=[]),
                 patch.object(runner, "_enrich_top_event_images"),
@@ -85,7 +85,7 @@ class ChineseDigestTests(unittest.TestCase):
 
     def test_preserves_fresh_and_cached_editorial_copy(self):
         events = [{"category": "ai_tech", "title": NATIVE}, {"category": "gadgets", "title_zh": ZH}]
-        for source in ["deepseek", "deepseek-cached"]:
+        for source in ["deepseek", "deepseek-cached", "gemini", "gemini-cached"]:
             editorial = {
                 "source": source, "summary": "主编导读：新技术落地引发关注。",
                 "headline": "科技产业动态", "themes": ["科技"], "channels": {"ai_tech": "主编频道导读"},
