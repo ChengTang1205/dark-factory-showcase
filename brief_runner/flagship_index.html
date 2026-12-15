@@ -1522,7 +1522,7 @@
     <a data-rel="entity/" href="./entity/" target="_blank" rel="noopener">热议实体</a>
     <a href="./tools/">金融工具</a>
     <a href="./builder/">自建早报</a>
-    <a href="./lab/dedup/">去重实验室</a>
+    <a href="./lab/dedup/" data-rel="lab/dedup/">去重实验室</a>
     <a data-rel="blog/" href="./blog/" target="_blank" rel="noopener">技术博客</a>
     <a data-rel="widgets/" href="./widgets/" target="_blank" rel="noopener">嵌入挂件</a>
     <a data-rel="llms.txt" href="./llms.txt" target="_blank" rel="noopener">llms.txt</a>
@@ -5738,10 +5738,10 @@ function applyUiLang(nextLang, persist = true) {
   document.getElementById("mktColorLbl").textContent = document.documentElement.dataset.mktcolor === "cn"
     ? tx("红涨绿跌", "Red up") : tx("绿涨红跌", "Green up");
 
-  for (const a of document.querySelectorAll('a[data-rel="daily/"], a[data-rel="asset/"]')) {
+  for (const a of document.querySelectorAll('a[data-rel="daily/"], a[data-rel="asset/"], a[data-rel="lab/dedup/"]')) {
     a.href = `${DATA_BASE}/${isEn() ? "en/" : ""}${a.dataset.rel}`;
   }
-  for (const section of ["builder", "lab/dedup", "tools"]) {
+  for (const section of ["builder", "tools"]) {
     for (const a of document.querySelectorAll(`a[href^="./${section}/"]`)) {
       a.setAttribute("href", `./${section}/${isEn() ? "?lang=en" : ""}`);
     }

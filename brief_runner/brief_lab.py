@@ -1,6 +1,8 @@
-"""Render the archived-headline replay and package the same engine for offline use."""
+"""Static, bilingual headline comparisons and a matching offline Python replay."""
 
 import json
+import os
+import re
 from html import escape
 from pathlib import Path
 from shutil import copyfile
@@ -17,39 +19,107 @@ else:
 
 LAB = Path(__file__).resolve().with_name("lab")
 FIXTURE = LAB.parents[1] / "tests" / "fixtures" / "dedup_top10_2026_12.json"
+GITHUB = "https://github.com/ChengTang1205/signal-brief"
 CASES = {
-    "revenue": (
-        "月营收公告", "2026-12-08", ("3",),
-        "同一个月，14 家公司的营收公告",
-        "这些标题都写着“11 月营收”。引擎先提取公司名和月份，发行人不同的公告各自保留。",
-    ),
-    "models": (
-        "中英 AI 报道", "2026-12-09", ("6", "7", "110", "240"),
-        "同一家公司的两款产品，还有一篇实测",
-        "先找出报道 Nano Banana 3 和 Gemini Minis 的中英文标题，再看上手实测是否与产品发布分开。",
-    ),
-    "markets": (
-        "行情快讯", "2026-12-09", ("8",),
-        "多个标的同时突破价格关口",
-        "同一价格可以写作 1,500 或 1500。对照以太坊与比特币的快讯，观察同一标的的两种写法如何归组。",
-    ),
-    "merger": (
-        "并购报道", "2026-12-08", ("2",),
-        "七种英文写法，报道同一次并购谈判",
-        "有的标题强调估值分歧，有的强调股价反应。共同出现的公司名和交易措辞帮助引擎识别同一件事。",
-    ),
+    "revenue": ("2026-12-08", ("3",)),
+    "models": ("2026-12-09", ("6", "7", "110", "240")),
+    "markets": ("2026-12-09", ("8",)),
+    "merger": ("2026-12-08", ("2",)),
+}
+
+# Navigation, headline, standfirst, what to look for in the replay.
+COPY = {
+    "revenue": {
+        "zh": ("月营收公告", "14 家公司的 11 月营收，算一条新闻吗？",
+               "同样的月份、相似的句式，让 14 条公告挤进了同一组。用 Python 重新分组，看看公司名如何改变结果。",
+               "先找宏碁和环球晶。两条都写了 11 月营收，但发布公告的公司不同。切换到原始归档，看看它们曾经挤在哪一组。"),
+        "en": ("Revenue reports", "One month, 14 companies. One story?",
+               "Fourteen November revenue headlines landed in one cluster. Replay the Python rules to see why the company name matters.",
+               "Find Acer and GlobalWafers. Both reported November revenue. Switch to the archive to see where the two companies ended up together."),
+    },
+    "models": {
+        "zh": ("中英 AI 报道", "两款 AI 产品和一篇实测，怎么分组？",
+               "11 条中英文标题里，谷歌的名字反复出现。对比 Nano Banana 3 和 Gemini Minis 的发布报道，再找出那篇上手实测。",
+               "先看两个产品各自的中英文报道。最后那篇也提到了 Nano Banana 3，为什么单独成组？标题中的「上手实测」点出了另一种写作目的。"),
+        "en": ("AI launches", "Two AI launches and a hands-on review",
+               "Google appears throughout these 11 Chinese and English headlines. Can the replay separate Nano Banana 3, Gemini Minis and a review?",
+               "Look at the two product clusters. The last headline also names Nano Banana 3, but the words “hands-on review” signal a different kind of story."),
+    },
+    "markets": {
+        "zh": ("行情快讯", "1500 和 1,500，算两次价格突破吗？",
+               "这组历史样本里，黄金、股票、BTC 和 ETH 的 9 条快讯曾被放在一起。对照回放，看标的名称和数字写法怎样影响去重。",
+               "两条 ETH 快讯都写了突破 1500 美元，一条标日内涨幅，一条标 24 小时涨幅。相同的关口可以归到一起，两个统计区间仍要分开读。"),
+        "en": ("Market alerts", "Do 1500 and 1,500 mark two price moves?",
+               "Nine archived alerts about stocks, metals, BTC and ETH shared one group. See how asset names and number formatting affect the replay.",
+               "Both ETH alerts describe a move above $1,500. One measures the gain for the day and the other over 24 hours. Even in one cluster, those windows differ."),
+    },
+    "merger": {
+        "zh": ("并购报道", "七种标题写法，为什么仍是同一场谈判？",
+               "这组 SpaceX 与特斯拉的英文标题，有的写估值分歧，有的写股价反应。用同一套 Python 规则，观察哪些线索让七篇报道留在一起。",
+               "对照第四条和最后一条。一个谈股价和比特币，一个谈估值。两者都把同一对公司和谈判告终联系起来，回放保留了原来的一组。"),
+        "en": ("Merger talks", "Seven headlines. Why keep them together?",
+               "These archived SpaceX and Tesla headlines take different angles on valuation and share prices. Replay the same Python rules to see what connects them.",
+               "Compare the fourth headline with the last. Share prices, bitcoin and valuation are different angles on the same pair of companies ending talks. This group stays intact."),
+    },
 }
 
 
-def _groups_html(groups: list[list[str]]) -> str:
+def _groups_html(groups, language, translations):
+    en = language == "en"
     rows = []
     for number, titles in enumerate(groups, 1):
-        articles = "".join(f"<li>{escape(title)}</li>" for title in titles)
+        items = []
+        for title in titles:
+            original = "zh" if re.search(r"[\u3400-\u9fff]", title) else "en"
+            text = escape(title)
+            if language != original:
+                label = "Original" if en else "原文"
+                text = (f'{escape(translations[title])}<details class="original"><summary>{label}</summary>'
+                        f'<span lang="{original}">{text}</span></details>')
+            items.append(f"<li>{text}</li>")
+        count = len(titles)
+        unit = ("title" if count == 1 else "titles") if en else "篇"
         rows.append(
-            f'<div class="group"><div class="count">组 {number:02d}<span>{len(titles)} 篇</span></div>'
-            f'<ul>{articles}</ul></div>'
+            f'<div class="group"><div class="count">{"Group" if en else "组"} {number:02d}'
+            f'<span>{count} {unit}</span></div><ul>{"".join(items)}</ul></div>'
         )
     return "".join(rows)
+
+
+def _panel(key, groups, lang, translations, permalink, dedicated):
+    original, replay = groups
+    en = lang == "en"
+    _, headline, _, hint = COPY[key][lang]
+    date = CASES[key][0]
+    count = sum(map(len, original))
+    caption = f"{date} archive · {count} headlines" if en else f"{date} 归档 · {count} 条标题"
+    heading = ("What to look for" if en else "对照看点") if dedicated else headline
+    action = "Copy case link" if en else "复制案例链接"
+    tests = "View Python tests" if en else "查看 Python 测试"
+    more = "Open case" if en else "进入案例"
+    details = "" if dedicated else f'<a href="{permalink}">{more} →</a>'
+    controls = []
+    for mode, name, data in (("original", "Archive" if en else "原始归档", original),
+                             ("replay", "Replay" if en else "引擎回放", replay)):
+        unit = ("group" if len(data) == 1 else "groups") if en else "组"
+        controls.append(f'<button type="button" data-mode="{mode}" aria-pressed="{str(mode == "replay").lower()}">'
+                        f'{name} <b>{len(data)}</b> {unit}</button>')
+    return f"""
+        <article id="{key}" class="case" data-permalink="{permalink}">
+          <div class="caption">{caption} {details}</div>
+          <h2>{escape(heading)}</h2>
+          <p class="note">{escape(hint)}</p>
+          <div class="modes" role="group" aria-label="{'Group by' if en else '选择分组方式'}">{"".join(controls)}</div>
+          <div class="actions">
+            <button type="button" class="share">{action}</button>
+            <a href="{GITHUB}/blob/main/tests/test_news_dedup_engine.py" data-github-target="github_lab_tests"
+               target="_blank" rel="noopener">{tests} ↗</a>
+          </div>
+          <div class="feedback" role="status"></div>
+          <input class="manual" readonly hidden aria-label="{action}">
+          <div data-result="original" hidden>{_groups_html(original, lang, translations)}</div>
+          <div data-result="replay">{_groups_html(replay, lang, translations)}</div>
+        </article>"""
 
 
 def _download(folder: Path, examples: dict) -> None:
@@ -70,39 +140,97 @@ def _download(folder: Path, examples: dict) -> None:
             archive.writestr(ZipInfo(name), contents.encode("utf-8"), compress_type=ZIP_DEFLATED)
 
 
-def write_lab(app_dir: Path, site_base: str) -> list[str]:
-    """Package the engine and publish a no-JS-readable replay of each selected case."""
-    folder = app_dir / "lab" / "dedup"
-    folder.mkdir(parents=True, exist_ok=True)
-    url = site_base.rstrip("/") + "/lab/dedup/"
-    snapshots = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    examples = {}
+def _render(template, site, lang, case, groups, translations):
+    en = lang == "en"
+
+    def t(zh, english):
+        return english if en else zh
+
+    hub = t("lab/dedup/", "en/lab/dedup/")
+    suffix = f"{case}/" if case else ""
+    page = hub + suffix
+
+    def relative(target):
+        return Path(os.path.relpath(target, page)).as_posix() + "/"
+
+    root = relative(".")
+    brand = t("信号早报", "Signal Brief")
+    lab = t("新闻去重实验室", "News deduplication lab")
+    if case:
+        _, heading, description, _ = COPY[case][lang]
+    else:
+        heading = t("相似的标题，讲的是同一件事吗？", "When do similar headlines tell different stories?")
+        description = t("从月营收到并购谈判，对照四组新闻的原始归档与 Python 去重结果。可下载代码，用自己的标题离线复现。",
+                        "Compare four archived news clusters with a Python replay. Download the code to try your own headlines offline.")
     links = []
-    panels = []
-    for key, (label, date, ranks, headline, note) in CASES.items():
-        records = snapshots[date]["ranks"]
-        original = [records[rank]["titles"] for rank in ranks]
+    for n, key in enumerate(CASES, 1):
+        selected = ' aria-current="page"' if key == case else ""
+        links.append(f'<a data-case="{key}" href="{relative(hub + key)}"{selected}>'
+                     f'<span>{n:02d}</span>{escape(COPY[key][lang][0])}</a>')
+    panels = "".join(_panel(key, groups[key], lang, translations, relative(hub + key), bool(case))
+                     for key in CASES if not case or key == case)
+    example = case or "revenue"
+    old, new = groups[example]
+    image_alt = t(f"{COPY[example][lang][0]}，原始归档 {len(old)} 组，引擎回放 {len(new)} 组",
+                  f"{COPY[example][lang][0]} · Archive {len(old)} → Replay {len(new)}")
+    return template.substitute(
+        lang=t("zh-CN", "en"), locale=t("zh_CN", "en_US"),
+        canonical=escape(site + page), zh_url=escape(site + "lab/dedup/" + suffix),
+        en_url=escape(site + "en/lab/dedup/" + suffix),
+        alternate=relative(t("en/lab/dedup/", "lab/dedup/") + suffix),
+        image=escape(site + f"lab/dedup/cards/{example}-{lang}.png"), image_alt=escape(image_alt),
+        assets=relative("lab/dedup/"), home=root + t("", "?lang=en"),
+        blog=root + t("blog/", "blog/zero-cost-serverless-finance-terminal-en.html"), hub=relative(hub), brand=brand, github=GITHUB,
+        language=t("English", "中文"), title=escape(f"{heading} | {lab} · {brand}"),
+        headline=escape(heading), description=escape(description), lab_name=lab,
+        series=t("案例", "Case") + f" {list(CASES).index(case) + 1:02d} / 04" if case else "Python · MIT",
+        examples=t("案例", "Examples"), links="".join(links), panels=panels, example=example,
+        try_it=t("在本地复现", "Try it offline"), stdlib=t("仅需标准库", "Standard library only"),
+        download_label=t("下载引擎", "Get Python code"),
+        download=t("下载引擎与样本", "Download code and examples"),
+        run=t("在下载目录打开终端，直接运行压缩包。", "Run the ZIP directly from your downloads folder."),
+        copy=t("复制命令", "Copy command"), own_titles=t("换成自己的标题", "Use your own headlines"),
+        instructions=t("在同一目录保存 UTF-8 格式的 headlines.txt，每行写一条标题，再运行以下命令。",
+                       "Save one headline per line in headlines.txt (UTF-8) in the same folder, then run this command."),
+        module=t("单独下载 Python 源码", "Download Python module"),
+        source=t("在 GitHub 查看源码", "View source on GitHub"),
+        star=t("想跟进新的去重案例？在 GitHub 给信号早报点个 Star", "Star Signal Brief on GitHub to revisit these examples"),
+        method=t("回放用什么数据？", "What does the replay use?"),
+        how=t("引擎只使用本案例的原始标题。它会比较词语、名称和数字，检查两个分组之间有多少对标题相互支持，再检查公司名和产品版本是否冲突。译文仅供阅读，展开「原文」可核对输入。",
+              "The engine compares words, names and numbers in the original headlines, checks how many pairs support a merge and looks for conflicting issuers or versions. Translations are for reading only. Expand Original to check the input."),
+        limits=t("原始分组取自 2026 年 12 月 8 日至 9 日的归档。回放省略导语和当日其他新闻，分组数不能衡量全站准确率。另一次固定样本审计中，14 条营收标题组成 91 对，误合并从 56 对降至 0 对。",
+                 "The archive covers December 8–9, 2026. Replays exclude article leads and other stories from the day. Group counts do not measure overall accuracy. In a separate fixed-sample audit, incorrect pairings fell from 56 of 91 to 0 of 91 for revenue reports."),
+        audit=t("审计方法和局限", "Audit and limitations"), samples=t("归档数据", "Archived samples"),
+        read=t("阅读今日早报", "Read today’s edition"), blog_name=t("技术博客", "Engineering blog"),
+    )
+
+
+def write_lab(app_dir: Path, site_base: str) -> list[str]:
+    """Compute each replay once. Both editions and the ZIP share its exact inputs."""
+    folder = app_dir / "lab" / "dedup"
+    (folder / "cards").mkdir(parents=True, exist_ok=True)
+    site = site_base.rstrip("/") + "/"
+    template = Template((LAB / "index.html").read_text(encoding="utf-8"))
+    translations = json.loads((LAB / "title_translations.json").read_text(encoding="utf-8"))
+    snapshots = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    examples, groups = {}, {}
+    for key, (date, ranks) in CASES.items():
+        original = [snapshots[date]["ranks"][rank]["titles"] for rank in ranks]
         titles = [title for group in original for title in group]
         examples[key] = titles
-        replay = group_titles(news_dedup_engine, titles)
-        links.append(f'<a href="#{key}" data-case="{key}">{label}</a>')
-        panels.append(f"""
-        <article id="{key}" class="case">
-          <div class="caption">{date} 归档 · {len(titles)} 条标题</div>
-          <h2>{headline}</h2>
-          <p class="note">{note}</p>
-          <div class="modes" role="group" aria-label="选择分组方式">
-            <button type="button" data-mode="original" aria-pressed="false">原始归档 <b>{len(original)}</b> 组</button>
-            <button type="button" data-mode="replay" aria-pressed="true">引擎回放 <b>{len(replay)}</b> 组</button>
-          </div>
-          <div data-result="original" hidden>{_groups_html(original)}</div>
-          <div data-result="replay">{_groups_html(replay)}</div>
-        </article>""")
-    page = Template((LAB / "index.html").read_text(encoding="utf-8")).substitute(
-        canonical=escape(url), links="".join(links), panels="".join(panels)
-    )
-    (folder / "index.html").write_text(page, encoding="utf-8")
+        groups[key] = (original, group_titles(news_dedup_engine, titles))
+    _download(folder, examples)
     for filename in ("lab.js", "lab.css"):
         copyfile(LAB / filename, folder / filename)
-    _download(folder, examples)
-    return [url]
+    urls = []
+    for lang, hub in (("zh", "lab/dedup/"), ("en", "en/lab/dedup/")):
+        for case in ("", *CASES):
+            path = hub + (f"{case}/" if case else "")
+            (app_dir / path).mkdir(parents=True, exist_ok=True)
+            page = _render(template, site, lang, case, groups, translations)
+            (app_dir / path / "index.html").write_text(page, encoding="utf-8")
+            if case:
+                card = f"cards/{case}-{lang}.png"
+                copyfile(LAB / card, folder / card)
+            urls.append(site + path)
+    return urls

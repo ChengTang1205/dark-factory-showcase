@@ -1,59 +1,72 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="$lang">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>新闻去重实验室 · 中英文标题聚类与 Python 源码 | 信号早报</title>
-  <meta name="description" content="对照 14 家公司的营收公告与跨语种产品新闻，查看相似报道如何分组。下载独立的 Python 去重引擎，离线测试自己的标题。">
+  <title>$title</title>
+  <meta name="description" content="$description">
   <link rel="canonical" href="$canonical">
-  <meta property="og:title" content="新闻去重实验室 · 如何区分 14 家公司的相似公告？">
+  <link rel="alternate" hreflang="zh-CN" href="$zh_url">
+  <link rel="alternate" hreflang="en" href="$en_url">
+  <link rel="alternate" hreflang="x-default" href="$zh_url">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Signal Brief">
+  <meta property="og:locale" content="$locale">
+  <meta property="og:title" content="$title">
+  <meta property="og:description" content="$description">
   <meta property="og:url" content="$canonical">
-  <link rel="stylesheet" href="./lab.css">
-  <script src="./lab.js" defer></script>
+  <meta property="og:image" content="$image">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="$image_alt">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="$image">
+  <link rel="stylesheet" href="${assets}lab.css">
+  <script defer src="${assets}lab.js"></script>
 </head>
 <body>
   <header>
-    <a href="../../" class="brand">信号早报 <b>Signal Brief</b></a>
+    <a href="$home" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>$brand</a>
     <nav>
-      <a href="#download" data-en="Get Python code">下载引擎</a>
-      <a href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener">GitHub ↗</a>
-      <a href="?lang=en" id="language">English</a>
+      <a href="#download">$download_label</a>
+      <a href="$github" target="_blank" rel="noopener" data-github-target="github_lab_nav">GitHub ↗</a>
+      <a href="$alternate" id="language">$language</a>
     </nav>
   </header>
   <main>
-    <h1 data-en="News deduplication lab">新闻去重实验室</h1>
-    <p class="intro" data-en="When do similar headlines tell different stories? Compare the original archive with a Python replay using only the titles.">两条相似的标题，讲的是同一件事吗？选一组报道，对照当时的归档和只用标题重新分组的结果。</p>
-    <nav class="samples" aria-label="案例 / Examples">$links</nav>
+    <div class="eyebrow"><a href="$hub">$lab_name</a> <span aria-hidden="true">/</span> $series</div>
+    <h1>$headline</h1>
+    <p class="intro">$description</p>
+    <nav class="samples" aria-label="$examples">$links</nav>
     <div class="spread">
       <div class="cases">$panels</div>
       <aside id="download">
-        <h2 data-en="Try it offline">在本地复现</h2>
-        <p data-en="Python 3.10+ · MIT license · Standard library only">Python 3.10+ · MIT 许可 · 仅需标准库</p>
-        <a class="download" href="./signal-brief-dedup.zip" download data-en="Download engine and examples ↓">下载引擎与样本 ↓</a>
-        <p data-en="Open a terminal in the download folder and run the archive directly.">在下载目录打开终端，直接运行压缩包。</p>
-        <div class="command"><code id="command">python3 signal-brief-dedup.zip --example revenue</code>
-          <button id="copy" type="button" data-en="Copy command">复制命令</button>
+        <h2>$try_it</h2>
+        <p>Python 3.10+ · MIT · $stdlib</p>
+        <a class="download" href="${assets}signal-brief-dedup.zip" download>$download ↓</a>
+        <p>$run</p>
+        <div class="command"><code id="command">python3 signal-brief-dedup.zip --example $example</code>
+          <button id="copy" type="button">$copy</button>
         </div>
         <div role="status" id="status"></div>
         <details>
-          <summary data-en="Use your own headlines">换成自己的标题</summary>
-          <p data-en="Save one headline per line in headlines.txt (UTF-8) in the same folder, then run the following.">在同一目录保存 UTF-8 格式的 headlines.txt，每行写一条标题，再运行以下命令。</p>
+          <summary>$own_titles</summary>
+          <p>$instructions</p>
           <code>python3 signal-brief-dedup.zip --file headlines.txt</code>
         </details>
-        <a class="source" href="./news_dedup_engine.py" download data-en="Download the Python module ↓">单独下载 Python 源码 ↓</a>
-        <a class="source" href="https://github.com/ChengTang1205/signal-brief/blob/main/brief_runner/news_dedup_engine.py" target="_blank" rel="noopener" data-en="View source on GitHub ↗">在 GitHub 查看源码 ↗</a>
-        <p id="labStar" hidden><a href="https://github.com/ChengTang1205/signal-brief" data-github-target="github_lab_star" target="_blank" rel="noopener" data-en="Found the examples useful? Star Signal Brief on GitHub.">样例对你有帮助？去 GitHub 给信号早报点个 Star。</a></p>
+        <a class="source" href="${assets}news_dedup_engine.py" download>$module ↓</a>
+        <a class="source" href="$github/blob/main/brief_runner/news_dedup_engine.py" target="_blank" rel="noopener">$source ↗</a>
+        <p id="labStar" hidden><a href="$github" data-github-target="github_lab_star" target="_blank" rel="noopener">$star ↗</a></p>
       </aside>
     </div>
     <section class="method">
-      <h2 data-en="How to read the results">如何理解这次回放</h2>
-      <p data-en="The engine compares words, names, phrases and numbers using TF-IDF. It checks how many pairs across two groups agree and looks for conflicts such as different issuers or product versions. Shared names can connect Chinese and English coverage. Translations without shared terms can still be missed.">引擎用 TF-IDF 衡量关键词、名称、短语和数字的相似性，再检查两组报道之间有多少对标题互相支持。公司名或产品版本冲突时会阻止合并。中英文报道可以靠共有名称相互匹配，译名完全不同时仍可能漏掉。</p>
-      <p data-en="The archive preserves the groups published on December 8–9, 2026. Replays use only the titles in the selected example. The original article leads and the rest of each day’s feed are excluded. These examples illustrate specific errors and cannot measure overall accuracy.">原始归档展示 2026 年 12 月 8 日至 9 日发布时的分组。回放在构建页面时运行，只输入所选案例的标题，省略原文导语和当天其他报道。这些案例用于检查具体错误，无法据此估计全站准确率。</p>
-      <p data-en="In a separate audit using a larger fixed sample, the baseline incorrectly grouped 56 of 91 pairs of revenue reports. The revised engine grouped none of those pairs. The audit baseline and the published archive use different inputs.">另一次审计使用了范围更大的固定样本。14 条营收公告可组成 91 对，基线版本误合并了 56 对，修订后为 0 对。该审计的基线与本页原始归档使用的输入不同。</p>
-      <a href="https://github.com/ChengTang1205/signal-brief/blob/main/docs/audits/2026-12-dedup.md" target="_blank" rel="noopener" data-en="Audit and methodology ↗">查看审计与复核方法 ↗</a>
-      <a href="https://github.com/ChengTang1205/signal-brief/blob/main/tests/fixtures/dedup_top10_2026_12.json" target="_blank" rel="noopener" data-en="Archived samples ↗">核对归档标题 ↗</a>
+      <h2>$method</h2>
+      <p>$how</p>
+      <p>$limits</p>
+      <a href="$github/blob/main/docs/audits/2026-12-dedup.md" target="_blank" rel="noopener">$audit ↗</a>
+      <a href="$github/blob/main/tests/fixtures/dedup_top10_2026_12.json" target="_blank" rel="noopener">$samples ↗</a>
     </section>
   </main>
-  <footer><a href="../../" data-en="Read today’s Signal Brief">阅读今日早报</a><a href="../../blog/" data-en="Engineering blog">技术博客</a></footer>
+  <footer><a href="$home">$read</a><a href="$blog">$blog_name</a></footer>
 </body>
 </html>

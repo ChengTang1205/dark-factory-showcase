@@ -223,6 +223,9 @@ class SeoGrowthTests(unittest.TestCase):
                 self.assertTrue((app_dir / path / "index.html").is_file())
             inow_urls = extract_sitemap_urls(str(sm_path), site)
             self.assertGreater(len(inow_urls), 50)
+            for prefix in ("", "en/"):
+                for case in ("revenue", "models", "markets", "merger"):
+                    self.assertIn(f"{site}/{prefix}lab/dedup/{case}/", inow_urls)
 
 
 if __name__ == "__main__":

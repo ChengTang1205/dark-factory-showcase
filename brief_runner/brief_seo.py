@@ -832,7 +832,7 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     <a class="pill" href="./daily/">📚 English Daily Archive →</a>
     <a class="pill" href="./asset/">📊 45 Global Asset Pages →</a>
     <a class="pill" href="../tools/?lang=en">🧮 Stock Compare & Calculators →</a>
-    <a class="pill" href="../lab/dedup/?lang=en">🧪 Deduplication Lab →</a>
+    <a class="pill" href="./lab/dedup/">🧪 Deduplication Lab →</a>
   </section>
 </div>
 </body>
@@ -2208,7 +2208,7 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 - [English Interactive UI]({site_base}/?lang=en): Full English interface with live market quotes, interactive charts, and Gemini-translated bilingual digests.
 - [Financial Tools, DCA & Compound Calculators]({site_base}/tools/): Free client-side DCA backtester, compound growth calculator, and 20 stock/ETF/crypto return comparison pages.
 - [Custom Feed Builder (Zero Login)]({site_base}/builder/): Build a custom RSS/GitHub Actions briefing bot for Feishu, WeCom, or Telegram in 3 minutes.
-- [Cross-Lingual Deduplication Lab]({site_base}/lab/dedup/): Inspect how Signal Brief clusters multi-source breaking news across Chinese and English feeds.
+- [Cross-Lingual Deduplication Lab]({site_base}/en/lab/dedup/): Inspect how Signal Brief clusters multi-source breaking news across Chinese and English feeds.
 - [Direct Ticker Diagnostics Deep-Link]({site_base}/?ticker=NVDA&lang=en): Replace `NVDA` with any global stock, ETF, index, commodity, or crypto ticker (e.g., `0700.HK`, `600519.SS`, `BTC-USD`, `^GSPC`).
 
 ## Public Zero-Auth Remote MCP Server (Streamable HTTP JSON-RPC 2.0)
@@ -2451,10 +2451,13 @@ def write_seo_static_bundle(
         else:
             from brief_events import write_event_pages
         story_urls = write_event_pages(app_dir, payload, site_base)
+    # Keep the lab reachable in the first IndexNow batch even after the story archive grows.
+    for url in write_lab(app_dir, site_base):
+        url_entries.append((url, today_str, "monthly", "0.85"))
     for path in story_urls:
         url_entries.append((f"{site_base}/{path}", today_str, "daily", "0.88"))
     write_builder(app_dir, site_base, payload)
-    extra_urls = [f"{site_base}/builder/", *write_tools(app_dir, site_base, payload=payload, match_asset=_match_asset_events), *write_lab(app_dir, site_base)]
+    extra_urls = [f"{site_base}/builder/", *write_tools(app_dir, site_base, payload=payload, match_asset=_match_asset_events)]
     for url in extra_urls:
         url_entries.append((url, today_str, "weekly", "0.9"))
     for bu in blog_urls:
