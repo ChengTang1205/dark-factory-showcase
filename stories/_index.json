@@ -1,8 +1,8 @@
 {
   "stories/2026-12-16/ev_art_b94e130cc036/": {
-    "zh": "OpenAI推出全新AI功能“Skydive”，支持语音操控电脑",
+    "zh": "OpenAI 推出 Skydive：用语音实时操控电脑、反应速度比之前快 17 倍",
     "en": "OpenAI rolls out AI that lets users control a computer by talking to it",
-    "count": 14,
+    "count": 10,
     "links": [
       "025a559b3b58a01e2ea75dd3",
       "1c32a3b4431e8507c2ca231f",
@@ -11,12 +11,8 @@
       "2b125e23b361a2cc7973924c",
       "825d8fa4774f869ebade7df2",
       "8b9cb9dda8d80d5e621e11cd",
-      "8e73f5f1c68ab7d70282beb2",
       "be4edfedffc81051cf0aac59",
-      "d1b2e82c44f78c762d36999b",
-      "d4be3b1c3af080c8e97f00fb",
       "d88c3d29a5e05e88d867dbad",
-      "d9e9025b04c75020d1d60d74",
       "db0dc8bb8f48915592025c28"
     ]
   },
@@ -25,8 +21,8 @@
     "en": "In 2027, Apple could launch smart glasses and so many iPhones",
     "count": 5,
     "links": [
+      "23fb1bacf30766316fa05ae1",
       "25f6eb200347b54344e9545e",
-      "589d3f206856e0c808188513",
       "7d9bd49f7a3238b9e7215246",
       "8af42c04e2bf51962e041dec",
       "c723ba930564f17ebc18aa88"
@@ -42,6 +38,27 @@
       "6393659c0a81f59a90c42d0c",
       "925136158cc0b0d31bdaf763",
       "ab261a35e31a48be685394a5"
+    ]
+  },
+  "stories/2026-12-16/ev_art_f12edd0779ab/": {
+    "zh": "Coinbase 在美国推出 57 个股票及 ETF 永续期货",
+    "en": "Coinbase Launches 57 Stock and ETF Perpetual Futures in the US",
+    "count": 4,
+    "links": [
+      "21c103f2646320099d438012",
+      "32dff7629433028db4d5b898",
+      "3b67340521a78923ea8d07ba",
+      "e63470a989c1ffbc2f584367"
+    ]
+  },
+  "stories/2026-12-16/ev_art_808280121c2e/": {
+    "zh": "谷歌全新Gemini Agent正式登陆美加澳韩市场",
+    "en": "Google’s new Gemini agent takes on Muse and Instinct",
+    "count": 3,
+    "links": [
+      "7ce666b206b068e8f985d5ce",
+      "a169ae359371af10b98fdd00",
+      "a502180893149efdfbb585fd"
     ]
   },
   "stories/2026-12-16/ev_art_bfc908f66626/": {
