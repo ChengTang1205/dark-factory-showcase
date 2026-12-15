@@ -1190,7 +1190,7 @@ _PWA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
 _PWA_MANIFEST = {
     "name": "信号早报 · 全球多主题实时中文智能早报",
     "short_name": "信号早报",
-    "description": "每 30 分钟自动聚合 116 个全球 13 大领域中英文实时信源，跨语种多源交叉验证、双语精译与双人早报播客。",
+    "description": "每 30 分钟自动聚合 120 个全球 13 大领域中英文实时信源，跨语种多源交叉验证、双语精译与双人早报播客。",
     "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#FFFFFF",

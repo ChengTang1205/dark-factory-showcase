@@ -48,6 +48,134 @@ COMPARE = {
         "Compare returns and drawdowns for three semiconductor stocks from a common starting point.",
         "Check whether the rankings change from one year to three months. Compare each final return with the largest drawdown along the way.",
     ),
+    "nvda-vs-amd": (
+        "NVDA,AMD", "英伟达与 AMD",
+        "同轴对比全球两大 GPU 与数据中心 AI 算力芯片龙头（NVDA vs AMD）的区间收益与最大回撤。",
+        "英伟达主导训练与推理生态，AMD 主打数据中心 GPU 与 CPU 双线追赶。切换近一年与近三年走势，观察产品迭代周期中的收益剪刀差。",
+        "NVIDIA and AMD",
+        "Compare returns, volatility and drawdowns for AI chip rivals NVIDIA (NVDA) and AMD.",
+        "Compare 1-year and 3-year normalized returns to see how product cycles and data-center AI demand drove divergence between NVDA and AMD.",
+    ),
+    "aapl-vs-msft": (
+        "AAPL,MSFT", "苹果与微软",
+        "比较全球市值最高的两大科技巨头（AAPL vs MSFT）在相同时间窗口下的收益表现与回撤韧性。",
+        "苹果侧重消费硬件与服务生态，微软侧重企业云与 AI 生产力。对比近三年和近五年走势，观察两家巨头的抗回撤能力。",
+        "Apple and Microsoft",
+        "Compare normalized returns and maximum drawdowns for mega-cap tech leaders Apple (AAPL) and Microsoft (MSFT).",
+        "Contrast Apple’s consumer hardware ecosystem with Microsoft’s cloud and enterprise AI growth across 1Y, 3Y and 5Y horizons.",
+    ),
+    "spy-vs-qqq": (
+        "SPY,QQQ", "标普 500 SPY 与纳指 100 QQQ",
+        "对比美股最具代表性的宽基指数 ETF（SPY）与科技成长 ETF（QQQ）的区间收益与回撤差距。",
+        "SPY 覆盖美国 500 家大盘企业，QQQ 聚焦纳斯达克前 100 家非金融巨头。在加息周期与 AI 牛市中，两者的弹性与最大回撤截然不同。",
+        "SPY and QQQ ETFs",
+        "Compare S&P 500 (SPY) vs Nasdaq-100 (QQQ) performance and drawdowns over 1M to 5Y.",
+        "SPY tracks the broad S&P 500 while QQQ tilts heavily toward mega-cap technology. Compare upside capture against drawdown depth.",
+    ),
+    "voo-vs-vti": (
+        "VOO,VTI", "Vanguard 标普 500 VOO 与全美市场 VTI",
+        "对比定投群体最常纠结的两只 Vanguard 核心指数 ETF（VOO vs VTI）的长期收益重合度与细微差异。",
+        "VOO 持有标普 500 大盘股，VTI 额外纳入中小盘美股。切换至近三年和近五年，观察大盘龙头领跑阶段两者的微小分化。",
+        "VOO and VTI ETFs",
+        "Compare Vanguard S&P 500 (VOO) vs Vanguard Total Stock Market (VTI) returns and drawdowns.",
+        "VOO holds large-cap US stocks while VTI adds mid- and small-cap exposure. Compare 3Y and 5Y curves to inspect tracking divergence.",
+    ),
+    "tsla-vs-byd": (
+        "TSLA,1211.HK", "特斯拉与比亚迪",
+        "同屏对比中美两大新能源车与智驾龙头（特斯拉 TSLA vs 比亚迪 1211.HK）的价格走势与波动幅度。",
+        "两只股票分别以美元和港元计价。特斯拉估值高度绑定 FSD 智驾与机器人预期，比亚迪侧重全球销量规模与垂直供应链优势。",
+        "Tesla and BYD",
+        "Compare EV leaders Tesla (TSLA) and BYD (1211.HK) across returns and maximum drawdowns.",
+        "Note that TSLA trades in USD and 1211.HK in HKD. Compare how autonomy narratives vs global EV volume growth shaped both curves.",
+    ),
+    "btc-vs-gold": (
+        "BTC-USD,GC=F", "比特币与黄金",
+        "对比数字黄金（比特币 BTC-USD）与传统避险资产（COMEX 黄金 GC=F）在通胀、利率与地缘周期中的收益与波动。",
+        "观察两者在不同宏观环境下的相关性变化：风险偏好升温时比特币弹性更大，避险潮来袭时黄金的回撤通常显著更小。",
+        "Bitcoin and Gold",
+        "Compare Bitcoin (BTC-USD) and COMEX Gold (GC=F) returns and drawdowns over the same timeframe.",
+        "Contrast Bitcoin’s high-beta liquidity sensitivity against Gold’s defensive drawdown profile across 1Y, 3Y and 5Y periods.",
+    ),
+    "googl-vs-meta": (
+        "GOOGL,META", "谷歌与 Meta",
+        "对比全球两大数字广告与开源/闭源 AI 大模型巨头（GOOGL vs META）的股价收益与回撤表现。",
+        "两家公司核心现金牛均来自数字广告，同时重金投入 AI 算力资本开支。结合早报 AI 频道观察资本开支与广告变现节奏。",
+        "Alphabet and Meta",
+        "Compare Alphabet (GOOGL) and Meta Platforms (META) returns and drawdowns.",
+        "Both giants pair high-margin digital ads with massive AI capex. Compare how markets rewarded AI monetization across multiple horizons.",
+    ),
+    "tsm-vs-asml": (
+        "TSM,ASML", "台积电与阿斯麦 ASML",
+        "对比全球半导体制造绝对垄断环节的两大核心支柱：晶圆代工龙头台积电（TSM）与光刻机龙头 ASML。",
+        "台积电直接受益于 AI 芯片流片与先进封装扩产，ASML 反映全球晶圆厂资本开支周期与出口管制预期。",
+        "TSMC and ASML",
+        "Compare semiconductor supply-chain pillars TSMC (TSM) and ASML over 1M to 5Y.",
+        "TSMC captures immediate AI wafer demand while ASML tracks multi-year fab capex and export-control cycles.",
+    ),
+    "nvda-vs-aapl": (
+        "NVDA,AAPL", "英伟达与苹果",
+        "对比 AI 算力基础设施王者（NVDA）与消费电子终端霸主（AAPL）在近年市值登顶之争中的收益差距。",
+        "观察近一年与近三年收益率曲线，对比高弹性算力周期股与高现金流消费科技龙头的风险收益特征。",
+        "NVIDIA and Apple",
+        "Compare AI infrastructure leader NVIDIA (NVDA) against consumer tech giant Apple (AAPL).",
+        "Compare the risk-reward profile of high-growth AI silicon against Apple’s steady cash-flow compounding across 1Y and 3Y.",
+    ),
+    "amzn-vs-msft": (
+        "AMZN,MSFT", "亚马逊与微软",
+        "对比全球前两大公有云厂商（AWS 母公司亚马逊 AMZN vs Azure 母公司微软 MSFT）的区间收益与回撤。",
+        "两家巨头均在重仓 AI 云基础设施与自研芯片，切换近一年与今年以来周期，观察云增速预期差带来的走势分化。",
+        "Amazon and Microsoft",
+        "Compare cloud and AI titans Amazon (AMZN) and Microsoft (MSFT) returns and drawdowns.",
+        "Track how AWS and Azure AI cloud momentum translated into equity performance across YTD, 1Y and 5Y ranges.",
+    ),
+    "mstr-vs-btc": (
+        "MSTR,BTC-USD", "Strategy (MSTR) 与比特币",
+        "对比比特币财库代表股 Strategy（MSTR）与现货比特币（BTC-USD）的杠杆放大效应与回撤差异。",
+        "MSTR 通过可转债和增发放大比特币敞口，上涨周期往往跑赢现货，但在回调期最大回撤也常显著深于 BTC 现货。",
+        "Strategy (MSTR) and Bitcoin",
+        "Compare Bitcoin proxy stock Strategy (MSTR) against spot Bitcoin (BTC-USD).",
+        "Observe how corporate leverage amplifies both upside outperformance and downside drawdowns relative to spot BTC.",
+    ),
+    "eth-vs-btc": (
+        "ETH-USD,BTC-USD", "以太坊与比特币",
+        "对比加密市场前两大核心资产（以太坊 ETH-USD vs 比特币 BTC-USD）的相对强弱、阶段收益与回撤。",
+        "在现货 ETF 资金流和链上生态轮动中，ETH 与 BTC 的汇率走势分化明显。可切换 3M、1Y 和 3Y 观察轮动节奏。",
+        "Ethereum and Bitcoin",
+        "Compare Ethereum (ETH-USD) and Bitcoin (BTC-USD) normalized returns and drawdowns.",
+        "Track how spot ETF flows and risk-on cycles shift relative performance between ETH and BTC over 3M, 1Y and 3Y.",
+    ),
+    "0700-hk-vs-pdd": (
+        "0700.HK,PDD", "腾讯与拼多多",
+        "对比中国互联网两大高盈利龙头（港股腾讯 0700.HK vs 美股拼多多 PDD）的区间回报与回撤波动。",
+        "腾讯以微信生态、游戏与持续回购见长，拼多多聚焦国内性价比电商与 Temu 全球化出海。注意两者分别以港元和美元计价。",
+        "Tencent and PDD Holdings",
+        "Compare Chinese internet leaders Tencent (0700.HK) and PDD Holdings (PDD).",
+        "Contrast Tencent’s buyback-supported gaming and WeChat cash flows with PDD’s e-commerce and Temu growth (quoted in HKD vs USD).",
+    ),
+    "9988-hk-vs-3690-hk": (
+        "9988.HK,3690.HK", "阿里巴巴与美团",
+        "同为港股核心互联网权重股，比较阿里巴巴（9988.HK）与美团（3690.HK）在电商、云 AI 与本地生活周期中的走势。",
+        "两只标的均以港元计价，可直接对比相对收益差。阿里近年重点押注阿里云与千问 AI，美团聚焦即时零售与海外扩张。",
+        "Alibaba and Meituan",
+        "Compare Hong Kong internet heavyweights Alibaba (9988.HK) and Meituan (3690.HK).",
+        "Both trade in HKD—compare how Alibaba’s cloud/AI pivot stacks up against Meituan’s local-commerce resilience.",
+    ),
+    "600519-ss-vs-300750-sz": (
+        "600519.SS,300750.SZ", "贵州茅台与宁德时代",
+        "对比 A 股消费与新能源制造两大标志性核心资产（贵州茅台 600519.SS vs 宁德时代 300750.SZ）的周期切换。",
+        "两者均以人民币计价，分别代表传统高端消费现金流与全球动力电池制造出海，是观察 A 股风格切换的经典窗口。",
+        "Kweichow Moutai and CATL",
+        "Compare China A-share bellwethers Kweichow Moutai (600519.SS) and CATL (300750.SZ).",
+        "Both trade in CNY—contrast defensive consumer staples cash flow against global EV battery manufacturing cycles.",
+    ),
+    "gspc-vs-hsi": (
+        "^GSPC,^HSI", "标普 500 与恒生指数",
+        "同轴对比美股大盘基准（标普 500 ^GSPC）与港股基准（恒生指数 ^HSI）的跨市场周期与估值修复表现。",
+        "适合宏观资产配置视角：切换今年以来、近一年与近五年，直观对比中美港权益市场的轮动节奏与最大回撤。",
+        "S&P 500 and Hang Seng Index",
+        "Compare US benchmark S&P 500 (^GSPC) against Hong Kong’s Hang Seng Index (^HSI).",
+        "A macro allocation lens comparing US equity momentum against Hong Kong valuation rebounds across YTD, 1Y and 5Y.",
+    ),
 }
 
 TOOLS = {
@@ -67,8 +195,9 @@ def _card(path: Path, caption: str, compare: bool) -> None:
     white, mint = (246, 250, 255), (103, 221, 194)
     canvas.draw_text("SIGNAL BRIEF", 64, 74, 6, white)
     canvas.fill_rect(64, 158, 1072, 2, (73, 106, 144))
-    scale = min(14, 1060 // (6 * len(caption)))
-    canvas.draw_text(caption, 64, 250, scale, mint)
+    safe_caption = caption.replace("^", "").replace("=", "-")
+    scale = max(3, min(14, 1060 // max(1, 6 * len(safe_caption))))
+    canvas.draw_text(safe_caption, 64, 250, scale, mint)
     line = "PRICE CHANGE / DRAWDOWN" if compare else "FINANCIAL TOOLS"
     canvas.draw_text(line, 64, 480, 5, white)
     canvas.save_png(path)
@@ -172,9 +301,17 @@ def _calculator(monthly: bool) -> str:
 
 def _links(root: str, path: str) -> str:
     items = []
-    for key, (symbols, title, _, _, english, _, _) in COMPARE.items():
-        if path != f"compare/{key}":
-            items.append(f'<a href="{root}compare/{key}/"><strong>{symbols.replace(",", " / ")}</strong><span data-en="{escape(english)} ↗">{title} ↗</span></a>')
+    keys = [k for k in COMPARE if path != f"compare/{k}"]
+    # Keep the hub page linked to all 20 comparisons; cap individual compare pages to 10 peers for clean layout.
+    if path.startswith("compare/"):
+        slug = path.split("/", 1)[1]
+        all_keys = list(COMPARE.keys())
+        pos = all_keys.index(slug) if slug in all_keys else 0
+        rotated = all_keys[pos + 1 :] + all_keys[:pos]
+        keys = rotated[:10]
+    for key in keys:
+        symbols, title, _, _, english, _, _ = COMPARE[key]
+        items.append(f'<a href="{root}compare/{key}/"><strong>{symbols.replace(",", " / ")}</strong><span data-en="{escape(english)} ↗">{title} ↗</span></a>')
     return '<section><h2 data-en="Popular comparisons">热门对比</h2><div class="links">' + "".join(items) + "</div></section>"
 
 

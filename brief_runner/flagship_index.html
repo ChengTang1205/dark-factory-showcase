@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>信号早报 · 全球 116 源实时中文智能早报</title>
-<meta name="description" content="每 30 分钟自动聚合全球 116 个中英文一手信源，跨语种多源交叉验证、Semafor 影响拆解、实时行情分时与 4 分钟双人早报播客。" />
+<title>信号早报 · 全球 120 源实时中文智能早报</title>
+<meta name="description" content="每 30 分钟自动聚合全球 120 个中英文一手信源，跨语种多源交叉验证、Semafor 影响拆解、实时行情分时与 4 分钟双人早报播客。" />
 <meta name="theme-color" content="#0F4C81" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="信号早报 · 全球 116 源实时中文智能早报" />
+<meta property="og:title" content="信号早报 · 全球 120 源实时中文智能早报" />
 <meta property="og:description" content="3 分钟晨读全球财经、AI 科技、新能源、开发安全与地缘要闻，支持跨语种多源验证、流式 AI 追问与双人通勤播客。" />
 <meta property="og:image" content="__SITE_BASE_URL__/og-cover.png" />
 <link rel="manifest" href="./manifest.json" />
@@ -752,6 +752,15 @@
     border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); outline: none; min-width: 0;
   }
   .sub-form input:focus { border-color: var(--brand); }
+  .sub-quick {
+    padding: 10px 15px 12px; border-top: 1px solid var(--rule);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .sub-quick .btn { height: 32px; justify-content: center; font-size: 12px; padding: 0 8px; }
+  .sub-tip {
+    grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); line-height: 1.5;
+    padding: 7px 9px; border-radius: 5px; background: var(--surface-subtle); border: 1px solid var(--rule);
+  }
   .foot-links {
     padding: 10px 15px; border-top: 1px solid var(--rule); background: var(--surface-subtle);
     display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; font-size: 11.5px; color: var(--muted);
@@ -1161,7 +1170,7 @@
   <div class="yf-top">
     <div class="brand-wrap">
       <h1 class="brand-title" id="brandHome"><span class="brand-rule"></span>信号早报</h1>
-      <span class="brand-sub mono" id="brandStatus">116 源实时同步</span>
+      <span class="brand-sub mono" id="brandStatus">120 源实时同步</span>
     </div>
 
     <div class="yf-search" id="searchWrap">
@@ -1331,7 +1340,7 @@
       <div class="arc-panel" id="arcPanel"></div>
 
       <div id="feedBody">
-        <div style="padding:36px 20px;text-align:center;color:var(--muted);">正在同步全球 116 个一手信源...</div>
+        <div style="padding:36px 20px;text-align:center;color:var(--muted);">正在同步全球 120 个一手信源...</div>
       </div>
     </section>
   </div>
@@ -1437,6 +1446,11 @@
         </form>
         <div id="subMsg" style="font-size:12px;margin-top:6px;"></div>
       </div>
+      <div class="sub-quick">
+        <button type="button" class="btn" id="installAppBtn">固定到桌面</button>
+        <button type="button" class="btn" id="calRemindBtn">08:30 日历提醒</button>
+        <div class="sub-tip" id="installTip" hidden></div>
+      </div>
       <div class="foot-links">
         <a data-rel="rss-featured.xml" href="./rss-featured.xml" target="_blank" rel="noopener">RSS</a>
         <button type="button" id="copyPodcastBtn" style="border:none;background:none;padding:0;color:inherit;cursor:pointer;font-size:inherit;">复制播客 RSS</button>
@@ -1451,7 +1465,7 @@
 </div>
 
 <footer class="site-footer">
-  <div><strong style="color:var(--ink);">信号早报 · Signal Brief</strong> · 全球 116 个中英文一手信源 · 每 30 分钟自动编校</div>
+  <div><strong style="color:var(--ink);">信号早报 · Signal Brief</strong> · 全球 120 个中英文一手信源 · 每 30 分钟自动编校</div>
   <div class="site-footer-links">
     <a data-rel="daily/" href="./daily/" target="_blank" rel="noopener">每日归档</a>
     <a data-rel="weekly/" href="./weekly/" target="_blank" rel="noopener">每周周刊</a>
@@ -1535,7 +1549,7 @@
     </div>
     <div class="hm-body" style="padding:16px 18px;">
       <p style="margin:0 0 12px;font-size:13px;color:var(--ink-2);line-height:1.6;" id="mcpModalDesc">
-        零 API Key、免费公开只读：让 Claude / Cursor / Windsurf / Cherry Studio / Codex 直接查询 116 源全球新闻、45 资产实时行情与全球任意股票技术指标（MA / RSI / MACD / 52W）。
+        零 API Key、免费公开只读：让 Claude / Cursor / Windsurf / Cherry Studio / Codex 直接查询 120 源全球新闻、45 资产实时行情与全球任意股票技术指标（MA / RSI / MACD / 52W）。
       </p>
       <div class="seg" id="mcpTabSeg" style="margin-bottom:10px;flex-wrap:wrap;">
         <button type="button" data-mt="claude" class="active">Claude / Cherry</button>
@@ -4105,7 +4119,7 @@ function openAssetSheet(m, direct = false) {
         <button type="button" class="btn" id="assetArcBtn" style="height:24px;padding:0 8px;font-size:11px;">${tx("近 7 天归档", "7-day archive")}</button>
       </div>
       <div class="asset-news-list" id="assetNewsList">
-        ${!newsRes.direct ? `<div style="padding:8px 0 4px;font-size:12px;color:var(--muted);">${tx(`今日 ${D?.feeds_total || 116} 源暂未捕获「${esc(mktName(m))}」专项快讯，以下为所属板块高信号要闻：`, `No direct coverage of ${esc(mktName(m))} today. Showing related sector news.`)}</div>` : ""}
+        ${!newsRes.direct ? `<div style="padding:8px 0 4px;font-size:12px;color:var(--muted);">${tx(`今日 ${D?.feeds_total || 120} 源暂未捕获「${esc(mktName(m))}」专项快讯，以下为所属板块高信号要闻：`, `No direct coverage of ${esc(mktName(m))} today. Showing related sector news.`)}</div>` : ""}
         ${newsList.length ? renderNewsRows(newsList) : `<div class="asset-skel">${tx("暂无匹配新闻", "No related headlines")}</div>`}
       </div>
       <div id="assetArcBox" style="display:none;padding:10px 12px;border-top:1px solid var(--rule);background:var(--surface-subtle);"></div>
@@ -4483,7 +4497,7 @@ function openShareCard(ev, d, sp, permalink) {
   ctx.beginPath(); ctx.moveTo(pad, fy - 34); ctx.lineTo(W - pad, fy - 34); ctx.stroke();
   ctx.fillStyle = pal.muted;
   ctx.font = `600 21px ${fStack}`;
-  ctx.fillText(tx(`来源：${ev.source}  ·  ${D?.feeds_total || 116} 源每 30 分钟实时编校`, `Source: ${sourceName(ev)} · Updated every 30 minutes`), pad, fy, innerW - 164);
+  ctx.fillText(tx(`来源：${ev.source}  ·  ${D?.feeds_total || 120} 源每 30 分钟实时编校`, `Source: ${sourceName(ev)} · Updated every 30 minutes`), pad, fy, innerW - 164);
   ctx.textAlign = "right";
   ctx.fillStyle = pal.brand;
   ctx.font = `700 21px "JetBrains Mono", monospace`;
@@ -4565,7 +4579,7 @@ function openDailyPoster() {
   ctx.textAlign = "right";
   ctx.fillStyle = pal.muted;
   ctx.font = `600 22px "JetBrains Mono", monospace`;
-  ctx.fillText(`${D.date || ""}  ·  ${D.feeds_ok || 116}/${D.feeds_total || 116} ${tx("源", "SOURCES")}`, W - pad, y);
+  ctx.fillText(`${D.date || ""}  ·  ${D.feeds_ok || 120}/${D.feeds_total || 120} ${tx("源", "SOURCES")}`, W - pad, y);
   ctx.textAlign = "left";
   y += 22;
   ctx.fillStyle = pal.ink; ctx.fillRect(pad, y, innerW, 2.5);
@@ -5669,7 +5683,7 @@ function applyUiLang(nextLang, persist = true) {
 const renderFixedLabels = (() => {
   const labels = {
     "信号早报": "Signal Brief",
-    "116 源实时同步": "Updating 116 sources",
+    "120 源实时同步": "Updating 120 sources",
     "展开搜索": "Open search",
     "搜索公司、实体（+必含 !排除，按 ⌘K 聚焦）": "Search stocks or topics (+include !exclude, ⌘K)",
     "清空搜索": "Clear search", "搜索": "Search", "收听双人早报": "Play the podcast in Mandarin",
@@ -5693,7 +5707,7 @@ const renderFixedLabels = (() => {
     "支持关键词与": "Use keywords or", "!屏蔽词": "!exclude", "（如": " (e.g.", "!体育": "!sports", "）": ")",
     "添加关注词或 !屏蔽词（如：英伟达、降息、!NBA）": "Follow or exclude terms, e.g. NVIDIA, !NBA",
     "添加": "Add", "+ 加入我的关注": "+ Follow", "回溯近 7 天脉络": "Past 7 days", "退出追踪": "Clear filter",
-    "正在同步全球 116 个一手信源...": "Loading today’s briefing…",
+    "正在同步全球 120 个一手信源...": "Loading today’s briefing…",
     "全球市场行情": "Global Markets", "刷新实时行情": "Refresh live quotes",
     "多股归一化收益对比（可分享 /?compare= 链接与导图）": "Compare returns and share a chart or link",
     "多股收益对比": "Compare assets", "打开 45 资产全市场热力图与涨跌榜": "Open market heatmap and rankings",
@@ -5711,11 +5725,11 @@ const renderFixedLabels = (() => {
     "追问今日全盘脉络...": "Ask about today’s news…", "提问": "Ask",
     "前瞻催化日历": "Upcoming Events", "早报订阅": "Follow the Brief",
     "邮件候补登记，开通前可通过 RSS 或播客追更。": "Join the email waitlist or follow via RSS and the Mandarin podcast.",
-    "输入邮箱地址...": "Email address", "复制播客 RSS": "Copy podcast RSS",
+    "输入邮箱地址...": "Email address", "固定到桌面": "Install app", "08:30 日历提醒": "08:30 reminder", "复制播客 RSS": "Copy podcast RSS",
     "Apple Podcasts（香港区）": "Apple Podcasts (HK)", "每周周刊": "Weekly (Chinese)", "每日归档": "Daily archive",
     "自建早报": "Build a brief", "MCP / AI 接入": "MCP / AI setup",
     "信号早报 · Signal Brief": "Signal Brief",
-    "· 全球 116 个中英文一手信源 · 每 30 分钟自动编校": "· 116 Chinese and English sources · Updated every 30 minutes",
+    "· 全球 120 个中英文一手信源 · 每 30 分钟自动编校": "· 120 Chinese and English sources · Updated every 30 minutes",
     "45 标的百科": "45 assets", "热议实体": "Topics (Chinese)", "金融工具": "Finance tools",
     "去重实验室": "Deduplication lab", "技术博客": "Blog", "嵌入挂件": "Widgets",
     "精选 RSS": "Featured RSS", "双人播客 RSS": "Mandarin podcast RSS", "快捷键 ?": "Shortcuts ?",
@@ -5728,7 +5742,7 @@ const renderFixedLabels = (() => {
     "黄金 vs BTC vs 标普": "Gold vs BTC vs S&P", "加标的 如 AMD / 600519.SS": "AMD / 600519.SS", "+ 添加": "+ Add",
     "接入 AI 助手与开源自建": "Connect AI tools and self-host",
     "接入 AI 助手（免费免 Key Remote MCP & Agent Skill）": "Connect your AI assistant",
-    "零 API Key、免费公开只读：让 Claude / Cursor / Windsurf / Cherry Studio / Codex 直接查询 116 源全球新闻、45 资产实时行情与全球任意股票技术指标（MA / RSI / MACD / 52W）。": "Query news from 116 sources, live quotes for 45 assets and technical indicators in Claude, Cursor, Windsurf, Cherry Studio or Codex. Read-only access requires no API key.",
+    "零 API Key、免费公开只读：让 Claude / Cursor / Windsurf / Cherry Studio / Codex 直接查询 120 源全球新闻、45 资产实时行情与全球任意股票技术指标（MA / RSI / MACD / 52W）。": "Query news from 120 sources, live quotes for 45 assets and technical indicators in Claude, Cursor, Windsurf, Cherry Studio or Codex. Read-only access requires no API key.",
     "本地 Stdio / Docker": "Local stdio / Docker", "复制配置代码": "Copy configuration", "复制 MCP Endpoint URL": "Copy endpoint URL",
     "MIT 开源 · $0 零服务器成本": "Open source under MIT",
     "— 3 分钟 Fork 改成你自己的飞书 / 企微 / Telegram 早报机器人": "· Build your own briefing bot for Feishu, WeCom or Telegram",
@@ -5825,6 +5839,101 @@ document.querySelectorAll("[data-rel]").forEach(a => {
 if ("serviceWorker" in navigator && !IS_DESIGN_PREVIEW) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
+
+function buildDailyCalendarIcs(en = false, baseUrl = "https://signal-brief-e8i.pages.dev/", now = new Date()) {
+  const cleanBase = String(baseUrl || "https://signal-brief-e8i.pages.dev/").replace(/\/+$/, "") + "/";
+  const url = en ? `${cleanBase}?lang=en&utm_source=calendar_reminder` : `${cleanBase}?utm_source=calendar_reminder`;
+  const pad = n => String(n).padStart(2, "0");
+  const start = new Date(now.getTime());
+  if (start.getHours() > 8 || (start.getHours() === 8 && start.getMinutes() >= 30)) {
+    start.setDate(start.getDate() + 1);
+  }
+  const ymd = `${start.getFullYear()}${pad(start.getMonth() + 1)}${pad(start.getDate())}`;
+  const dtstamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
+  const summary = en
+    ? "Signal Brief · 3-Min Global Markets & AI Morning Brief"
+    : "信号早报 · 3 分钟晨读全球财经与 AI 要闻";
+  const desc = en
+    ? `Open Signal Brief (120 sources, 45 live quotes & AI briefing): ${url}`
+    : `打开信号早报（120 源财经科技要闻、45 资产实时行情与 4 分钟双人早报播客）：${url}`;
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Signal Brief//Daily Morning Reminder//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:signal-brief-daily-0830-${en ? "en" : "zh"}@signal-brief.pages.dev`,
+    `DTSTAMP:${dtstamp}`,
+    `DTSTART:${ymd}T083000`,
+    `DTEND:${ymd}T084000`,
+    "RRULE:FREQ=DAILY",
+    `SUMMARY:${summary}`,
+    `DESCRIPTION:${desc}`,
+    `URL:${url}`,
+    "BEGIN:VALARM",
+    "TRIGGER:-PT0M",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${summary}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
+
+// Zero-account retention hooks: PWA install prompt + 08:30 daily calendar reminder (.ics)
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  sbPulse("tool_use", "pwa_installed");
+  const tip = document.getElementById("installTip");
+  if (tip) tip.hidden = true;
+  toast(tx("已固定到桌面，可像 App 一样一键直达", "Signal Brief installed to your home screen"));
+});
+document.getElementById("installAppBtn")?.addEventListener("click", async () => {
+  const tip = document.getElementById("installTip");
+  if (deferredInstallPrompt) {
+    sbPulse("tool_use", "pwa_install_prompt");
+    try {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+    } catch {}
+    deferredInstallPrompt = null;
+    if (tip) tip.hidden = true;
+    return;
+  }
+  const standalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (standalone) {
+    toast(tx("信号早报已以桌面应用模式运行", "Signal Brief is already installed"));
+    return;
+  }
+  sbPulse("tool_use", "pwa_install_tip");
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (tip) {
+    tip.textContent = isIos
+      ? tx("iPhone / iPad：点击浏览器底部分享图标，选择「添加到主屏幕」即可零流量弹窗固定。", "iOS / iPadOS: Tap Share in Safari, then choose Add to Home Screen.")
+      : tx("桌面端：点击地址栏右侧「安装」图标，或浏览器菜单 →「安装应用 / 添加到主屏幕 / 固定到程序坞」。", "Desktop: Click the Install icon in the address bar, or browser menu → Install App / Add to Dock.");
+    tip.hidden = !tip.hidden;
+  }
+});
+document.getElementById("calRemindBtn")?.addEventListener("click", () => {
+  sbPulse("tool_use", "calendar_ics");
+  const baseUrl = location.origin && location.origin !== "null" ? `${location.origin}/` : "https://signal-brief-e8i.pages.dev/";
+  const ics = buildDailyCalendarIcs(isEn(), baseUrl, new Date());
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "signal-brief-daily-0830.ics";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(tx("已下载 08:30 每日早报日历提醒（双击导入苹果/谷歌/系统日历）", "Downloaded 08:30 daily calendar reminder (.ics)"));
+});
 
 // 60-Second Live Edge Market Quotes Auto-Refresh (pauses when tab is hidden)
 let quotesBusy = false;

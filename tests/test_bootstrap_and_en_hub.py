@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "brief_runner"))
 from brief_enhancers import build_bootstrap_payload
 from brief_seo import write_seo_static_bundle
-from brief_tools import write_tools
+from brief_tools import COMPARE, write_tools
 
 
 class BootstrapAndBilingualSeoTests(unittest.TestCase):
@@ -110,6 +110,38 @@ class BootstrapAndBilingualSeoTests(unittest.TestCase):
             }
             self.assertEqual(links["signal-brief-daily-2026-12-15"], "https://signal-brief-e8i.pages.dev/daily/2026-12-15.html")
             self.assertEqual(links["signal-brief-daily-2026-12-10"], "https://signal-brief-e8i.pages.dev/daily/")
+
+    def test_write_tools_generates_20_compare_pages_with_og_cards_and_rotated_peers(self):
+        self.assertEqual(len(COMPARE), 20)
+        for required_slug in (
+            "nvda-vs-amd",
+            "aapl-vs-msft",
+            "spy-vs-qqq",
+            "tsla-vs-byd",
+            "btc-vs-gold",
+            "0700-hk-vs-pdd",
+            "600519-ss-vs-300750-sz",
+            "gspc-vs-hsi",
+        ):
+            self.assertIn(required_slug, COMPARE)
+
+        with TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            urls = write_tools(app, "https://signal-brief-e8i.pages.dev")
+            compare_urls = [u for u in urls if "/compare/" in u]
+            self.assertEqual(len(compare_urls), 20)
+
+            tools_html = (app / "tools" / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(tools_html.count("/compare/"), 20)
+
+            for slug in COMPARE:
+                html_path = app / "compare" / slug / "index.html"
+                png_path = app / "compare" / slug / "card.png"
+                self.assertTrue(html_path.exists(), f"missing {html_path}")
+                self.assertTrue(png_path.exists() and png_path.stat().st_size > 1000, f"missing/empty {png_path}")
+                html = html_path.read_text(encoding="utf-8")
+                self.assertIn(f"https://signal-brief-e8i.pages.dev/compare/{slug}/", html)
+                self.assertEqual(html.count('href="../../compare/'), 10)
 
 
 if __name__ == "__main__":

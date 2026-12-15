@@ -15,6 +15,12 @@ assert.ok(wrapStart > 0 && wrapEnd > wrapStart, "wrapLines helper found");
 const wrapCtx = {};
 vm.runInNewContext(flagship.slice(wrapStart, wrapEnd), wrapCtx);
 
+const icsStart = flagship.indexOf("function buildDailyCalendarIcs(");
+const icsEnd = flagship.indexOf("\n// Zero-account retention hooks:", icsStart);
+assert.ok(icsStart > 0 && icsEnd > icsStart, "buildDailyCalendarIcs helper found");
+const icsCtx = {};
+vm.runInNewContext(flagship.slice(icsStart, icsEnd), icsCtx);
+
 test("AI worker uses English system prompts and labels when lang=en", () => {
   const art = buildMessages({
     mode: "article",
@@ -75,4 +81,26 @@ test("Daily Poster wrapLines preserves English word boundaries and wraps CJK cle
 
   const zhLines = wrapCtx.wrapLines(fakeCtx, "全球高信号财经科技与人工智能实时早报测试长句自动换行", 160, 3);
   assert.equal(zhLines.length, 3);
+});
+
+test("buildDailyCalendarIcs emits RFC-5545 daily 08:30 reminders in CN and EN", () => {
+  const before830 = new Date(2026, 11, 15, 7, 15, 0);
+  const zhIcs = icsCtx.buildDailyCalendarIcs(false, "https://signal-brief-e8i.pages.dev", before830);
+  assert.match(zhIcs, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(zhIcs, /DTSTART:20261215T083000\r\n/);
+  assert.match(zhIcs, /RRULE:FREQ=DAILY\r\n/);
+  assert.match(zhIcs, /URL:https:\/\/signal-brief-e8i\.pages\.dev\/\?utm_source=calendar_reminder\r\n/);
+  assert.match(zhIcs, /BEGIN:VALARM\r\nTRIGGER:-PT0M\r\n/);
+  assert.match(zhIcs, /SUMMARY:信号早报/);
+
+  const after830 = new Date(2026, 11, 15, 9, 0, 0);
+  const enIcs = icsCtx.buildDailyCalendarIcs(true, "https://signal-brief-e8i.pages.dev/", after830);
+  assert.match(enIcs, /DTSTART:20261216T083000\r\n/);
+  assert.match(enIcs, /URL:https:\/\/signal-brief-e8i\.pages\.dev\/\?lang=en&utm_source=calendar_reminder\r\n/);
+  assert.match(enIcs, /SUMMARY:Signal Brief/);
+  assert.match(enIcs, /END:VCALENDAR\r\n$/);
+
+  assert.match(flagship, /id="installAppBtn"/);
+  assert.match(flagship, /id="calRemindBtn"/);
+  assert.match(flagship, /beforeinstallprompt/);
 });
