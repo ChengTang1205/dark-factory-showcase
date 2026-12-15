@@ -1,0 +1,70 @@
+{
+  "stories/2026-12-15/ev_art_641d190f57bc/": {
+    "zh": "OpenAI推出全新AI功能“Skydive”，支持语音操控电脑",
+    "en": "OpenAI rolls out AI that lets users control a computer by talking to it",
+    "count": 18,
+    "links": [
+      "025a559b3b58a01e2ea75dd3",
+      "1c32a3b4431e8507c2ca231f",
+      "221f8f7411e8c21df667099d",
+      "29af788cd2ea3f59e35a1dee",
+      "2b125e23b361a2cc7973924c",
+      "3b1546d11e94aee901c1d728",
+      "59a46ce80a6df3a68f77a07a",
+      "6790466a676f8e18e92931b2",
+      "825d8fa4774f869ebade7df2",
+      "8b9cb9dda8d80d5e621e11cd",
+      "8e73f5f1c68ab7d70282beb2",
+      "be4edfedffc81051cf0aac59",
+      "d1b2e82c44f78c762d36999b",
+      "d4be3b1c3af080c8e97f00fb",
+      "d508b7de7adced7db5e68157",
+      "d88c3d29a5e05e88d867dbad",
+      "d9e9025b04c75020d1d60d74",
+      "db0dc8bb8f48915592025c28"
+    ]
+  },
+  "stories/2026-12-15/ev_art_fe082628bf64/": {
+    "zh": "疑似AI代理在6小时攻击中利用Citrix NetScaler高危漏洞窃取配置",
+    "en": "Suspected AI Agent Exploits Critical Citrix NetScaler Flaw, Steals Configs in Six-Hour Attack",
+    "count": 5,
+    "links": [
+      "0523098e828357b03b3ebaa9",
+      "6296960040bb941af507ee67",
+      "83953c9eafac13db26b8068d",
+      "83d46b96bd2709573986f3e4",
+      "cc535000415f234ccf7c6561"
+    ]
+  },
+  "stories/2026-12-15/ev_art_fd463f9e3df3/": {
+    "zh": "普京在G20发表演说后 特朗普称结束乌克兰战争“一个巴掌拍不响”",
+    "en": "Trump says 'it takes two to tango' to end war in Ukraine after Putin addresses G20",
+    "count": 4,
+    "links": [
+      "4e0997031f3d95674b7ec267",
+      "998d6a05c3b6c97bd7626873",
+      "d177aaf9f4383fdaddf0a27d",
+      "d499c211206ba12a63f6a283"
+    ]
+  },
+  "stories/2026-12-15/ev_art_d916036f61a4/": {
+    "zh": "微软365缺陷让攻击者偷袭100多个品牌并绕过电子邮件认证",
+    "en": "Microsoft 365 Flaw Let Attackers Spoof Over 100 Brands and Bypass Email Authentication",
+    "count": 3,
+    "links": [
+      "4af54235033843365e929e4d",
+      "89f4fff0c56d76b67676dbf4",
+      "bf1601f51e87cd7516f66fde"
+    ]
+  },
+  "stories/2026-12-15/ev_art_56831f845ae0/": {
+    "zh": "Jalen Johnson至少有10-14天脚踝扭伤",
+    "en": "Jalen Johnson Out At Least 10-14 Days With Sprained Ankle",
+    "count": 3,
+    "links": [
+      "2bc11db2c0afd1c3b481cbee",
+      "b6fe9050af9c45981273147b",
+      "c2f255ecf4ddbd68c33a8c76"
+    ]
+  }
+}
