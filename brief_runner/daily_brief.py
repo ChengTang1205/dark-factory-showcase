@@ -1088,10 +1088,9 @@ def run_brief(
                 if field == "title_zh":
                     guard_translation(obj)
 
-        if ds_engine == "deepseek-cached" and fb_engine == "none":
-            translate_engine = "deepseek-cached"
-        elif ds_engine == "deepseek-cached" and fb_engine != "none":
-            translate_engine = f"deepseek+{fb_engine}"
+        if ds_engine.endswith("-cached"):
+            base_eng = ds_engine[:-7]
+            translate_engine = ds_engine if fb_engine == "none" else f"{base_eng}+{fb_engine}"
         else:
             translate_engine = fb_engine if fb_engine != "none" else ds_engine
 

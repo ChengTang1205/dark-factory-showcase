@@ -107,6 +107,15 @@ class TranslationGuardTests(unittest.TestCase):
             "iOS 27.3 新特性：iOS 更新亮点 27.3",
         )
 
+    def test_llm_provider_prefers_free_gemini_and_parses_fenced_json(self):
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "gem_test_key", "DEEPSEEK_API_KEY": "ds_key"}, clear=False):
+            key, base_url, model, provider = enhancers._resolve_llm_config(None)
+        self.assertEqual(provider, "gemini")
+        self.assertEqual(key, "gem_test_key")
+        self.assertIn("generativelanguage.googleapis.com", base_url)
+        self.assertEqual(model, "gemini-3.5-flash-lite")
+        self.assertEqual(enhancers._parse_llm_json('```json\n{"t": "测试"}\n```'), {"t": "测试"})
+
 
 if __name__ == "__main__":
     unittest.main()

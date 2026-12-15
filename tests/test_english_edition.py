@@ -68,7 +68,7 @@ class EnglishEditionTests(unittest.TestCase):
     def test_fresh_and_cached_editorials_share_english_channel_translations(self):
         translated = {"全球焦点": "Global highlights", "今日导读": "Daily briefing",
                       "财报周": "Earnings week", "芯片新闻": "Chip news"}
-        for source in ("deepseek", "deepseek-cached"):
+        for source in ("deepseek", "deepseek-cached", "gemini", "gemini-cached"):
             with self.subTest(source=source):
                 digest = {"source": source, "headline": "全球焦点", "summary": "今日导读",
                           "channels": {"finance": "财报周", "ai_tech": "芯片新闻", "sports": ""}}
@@ -78,7 +78,7 @@ class EnglishEditionTests(unittest.TestCase):
                 self.assertEqual(digest["summary_en"], "Daily briefing")
                 self.assertEqual(digest["channels_en"], {"finance": "Earnings week", "ai_tech": "Chip news"})
                 self.assertEqual(digest["channels"]["finance"], "财报周")
-                self.assertEqual(stats["cache_hits"], 4 if source == "deepseek-cached" else 0)
+                self.assertEqual(stats["cache_hits"], 0 if source == "deepseek" else 4)
 
     def test_rule_digest_is_not_translated_and_failed_channels_are_omitted(self):
         digest = {"source": "rule-fallback", "headline": "每日聚焦", "summary": "今日摘要",

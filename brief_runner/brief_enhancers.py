@@ -221,17 +221,106 @@ _CT2_POST_FIXES: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
-def _log_deepseek_err(stage: str, exc: Exception) -> None:
-    """Log DeepSeek API failures without exposing credentials."""
+def _log_llm_err(provider: str, stage: str, exc: Exception) -> None:
+    """Log LLM API failures without exposing credentials."""
+    tag = provider or "llm"
     if isinstance(exc, urllib.error.HTTPError):
         detail = ""
         try:
             detail = exc.read().decode("utf-8", errors="ignore").replace("\n", " ").strip()[:180]
         except Exception:
             detail = str(exc.reason or "")
-        print(f"[deepseek] {stage} failed: HTTP {exc.code} {detail}")
+        print(f"[{tag}] {stage} failed: HTTP {exc.code} {detail}")
     else:
-        print(f"[deepseek] {stage} failed: {type(exc).__name__}: {str(exc)[:180]}")
+        print(f"[{tag}] {stage} failed: {type(exc).__name__}: {str(exc)[:180]}")
+
+
+def _log_deepseek_err(stage: str, exc: Exception) -> None:
+    _log_llm_err("deepseek", stage, exc)
+
+
+def _resolve_llm_config(api_key: str | None = None) -> tuple[str, str, str, str]:
+    """Resolve (api_key, base_url, model, provider_name). Prefers free GEMINI_API_KEY when set."""
+    if api_key is not None and api_key.strip():
+        return (
+            api_key.strip(),
+            os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip() or "https://api.deepseek.com",
+            os.environ.get("DEEPSEEK_MODEL", "deepseek-chat").strip() or "deepseek-chat",
+            "deepseek",
+        )
+    gem_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if gem_key:
+        return (
+            gem_key,
+            os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").strip()
+            or "https://generativelanguage.googleapis.com/v1beta/openai",
+            os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
+            "gemini",
+        )
+    ds_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+    if ds_key:
+        return (
+            ds_key,
+            os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip() or "https://api.deepseek.com",
+            os.environ.get("DEEPSEEK_MODEL", "deepseek-chat").strip() or "deepseek-chat",
+            "deepseek",
+        )
+    return ("", "https://api.deepseek.com", "deepseek-chat", "none")
+
+
+def _parse_llm_json(content: str) -> dict:
+    txt = (content or "").strip()
+    if txt.startswith("```"):
+        txt = re.sub(r"^```(?:json)?\s*", "", txt)
+        txt = re.sub(r"\s*```$", "", txt)
+    parsed = json.loads(txt)
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _llm_chat_json(
+    base_url: str,
+    api_key: str,
+    model: str,
+    messages: list[dict],
+    *,
+    temperature: float = 0.25,
+    timeout: int = 40,
+    stage: str = "chat",
+    provider: str = "deepseek",
+) -> dict:
+    """Call OpenAI-compatible chat/completions in JSON mode with gentle 429/503 retry."""
+    req_body = json.dumps(
+        {
+            "model": model,
+            "temperature": temperature,
+            "response_format": {"type": "json_object"},
+            "messages": messages,
+        },
+        ensure_ascii=False,
+    ).encode("utf-8")
+    url = f"{base_url.rstrip('/')}/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "User-Agent": "DailySignalBrief/2.0",
+    }
+    for attempt in range(2):
+        req = urllib.request.Request(url, data=req_body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            content = body["choices"][0]["message"]["content"]
+            return _parse_llm_json(content)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 503) and attempt == 0:
+                time.sleep(4.0)
+                continue
+            _log_llm_err(provider, stage, exc)
+            return {}
+        except Exception as exc:
+            _log_llm_err(provider, stage, exc)
+            return {}
+    return {}
 
 
 def post_polish_ct2_zh(zh: str) -> str:
@@ -274,8 +363,9 @@ def _deepseek_translate_batch(
     base_url: str = "https://api.deepseek.com",
     model: str = "deepseek-chat",
     timeout: int = 40,
+    provider: str = "deepseek",
 ) -> dict[str, dict]:
-    """Call DeepSeek chat/completions in JSON mode for editorial-grade Chinese translation + impact + bullets."""
+    """Call OpenAI-compatible LLM in JSON mode for editorial-grade Chinese translation + impact + bullets."""
     sys_prompt = (
         "你是资深中文财经、科技与国际新闻主编。请将输入的英文新闻列表精准翻译为自然、专业、简洁的简体中文。\n"
         "严格要求：\n"
@@ -289,53 +379,35 @@ def _deepseek_translate_batch(
         '6. 只返回合法 JSON 对象：{"items": [{"id": "...", "t": "中文标题", "s": "中文摘要", "i": "核心影响", "b": ["要点1"], "m": "neutral"}]}，保持每个 id 与输入完全一致。'
     )
     user_payload = json.dumps({"items": batch}, ensure_ascii=False)
-    req_body = json.dumps(
-        {
-            "model": model,
-            "temperature": 0.2,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": sys_prompt},
-                {"role": "user", "content": user_payload},
-            ],
-        },
-        ensure_ascii=False,
-    ).encode("utf-8")
-
-    req = urllib.request.Request(
-        f"{base_url.rstrip('/')}/chat/completions",
-        data=req_body,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-            "User-Agent": "DailySignalBrief/2.0",
-        },
-        method="POST",
+    parsed = _llm_chat_json(
+        base_url,
+        api_key,
+        model,
+        [
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": user_payload},
+        ],
+        temperature=0.2,
+        timeout=timeout,
+        stage="translate_batch",
+        provider=provider,
     )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        content = body["choices"][0]["message"]["content"]
-        parsed = json.loads(content)
-        out: dict[str, dict] = {}
-        for item in parsed.get("items", []):
-            iid = str(item.get("id", ""))
-            if iid:
-                raw_b = item.get("b") or []
-                bullets = [trad_to_simp(str(x).strip()) for x in raw_b if str(x).strip()][:3]
-                raw_m = str(item.get("m", "")).strip().lower()
-                mood = raw_m if raw_m in ("bullish", "bearish", "risk", "neutral") else ""
-                out[iid] = {
-                    "t": trad_to_simp(str(item.get("t", "")).strip()),
-                    "s": trad_to_simp(str(item.get("s", "")).strip()),
-                    "i": trad_to_simp(str(item.get("i", "")).strip()),
-                    "b": bullets,
-                    "m": mood,
-                }
-        return out
-    except Exception as exc:
-        _log_deepseek_err("translate_batch", exc)
-        return {}
+    out: dict[str, dict] = {}
+    for item in parsed.get("items", []):
+        iid = str(item.get("id", ""))
+        if iid:
+            raw_b = item.get("b") or []
+            bullets = [trad_to_simp(str(x).strip()) for x in raw_b if str(x).strip()][:3]
+            raw_m = str(item.get("m", "")).strip().lower()
+            mood = raw_m if raw_m in ("bullish", "bearish", "risk", "neutral") else ""
+            out[iid] = {
+                "t": trad_to_simp(str(item.get("t", "")).strip()),
+                "s": trad_to_simp(str(item.get("s", "")).strip()),
+                "i": trad_to_simp(str(item.get("i", "")).strip()),
+                "b": bullets,
+                "m": mood,
+            }
+    return out
 
 
 def _deepseek_cn_impacts_and_digest(
@@ -344,6 +416,7 @@ def _deepseek_cn_impacts_and_digest(
     api_key: str,
     base_url: str = "https://api.deepseek.com",
     model: str = "deepseek-chat",
+    provider: str = "deepseek",
 ) -> dict:
     """Generate (1) 💡 核心影响 for top 12 native CN events (cached) and (2) 🧠 60s Global Editor's Digest."""
     now = time.time()
@@ -375,42 +448,32 @@ def _deepseek_cn_impacts_and_digest(
             "2. 当 need_b=true 时，结合标题与摘要提炼2~3条简明中文事实要点(b数组，每条≤32字)；否则输出 []。\n"
             '只返回合法JSON：{"items":[{"id":"...","i":"核心影响","b":["要点1","要点2"]}]}。'
         )
-        body = json.dumps(
-            {
-                "model": model,
-                "temperature": 0.25,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": sys_p},
-                    {"role": "user", "content": json.dumps({"items": cn_misses}, ensure_ascii=False)},
-                ],
-            },
-            ensure_ascii=False,
-        ).encode("utf-8")
-        try:
-            req = urllib.request.Request(
-                f"{base_url.rstrip('/')}/chat/completions",
-                data=body,
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=35) as resp:
-                parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
-            for it in parsed.get("items", []):
-                ck = str(it.get("id", ""))
-                imp = trad_to_simp(str(it.get("i", "")).strip())
-                raw_b = it.get("b") or []
-                bullets = [trad_to_simp(str(x).strip()) for x in raw_b if str(x).strip()][:3]
-                if ck and imp:
-                    cache[ck] = {"i": imp, "b": bullets, "ts": now}
-            for ev in cn_candidates:
-                hit = cache.get("cnimp2_" + _cache_key(ev["title"], ""))
-                if hit and hit.get("i"):
-                    ev["impact_zh"] = hit["i"]
-                    if hit.get("b"):
-                        ev["bullets_zh"] = hit["b"]
-        except Exception as exc:
-            _log_deepseek_err("cn_impacts", exc)
+        parsed = _llm_chat_json(
+            base_url,
+            api_key,
+            model,
+            [
+                {"role": "system", "content": sys_p},
+                {"role": "user", "content": json.dumps({"items": cn_misses}, ensure_ascii=False)},
+            ],
+            temperature=0.25,
+            timeout=35,
+            stage="cn_impacts",
+            provider=provider,
+        )
+        for it in parsed.get("items", []):
+            ck = str(it.get("id", ""))
+            imp = trad_to_simp(str(it.get("i", "")).strip())
+            raw_b = it.get("b") or []
+            bullets = [trad_to_simp(str(x).strip()) for x in raw_b if str(x).strip()][:3]
+            if ck and imp:
+                cache[ck] = {"i": imp, "b": bullets, "ts": now}
+        for ev in cn_candidates:
+            hit = cache.get("cnimp2_" + _cache_key(ev["title"], ""))
+            if hit and hit.get("i"):
+                ev["impact_zh"] = hit["i"]
+                if hit.get("b"):
+                    ev["bullets_zh"] = hit["b"]
 
     # Part B: Global 60-second Editor's Digest + All 13 Channel-Specific Briefings (cached together by Top-10 fp)
     all_channels = (
@@ -423,12 +486,13 @@ def _deepseek_cn_impacts_and_digest(
     cached_digest = cache.get(d_key)
     if cached_digest and cached_digest.get("summary"):
         cached_digest["ts"] = now
+        cached_src = str(cached_digest.get("provider") or provider or "deepseek")
         return {
             "headline": cached_digest.get("headline", ""),
             "summary": cached_digest.get("summary", ""),
             "themes": cached_digest.get("themes", []),
             "channels": cached_digest.get("channels", {}),
-            "source": "deepseek-cached",
+            "source": f"{cached_src}-cached",
         }
 
     if api_key and top15:
@@ -456,45 +520,36 @@ def _deepseek_cn_impacts_and_digest(
             '"gadgets":"数码效率(≤65字)","gaming":"游戏影音(≤65字)","health":"健康长寿(≤65字)","sports":"体育焦点(≤65字)"}}'
         )
         user_msg = "【全局 Top 15】\n" + "\n".join(lines) + "\n\n【13 频道焦点】\n" + "\n".join(per_ch_lines)
-        body = json.dumps(
-            {
-                "model": model,
-                "temperature": 0.3,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": sys_d},
-                    {"role": "user", "content": user_msg},
-                ],
-            },
-            ensure_ascii=False,
-        ).encode("utf-8")
-        try:
-            req = urllib.request.Request(
-                f"{base_url.rstrip('/')}/chat/completions",
-                data=body,
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=45) as resp:
-                parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
-            raw_ch = parsed.get("channels") or {}
-            clean_ch = {
-                k: trad_to_simp(str(v).strip())
-                for k, v in raw_ch.items()
-                if k in all_channels and str(v).strip()
-            }
-            dig = {
-                "headline": trad_to_simp(str(parsed.get("headline", "")).strip()),
-                "summary": trad_to_simp(str(parsed.get("summary", "")).strip()),
-                "themes": [trad_to_simp(str(x).strip()) for x in (parsed.get("themes") or []) if str(x).strip()][:4],
-                "channels": clean_ch,
-                "ts": now,
-            }
-            if dig["summary"]:
-                cache[d_key] = dig
-                return {**dig, "source": "deepseek"}
-        except Exception as exc:
-            _log_deepseek_err("daily_digest", exc)
+        parsed = _llm_chat_json(
+            base_url,
+            api_key,
+            model,
+            [
+                {"role": "system", "content": sys_d},
+                {"role": "user", "content": user_msg},
+            ],
+            temperature=0.3,
+            timeout=45,
+            stage="daily_digest",
+            provider=provider,
+        )
+        raw_ch = parsed.get("channels") or {}
+        clean_ch = {
+            k: trad_to_simp(str(v).strip())
+            for k, v in raw_ch.items()
+            if k in all_channels and str(v).strip()
+        }
+        dig = {
+            "headline": trad_to_simp(str(parsed.get("headline", "")).strip()),
+            "summary": trad_to_simp(str(parsed.get("summary", "")).strip()),
+            "themes": [trad_to_simp(str(x).strip()) for x in (parsed.get("themes") or []) if str(x).strip()][:4],
+            "channels": clean_ch,
+            "provider": provider,
+            "ts": now,
+        }
+        if dig["summary"]:
+            cache[d_key] = dig
+            return {**dig, "source": provider}
 
     # Local translation and cross-language ranking have not run yet.
     return {"source": "rule-fallback"}
@@ -722,6 +777,7 @@ def _enrich_angles_and_calendar(
     api_key: str,
     base_url: str,
     model: str,
+    provider: str = "deepseek",
 ) -> list[dict]:
     """Generate (1) ⚖️ multi-source perspective contrast (angles_zh) and (2) 📅 upcoming 7-day calendar."""
     now = time.time()
@@ -764,34 +820,24 @@ def _enrich_angles_and_calendar(
         )
         for start in range(0, len(ms_misses), 15):
             chunk = ms_misses[start : start + 15]
-            body = json.dumps(
-                {
-                    "model": model,
-                    "temperature": 0.25,
-                    "response_format": {"type": "json_object"},
-                    "messages": [
-                        {"role": "system", "content": sys_a},
-                        {"role": "user", "content": json.dumps({"items": chunk}, ensure_ascii=False)},
-                    ],
-                },
-                ensure_ascii=False,
-            ).encode("utf-8")
-            try:
-                req = urllib.request.Request(
-                    f"{base_url.rstrip('/')}/chat/completions",
-                    data=body,
-                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=28) as resp:
-                    parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
-                for it in parsed.get("items", []):
-                    ck = str(it.get("id", ""))
-                    ang = trad_to_simp(str(it.get("a", "")).strip())
-                    if ck:
-                        cache[ck] = {"a": ang, "ts": now}
-            except Exception as exc:
-                _log_deepseek_err("angles", exc)
+            parsed = _llm_chat_json(
+                base_url,
+                api_key,
+                model,
+                [
+                    {"role": "system", "content": sys_a},
+                    {"role": "user", "content": json.dumps({"items": chunk}, ensure_ascii=False)},
+                ],
+                temperature=0.25,
+                timeout=30,
+                stage="angles",
+                provider=provider,
+            )
+            for it in parsed.get("items", []):
+                ck = str(it.get("id", ""))
+                ang = trad_to_simp(str(it.get("a", "")).strip())
+                if ck:
+                    cache[ck] = {"a": ang, "ts": now}
         for ev in ms_candidates:
             hit = cache.get("angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2))))
             if hit and hit.get("a"):
@@ -819,49 +865,39 @@ def _enrich_angles_and_calendar(
             f"今天是 {today_str}。你是金融与科技日程编辑。请从以下新闻中仅提炼「尚未发生、即将到来的明确催化事件」（如即将举行的议息、财报发布、重要数据公布、产品发布会、投票、代币解锁/下架），严格排除已经发生或已有结果的新闻（如大选胜出、加息落地、暴跌重挫），严禁编造新闻里没提到的日期；若无明确未来事件可返回空数组。\n"
             '只返回合法 JSON：{"items":[{"date":"如 12-15/明日/下周/本周五","tag":"宏观|AI|加密|地缘|科技|体育","title":"≤24字未来事件名","impact":"≤32字前瞻看点","importance":"high|med","event_id":"对应方括号内的id"}]}。'
         )
-        body = json.dumps(
-            {
-                "model": model,
-                "temperature": 0.2,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": sys_c},
-                    {"role": "user", "content": "\n".join(lines)},
-                ],
-            },
-            ensure_ascii=False,
-        ).encode("utf-8")
-        try:
-            req = urllib.request.Request(
-                f"{base_url.rstrip('/')}/chat/completions",
-                data=body,
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                method="POST",
+        parsed = _llm_chat_json(
+            base_url,
+            api_key,
+            model,
+            [
+                {"role": "system", "content": sys_c},
+                {"role": "user", "content": "\n".join(lines)},
+            ],
+            temperature=0.2,
+            timeout=30,
+            stage="calendar",
+            provider=provider,
+        )
+        valid_ids = {e["id"] for e in fwd_pool}
+        clean_cal = []
+        for it in (parsed.get("items") or [])[:6]:
+            t = trad_to_simp(str(it.get("title", "")).strip())
+            if not t:
+                continue
+            eid = str(it.get("event_id", "")).strip()
+            clean_cal.append(
+                {
+                    "date": trad_to_simp(str(it.get("date", "近期")).strip())[:12],
+                    "tag": trad_to_simp(str(it.get("tag", "焦点")).strip())[:6],
+                    "title": t[:36],
+                    "impact": trad_to_simp(str(it.get("impact", "")).strip())[:48],
+                    "importance": "high" if str(it.get("importance", "")).lower() == "high" else "med",
+                    "event_id": eid if eid in valid_ids else "",
+                }
             )
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                parsed = json.loads(json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"])
-            valid_ids = {e["id"] for e in fwd_pool}
-            clean_cal = []
-            for it in (parsed.get("items") or [])[:6]:
-                t = trad_to_simp(str(it.get("title", "")).strip())
-                if not t:
-                    continue
-                eid = str(it.get("event_id", "")).strip()
-                clean_cal.append(
-                    {
-                        "date": trad_to_simp(str(it.get("date", "近期")).strip())[:12],
-                        "tag": trad_to_simp(str(it.get("tag", "焦点")).strip())[:6],
-                        "title": t[:36],
-                        "impact": trad_to_simp(str(it.get("impact", "")).strip())[:48],
-                        "importance": "high" if str(it.get("importance", "")).lower() == "high" else "med",
-                        "event_id": eid if eid in valid_ids else "",
-                    }
-                )
-            if clean_cal:
-                cache[cal_key] = {"items": clean_cal, "ts": now}
-                return clean_cal
-        except Exception as exc:
-            _log_deepseek_err("calendar", exc)
+        if clean_cal:
+            cache[cal_key] = {"items": clean_cal, "ts": now}
+            return clean_cal
 
     # Resolve fallback titles and event IDs after the cross-language merge.
     return []
@@ -872,15 +908,22 @@ def translate_events_incremental_deepseek(
     cache_path: Path,
     api_key: str | None = None,
 ) -> tuple[int, int, str, dict]:
-    """Populate title_zh / snippet_zh / impact_zh / bullets_zh from cache + DeepSeek + global 60s digest.
+    """Populate title_zh / snippet_zh / impact_zh / bullets_zh from cache + LLM (Gemini free tier / DeepSeek) + global 60s digest.
 
     Returns (cache_hits, llm_translated, engine_tag, daily_digest).
     """
-    key = (api_key or os.environ.get("DEEPSEEK_API_KEY", "")).strip()
+    key, base_url, model, provider = _resolve_llm_config(api_key)
     cache = load_trans_cache(cache_path)
     now = time.time()
     cache_hits = 0
     llm_translated = 0
+
+    # Cap LLM translation on free tiers to Top high-signal stories (saving ~75% quota; tail falls back to local CT2 + guard)
+    default_cap = "90" if provider == "gemini" else "0"
+    try:
+        max_llm_en = max(0, int(os.environ.get("LLM_TRANSLATE_MAX_EVENTS", default_cap)))
+    except ValueError:
+        max_llm_en = 90 if provider == "gemini" else 0
 
     misses: list[tuple[str, dict, bool]] = []
     seen_keys: set[str] = set()
@@ -894,6 +937,7 @@ def translate_events_incremental_deepseek(
             need_bullets = en_rank <= 30 and bool(snip)
             hit = cache.get(ck)
             has_needed_bullets = (not need_bullets) or ("b" in (hit or {}))
+            within_tier = (max_llm_en == 0) or (en_rank <= max_llm_en) or (ev.get("count", 1) >= 2)
             if hit and hit.get("t") and (not need_impact or hit.get("i") is not None) and has_needed_bullets:
                 ev["title_zh"] = hit["t"]
                 if hit.get("s"):
@@ -906,7 +950,7 @@ def translate_events_incremental_deepseek(
                     ev["sentiment"] = hit["m"]
                 hit["ts"] = now
                 cache_hits += 1
-            elif key and ck not in seen_keys:
+            elif key and within_tier and ck not in seen_keys:
                 seen_keys.add(ck)
                 misses.append(
                     (
@@ -929,26 +973,25 @@ def translate_events_incremental_deepseek(
                     o["title_zh"] = ohit["t"]
                     ohit["ts"] = now
                     cache_hits += 1
-                elif key and ock not in seen_keys:
+                elif key and (max_llm_en == 0 or rank < 25) and ock not in seen_keys:
                     seen_keys.add(ock)
                     misses.append((ock, {"id": ock, "title": o["title"], "snippet": "", "need_impact": False, "need_bullets": False}, False))
 
-    base_url = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
-    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
-
     if key and misses:
+        batch_size = 15 if provider == "gemini" else 12
+        max_workers = 2 if provider == "gemini" else 6
         batches: list[list[dict]] = []
         cur: list[dict] = []
         for _, item, _ in misses:
             cur.append(item)
-            if len(cur) >= 12:
+            if len(cur) >= batch_size:
                 batches.append(cur)
                 cur = []
         if cur:
             batches.append(cur)
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-            futs = [ex.submit(_deepseek_translate_batch, b, key, base_url, model) for b in batches]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as ex:
+            futs = [ex.submit(_deepseek_translate_batch, b, key, base_url, model, provider=provider) for b in batches]
             for fut in concurrent.futures.as_completed(futs):
                 res = fut.result()
                 for ck, val in res.items():
@@ -1000,11 +1043,11 @@ def translate_events_incremental_deepseek(
                 cache[ck]["t"] = article["title_zh"]
                 cache[ck]["s"] = article.get("snippet_zh", "")
 
-    daily_digest = _deepseek_cn_impacts_and_digest(events, cache, key, base_url, model)
-    daily_digest["calendar"] = _enrich_angles_and_calendar(events, cache, key, base_url, model)
+    daily_digest = _deepseek_cn_impacts_and_digest(events, cache, key, base_url, model, provider=provider)
+    daily_digest["calendar"] = _enrich_angles_and_calendar(events, cache, key, base_url, model, provider=provider)
     if key:
         save_trans_cache(cache_path, cache)
-        return cache_hits, llm_translated, "deepseek-cached", daily_digest
+        return cache_hits, llm_translated, f"{provider}-cached", daily_digest
     return cache_hits, 0, ("cache-only" if cache_hits else "none"), daily_digest
 
 

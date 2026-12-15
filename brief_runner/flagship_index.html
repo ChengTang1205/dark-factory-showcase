@@ -2541,7 +2541,7 @@ function editionDigest(category = "all") {
   const global = category === "all";
   const copy = isEn() ? englishText : chineseText;
   const section = global ? tx("今日要闻", "Today’s top stories") : catName(category);
-  const editorial = dig.source === "deepseek" || dig.source === "deepseek-cached";
+  const editorial = ["deepseek", "deepseek-cached", "gemini", "gemini-cached"].includes(dig.source);
   const channels = isEn() ? dig.channels_en : dig.channels;
   const summary = global ? (isEn() ? dig.summary_en : dig.summary) : channels?.[category];
   if (editorial && copy(summary)) {

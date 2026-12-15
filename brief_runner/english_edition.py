@@ -280,7 +280,7 @@ def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
     digest = payload.get("daily_digest") or {}
     # Both live and cached editorials can reuse the same translated text.
     # Rule-based digests are composed from localized story links in the reader.
-    if digest.get("source") in ("deepseek", "deepseek-cached"):
+    if digest.get("source") in ("deepseek", "deepseek-cached", "gemini", "gemini-cached"):
         for key in ("headline", "summary"):
             schedule(digest, key + "_en", digest.get(key))
         digest["channels_en"] = {}
