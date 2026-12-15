@@ -22,5 +22,13 @@
     "en_headline": "Signal Brief Daily Edition — 2026-12-15",
     "summary": "",
     "count": 0
+  },
+  "2026-12-16": {
+    "date": "2026-12-16",
+    "generated_at": "2026-12-16 00:02",
+    "headline": "今日全球多主题核心焦点速览",
+    "en_headline": "OpenAI rolls out AI that lets users control a computer by talking to it",
+    "summary": "今日重点关注：OpenAI推出全新AI功能“Skydive”，支持语音操控电脑；Apple iOS 27.3 带回了 iCloud 私人中继错误暴露出真实的…；英伟达暂停向中国客户供应多款符合美国出口管制规定的AI芯片。",
+    "count": 571
   }
 }
