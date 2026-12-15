@@ -77,6 +77,7 @@ jobs:
             ~/.cache/daily_brief_feed_cache.json
             ~/.cache/daily_brief_market_cache.json
             ~/.cache/daily_brief_img_cache.json
+            ~/.cache/signal_brief_comparisons
             brief_app/data/archive
             brief_app/daily
             brief_app/en/daily
@@ -93,6 +94,7 @@ jobs:
 
       - name: Build bilingual brief, market ticker, dual-host podcast MP3 & PWA
         env:
+          SIGNAL_COMPARE_SNAPSHOTS: "1"
           TZ: Asia/Shanghai
           SIGNAL_BRIEF_FREEZE_DAILY_ARCHIVE: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -130,7 +132,7 @@ jobs:
           if stats["missing_headlines"] > max(2, len(data["events"]) // 50):
               raise SystemExit("Too many missing English headlines. Keeping the previous deployment.")
           PY
-          for file in index.html en/index.html data/latest.json data/latest-top.json pulse.js qrcode.js sitemap.xml tools/index.html tools/dca-calculator/index.html builder/index.html lab/dedup/signal-brief-dedup.zip; do
+          for file in index.html en/index.html data/latest.json data/latest-top.json pulse.js qrcode.js sitemap.xml stories/index.html en/stories/index.html compare/nvda-vs-amd/index.html tools/index.html tools/dca-calculator/index.html builder/index.html lab/dedup/signal-brief-dedup.zip; do
             test -s "brief_app/$file" || { echo "::error::Missing $file"; exit 1; }
           done
 
@@ -143,6 +145,8 @@ jobs:
           python3 brief_runner/daily_archive_state.py save --state-dir .daily-archive-state --app-dir brief_app
           cd .daily-archive-state
           git add -- daily en/daily og/daily
+          if [ -f stories/_index.json ]; then git add -- stories; fi
+          if [ -d en/stories ]; then git add -- en/stories; fi
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Archive public daily editions"
             git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/daily-archive
@@ -170,6 +174,7 @@ jobs:
             ~/.cache/daily_brief_feed_cache.json
             ~/.cache/daily_brief_market_cache.json
             ~/.cache/daily_brief_img_cache.json
+            ~/.cache/signal_brief_comparisons
             brief_app/data/archive
             brief_app/daily
             brief_app/en/daily

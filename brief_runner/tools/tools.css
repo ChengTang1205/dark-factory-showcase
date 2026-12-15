@@ -119,3 +119,53 @@ footer { border-top: 2px solid var(--ink); margin-top: 24px; }
   :root { --paper: #111820; --ink: #f2f4f6; --muted: #c4cfdb; --tint: #1c2838; --brand: #93c5fd; --line: #465470; }
   form button { color: #112032; }
 }
+
+/* Pre-rendered comparison plots, also visible before hydration. */
+#comparison { border-block: 1px solid var(--ink); padding: 12px 0 16px; font-variant-numeric: tabular-nums; }
+.plot-head, .periods, .span-dates { display: flex; align-items: center; justify-content: space-between; }
+.plot-head { flex-wrap: wrap; gap: 10px; }
+.plot-head h2 { margin: 0; font-size: 19px; }
+.periods { gap: 3px; }
+.periods button { padding: 8px 11px; background: var(--paper); color: var(--brand); width: auto; font-size: 14px; font-weight: 700; margin: 0; }
+.periods button[aria-pressed=true] { background: var(--brand); color: var(--paper); }
+.periods button:hover { border-color: var(--brand); }
+.plot { position: relative; height: clamp(150px, 28vw, 230px); margin: 24px 3px 14px 58px; }
+.axis { position: absolute; inset-inline: -58px 0; color: var(--muted); display: flex; align-items: center; transform: translateY(-50%); font-size: 12px; gap: 6px; }
+.axis::after { content: ""; border-top: 1px solid var(--line); flex: 1; }
+.zero::after { border-top: 1px dashed var(--muted); }
+.plot svg { width: 100%; height: 100%; position: relative; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.trace0 { color: var(--brand); }
+.trace1 { color: #ad4810; }
+.trace2 { color: #05775b; }
+.span-dates { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+#comparison table { table-layout: auto; }
+#comparison th:first-child { width: auto; text-align: left; }
+#comparison thead { font-size: 14px; color: var(--muted); }
+#comparison td:nth-child(2) { font-weight: 700; }
+#comparison .share { margin: 12px 0; }
+#expand-chart { margin-left: auto; }
+#comparison .method p { margin: 8px 0 0; }
+.missing { padding: 24px 12px; margin: 18px 0; background: var(--tint); }
+.compare-news, aside.note { margin-block: 24px; }
+.compare-news a { display: flex; gap: 16px; padding: 9px 0; border-top: 1px solid var(--line); }
+.compare-news b { min-width: 100px; color: var(--ink); font-size: 14px; }
+@media (max-width: 600px) {
+  .periods { width: 100%; gap: 0; }
+  .periods button { padding: 9px 0; flex: auto; }
+  #comparison .share { gap: 4px; font-size: 13px; }
+  #comparison .share button { padding-inline: 8px; font-size: 13px; }
+  #comparison #status { order: 3; }
+  .span-dates { font-size: 11px; }
+  #comparison table, #comparison tbody { display: block; }
+  #comparison tr { display: grid; grid-template-columns: 35% 30% 35%; align-items: center; }
+  #comparison thead { display: block; font-size: 12px; }
+  #comparison th, #comparison td { border: 0; padding: 3px 0; }
+  #comparison tbody tr { padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  #comparison th:last-child { position: absolute; clip-path: inset(100%); }
+  #comparison td:last-child { grid-column: 1 / -1; text-align: left; color: var(--muted); font-size: 13px; }
+  .compare-news a { gap: 6px; display: grid; }
+}
+@media (prefers-color-scheme: dark) {
+  .trace1 { color: #ffad6c; }
+  .trace2 { color: #58d7ab; }
+}

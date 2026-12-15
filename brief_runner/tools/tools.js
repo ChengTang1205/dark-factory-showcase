@@ -31,7 +31,11 @@ function applyEnglishTools() {
     if (link.id === "lang-switch") continue;
     const url = new URL(link.href);
     if (url.origin !== location.origin || link.getAttribute("href").startsWith("#")) continue;
-    url.searchParams.set("lang", "en");
+    if (link.matches(".compare-news a") && /\/stories\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9_-]+\/$/.test(url.pathname)) {
+      url.pathname = url.pathname.replace(/\/stories\/(?=\d{4}-)/, "/en/stories/");
+    } else {
+      url.searchParams.set("lang", "en");
+    }
     link.href = url.href;
   }
   const language = document.querySelector('#compare input[name="lang"]');
@@ -212,11 +216,47 @@ function initBacktest(form, base) {
   });
 }
 
+function initComparison(panel) {
+  const buttons = [...panel.querySelectorAll("[data-period]")];
+  const expand = document.getElementById("expand-chart");
+  function select(period) {
+    if (!buttons.some(b => b.dataset.period === period)) period = "1Y";
+    panel.dataset.active = period;
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.period === period));
+    }
+    for (const result of panel.querySelectorAll("[data-range]")) {
+      result.hidden = result.dataset.range !== period;
+    }
+    if (expand) {
+      const link = new URL(expand.href);
+      link.searchParams.set("range", period);
+      expand.href = link.href;
+    }
+    document.getElementById("status").textContent = "";
+  }
+  select(new URL(location.href).searchParams.get("range"));
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const period = button.dataset.period;
+      select(period);
+      const url = new URL(location.href);
+      url.searchParams.set("range", period);
+      history.replaceState(history.state, "", url);
+      updateLangSwitch();
+      window.sbPulse?.("tool_use", "compare_range");
+    });
+  }
+  expand?.addEventListener("click", () => window.sbPulse?.("tool_use", "compare_expand"));
+}
+
 function initTools() {
   if (toolsEnglish) applyEnglishTools();
   updateLangSwitch();
   const backtest = document.getElementById("backtest");
   if (backtest && window.SIGNAL_QUOTES_BASE) initBacktest(backtest, window.SIGNAL_QUOTES_BASE);
+  const comparison = document.getElementById("comparison");
+  if (comparison) initComparison(comparison);
   const compare = document.getElementById("compare");
   if (compare) {
     const input = compare.elements.compare;
@@ -241,6 +281,11 @@ function initTools() {
   }
   document.getElementById("copy").addEventListener("click", async () => {
     const url = shareToolUrl(location.href, toolsEnglish);
+    if (comparison) {
+      url.searchParams.set("range", comparison.dataset.active);
+      url.searchParams.set("view", "chart");
+      url.searchParams.set("utm_source", "compare_share");
+    }
     const period = compare?.elements.range.value;
     if (period) {
       const input = compare.elements.compare;
@@ -251,7 +296,7 @@ function initTools() {
     try {
       await navigator.clipboard.writeText(url.href);
       document.getElementById("status").textContent = toolText("链接已复制", "Link copied");
-      window.sbPulse?.("brief_share", "tools_link");
+      window.sbPulse?.("brief_share", comparison ? "compare_link" : "tools_link");
     } catch {
       window.prompt(toolText("复制本页链接", "Copy page link"), url.href);
     }
@@ -265,12 +310,6 @@ function initTools() {
     const range = params.get("range");
     const select = compare.elements.range;
     if (Array.from(select.options).some(o => o.value === range)) select.value = range;
-    if (params.get("view") === "chart" && compare.elements.compare.type === "hidden") {
-      const link = new URL(compare.action);
-      link.search = new URLSearchParams(new FormData(compare));
-      link.searchParams.set("utm_source", "compare_share");
-      location.replace(link.href);
-    }
   }
 }
 

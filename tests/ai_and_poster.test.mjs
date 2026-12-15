@@ -89,9 +89,11 @@ test("buildDailyCalendarIcs emits RFC-5545 daily 08:30 reminders in CN and EN", 
   assert.match(zhIcs, /^BEGIN:VCALENDAR\r\n/);
   assert.match(zhIcs, /DTSTART:20261215T083000\r\n/);
   assert.match(zhIcs, /RRULE:FREQ=DAILY\r\n/);
-  assert.match(zhIcs, /URL:https:\/\/signal-brief-e8i\.pages\.dev\/\?utm_source=calendar_reminder\r\n/);
+  assert.match(zhIcs, /URL:https:\/\/signal-brief-e8i\.pages\.dev\/\?lang=zh&utm_source=calendar_reminder\r\n/);
   assert.match(zhIcs, /BEGIN:VALARM\r\nTRIGGER:-PT0M\r\n/);
   assert.match(zhIcs, /SUMMARY:信号早报/);
+  const forkIcs = icsCtx.buildDailyCalendarIcs(false, "https://user.github.io/brief/", before830);
+  assert.ok(forkIcs.includes("URL:https://user.github.io/brief/?lang=zh&utm_source=calendar_reminder"));
 
   const after830 = new Date(2026, 11, 15, 9, 0, 0);
   const enIcs = icsCtx.buildDailyCalendarIcs(true, "https://signal-brief-e8i.pages.dev/", after830);

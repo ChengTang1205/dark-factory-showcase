@@ -9,9 +9,11 @@ from shutil import copyfile
 
 if __package__:
     from .brief_og import _FastCanvas
+    from .brief_comparison import RANGES, comparison_html, load_histories, snapshot
     from .site_config import service_urls
 else:
     from brief_og import _FastCanvas
+    from brief_comparison import RANGES, comparison_html, load_histories, snapshot
     from site_config import service_urls
 
 
@@ -54,7 +56,7 @@ COMPARE = {
         "同轴对比全球两大 GPU 与数据中心 AI 算力芯片龙头（NVDA vs AMD）的区间收益与最大回撤。",
         "英伟达主导训练与推理生态，AMD 主打数据中心 GPU 与 CPU 双线追赶。切换近一年与近三年走势，观察产品迭代周期中的收益剪刀差。",
         "NVIDIA and AMD",
-        "Compare returns, volatility and drawdowns for AI chip rivals NVIDIA (NVDA) and AMD.",
+        "Compare price changes and drawdowns for AI chip rivals NVIDIA (NVDA) and AMD.",
         "Compare 1-year and 3-year normalized returns to see how product cycles and data-center AI demand drove divergence between NVDA and AMD.",
     ),
     "aapl-vs-msft": (
@@ -191,20 +193,31 @@ TOOLS = {
 }
 
 
-def _card(path: Path, caption: str, compare: bool) -> None:
+def _card(path: Path, caption: str, compare: bool, yearly=None) -> None:
     canvas = _FastCanvas()
     white, mint = (246, 250, 255), (103, 221, 194)
     canvas.draw_text("SIGNAL BRIEF", 64, 74, 6, white)
     canvas.fill_rect(64, 158, 1072, 2, (73, 106, 144))
-    safe_caption = caption.replace("^", "").replace("=", "-")
-    scale = max(3, min(14, 1060 // max(1, 6 * len(safe_caption))))
-    canvas.draw_text(safe_caption, 64, 250, scale, mint)
-    line = "PRICE CHANGE / DRAWDOWN" if compare else "FINANCIAL TOOLS"
-    canvas.draw_text(line, 64, 480, 5, white)
+    scale = max(3, min(14, 1060 // max(1, 6 * len(caption))))
+    canvas.draw_text(caption, 64, 199 if yearly else 250, scale, mint)
+    if yearly:
+        first, last = yearly["dates"][0], yearly["dates"][-1]
+        canvas.draw_text(f"1Y SNAPSHOT   {first} / {last}", 64, 336, 4, white)
+        canvas.draw_text("SYMBOL", 64, 402, 3, mint)
+        canvas.draw_text("PRICE CHANGE", 415, 402, 3, mint)
+        canvas.draw_text("MAX DRAWDOWN", 818, 402, 3, mint)
+        for i, row in enumerate(yearly["series"]):
+            y = 452 + 56 * i
+            canvas.draw_text(row["symbol"], 64, y, 5, white)
+            canvas.draw_text(f'{row["change"][-1]:+.2f}%', 415, y, 5, white)
+            canvas.draw_text(f'{row["drawdown"]:.2f}%', 818, y, 5, white)
+    else:
+        line = "PRICE CHANGE / DRAWDOWN" if compare else "FINANCIAL TOOLS"
+        canvas.draw_text(line, 64, 480, 5, white)
     canvas.save_png(path)
 
 
-def _picker(root: str, symbols: str, custom: bool, available: bool) -> str:
+def _picker(root: str, symbols: str, available: bool) -> str:
     if not available:
         return (f'<div class="guide"><h2 data-en="Price history is unavailable on this site">此站尚未接入历史行情</h2>'
                 f'<p><span data-en="Site owners can enable price comparisons by setting ">站点维护者可配置 </span><code>SIGNAL_QUOTES_BASE</code><span data-en="."> 开启走势对比。</span></p>'
@@ -213,15 +226,10 @@ def _picker(root: str, symbols: str, custom: bool, available: bool) -> str:
         f'<label data-en="Stock or ETF symbols">股票或 ETF 代码<input type="text" name="compare" required value="{symbols}" '
         'maxlength="64" autocapitalize="characters" spellcheck="false"></label>'
         '<small data-en="Separate with commas, e.g. QQQ, VOO, SPY">以逗号分隔，例如 QQQ, VOO, SPY</small>'
-        if custom else f'<input type="hidden" name="compare" value="{symbols}">'
     )
-    periods = {"1M": "近一个月", "3M": "近三个月", "6M": "近六个月", "YTD": "今年以来",
-               "1Y": "近一年", "3Y": "近三年", "5Y": "近五年"}
-    periods_en = {"1M": "1 month", "3M": "3 months", "6M": "6 months", "YTD": "Year to date",
-                  "1Y": "1 year", "3Y": "3 years", "5Y": "5 years"}
     choices = "".join(
-        f'<option data-en="{periods_en[key]}" value="{key}"{" selected" if key == "1Y" else ""}>{label}</option>'
-        for key, label in periods.items()
+        f'<option data-en="{english}" value="{key}"{" selected" if key == "1Y" else ""}>{label}</option>'
+        for key, (label, english) in RANGES.items()
     )
     return f"""<form action="{root}" method="get" id="compare">
       {fields}
@@ -326,7 +334,6 @@ def _schema_jsonld(
     preview: str,
     is_pair: bool,
     symbols: str,
-    note: str,
 ) -> str:
     crumbs = [
         {"@type": "ListItem", "position": 1, "name": "信号早报 Signal Brief", "item": f"{base}/"},
@@ -361,7 +368,7 @@ def _schema_jsonld(
                         "name": f"如何免费对比 {pair_txt} 的历史收益与最大回撤？",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": f"{note} 在页面直接选择 1M–5Y 对比周期并点击「查看交互图表」，即可免登录对比 {pair_txt} 的归一化累计收益曲线与最大回撤，并一键导出高清 PNG 对比图。",
+                            "text": "在页面选择 1M–5Y 时间段，即可比较各标的共同收盘日的价格涨跌和最大回撤。",
                         },
                     },
                     {
@@ -369,7 +376,7 @@ def _schema_jsonld(
                         "name": f"How to compare {pair_txt} historical returns and max drawdown for free?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": f"Select any 1M to 5Y time frame on this page and open the interactive chart to compare normalized returns, maximum drawdown, and technical indicators for {pair_txt} with no account required.",
+                            "text": f"Select a time frame from 1M to 5Y to compare available price changes and maximum drawdowns for {pair_txt} on common dates.",
                         },
                     },
                 ],
@@ -379,10 +386,14 @@ def _schema_jsonld(
     return f'<script type="application/ld+json">{blob}</script>'
 
 
-def write_tools(app_dir: Path, site_base: str) -> list[str]:
+def write_tools(app_dir: Path, site_base: str, *, payload=None, match_asset=None) -> list[str]:
     """Publish self-contained static pages under either a domain or a project prefix."""
     base = site_base.rstrip("/")
-    quotes = bool(service_urls(base)["QUOTES_BASE"])
+    worker = service_urls(base)["QUOTES_BASE"]
+    quotes = bool(worker)
+    histories = load_histories(
+        (symbol for pair in COMPARE.values() for symbol in pair[0].split(",")), worker
+    )
     assets = Path(__file__).with_name("tools")
     (app_dir / "tools").mkdir(exist_ok=True, parents=True)
     for asset in ("tools.css", "tools.js"):
@@ -400,7 +411,9 @@ def write_tools(app_dir: Path, site_base: str) -> list[str]:
         preview = f"{path}/card.png"
         is_pair = path.startswith("compare/")
         title = f"{caption} · {heading}" if is_pair else heading
-        _card(app_dir / preview, caption, is_pair)
+        yearly = None
+        og_description = description
+        share = '<div class="share"><button type="button" id="copy" data-en="Copy page link">复制本页链接</button><span role="status" id="status"></span></div>'
         nav = "".join(
             f'<a data-en="{escape(english)}" href="{root}{href}/"{" aria-current=page" if path == href else ""}>{label}</a>'
             for href, (label, english, _, _) in TOOLS.items()
@@ -409,7 +422,7 @@ def write_tools(app_dir: Path, site_base: str) -> list[str]:
             content = _calculator(path == "tools/dca-calculator")
         elif path == "tools":
             content = f"""<section class="sheet">
-              {_picker(root, "NVDA,TSM,AVGO", True, quotes)}
+              {_picker(root, "NVDA,TSM,AVGO", quotes)}
               <div class="guide">
                 <h2 data-en="Lump sum or monthly contributions">一次投入或每月定投</h2>
                 <p data-en="Compare two contribution schedules over ten years at the same assumed annual return.">用相同的假设年化率，看看不同投入节奏对十年后余额的影响。</p>
@@ -429,12 +442,28 @@ def write_tools(app_dir: Path, site_base: str) -> list[str]:
                         ' <span data-en="and">和</span> <a href="https://advisors.vanguard.com/investments/products/voo/vanguard-s-and-p-500-etf">Vanguard VOO</a>'
                         '<span data-en=".">。</span>'
                     )
-            content = f"""<section class="sheet">
-              {_picker(root, symbols, not is_pair, quotes)}
-              <div class="guide"><h2 data-en="{escape(caption) if is_pair else 'Reading the chart'}">{caption if is_pair else '如何读懂对比图'}</h2>
+            if is_pair:
+                tickers = symbols.split(",")
+                snapshots = {p: snapshot(tickers, histories, p) for p in RANGES}
+                yearly = snapshots["1Y"]
+                if yearly:
+                    metrics = " · ".join(
+                        f'{r["symbol"]} {r["change"][-1]:+.2f}% / {r["drawdown"]:.2f}%'
+                        for r in yearly["series"]
+                    )
+                    og_description = f'近一年价格变化 / 最大回撤（{yearly["dates"][0]} 至 {yearly["dates"][-1]}）{metrics}'
+                share = ""
+                content = (comparison_html(root, tickers, snapshots, quotes, payload, match_asset)
+                           + f'<aside class="note"><h2 data-en="Reading the comparison">如何解读</h2>'
+                             f'<p><span data-en="{escape(en_note)}">{escape(note)}</span>{references}</p></aside>')
+            else:
+                content = f"""<section class="sheet">
+              {_picker(root, symbols, quotes)}
+              <div class="guide"><h2 data-en="Reading the chart">如何读懂对比图</h2>
                 <p><span data-en="{escape(en_note)}">{note}</span>{references}</p><p data-en="Each chart starts at the same baseline. Maximum drawdown is the largest decline from a peak to a later low. Longer periods use weekly prices and can miss moves within a week.">图表以区间起始价格为基准。最大回撤表示从区间内某个高点到随后低点的最大跌幅。长周期以周线采样，可能略去周内波动。</p>
                 <p data-en="Prices come from the market data service in each listing’s currency. Returns exclude exchange rate changes, dividend reinvestment and transaction costs.">数据由主站行情服务提供，采用各自报价币种，未计入汇率变化、分红再投资或交易成本。</p>
               </div></section>"""
+        _card(app_dir / preview, caption, is_pair, yearly)
         jsonld = _schema_jsonld(
             base,
             path,
@@ -445,20 +474,23 @@ def write_tools(app_dir: Path, site_base: str) -> list[str]:
             preview,
             is_pair,
             symbols if is_pair else "NVDA,TSM,AVGO",
-            note if is_pair else description,
         )
         html = f"""<!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} | 信号早报</title>
 <link rel="canonical" href="{escape(canonical)}">
-<meta name="description" content="{description}">
+<meta name="description" content="{escape(description)}">
 <meta property="og:title" content="{escape(title)} | 信号早报">
-<meta property="og:description" content="{description}">
+<meta property="og:description" content="{escape(og_description)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{escape(canonical)}">
 <meta property="og:image" content="{escape(base)}/{preview}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{escape(caption)} · {escape(og_description)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{escape(base)}/{preview}">
+<meta name="twitter:description" content="{escape(og_description)}">
 {jsonld}
 <link rel="stylesheet" href="{root}tools/tools.css">
 <script defer src="{root}tools/tools.js"></script>
@@ -468,10 +500,10 @@ def write_tools(app_dir: Path, site_base: str) -> list[str]:
 <nav>{nav}</nav>
 <main><h1 data-en="{escape(caption)}">{heading}</h1><p class="intro" data-en="{escape(en_description)}">{description}</p>
 {content}
-<div class="share"><button type="button" id="copy" data-en="Copy page link">复制本页链接</button><span role="status" id="status"></span></div>
+{share}
 {_links(root, path)}
 </main>
-<footer><a href="{root}builder/" data-en="Build your brief">定制你的早报</a><a href="https://github.com/ChengTang1205/signal-brief" data-en="Source on GitHub ↗">GitHub 源码 ↗</a></footer>
+<footer><a href="{root}builder/" data-en="Build your brief">定制你的早报</a><a href="https://github.com/ChengTang1205/signal-brief" data-github-target="github_{'compare' if is_pair else 'tools'}" data-en="Source on GitHub ↗">GitHub 源码 ↗</a></footer>
 </body></html>"""
         (app_dir / path / "index.html").write_text(html, encoding="utf-8")
     return urls

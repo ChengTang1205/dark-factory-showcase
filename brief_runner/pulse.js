@@ -3,7 +3,10 @@
   const endpoint = document.currentScript.dataset.endpoint;
   if (!endpoint) return;
   const params = new URLSearchParams(location.search);
-  const source = (params.get("utm_source") || "").replace(/[^\w-]/g, "").slice(0, 40);
+  const source = (params.get("utm_source") || "").toLowerCase().replace(/[^\w-]/g, "").slice(0, 40);
+  let referrer = "";
+  try { referrer = document.referrer ? new URL(document.referrer).origin : ""; } catch {}
+  const internal = referrer === location.origin;
   function anonymousId(storage, key, bytes) {
     let value = storage.getItem(key);
     if (!value) {
@@ -36,10 +39,10 @@
     try {
       if (localStorage.getItem("sb_owner_mute") === "1") return;
       const body = JSON.stringify({
-        e: legacy[event] || event, event, t: String(target).slice(0, 80),
+        e: legacy[event] || event, event, t: event === "search_ticker" ? "" : String(target).slice(0, 80),
         p: location.pathname,
-        r: document.referrer ? new URL(document.referrer).origin : "",
-        u: source, cid, sid, wd: navigator.webdriver ? 1 : 0,
+        r: internal ? "" : referrer,
+        u: internal ? "" : source, cid, sid, wd: navigator.webdriver ? 1 : 0,
       });
       if (!navigator.sendBeacon?.(endpoint, body)) {
         fetch(endpoint, { method: "POST", body, keepalive: true }).catch(() => {});
@@ -64,7 +67,9 @@
     if (host === "github.com") {
       if (!/^\/ChengTang1205\/signal-brief(?:\/|$)/i.test(link.pathname)) return;
       let target = "github_source";
-      if (link.pathname.endsWith("/generate")) target = "github_template";
+      const placement = link.dataset?.githubTarget || "";
+      if (/\/generate\/?$/.test(link.pathname)) target = "github_template";
+      else if (/^github_[a-z0-9_]{1,48}$/.test(placement) && placement !== "github_template") target = placement;
       else if (link.id === "ghStarBtn") target = "github_header_star";
       else if (link.closest("#mcpMask")) target = "github_mcp";
       else if (link.closest("footer")) target = "github_footer";

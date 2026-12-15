@@ -31,6 +31,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from brief_seo import get_site_base_url, write_seo_static_bundle
+from brief_events import write_event_pages
+from brief_tools import COMPARE
 from site_config import inject_page_services, service_urls
 from translation_guard import guard_translation
 
@@ -1201,7 +1203,7 @@ _PWA_MANIFEST = {
     ],
 }
 
-_PWA_SW_JS = """const CACHE = "signal-brief-shell-v4";
+_PWA_SW_JS = """const CACHE = "signal-brief-shell-v5";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./qrcode.js", "./pulse.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -1212,16 +1214,23 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  // Network-first for live data & HTML so user always gets freshest news when online
-  e.respondWith(
-    fetch(e.request).then(res => {
-      if (res.ok && (url.pathname.endsWith(".html") || url.pathname.endsWith("latest.json") || url.pathname.endsWith("latest-top.json") || url.pathname.endsWith("icon.svg"))) {
-        const clone = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
-      }
-      return res;
-    }).catch(() => caches.match(e.request))
-  );
+  // The reader adds a minute stamp, but offline editions need a stable key.
+  const snapshot = url.pathname.endsWith("/latest.json") || url.pathname.endsWith("/latest-top.json");
+  const key = snapshot ? url.origin + url.pathname : e.request;
+  const cacheable = snapshot || url.pathname.endsWith(".html") || url.pathname.endsWith("/icon.svg");
+  e.respondWith((async () => {
+    let res;
+    try {
+      res = await fetch(e.request);
+    } catch {
+      const cached = await caches.match(key, {ignoreSearch: e.request.mode === "navigate"});
+      return cached || Response.error();
+    }
+    if (res.ok && cacheable) {
+      try { await (await caches.open(CACHE)).put(key, res.clone()); } catch {}
+    }
+    return res;
+  })());
 });
 """
 
@@ -2533,6 +2542,8 @@ def write_pwa_app_bundle(
     arch_dir.mkdir(parents=True, exist_ok=True)
 
     today_str = datetime.now().strftime("%Y-%m-%d")
+    site_base = get_site_base_url()
+    story_urls = write_event_pages(app_dir, payload, site_base)
     (arch_dir / f"{today_str}.json").write_text(
         json.dumps(payload, ensure_ascii=False), encoding="utf-8"
     )
@@ -2552,7 +2563,6 @@ def write_pwa_app_bundle(
         json.dumps(build_bootstrap_payload(payload_with_dates), ensure_ascii=False), encoding="utf-8"
     )
 
-    site_base = get_site_base_url()
     site_slash = f"{site_base}/"
     (app_dir / "manifest.json").write_text(
         json.dumps(_PWA_MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -2567,6 +2577,9 @@ def write_pwa_app_bundle(
     flagship_tpl = Path(__file__).resolve().parent / "flagship_index.html"
     if flagship_tpl.exists():
         flagship_html = flagship_tpl.read_text(encoding="utf-8").replace("__SITE_BASE_URL__", site_base)
+        comparison_pages = {row[0]: slug for slug, row in COMPARE.items()}
+        flagship_html = flagship_html.replace('"__COMPARISON_PAGES__"', json.dumps(comparison_pages))
+        flagship_html = flagship_html.replace("全球 120 ", f"全球 {int(payload.get('feeds_total') or 120)} ")
         for key, value in services.items():
             flagship_html = flagship_html.replace(f"__SIGNAL_{key}__", value)
         (app_dir / "index.html").write_text(flagship_html, encoding="utf-8")
@@ -2583,7 +2596,7 @@ def write_pwa_app_bundle(
             channel_label=ch_lbl,
         )
     try:
-        write_seo_static_bundle(app_dir, payload_with_dates, site_url=site_base, arch_dir=arch_dir)
+        write_seo_static_bundle(app_dir, payload_with_dates, site_url=site_base, arch_dir=arch_dir, story_urls=story_urls)
     except Exception as exc:  # SEO pages must never block the core site build
         print(f"[seo] WARNING: static SEO bundle failed: {type(exc).__name__}: {exc}")
     write_podcast_xml(app_dir / "podcast.xml", payload_with_dates, site_url=site_slash)

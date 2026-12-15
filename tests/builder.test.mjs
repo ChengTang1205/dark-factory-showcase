@@ -12,7 +12,7 @@ const page = execFileSync("python3", ["-B", "-c", [
   "    print((Path(folder) / 'builder/index.html').read_text(encoding='utf-8'))",
 ].join("\n")], {cwd: new URL("../", import.meta.url), encoding: "utf8"});
 
-function loadBuilder(settings) {
+function loadBuilder(settings, search = "?lang=en") {
   // The generated page only needs these DOM operations to edit and export a config.
   function element() {
     return {
@@ -38,7 +38,8 @@ function loadBuilder(settings) {
   const js = page.match(/<script>([\s\S]*?)<\/script>/)[1];
   vm.runInNewContext(js, {
     document, window: {}, URL: TestUrl, URLSearchParams, Blob,
-    location: {search: "?lang=en"}, Option: class {},
+    navigator: {clipboard: {writeText: async link => { nodes.copied = link; }}},
+    location: {search, href: "https://sample.github.io/my-brief/builder/" + search + "#private"}, Option: class {},
   });
   return {nodes, download: async () => JSON.parse(await blob.text())};
 }
@@ -48,7 +49,7 @@ test("available presets export nonempty source lists and preserve feed metadata"
   const {nodes, download} = loadBuilder();
   const original = JSON.parse(nodes.settings.textContent);
   assert.deepEqual(await download(), original);
-  assert.equal(nodes.presets.children.length, 6);
+  assert.equal(nodes.presets.children.length, 10);
   for (const button of nodes.presets.children) {
     if (button.disabled) continue; // A fork may keep only one category.
     button.onclick();
@@ -92,4 +93,21 @@ test("a self-hosted build with a single topic disables empty presets", async () 
   const {nodes, download} = loadBuilder(settings);
   assert.equal(nodes.presets.children.filter(button => !button.disabled).length, 2);
   assert.deepEqual(await download(), JSON.parse(settings));
+});
+
+test("shared presets restore public selections and exclude private input", async () => {
+  const {nodes, download} = loadBuilder(null, "?lang=en&preset=nba&token=private");
+  const config = await download();
+  assert.ok(config.feeds.length && config.feeds.every(f => /NBA/i.test(f.name)));
+  nodes.boost.value = "private phrase";
+  nodes.boost.oninput();
+  await nodes.sharePreset.onclick();
+  const url = new URL(nodes.copied);
+  assert.equal(url.pathname, "/my-brief/builder/");
+  assert.equal(url.hash, "");
+  assert.deepEqual(Object.fromEntries(url.searchParams), {lang:"en", preset:"nba", utm_source:"builder_share"});
+  nodes.download.onclick();
+  assert.equal(nodes.support.hidden, false);
+  nodes.none.onclick();
+  assert.equal(nodes.sharePreset.disabled, true);
 });

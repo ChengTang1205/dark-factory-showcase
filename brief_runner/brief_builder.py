@@ -10,11 +10,30 @@ else:
     from en_labels import SOURCES
 
 
-def write_builder(app_dir: Path, site_base: str) -> None:
+def _preview_rows(payload: dict) -> list[dict]:
+    """Public headlines only, no user input, delivery settings or raw feed URLs."""
+    import re
+    rows = []
+    for ev in payload.get("events") or []:
+        title = str(ev.get("title") or "")
+        translated = str(ev.get("title_en") or "")
+        zh = ev.get("title_zh") or title
+        en = translated if re.search("[一-鿿]", title) else title
+        if not re.search("[一-鿿]", str(zh)):
+            zh = ""
+        if re.search("[一-鿿]", en):
+            en = ""
+        if ev.get("id") and (zh or en):
+            rows.append(dict(id=ev["id"], source=ev.get("source"), zh=zh, en=en))
+    return rows
+
+
+def write_builder(app_dir: Path, site_base: str, payload: dict | None = None) -> None:
     config = json.loads(Path(__file__).with_name("feeds.json").read_text(encoding="utf-8"))
     # A feed title or URL can contain HTML. Keep it inside the JSON script.
     encoded = json.dumps(config, ensure_ascii=False).replace("<", r"\u003c")
     page = _PAGE.replace("__BASE__", html.escape(site_base.rstrip("/"))).replace("__CONFIG__", encoded)
+    page = page.replace("__HEADLINES__", json.dumps(_preview_rows(payload or {}), ensure_ascii=True).replace("<", r"\u003c"))
     page = page.replace("__SOURCE_LABELS__", json.dumps(SOURCES, ensure_ascii=True))
     folder = app_dir / "builder"
     folder.mkdir(parents=True, exist_ok=True)
@@ -27,7 +46,7 @@ _PAGE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>自建早报配置器 · 信号早报 | Signal Brief Builder</title>
-<meta name="description" content="从六种早报模板开始，选择中英文 RSS 信源、关键词与推送渠道，下载可用于 GitHub Actions 的 feeds.json。">
+<meta name="description" content="预览当期新闻，从早报模板开始，选择中英文 RSS 信源、关键词与推送渠道，下载可用于 GitHub Actions 的 feeds.json。">
 <link rel="canonical" href="__BASE__/builder/">
 <link rel="icon" href="../icon.svg">
 <style>
@@ -71,6 +90,16 @@ li{margin:10px 0}
 pre,code{font-size:13px;overflow-wrap:anywhere}
 pre{white-space:pre-wrap;max-height:260px;overflow:auto;padding:10px;background:#f4f5f7}
 #message{color:#982612}
+.sample{border-block:1px solid #d8dee6;margin:16px 0;padding:12px 0}
+.sample strong{font-size:15px}
+.sample a{display:block;text-decoration:none;font-size:14px;line-height:1.45;padding:5px 0;color:#153b60}
+.sample a:hover{text-decoration:underline}
+#previewTitles{margin:6px 0;overflow-wrap:anywhere}
+#previewTitles li{margin:0}
+#sharePreset{font-size:13px;padding:4px 10px}
+#shareStatus,.sample small{font-size:12px;color:#52637a}
+#support{background:#f1f6fc;padding:12px;font-size:14px;margin:12px 0}
+#support a{display:block;font-weight:650}
 aside{position:sticky;top:12px;overflow-wrap:anywhere}
 @media(max-width:780px){.layout{grid-template-columns:1fr;gap:18px}nav,main{padding:0 14px}section,aside{padding:16px}#presets{grid-template-columns:repeat(2,minmax(0,1fr))}aside{position:static}}
 @media(max-width:480px){.grid,#sources{grid-template-columns:1fr}}
@@ -87,6 +116,15 @@ aside{position:sticky;top:12px;overflow-wrap:anywhere}
 <section>
 <h2 data-en="Choose your sources">选择信源</h2>
 <div id="presets"></div>
+<div class="sample">
+<div class="row" style="justify-content:space-between;margin:0">
+<strong data-en="Current headlines from selected feeds">当期预览 · 已选信源</strong>
+<button type="button" id="sharePreset" data-en="Copy preset link">复制模板链接</button>
+</div>
+<div role="status" id="shareStatus"></div>
+<ol id="previewTitles"></ol>
+<small id="previewNote"></small>
+</div>
 <p data-en="Changing presets resets source selections. Your custom feeds stay in the list.">切换方案会重置信源勾选，新增的信源会保留在列表内。</p>
 <div class="row">
 <input type="search" id="find" aria-label="Search sources / 搜索信源" placeholder="搜索信源 / Search">
@@ -120,6 +158,10 @@ aside{position:sticky;top:12px;overflow-wrap:anywhere}
 <h2 data-en="Use this configuration">使用这份配置</h2>
 <p id="count" role="status"></p>
 <a id="download" download="feeds.json" data-en="Download feeds.json">下载 feeds.json</a>
+<div id="support" hidden>
+<span data-en="Keep up with new sources and templates.">想继续跟进新信源和模板？</span>
+<a href="https://github.com/ChengTang1205/signal-brief" data-github-target="github_builder_star" target="_blank" rel="noopener" data-en="☆ Star Signal Brief on GitHub ↗">☆ 在 GitHub 给信号早报点 Star ↗</a>
+</div>
 <details><summary data-en="Preview JSON">预览 JSON</summary><pre id="preview"></pre></details>
 <label><span data-en="Delivery guide">推送设置指引</span>
 <select id="delivery">
@@ -145,14 +187,59 @@ const el = id => document.getElementById(id);
 const config = JSON.parse(el("settings").textContent);
 const feeds = [...config.feeds];
 const sourceLabels = new Map(Object.entries(__SOURCE_LABELS__));
+const headlines = __HEADLINES__;
+// A template selects a public feed set. Never serialize private edits into a URL.
 const presets = [
-  ["综合早报", "All topics", []],
-  ["全球市场", "Markets", ["finance", "world", "cn"]],
-  ["AI 与开发", "AI & code", ["ai_tech", "dev_sec"]],
-  ["创投出海", "Startups", ["startup", "cn", "world"]],
-  ["新能源车", "EVs", ["ev_auto", "gadgets", "ai_tech"]],
-  ["科学健康", "Science", ["science", "health"]]
+  ["综合早报", "All topics", "all", () => true],
+  ["全球市场", "Markets", "markets", f => ["finance","world","cn"].includes(f.category)],
+  ["AI 与开发", "AI & code", "ai", f => ["ai_tech","dev_sec"].includes(f.category)],
+  ["创投出海", "Startups", "startup", f => ["startup","cn","world"].includes(f.category)],
+  ["新能源车", "EVs", "ev", f => ["ev_auto","gadgets","ai_tech"].includes(f.category)],
+  ["科学健康", "Science", "science", f => ["science","health"].includes(f.category)],
+  ["港股早报", "Hong Kong", "hk", f => /香港|港交所|港股|HKEX|FT中文|华尔街见闻|英为财情中文|中新网财经|经济观察|36氪|财联社|南华早报/i.test(f.name)],
+  ["NBA 早报", "NBA", "nba", f => /NBA/i.test(f.name)],
+  ["开源动态", "Open source", "github", f => /GitHub|Hacker News Frontpage|Lobsters|OSCHINA/i.test(f.name)],
+  ["AI 论文", "AI research", "research", f => /arXiv|HuggingFace|MIT News Research|OpenAI News/i.test(f.name)]
 ];
+function selectPreset(index) {
+  preset = index;
+  selected.clear();
+  for (const feed of config.feeds.filter(presets[index][3])) selected.add(feed);
+}
+function templateUrl(sharing) {
+  const url = new URL(location.href);
+  if (sharing) {url.search = ""; url.hash = ""; url.searchParams.set("utm_source","builder_share");}
+  url.searchParams.set("lang", english ? "en" : "zh");
+  if (preset >= 0) url.searchParams.set("preset", presets[preset][2]);
+  else url.searchParams.delete("preset");
+  return url.href;
+}
+function preview(result) {
+  const language = english ? "en" : "zh";
+  const names = new Set(result.feeds.map(feed => feed.name));
+  const mute = keywords([], el("mute").value).map(s=>s.toLowerCase());
+  const boost = keywords([], el("boost").value).map(s=>s.toLowerCase());
+  const matches = (terms,row) => terms.some(term => (row.en+" "+row.zh).toLowerCase().includes(term));
+  const items = headlines.filter(row=>row[language] && names.has(row.source) && !matches(mute,row))
+    .sort((a,b)=>Number(matches(boost,b))-Number(matches(boost,a))).slice(0,5);
+  const list = el("previewTitles");
+  list.replaceChildren();
+  for (const row of items) {
+    const li = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = "../?lang=" + language + "&event=" + encodeURIComponent(row.id);
+    link.textContent = row[language];
+    li.append(link);
+    list.append(li);
+  }
+  el("previewNote").textContent = items.length
+    ? (english ? "Sample only. Custom feeds are read on your next build." : "排序仅供预览。自定义信源在下次构建时抓取。")
+    : (english ? "No matching headlines in this edition." : "本期暂无匹配的新闻，可调整信源或过滤词。");
+  el("sharePreset").disabled = preset < 0;
+  el("shareStatus").textContent = preset < 0
+    ? (english ? "Custom feeds stay private. Select a preset to share it." : "自定义信源仅保存在本页。重新选模板后可分享。") : "";
+  if (window.history && location.href) window.history.replaceState(window.history.state, "", templateUrl(false));
+}
 const channels = {
   feishu: "FEISHU_WEBHOOK_URL", wecom: "WECOM_WEBHOOK_URL", telegram: "TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID"
 };
@@ -178,6 +265,7 @@ function update() {
     ? (english ? count + " selected sources" : "已选择 " + count + " 个信源")
     : (english ? "Select at least one source." : "请至少选择一个信源。");
   el("preview").textContent = json;
+  preview(result);
   const link = el("download");
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   link.setAttribute("aria-disabled", String(!count));
@@ -188,8 +276,7 @@ function update() {
     link.removeAttribute("href");
   }
   Array.from(el("presets").children).forEach((button, index) => {
-    const categories = presets[index][2];
-    button.disabled = categories.length > 0 && !feeds.some(feed => categories.includes(feed.category));
+    button.disabled = !config.feeds.some(presets[index][3]);
     button.setAttribute("aria-pressed", String(preset === index));
   });
 }
@@ -243,15 +330,12 @@ function translate() {
     node.textContent = english ? node.dataset.en : labels.get(node);
   }
   el("presets").replaceChildren();
-  presets.forEach(([zh, en, categories], index) => {
+  presets.forEach(([zh, en, slug], index) => {
     const button = document.createElement("button");
     button.textContent = english ? en : zh;
     button.onclick = () => {
-      preset = index;
-      selected.clear();
-      for (const feed of feeds) {
-        if (!categories.length || categories.includes(feed.category)) selected.add(feed);
-      }
+      selectPreset(index);
+      window.sbPulse?.("tool_use","builder_preset_" + slug);
       el("find").value = "";
       renderSources();
       update();
@@ -291,8 +375,22 @@ el("find").oninput = renderSources;
 el("all").onclick = () => filterSources("all");
 el("none").onclick = () => filterSources("none");
 el("download").onclick = () => {
-  if (selected.size) window.sbPulse?.("tool_use", "builder_download");
+  if (!selected.size) return;
+  window.sbPulse?.("tool_use", "builder_download");
+  el("support").hidden = false;
 };
+el("sharePreset").onclick = async () => {
+  if (preset < 0) return;
+  const link = templateUrl(true);
+  try {
+    await navigator.clipboard.writeText(link);
+    el("shareStatus").textContent = english ? "Preset link copied. Custom edits excluded." : "已复制模板链接，不含私人修改。";
+    window.sbPulse?.("brief_share", "builder_" + presets[preset][2]);
+  } catch { window.prompt(english ? "Copy preset link" : "复制模板链接",link); }
+};
+const requested = new URLSearchParams(location.search).get("preset");
+const initial = presets.findIndex(p => p[2] === requested && config.feeds.some(p[3]));
+if (initial >= 0) selectPreset(initial);
 el("delivery").onchange = guide;
 el("boost").oninput = update;
 el("mute").oninput = update;

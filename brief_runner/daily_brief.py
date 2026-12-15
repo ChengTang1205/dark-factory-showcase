@@ -1136,6 +1136,7 @@ def run_brief(
         "cache_hits": cache_hits,
         "llm_translated": llm_translated,
         "translate_engine": translate_engine,
+        "originals_only": not translate,
         "daily_digest": daily_digest,
         "upcoming_calendar": upcoming_calendar,
         "risk_pulse": risk_pulse,

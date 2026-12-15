@@ -6,6 +6,10 @@
 <title>信号早报 · 全球 120 源实时中文智能早报</title>
 <meta name="description" content="每 30 分钟自动聚合全球 120 个中英文一手信源，跨语种多源交叉验证、Semafor 影响拆解、实时行情分时与 4 分钟双人早报播客。" />
 <meta name="theme-color" content="#0F4C81" />
+<link rel="canonical" href="__SITE_BASE_URL__/" />
+<link rel="alternate" hreflang="zh-CN" href="__SITE_BASE_URL__/" />
+<link rel="alternate" hreflang="en" href="__SITE_BASE_URL__/en/" />
+<meta name="application-version" content="1.4.1" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="信号早报 · 全球 120 源实时中文智能早报" />
 <meta property="og:description" content="3 分钟晨读全球财经、AI 科技、新能源、开发安全与地缘要闻，支持跨语种多源验证、流式 AI 追问与双人通勤播客。" />
@@ -284,6 +288,8 @@
     border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
     transition: border-color 0.15s, color 0.15s, background 0.15s; white-space: nowrap; flex-shrink: 0;
   }
+  #partialRetry[hidden] { display:none; }
+  #partialRetry { display:flex; margin:8px auto; max-width:100%; white-space:normal; }
   .btn:hover { border-color: var(--brand); color: var(--brand); }
   .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
   .btn.primary:hover { background: var(--brand-hover); color: #fff; }
@@ -1331,6 +1337,7 @@
   <!-- LEFT / CENTER MAIN COLUMN -->
   <div>
     <!-- Yahoo/Bloomberg Visual Anchor: Lead Hero + 2x2 Illustrated Grid -->
+    <button id="partialRetry" type="button" class="btn" hidden>目前仅显示部分新闻，点击重新加载</button>
     <aside id="returnBrief" class="return-brief" hidden></aside>
     <section class="card hero-block" id="heroBlock" style="display:none;"></section>
 
@@ -1906,6 +1913,7 @@ const sparkSvg = (pct, spark) => {
 const storyImpact = ev => isEn() ? englishText(ev.impact_en) : chineseText(ev.impact_zh);
 const storyAngles = ev => isEn() ? englishText(ev.angles_en) : chineseText(ev.angles_zh);
 const dispEv = (ev, original = false) => {
+  if (typeof D !== "undefined" && D?.originals_only) return {title:ev.title, sub:"", snip:ev.snippet || ""};
   if (isEn()) {
     if (!original) ev = activeReport(ev);
     // Keep original English copy, including legacy saved stories. A Chinese
@@ -2332,7 +2340,11 @@ function renderNav() {
   tools.className = "tool-link";
   tools.href = tx("./tools/", "./tools/?lang=en");
   tools.textContent = tx("金融工具 ↗", "Tools ↗");
-  nav.children[1].after(tools);
+  const stories = document.createElement("a");
+  stories.className = "tool-link";
+  stories.href = tx("./stories/", "./en/stories/");
+  stories.textContent = tx("多源对读 ↗", "Stories ↗");
+  nav.children[1].after(tools, stories);
   nav.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     activeCat = b.dataset.cat;
     const current = new URL(location.href);
@@ -2779,6 +2791,7 @@ function renderHeroAndFeed() {
             <h2 class="hero-h2"><a href="${esc(activeReport(lead).url)}" target="_blank" rel="noopener">${esc(ld.title)}</a></h2>
             ${ld.sub ? `<p class="orig-sub">${esc(ld.sub)}</p>` : ""}
             ${renderGnBar(lead, false)}
+            ${storyAnchor(lead)}
             ${renderSemaforSplit(lead)}
           </div>
           <div class="story-foot">
@@ -3039,6 +3052,7 @@ function openSheet(id, initialTab = "brief") {
     <h2 style="margin:0 0 6px;font-size:21px;line-height:1.35;font-weight:800;">${esc(d.title)}</h2>
     ${d.sub ? `<p class="orig-sub" style="margin-bottom:10px;">${esc(d.sub)}</p>` : ""}
     <div style="display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 16px;">
+      ${storyAnchor(ev)}
       <a class="btn primary" href="${esc(activeReport(ev).url)}" target="_blank" rel="noopener">${tx("阅读原文 ↗", "Read original ↗")}</a>
       ${isEn() && activeReport(ev) !== ev ? `<a class="btn" href="${esc(ev.url)}" target="_blank" rel="noopener">Chinese source ↗</a>` : ""}
       <button type="button" class="btn" id="shSaveBtn">${isSaved ? tx("已收藏", "Saved") : tx("加入收藏", "Save")}</button>
@@ -3116,7 +3130,7 @@ function openSheet(id, initialTab = "brief") {
     document.getElementById("shSaveBtn").textContent = savedMap[id] ? tx("已收藏", "Saved") : tx("加入收藏", "Save");
   });
   const archived = Object.keys(archiveCache).find(day => archiveCache[day].some(item => item.id === id));
-  const permalink = linkTo("./", "story_share", {event: id, edition: archived || D.date});
+  const permalink = storyPath(ev) ? linkTo(storyPath(ev), "story_share") : linkTo("./", "story_share", {event: id, edition: archived || D.date});
   document.getElementById("shCopyBtn").addEventListener("click", () => {
     copyAndTrack(permalink, tx("已复制本站直达链接", "Link copied"), "brief_share", "story_url");
   });
@@ -4360,10 +4374,20 @@ function linkTo(path, source, params = {}) {
   return url.href;
 }
 
+function storyPath(ev) {
+  const path = isEn() ? ev.event_path_en : ev.event_path;
+  return /^(?:en\/)?stories\/\d{4}-\d{2}-\d{2}\/[a-zA-Z0-9_-]{1,96}\/$/.test(path) ? "./" + path : "";
+}
+
+function storyAnchor(ev) {
+  const path = storyPath(ev);
+  return path ? `<a class="btn" href="${esc(path)}">${tx("多源对读 ↗", "Compare coverage ↗")}</a>` : "";
+}
+
 function comparisonLink() {
-  const slug = cmpSyms.map(symbol => symbol.toLowerCase().replace(/\./g, "-")).join("-vs-");
-  const pairs = ["nvda-vs-tsm", "qqq-vs-voo", "0700-hk-vs-9988-hk", "nvda-vs-tsm-vs-avgo"];
-  if (!isEn() && pairs.includes(slug) && ["1M", "3M", "6M", "1Y", "3Y", "5Y", "YTD"].includes(cmpRange)) {
+  const pages = "__COMPARISON_PAGES__";
+  const slug = pages[cmpSyms.join(",")];
+  if (slug && ["1M", "3M", "6M", "1Y", "3Y", "5Y", "YTD"].includes(cmpRange)) {
     return linkTo("./compare/" + slug + "/", "compare_share", {range: cmpRange, view: "chart"});
   }
   return linkTo("./", "compare_share", {compare: cmpSyms.join(","), range: cmpRange});
@@ -4891,7 +4915,7 @@ document.getElementById("importSyncInp").addEventListener("keydown", e => { if (
 document.getElementById("brandHome").addEventListener("click", () => {
   activeCat = "all"; activeEntity = ""; searchRaw = "";
   document.getElementById("searchInput").value = "";
-  document.getElementById("searchClearBtn").classList.remove("show");
+  syncSearchClear();
   document.getElementById("entityBanner").classList.remove("show");
   document.getElementById("arcPanel").style.display = "none";
   renderAll();
@@ -4906,7 +4930,15 @@ document.getElementById("mobSearchBtn").addEventListener("click", () => {
 });
 
 // Search clear + Cmd/Ctrl+K shortcut
-const syncSearchClear = () => document.getElementById("searchClearBtn").classList.toggle("show", !!searchRaw.trim());
+const syncSearchClear = () => {
+  document.getElementById("searchClearBtn").classList.toggle("show", !!searchRaw.trim());
+  // Keep incoming shared searches in sync. Don't put private typed queries in URLs.
+  const url = new URL(location.href);
+  if (url.searchParams.has("q") && url.searchParams.get("q") !== searchRaw) {
+    url.searchParams.delete("q");
+    history.replaceState(history.state, "", url);
+  }
+};
 document.getElementById("searchInput").addEventListener("input", e => {
   searchRaw = e.target.value; syncSearchClear(); renderHeroAndFeed();
 });
@@ -5736,6 +5768,7 @@ const renderFixedLabels = (() => {
     "黑体": "Sans serif", "宋体": "Serif", "行情涨跌色": "Price colors", "行情涨跌配色": "Price colors",
     "国际（绿涨红跌）": "Green up, red down", "A 股（红涨绿跌）": "Red up, green down",
     "外文显示方式": "Article display", "语言切换": "Article language", "语言": "Language",
+    "目前仅显示部分新闻，点击重新加载": "Only part of the feed loaded. Retry",
     "中英双语": "Bilingual", "纯中文": "Chinese", "仅原文": "Original",
     "跨设备同步（免登录）": "Sync preferences", "自选 · 关注 · 偏好": "Saved locally",
     "复制同步码": "Copy sync code", "导入同步码": "Import sync code", "粘贴 SB1-... 配置同步码": "Paste SB1-… code",
@@ -5884,7 +5917,7 @@ if ("serviceWorker" in navigator && !IS_DESIGN_PREVIEW) {
 
 function buildDailyCalendarIcs(en = false, baseUrl = "https://signal-brief-e8i.pages.dev/", now = new Date()) {
   const cleanBase = String(baseUrl || "https://signal-brief-e8i.pages.dev/").replace(/\/+$/, "") + "/";
-  const url = en ? `${cleanBase}?lang=en&utm_source=calendar_reminder` : `${cleanBase}?utm_source=calendar_reminder`;
+  const url = en ? `${cleanBase}?lang=en&utm_source=calendar_reminder` : `${cleanBase}?lang=zh&utm_source=calendar_reminder`;
   const pad = n => String(n).padStart(2, "0");
   const start = new Date(now.getTime());
   if (start.getHours() > 8 || (start.getHours() === 8 && start.getMinutes() >= 30)) {
@@ -5965,7 +5998,7 @@ document.getElementById("installAppBtn")?.addEventListener("click", async () => 
 });
 document.getElementById("calRemindBtn")?.addEventListener("click", () => {
   sbPulse("tool_use", "calendar_ics");
-  const baseUrl = location.origin && location.origin !== "null" ? `${location.origin}/` : "https://signal-brief-e8i.pages.dev/";
+  const baseUrl = location.origin && location.origin !== "null" ? new URL("./", location.href).href : "https://signal-brief-e8i.pages.dev/";
   const ics = buildDailyCalendarIcs(isEn(), baseUrl, new Date());
   const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
   const a = document.createElement("a");
@@ -6056,28 +6089,36 @@ _loadInitialEdition()
     if (D.audio_duration_sec) document.getElementById("audioBtnTxt").textContent = `${tx("听早报", "Podcast")} ${fmtDur(D.audio_duration_sec)}`;
     const channel = new URLSearchParams(location.search).get("cat");
     if (Object.hasOwn(CAT_LABEL, channel)) activeCat = channel;
+    if (_bootQs.has("q")) {
+      searchRaw = _bootQs.get("q").slice(0, 160);
+      document.getElementById("searchInput").value = searchRaw;
+      syncSearchClear();
+    }
     rememberEdition();
     applyUiLang(uiLang, false);
     setTimeout(() => refreshLiveQuotes(false), 600);
     if (json._partial) {
+      const retry = document.getElementById("partialRetry");
+      retry.onclick = () => location.reload();
       fetch(_fullUrl)
         .then(r => r.ok ? r.json() : null)
         .then(fullJson => {
-          if (!fullJson || !Array.isArray(fullJson.events)) return;
-          if (D && D.date && fullJson.date && D.date !== fullJson.date) return;
+          if (!Array.isArray(fullJson?.events) || fullJson._partial || fullJson.date !== D.date ||
+              fullJson.events.length < D.events.length) throw new Error("Incomplete edition");
           if (D && D._quotesLiveTime) {
             fullJson.market_ticker = D.market_ticker;
             fullJson._quotesLiveTime = D._quotesLiveTime;
           }
           D = fullJson;
           rememberEdition();
+          renderMustRead();
           renderNav();
           renderReturnBrief();
           renderWatchPanel();
           renderSidebar();
           renderHeroAndFeed();
         })
-        .catch(() => {});
+        .catch(() => { retry.hidden = false; });
     }
     const qsBoot = new URLSearchParams(location.search);
     const evParam = qsBoot.get("event");

@@ -639,7 +639,7 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
     gen_at = str(payload.get("generated_at") or date_str)
     dig = payload.get("daily_digest") if isinstance(payload.get("daily_digest"), dict) else {}
     headline = str(dig.get("headline") or f"{date_str} 全球高信号热点早报").strip()
-    feeds_total = int(payload.get("feeds_total") or 116)
+    feeds_total = int(payload.get("feeds_total") or 120)
     summary = str(dig.get("summary") or f"每日聚合全球 {feeds_total} 个一手财经、AI、科技与商业信源，去重降噪与中文精译。").strip()
     events = payload.get("events") or []
     cal = payload.get("upcoming_calendar") or []
@@ -767,7 +767,7 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
 def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     """Crawler-friendly English Edition root landing page (/en/index.html) preventing 404 on /en/."""
     gen_at = str(payload.get("generated_at") or latest_date)
-    feeds_total = int(payload.get("feeds_total") or 116)
+    feeds_total = int(payload.get("feeds_total") or 120)
     canon = f"{site_base}/en/"
     zh_canon = f"{site_base}/"
     og_img = f"{site_base}/og/daily/{latest_date}.png"
@@ -797,7 +797,7 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
 <link rel="alternate" hreflang="x-default" href="{_esc(zh_canon)}" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Signal Brief — Live English Edition" />
-<meta property="og:description" content="116-source deduplicated global finance & AI briefing, 45+ live tickers, interactive stock compare & Remote MCP." />
+<meta property="og:description" content="{feeds_total}-source deduplicated global finance & AI briefing, 45+ live tickers, interactive stock compare & Remote MCP." />
 <meta property="og:image" content="{_esc(og_img)}" />
 <meta property="og:url" content="{_esc(canon)}" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -827,6 +827,8 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     <ul style="padding:0;margin:8px 0 0;">{leads_html}</ul>
   </section>
   <section style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+    <a class="pill" href="./stories/">Compare coverage across sources →</a>
+    <a class="pill" href="https://github.com/ChengTang1205/signal-brief" data-github-target="github_en_hub">Source code on GitHub →</a>
     <a class="pill" href="./daily/">📚 English Daily Archive →</a>
     <a class="pill" href="./asset/">📊 45 Global Asset Pages →</a>
     <a class="pill" href="../tools/?lang=en">🧮 Stock Compare & Calculators →</a>
@@ -884,7 +886,7 @@ def _render_daily_index(editions: list[dict], site_base: str) -> str:
   <section class="hero">
     <div class="hero-kicker">📚 SIGNAL BRIEF PERMANENT ARCHIVE · {len(editions)} EDITIONS</div>
     <h1>信号早报 · 每日静态日刊永久归档</h1>
-    <div class="meta">每一期日刊永久保留、永不 404。自动聚合全球 116 个中英文权威信源，完成跨语种去重与结构化精译。</div>
+    <div class="meta">按日期回顾中英文新闻，或<a href="../stories/">阅读多源对读专题</a>。</div>
   </section>
   {_topic_nav_strip("../")}
   <main>{body_html}</main>
@@ -901,7 +903,7 @@ def _render_daily_index(editions: list[dict], site_base: str) -> str:
 def _render_daily_page_en(payload: dict, all_dates: list[str], site_base: str) -> str:
     date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
     gen_at = str(payload.get("generated_at") or date_str)
-    feeds_total = int(payload.get("feeds_total") or 116)
+    feeds_total = int(payload.get("feeds_total") or 120)
     events = payload.get("events") or []
     en_events = [e for e in events if e.get("lang") == "en"]
     lead_en = _english_lead(events, date_str)
@@ -1012,7 +1014,7 @@ def _render_daily_index_en(editions: list[dict], site_base: str) -> str:
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Daily Brief Permanent Archive ({len(editions)} Editions) | Signal Brief</title>
-<meta name="description" content="Browse all {len(editions)} permanent daily editions of Signal Brief — deduplicated global finance, macro, AI &amp; tech news from 116 curated sources." />
+<meta name="description" content="Browse all {len(editions)} permanent daily editions of Signal Brief — deduplicated global finance, macro, AI &amp; tech news from curated sources." />
 <link rel="canonical" href="{_esc(canon)}" />
 {_render_hreflang(zh_canon, canon, default_url=canon)}
 <style>{_SEO_CSS}</style>
@@ -1031,7 +1033,7 @@ def _render_daily_index_en(editions: list[dict], site_base: str) -> str:
   <section class="hero">
     <div class="hero-kicker">PERMANENT DAILY ARCHIVE · {len(editions)} EDITIONS</div>
     <h1>Signal Brief · Daily Archive (English)</h1>
-    <div class="meta">Every daily edition is retained permanently with zero link rot. Updated every 30 minutes from 116 curated global feeds.</div>
+    <div class="meta">Browse each edition by date or <a href="../stories/">compare coverage across sources</a>.</div>
   </section>
   <main>{rows}</main>
   <footer>
@@ -1177,7 +1179,7 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
     latest_p = arch_payloads.get(latest_dt) or {}
     dig = latest_p.get("daily_digest") if isinstance(latest_p.get("daily_digest"), dict) else {}
     lead_hl = str(dig.get("headline") or f"{week_id} 全球高信号精选周刊").strip()
-    w_feeds = int(latest_p.get("feeds_total") or 116)
+    w_feeds = int(latest_p.get("feeds_total") or 120)
     desc_txt = f"信号早报 {week_id}（{span_str}）精选周刊：汇集近 {len(dates_asc)} 天全球 {w_feeds} 个一手信源中热度最高、跨日发酵的 15 大里程碑事件与核心实体脉络。"
 
     json_ld = json.dumps(
@@ -1272,7 +1274,7 @@ def _render_asset_page(asset: dict, payload: dict, all_assets: list[dict], site_
     kind_zh, kind_en, topic_cat = ASSET_KIND_META.get(kind, ("全球行情", "Global Markets", "finance"))
     date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
     gen_at = str(payload.get("generated_at") or date_str)
-    feeds_total = int(payload.get("feeds_total") or 116)
+    feeds_total = int(payload.get("feeds_total") or 120)
     price_str = _fmt_asset_price(asset.get("price"), asset.get("decimals", 2))
     pct = float(asset.get("pct") or 0.0)
     pct_cls = "mkt-up" if pct >= 0 else "mkt-dn"
@@ -1486,7 +1488,7 @@ def _render_asset_index(all_assets: list[dict], payload: dict, site_base: str) -
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>全球 {len(all_assets)} 大核心资产实时行情、技术面与新闻百科 | Signal Brief 信号早报</title>
-<meta name="description" content="免费查看全球 {len(all_assets)} 个核心股指、美股 AI 巨头、中港龙头（腾讯/阿里/茅台/宁德时代）、美债利率、黄金原油与比特币实时行情、技术指标与 116 源双语相关新闻。" />
+<meta name="description" content="免费查看全球 {len(all_assets)} 个核心股指、美股 AI 巨头、中港龙头（腾讯/阿里/茅台/宁德时代）、美债利率、黄金原油与比特币实时行情、技术指标与双语相关新闻。" />
 <link rel="canonical" href="{_esc(canon)}" />
 {_render_hreflang(canon, en_canon)}
 <meta property="og:type" content="website" />
@@ -1521,7 +1523,7 @@ def _render_asset_index(all_assets: list[dict], payload: dict, site_base: str) -
   {_render_sub_cta(site_base, "finance")}
 
   <footer>
-    <span>⚡ Signal Brief 信号早报 · 全球 116 源中英文财经与科技实时情报站</span>
+    <span>⚡ Signal Brief 信号早报 · 全球中英文财经与科技实时情报站</span>
     <span><a href="../index.html">实时交互版</a> · <a href="../daily/index.html">每日归档</a> · <a href="../sitemap.xml">Sitemap</a></span>
   </footer>
 </div>
@@ -1538,7 +1540,7 @@ def _render_asset_page_en(asset: dict, payload: dict, all_assets: list[dict], si
     _, kind_en, _ = ASSET_KIND_META.get(kind, ("全球行情", "Global Markets", "finance"))
     date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
     gen_at = str(payload.get("generated_at") or date_str)
-    feeds_total = int(payload.get("feeds_total") or 116)
+    feeds_total = int(payload.get("feeds_total") or 120)
     price_str = _fmt_asset_price(asset.get("price"), asset.get("decimals", 2))
     pct = float(asset.get("pct") or 0.0)
     pct_cls = "mkt-up" if pct >= 0 else "mkt-dn"
@@ -1714,7 +1716,7 @@ def _render_asset_index_en(all_assets: list[dict], payload: dict, site_base: str
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>45 Global Assets Live Quotes, Technical Analysis &amp; News Directory | Signal Brief</title>
-<meta name="description" content="Free real-time quotes, MA/RSI/MACD technical indicators, and 116-source global news for 45 core assets: S&amp;P 500, Nasdaq, NVIDIA, Apple, Tencent, Alibaba, Gold, Crude Oil &amp; Bitcoin." />
+<meta name="description" content="Free real-time quotes, MA/RSI/MACD technical indicators, and multilingual global news for 45 core assets: S&amp;P 500, Nasdaq, NVIDIA, Apple, Tencent, Alibaba, Gold, Crude Oil &amp; Bitcoin." />
 <link rel="canonical" href="{_esc(canon)}" />
 {_render_hreflang(zh_canon, canon, default_url=canon)}
 <meta property="og:type" content="website" />
@@ -1831,7 +1833,7 @@ def _render_entity_page(
             for dt, evs in timeline
         )
     else:
-        tl_blocks = '<div class="card"><p class="snip">近 7 天暂无直接命中该实体的突发事件，可返回实时首页查看全部 116 源最新动态。</p></div>'
+        tl_blocks = '<div class="card"><p class="snip">近 7 天暂无直接命中该实体的突发事件，可返回实时首页查看各信源最新动态。</p></div>'
 
     peer_pills = "".join(
         f'<a class="pill" href="./{_esc(em["slug"])}.html">{_esc(em["name"])}</a>'
@@ -1988,8 +1990,8 @@ def _render_pulse_svg(payload: dict, unique_assets: list[dict], site_base: str, 
     """Render a crisp 800x164 pure-vector editorial market & risk pulse SVG widget for READMEs/blogs."""
     host = urlparse(site_base).netloc or "signal-brief-e8i.pages.dev"
     gen_at = str(payload.get("generated_at") or payload.get("date") or "")[:16]
-    feeds_ok = int(payload.get("feeds_ok") or payload.get("feeds_total") or 116)
-    feeds_total = int(payload.get("feeds_total") or 116)
+    feeds_ok = int(payload.get("feeds_ok") or payload.get("feeds_total") or 120)
+    feeds_total = int(payload.get("feeds_total") or 120)
     dig = payload.get("daily_digest") if isinstance(payload.get("daily_digest"), dict) else {}
     headline = _truncate_svg_text(str(dig.get("headline") or "Global Finance, AI & Macro Real-Time Signal Terminal"), 68)
     rp = payload.get("risk_pulse") if isinstance(payload.get("risk_pulse"), dict) else {}
@@ -2200,6 +2202,7 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 - Today's Lead Headline: {headline}
 
 ## Live Interactive Terminal & Tools
+- [Compare coverage in English]({site_base}/en/stories/) · [Chinese]({site_base}/stories/): Selected events with links to the original reports.
 - [Chinese Flagship UI]({site_base}/): Full interactive terminal with {feeds_total}-source deduplicated news, Ground News cross-lingual bars, Semafor impact splits, 45-asset live quotes, Market Heatmap, 1-click Daily Poster, PWA install & 08:30 daily calendar reminder.
 - [English Hub]({site_base}/en/): Crawlable English edition hub linking to daily English archives, 45 English asset pages, and live English reader.
 - [English Interactive UI]({site_base}/?lang=en): Full English interface with live market quotes, interactive charts, and Gemini-translated bilingual digests.
@@ -2265,6 +2268,7 @@ def write_seo_static_bundle(
     *,
     site_url: str | None = None,
     arch_dir: Path | None = None,
+    story_urls: list[str] | None = None,
 ) -> dict[str, int]:
     """Generate permanent CN/EN daily archives, 13 topics, 45 CN/EN asset pages, 30 entity timelines, dedicated OG PNGs, /blog/, llms.txt, IndexNow key, SVG widgets, sitemap.xml & robots.txt."""
     site_base = get_site_base_url(site_url)
@@ -2441,8 +2445,16 @@ def write_seo_static_bundle(
         (f"{site_base}/entity/", today_str, "hourly", "0.85"),
         (f"{site_base}/widgets/", today_str, "hourly", "0.75"),
     ]
-    write_builder(app_dir, site_base)
-    extra_urls = [f"{site_base}/builder/", *write_tools(app_dir, site_base), *write_lab(app_dir, site_base)]
+    if story_urls is None:
+        if __package__:
+            from .brief_events import write_event_pages
+        else:
+            from brief_events import write_event_pages
+        story_urls = write_event_pages(app_dir, payload, site_base)
+    for path in story_urls:
+        url_entries.append((f"{site_base}/{path}", today_str, "daily", "0.88"))
+    write_builder(app_dir, site_base, payload)
+    extra_urls = [f"{site_base}/builder/", *write_tools(app_dir, site_base, payload=payload, match_asset=_match_asset_events), *write_lab(app_dir, site_base)]
     for url in extra_urls:
         url_entries.append((url, today_str, "weekly", "0.9"))
     for bu in blog_urls:

@@ -1,4 +1,4 @@
-"""Carry public, dated editions across clean builds using the Git archive branch."""
+"""Carry public daily editions and individual stories across clean builds."""
 
 from __future__ import annotations
 
@@ -10,7 +10,12 @@ import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
 
-from brief_seo import get_site_base_url
+if __package__:
+    from .brief_events import STORY_INDEX, read_story_index, story_assets
+    from .brief_seo import get_site_base_url
+else:
+    from brief_events import STORY_INDEX, read_story_index, story_assets
+    from brief_seo import get_site_base_url
 
 
 INDEX = "daily/_index.json"
@@ -18,8 +23,15 @@ DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
+def _public_path(root: Path, name: str) -> Path:
+    path = root / name
+    if any(p.is_symlink() for p in (path, *path.parents) if p != root and p.is_relative_to(root)):
+        raise ValueError(f"Unexpected archive symlink: {name}")
+    return path
+
+
 def read_index(root: Path) -> dict[str, dict]:
-    entries = json.loads((root / INDEX).read_bytes())
+    entries = json.loads(_public_path(root, INDEX).read_bytes())
     if not isinstance(entries, dict):
         raise ValueError("Daily archive index must be an object")
     for stamp, row in entries.items():
@@ -34,33 +46,42 @@ def edition_paths(stamp: str) -> tuple[str, str, str]:
     return f"daily/{stamp}.html", f"en/daily/{stamp}.html", f"og/daily/{stamp}.png"
 
 
-def validate_editions(root: Path, entries: dict[str, dict]) -> None:
-    for stamp in entries:
-        for name in edition_paths(stamp):
-            path = root / name
-            if any(p.is_symlink() for p in (path, *path.parents) if p != root and p.is_relative_to(root)):
-                raise ValueError(f"Unexpected archive symlink: {name}")
-            with path.open("rb") as file:
-                prefix = file.read(64)
-            if name.endswith(".png") and not prefix.startswith(PNG_MAGIC):
-                raise ValueError(f"{name} is not a PNG")
-            if name.endswith(".html") and not prefix.lstrip().lower().startswith(b"<!doctype html"):
-                raise ValueError(f"{name} is not an edition HTML document")
+def _stories(root: Path) -> dict[str, dict]:
+    manifest = _public_path(root, STORY_INDEX)
+    if not manifest.exists() and any(_public_path(root, name).exists() for name in ("stories", "en/stories")):
+        raise ValueError("Missing story archive index")
+    return read_story_index(root)
+
+
+def _validate_assets(root: Path, files: list[str]) -> None:
+    for name in files:
+        with _public_path(root, name).open("rb") as file:
+            prefix = file.read(64)
+        if name.endswith(".png") and not prefix.startswith(PNG_MAGIC):
+            raise ValueError(f"{name} is not a PNG")
+        if name.endswith(".html") and not prefix.lstrip().lower().startswith(b"<!doctype html"):
+            raise ValueError(f"{name} is not an edition HTML document")
+
+
+def _copy_files(source: Path, destination: Path, files: list[str]) -> None:
+    targets = [_public_path(destination, name) for name in files]
+    for name, target in zip(files, targets):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / name, target)
 
 
 def restore(state: Path, app: Path) -> None:
     """Restore only indexed public assets, without touching the rolling JSON cache."""
     entries = read_index(state)
-    validate_editions(state, entries)
-    files = [INDEX] + [name for stamp in sorted(entries) for name in edition_paths(stamp)]
-    for name in files:
-        target = app / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(state / name, target)
+    stories = _stories(state)
+    files = [name for stamp in sorted(entries) for name in edition_paths(stamp)]
+    files.extend(name for path in stories for name in story_assets(path))
+    _validate_assets(state, files)
+    _copy_files(state, app, files + [INDEX] + ([STORY_INDEX] if stories else []))
 
 
 def save(state: Path, app: Path) -> None:
-    """Check the deploy output and add only new editions to the archive branch."""
+    """Freeze daily editions while allowing edits behind stable story URLs."""
     previous = read_index(state)
     entries = read_index(app)
     if not entries or not all(entries.get(stamp) == row for stamp, row in previous.items()):
@@ -68,21 +89,32 @@ def save(state: Path, app: Path) -> None:
     recent = json.loads((app / "data" / "dates.json").read_bytes())
     if not isinstance(recent, list) or not recent or not all(isinstance(d, str) and d in entries for d in recent):
         raise ValueError("Build did not generate all recent daily editions")
-    validate_editions(app, entries)
+    archived = _stories(state)
+    stories = _stories(app)
+    if not archived.keys() <= stories.keys():
+        raise ValueError("Build dropped previously archived stories")
+    daily_files = [name for stamp in entries for name in edition_paths(stamp)]
+    story_files = [name for path in stories for name in story_assets(path)]
+    _validate_assets(app, daily_files + story_files)
     sitemap = ET.parse(app / "sitemap.xml")
     tag = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
     links = {el.text for el in sitemap.iter(tag)}
     base = get_site_base_url()
     if any(f"{base}/{name}" not in links for stamp in entries for name in edition_paths(stamp)[:2]):
         raise ValueError("Sitemap dropped archived edition URLs")
+    if stories:
+        for prefix in ("", "en/"):
+            if any(f"{base}/{prefix}{path}" not in links for path in ("stories/", *stories)):
+                raise ValueError("Sitemap dropped archived story URLs")
+        _validate_assets(app, ["stories/index.html", "en/stories/index.html"])
     new_dates = sorted(set(entries) - set(previous))
-    for stamp in new_dates:
-        for name in edition_paths(stamp):
-            target = state / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(app / name, target)
+    files = [name for stamp in new_dates for name in edition_paths(stamp)]
     if new_dates:
-        (state / INDEX).write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        files.append(INDEX)
+    if stories:
+        files.extend(story_files)
+        files.append(STORY_INDEX)
+    _copy_files(app, state, files)
 
 
 def main() -> None:

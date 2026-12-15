@@ -111,6 +111,9 @@
   });
 
   for (const link of document.querySelectorAll("a[download]")) {
-    link.addEventListener("click", () => window.sbPulse?.("tool_use", "dedup_download"));
+    link.addEventListener("click", () => {
+      window.sbPulse?.("tool_use", "dedup_download");
+      document.getElementById("labStar").hidden = false;
+    });
   }
 })();
