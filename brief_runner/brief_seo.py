@@ -779,9 +779,9 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
         url = str((ev.get("preferred_en") or {}).get("url") or ev.get("url") or "").strip()
         if title:
             lead_items.append(
-                f'<li style="padding:10px 0;border-bottom:1px solid var(--border);list-style:none;">'
-                f'<a href="{_esc(url or "../?lang=en")}" style="font-weight:600;">{_esc(title)}</a>'
-                f'<div class="meta">{_esc(src)}</div></li>'
+                f'<li style="padding:11px 0;border-bottom:1px solid var(--border);list-style:none;">'
+                f'<a href="{_esc(url or "../?lang=en")}" style="color:var(--text);text-decoration:none;font-weight:700;font-size:15px;line-height:1.45;display:inline-block;">{_esc(title)}</a>'
+                f'<div class="meta" style="margin-top:3px;">{_esc(src)}</div></li>'
             )
     leads_html = "".join(lead_items)
     return f"""<!DOCTYPE html>

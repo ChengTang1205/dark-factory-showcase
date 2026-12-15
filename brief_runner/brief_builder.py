@@ -58,8 +58,8 @@ input[type=checkbox]{width:17px;height:17px;accent-color:#0f4c81;vertical-align:
 #sources{max-height:278px;overflow:auto;border-block:1px solid #d8dee6;padding:10px 0;overflow-wrap:anywhere}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
 .row input{flex:1;min-width:120px}
-textarea,input[type=text],input[type=url],select{display:block;width:100%;margin:5px 0 12px}
-select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23475569' d='M2.5 4.5 6 8l3.5-3.5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+textarea,input[type=text],input[type=url]{display:block;width:100%;margin:5px 0 12px}
+select{display:inline-block;width:100%;height:38px;line-height:1.4;margin:5px 0 12px;overflow-wrap:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background-color:white;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23475569' d='M2.5 4.5 6 8l3.5-3.5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding:0 28px 0 10px}
 textarea{resize:vertical}
 summary{color:#0f4c81;font-weight:600;padding:8px 0}
 details{margin-top:10px}
