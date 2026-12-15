@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from html import escape
+import json
 from pathlib import Path
 from shutil import copyfile
 
@@ -315,6 +316,69 @@ def _links(root: str, path: str) -> str:
     return '<section><h2 data-en="Popular comparisons">热门对比</h2><div class="links">' + "".join(items) + "</div></section>"
 
 
+def _schema_jsonld(
+    base: str,
+    path: str,
+    canonical: str,
+    title: str,
+    caption: str,
+    description: str,
+    preview: str,
+    is_pair: bool,
+    symbols: str,
+    note: str,
+) -> str:
+    crumbs = [
+        {"@type": "ListItem", "position": 1, "name": "信号早报 Signal Brief", "item": f"{base}/"},
+        {"@type": "ListItem", "position": 2, "name": "金融工具 Financial Tools", "item": f"{base}/tools/"},
+    ]
+    if path != "tools":
+        crumbs.append({"@type": "ListItem", "position": 3, "name": title, "item": canonical})
+    graph: list[dict] = [
+        {
+            "@type": "WebApplication",
+            "name": f"{title} | 信号早报 Signal Brief",
+            "alternateName": caption,
+            "url": canonical,
+            "image": f"{base}/{preview}",
+            "description": description,
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Any",
+            "inLanguage": ["zh-CN", "en"],
+            "isAccessibleForFree": True,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        },
+        {"@type": "BreadcrumbList", "itemListElement": crumbs},
+    ]
+    if is_pair:
+        pair_txt = symbols.replace(",", " vs ")
+        graph.append(
+            {
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": f"如何免费对比 {pair_txt} 的历史收益与最大回撤？",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": f"{note} 在页面直接选择 1M–5Y 对比周期并点击「查看交互图表」，即可免登录对比 {pair_txt} 的归一化累计收益曲线与最大回撤，并一键导出高清 PNG 对比图。",
+                        },
+                    },
+                    {
+                        "@type": "Question",
+                        "name": f"How to compare {pair_txt} historical returns and max drawdown for free?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": f"Select any 1M to 5Y time frame on this page and open the interactive chart to compare normalized returns, maximum drawdown, and technical indicators for {pair_txt} with no account required.",
+                        },
+                    },
+                ],
+            }
+        )
+    blob = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{blob}</script>'
+
+
 def write_tools(app_dir: Path, site_base: str) -> list[str]:
     """Publish self-contained static pages under either a domain or a project prefix."""
     base = site_base.rstrip("/")
@@ -371,6 +435,18 @@ def write_tools(app_dir: Path, site_base: str) -> list[str]:
                 <p><span data-en="{escape(en_note)}">{note}</span>{references}</p><p data-en="Each chart starts at the same baseline. Maximum drawdown is the largest decline from a peak to a later low. Longer periods use weekly prices and can miss moves within a week.">图表以区间起始价格为基准。最大回撤表示从区间内某个高点到随后低点的最大跌幅。长周期以周线采样，可能略去周内波动。</p>
                 <p data-en="Prices come from the market data service in each listing’s currency. Returns exclude exchange rate changes, dividend reinvestment and transaction costs.">数据由主站行情服务提供，采用各自报价币种，未计入汇率变化、分红再投资或交易成本。</p>
               </div></section>"""
+        jsonld = _schema_jsonld(
+            base,
+            path,
+            canonical,
+            title,
+            caption,
+            description,
+            preview,
+            is_pair,
+            symbols if is_pair else "NVDA,TSM,AVGO",
+            note if is_pair else description,
+        )
         html = f"""<!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -383,6 +459,7 @@ def write_tools(app_dir: Path, site_base: str) -> list[str]:
 <meta property="og:url" content="{escape(canonical)}">
 <meta property="og:image" content="{escape(base)}/{preview}">
 <meta name="twitter:card" content="summary_large_image">
+{jsonld}
 <link rel="stylesheet" href="{root}tools/tools.css">
 <script defer src="{root}tools/tools.js"></script>
 </head><body>

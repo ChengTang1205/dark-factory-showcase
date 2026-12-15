@@ -18,8 +18,9 @@ BLOG_POSTS: list[dict[str, str]] = [
         "hreflang": "zh-CN",
         "alt_hreflang": "en",
         "date": "2026-12-11",
-        "title": "零成本实战：用 GitHub Actions + Cloudflare Pages / Workers / D1 搭一个 116 源双语财经情报与 MCP 终端",
-        "desc": "不买 VPS、不交月费，如何用 GitHub Actions、Cloudflare Pages、4 个 Workers、D1 数据库和本地 NMT 打造每 30 分钟自动更新的跨语种财经新闻、45 资产 K 线、双人播客与 7 工具 Remote MCP 终端。",
+        "updated": "2026-12-15",
+        "title": "零成本实战：用 GitHub Actions + 免费 Gemini + Cloudflare 搭一个 120 源双语财经情报与 MCP 终端",
+        "desc": "不买 VPS、不交月费，如何用 GitHub Actions、免费 Google AI Studio（Gemini 3.5 Flash-Lite）、Cloudflare Pages、4 个 Workers 与 D1 打造 120 源双语新闻、45 资产 K 线、20 组对比工具、双人播客与 7 工具 Remote MCP 终端。",
         "read_min": "8 分钟阅读",
     },
     {
@@ -29,8 +30,9 @@ BLOG_POSTS: list[dict[str, str]] = [
         "hreflang": "en",
         "alt_hreflang": "zh-CN",
         "date": "2026-12-11",
-        "title": "How I Built a $0 Serverless Bilingual Finance & AI Terminal on Cloudflare Pages, 4 Workers, D1, and Remote MCP",
-        "desc": "A practical engineering breakdown of building a zero-server-cost, 30-minute real-time global finance & AI news terminal with 116 feeds, 45 live tickers + technicals, a daily dual-host AI podcast, first-party D1 analytics, and a 7-tool Remote MCP server.",
+        "updated": "2026-12-15",
+        "title": "How I Built a $0 Serverless Bilingual Finance & AI Terminal on Free Gemini, Cloudflare Pages, 4 Workers, D1, and Remote MCP",
+        "desc": "A practical engineering breakdown of building a true $0/mo real-time global finance & AI news terminal with 120 feeds, free Gemini 3.5 Flash-Lite, 45 live tickers + 20 comparison pages, a daily dual-host AI podcast, first-party D1 analytics, and a 7-tool Remote MCP server.",
         "read_min": "8 min read",
     },
 ]
@@ -44,14 +46,14 @@ def _article_body_zh(site_base: str) -> str:
     return f"""
 <article class="card" style="padding:24px 26px;line-height:1.82;">
   <p>大多数个人开发者在做财经或科技情报站时，很快会遇到同一堵墙：买一台云服务器 + 维护数据库 + 跑定时爬虫 + 接大模型 API + 套行情数据接口，还没来得及有第一个真实用户，每个月先掏出去几十美元和一堆运维精力。</p>
-  <p><strong>信号早报（Signal Brief）</strong>走了一条完全相反的路：<strong>零常驻服务器、纯静态 + 边缘无服务器架构</strong>。整套系统把 116 个全球中英文一手媒体（华尔街见闻、CNBC、BBC、Hacker News、GitHub Trending、SemiAnalysis、Stratechery 等）、45 个全球核心资产实时行情与技术指标、每日双人 AI 音频播客，以及可供 Claude / Cursor 直连的 7 工具公开 Remote MCP，全部塞进了 GitHub Actions 与 Cloudflare 的免费额度里。</p>
-  <p>在线体验：<a href="{_esc(site_base)}/" style="color:var(--accent);font-weight:700;">{_esc(site_base)}/</a> ｜ 开源仓库：<a href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">ChengTang1205/signal-brief (MIT)</a></p>
+  <p><strong>信号早报（Signal Brief）</strong>走了一条完全相反的路：<strong>零常驻服务器、纯静态 + 边缘无服务器架构</strong>。整套系统把 120 个全球中英文一手媒体（华尔街见闻、CNBC、BBC、Hacker News、GitHub Trending、SemiAnalysis、Stratechery、NBA 中文/外网快讯等）、45 个全球核心资产实时行情与 20 组高频标的对比工具、每日双人 AI 音频播客，以及可供 Claude / Cursor 直连的 7 工具公开 Remote MCP，全部塞进了 GitHub Actions、免费 Google AI Studio 与 Cloudflare 的免费额度里。</p>
+  <p>在线体验：<a href="{_esc(site_base)}/" style="color:var(--accent);font-weight:700;">{_esc(site_base)}/</a> ｜ 金融对比工具：<a href="{_esc(site_base)}/tools/" style="color:var(--accent);font-weight:700;">{_esc(site_base)}/tools/</a> ｜ 开源仓库：<a href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">ChengTang1205/signal-brief (MIT)</a></p>
 
   <h2 style="margin-top:26px;">1. 整体架构：把重计算留在 Actions，把低延迟留给边缘节点</h2>
-  <p>整套架构按「冷/热数据分离」拆成 5 个极轻量的组件：</p>
+  <p>整套架构按「冷/热数据分离」拆成 6 个极轻量的组件：</p>
   <ul class="bullets" style="font-size:14.2px;color:var(--text);">
-    <li><strong>GitHub Actions（每 30 分钟离线编校）</strong>：并发抓取 116 个 RSS/Atom/JSON 源，用本地语义与实体锚点去重压缩 ~50% 重复报道，生成 <code>latest.json</code>、13 频道 RSS、双人对话 MP3 + <code>podcast.xml</code>，以及 150+ 个静态 SEO 页面（日刊永久归档、中英双语 45 标的百科、30 个热议实体时间线、<code>llms.txt</code> 与 <code>sitemap.xml</code>）。</li>
-    <li><strong>Cloudflare Pages（静态托管）</strong>：直接托管零框架单文件前端 <code>flagship_index.html</code> 与全部静态归档，全球 CDN 秒开、天然抗突发流量。</li>
+    <li><strong>GitHub Actions（每 30 分钟离线编校）</strong>：并发抓取 120 个 RSS/Atom/JSON 源，用本地语义与实体锚点去重压缩 ~50% 重复报道，生成 55 KB gzip 首屏轻载包 <code>latest-top.json</code> + 完整 <code>latest.json</code>、13 频道 RSS、双人对话 MP3 + <code>podcast.xml</code>，以及 180+ 个静态 SEO 页面（永久 Git 分支日刊归档、中英双语 45 标的百科、20 组 <code>/compare/</code> 对比页、30 个热议实体时间线、<code>llms.txt</code> 与 <code>sitemap.xml</code>）。</li>
+    <li><strong>Cloudflare Pages（静态托管与 PWA）</strong>：直接托管零框架单文件前端 <code>flagship_index.html</code>（支持渐进式首屏加载、PWA 一键固定桌面与 08:30 日历提醒 <code>.ics</code>）与全部静态归档，全球 CDN 秒开、天然抗突发流量。</li>
     <li><strong>Worker #1 <code>signal-brief-quotes</code>（实时行情与技术指标）</strong>：60 秒边缘缓存刷新 45 个核心资产报价、美债 10Y-3M 利差、VIX 与加密情绪；点击任意标的按需计算 <code>1M–MAX</code> 历史走势、<code>MA20/50/200</code>、<code>RSI(14)</code>、<code>MACD</code> 和 52 周分位，并支持全球任意美/港/A 股搜索。</li>
     <li><strong>Worker #2 <code>signal-brief-mcp</code>（7 工具免鉴权 Remote MCP）</strong>：基于 Streamable HTTP JSON-RPC 2.0，通过 Cloudflare <strong>Service Binding</strong> 零网络跳数直连 <code>signal-brief-quotes</code>，已上架官方 MCP Registry 与 Glama（Grade A）。</li>
     <li><strong>Worker #3 <code>signal-brief-subscribe</code> + Cloudflare D1（第一方实时 UV 雷达 &amp; 邮件订阅）</strong>：在边缘对 <code>date + IP + UA + 加密盐值</code> 做 SHA-256 哈希去重，不落盘原始 IP、无 Cookie 弹窗，却能实时看清每天的真实独立访客、回访留存与来源渠道。</li>
@@ -62,8 +64,8 @@ def _article_body_zh(site_base: str) -> str:
   <div class="cal-box" style="margin:14px 0;">
     <div class="cal-row"><strong>GitHub Actions + GitHub Pages</strong> — <strong>$0 / 月</strong>（公开仓库无限分钟数，单次增量构建约 50–80 秒）</div>
     <div class="cal-row"><strong>Cloudflare Pages + 4 个 Workers + D1 + KV</strong> — <strong>$0 / 月</strong>（Free Plan 每日 10 万次 Worker 请求、D1 500 万次读，个人站余量极充裕）</div>
-    <div class="cal-row"><strong>本地 EN→ZH 翻译 + Edge-TTS 双人播客</strong> — <strong>$0 / 月</strong>（缓存 ~79 MB 的 CTranslate2 CPU 模型在 Actions 跑翻译，Edge-TTS 合成双主持人对话）</div>
-    <div class="cal-row"><strong>可选增强项（DeepSeek API）</strong> — <strong>可选</strong>：不配也能完整运行；配了 <code>DEEPSEEK_API_KEY</code> 后，会对前 30 条多源热点补充 Semafor 式「核心影响 ｜ 多源视角对比」与催化日程，按增量缓存实测每天仅几分钱。</div>
+    <div class="cal-row"><strong>免费大模型编校（Google AI Studio <code>gemini-3.5-flash-lite</code>）</strong> — <strong>$0 / 月</strong>（配合 7 天本地增量去重缓存，热更新单次仅需 ~5 次请求；同时兼容 DeepSeek / 任意 OpenAI 接口，并内置本地 Argos CTranslate2 离线兜底）</div>
+    <div class="cal-row"><strong>Edge-TTS 双人播客 + 渐进式首屏</strong> — <strong>$0 / 月</strong>（自动合成每日双主持人 MP3；首屏仅拉取 55 KB gzip 的 <code>latest-top.json</code>，体积下降 83%，后台静默补全 500+ 条完整资讯）</div>
   </div>
 
   <h2 style="margin-top:26px;">3. 踩过的 5 个真实工程坑与解法</h2>
@@ -76,7 +78,7 @@ def _article_body_zh(site_base: str) -> str:
   </ol>
 
   <h2 style="margin-top:26px;">4. 1 行配置接入你的 AI 助手（免费免 Key）</h2>
-  <p>如果你平时用 Claude Desktop、Cursor 或 Cherry Studio，可以直接把实时 116 源财经科技情报和全球任意股票技术指标接进去：</p>
+  <p>如果你平时用 Claude Desktop、Cursor 或 Cherry Studio，可以直接把实时 120 源财经科技情报和全球任意股票技术指标接进去：</p>
   <pre style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;">{{
   "mcpServers": {{
     "signal-brief": {{
@@ -85,7 +87,7 @@ def _article_body_zh(site_base: str) -> str:
   }}
 }}</pre>
 
-  <p style="margin-top:18px;">整套代码已按 MIT 协议开源，欢迎 Fork 部署自己的专属情报站，也欢迎点进 <a href="{_esc(site_base)}/asset/" style="color:var(--accent);">45 标的百科</a>、<a href="{_esc(site_base)}/entity/" style="color:var(--accent);">30 热议实体时间线</a> 或 <a href="{_esc(site_base)}/widgets/" style="color:var(--accent);">实时 SVG 挂件</a> 实际体验。</p>
+  <p style="margin-top:18px;">整套代码已按 MIT 协议开源，欢迎 Fork 部署自己的专属情报站，也欢迎点进 <a href="{_esc(site_base)}/tools/" style="color:var(--accent);">20 组标的对比与金融工具</a>、<a href="{_esc(site_base)}/asset/" style="color:var(--accent);">45 标的百科</a>、<a href="{_esc(site_base)}/entity/" style="color:var(--accent);">30 热议实体时间线</a> 或 <a href="{_esc(site_base)}/widgets/" style="color:var(--accent);">实时 SVG 挂件</a> 实际体验。</p>
 </article>
 """
 
@@ -94,13 +96,13 @@ def _article_body_en(site_base: str) -> str:
     return f"""
 <article class="card" style="padding:24px 26px;line-height:1.82;">
   <p>Most indie financial news aggregators die from infrastructure drag before they ever reach 100 readers: a rented VPS, a managed database, brittle cron scrapers, paid market-data APIs, and constant maintenance.</p>
-  <p><strong>Signal Brief</strong> takes the opposite constraint: <strong>zero always-on servers</strong>. Every 30 minutes, a fully automated serverless pipeline ingests 116 Chinese and English first-hand sources (CNBC, BBC, WSJ, Hacker News, GitHub Trending, SemiAnalysis, Stratechery, WallstreetCN, and more), deduplicates cross-lingual coverage, tracks 45 live global tickers with technical indicators, synthesizes a daily two-host podcast, and exposes a zero-auth 7-tool Remote MCP server — all inside GitHub Actions and Cloudflare's free tier.</p>
-  <p>Live English UI: <a href="{_esc(site_base)}/?lang=en" style="color:var(--accent);font-weight:700;">{_esc(site_base)}/?lang=en</a> &nbsp;|&nbsp; Source Code: <a href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">ChengTang1205/signal-brief (MIT)</a></p>
+  <p><strong>Signal Brief</strong> takes the opposite constraint: <strong>zero always-on servers</strong>. Every 30 minutes, a fully automated serverless pipeline ingests 120 Chinese and English first-hand sources (CNBC, BBC, WSJ, Hacker News, GitHub Trending, SemiAnalysis, Stratechery, WallstreetCN, NBA feeds, and more), deduplicates cross-lingual coverage, tracks 45 live global tickers with technical indicators &amp; 20 comparison pages, synthesizes a daily two-host podcast, and exposes a zero-auth 7-tool Remote MCP server — all inside GitHub Actions, Google AI Studio's free tier, and Cloudflare's free tier.</p>
+  <p>Live English Hub: <a href="{_esc(site_base)}/en/" style="color:var(--accent);font-weight:700;">{_esc(site_base)}/en/</a> &nbsp;|&nbsp; 20 Comparisons &amp; Tools: <a href="{_esc(site_base)}/tools/?lang=en" style="color:var(--accent);font-weight:700;">{_esc(site_base)}/tools/</a> &nbsp;|&nbsp; Source Code: <a href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">ChengTang1205/signal-brief (MIT)</a></p>
 
   <h2 style="margin-top:26px;">1. Architecture: Offline Heavy Lifting + Edge Low-Latency Reads</h2>
   <ul class="bullets" style="font-size:14.2px;color:var(--text);">
-    <li><strong>GitHub Actions (every 30 min)</strong>: Fetches 116 feeds concurrently, runs local semantic + entity-anchor deduplication (~50% noise compression), generates <code>latest.json</code>, 13 vertical RSS feeds, immutable daily dual-host MP3 episodes + <code>podcast.xml</code>, and 150+ static SEO pages (permanent daily archives, bilingual CN/EN 45-asset pages, 30 entity timelines, per-page 1200×630 PNG social cards, <code>llms.txt</code>, and <code>sitemap.xml</code>), then pings <strong>IndexNow</strong> post-deploy.</li>
-    <li><strong>Cloudflare Pages</strong>: Serves the single-file zero-framework frontend and static archive directly from the edge.</li>
+    <li><strong>GitHub Actions (every 30 min)</strong>: Fetches 120 feeds concurrently, runs local semantic + entity-anchor deduplication (~50% noise compression), generates a 55 KB gzip progressive first-paint slice (<code>latest-top.json</code>) + full <code>latest.json</code>, 13 vertical RSS feeds, immutable daily dual-host MP3 episodes + <code>podcast.xml</code>, and 180+ static SEO pages (Git-backed permanent daily archives, bilingual CN/EN 45-asset pages, 20 <code>/compare/</code> pages, 30 entity timelines, per-page 1200×630 PNG social cards, <code>llms.txt</code>, and <code>sitemap.xml</code>), then pings <strong>IndexNow</strong> post-deploy.</li>
+    <li><strong>Cloudflare Pages + Installable PWA</strong>: Serves the single-file zero-framework frontend (with PWA install prompt &amp; 08:30 daily <code>.ics</code> calendar reminder) and static archive directly from the edge.</li>
     <li><strong>Worker #1 — <code>signal-brief-quotes</code></strong>: Refreshes 45 global assets (US/HK/China indices, AI leaders, Treasuries, VIX, commodities, FX, crypto) with 60s edge caching, plus on-demand <code>1M–MAX</code> chart history, <code>MA20/50/200</code>, <code>RSI(14)</code>, <code>MACD</code>, 52-week percentiles, and global stock/ETF search.</li>
     <li><strong>Worker #2 — <code>signal-brief-mcp</code></strong>: Public Streamable HTTP JSON-RPC 2.0 Remote MCP server connected to the quotes worker via Cloudflare <strong>Service Binding</strong> (zero public hops). Listed on the Official MCP Registry and Glama (Grade A).</li>
     <li><strong>Worker #3 — <code>signal-brief-subscribe</code> + Cloudflare D1</strong>: Privacy-first first-party UV analytics using daily salted SHA-256 hashes (no cookies, no raw IP storage) alongside newsletter waitlist storage.</li>
@@ -111,8 +113,8 @@ def _article_body_en(site_base: str) -> str:
   <div class="cal-box" style="margin:14px 0;">
     <div class="cal-row"><strong>GitHub Actions + GitHub Pages</strong> — <strong>$0/mo</strong> (public repo; incremental builds take ~55–80s)</div>
     <div class="cal-row"><strong>Cloudflare Pages + 4 Workers + D1 + KV</strong> — <strong>$0/mo</strong> (Free Plan: 100k Worker req/day, 5M D1 reads/day)</div>
-    <div class="cal-row"><strong>Local EN→ZH NMT + Edge-TTS Podcast</strong> — <strong>$0/mo</strong> (cached ~79 MB CTranslate2 CPU model + dual-host neural TTS)</div>
-    <div class="cal-row"><strong>Optional DeepSeek API key</strong> — <strong>Optional</strong>: the entire stack runs at $0 without it; enabling incremental LLM synthesis adds structured <em>Why It Matters | Viewpoints</em> splits on top multi-source clusters for pennies per day.</div>
+    <div class="cal-row"><strong>Free Bilingual LLM (Google AI Studio <code>gemini-3.5-flash-lite</code>)</strong> — <strong>$0/mo</strong> (7-day incremental cache cuts warm builds to ~5 LLM calls/run; supports DeepSeek/OpenAI-compatible APIs and falls back gracefully to local CTranslate2 NMT offline)</div>
+    <div class="cal-row"><strong>Edge-TTS Podcast + 55 KB Progressive Bootstrap</strong> — <strong>$0/mo</strong> (dual-host neural TTS + 83% lighter initial JSON payload via <code>latest-top.json</code>)</div>
   </div>
 
   <h2 style="margin-top:26px;">3. Five Real Engineering Lessons Along the Way</h2>
@@ -133,7 +135,7 @@ def _article_body_en(site_base: str) -> str:
   }}
 }}</pre>
 
-  <p style="margin-top:18px;">Everything is MIT-licensed. Try the <a href="{_esc(site_base)}/?lang=en" style="color:var(--accent);">live English terminal</a>, browse the <a href="{_esc(site_base)}/en/asset/" style="color:var(--accent);">45 Core Asset pages</a>, or drop a <a href="{_esc(site_base)}/widgets/" style="color:var(--accent);">live auto-updating SVG pulse widget</a> into your README.</p>
+  <p style="margin-top:18px;">Everything is MIT-licensed. Try the <a href="{_esc(site_base)}/en/" style="color:var(--accent);">live English hub</a>, explore <a href="{_esc(site_base)}/tools/?lang=en" style="color:var(--accent);">20 stock/ETF comparisons &amp; calculators</a>, browse the <a href="{_esc(site_base)}/en/asset/" style="color:var(--accent);">45 Core Asset pages</a>, or drop a <a href="{_esc(site_base)}/widgets/" style="color:var(--accent);">live auto-updating SVG pulse widget</a> into your README.</p>
 </article>
 """
 
@@ -163,7 +165,7 @@ def write_blog_pages(app_dir: Path, site_base: str, seo_css: str) -> list[str]:
                 "headline": post["title"],
                 "description": post["desc"],
                 "datePublished": post["date"],
-                "dateModified": post["date"],
+                "dateModified": post.get("updated", post["date"]),
                 "inLanguage": post["lang"],
                 "url": canon,
                 "image": og_img,
@@ -263,7 +265,7 @@ def write_blog_pages(app_dir: Path, site_base: str, seo_css: str) -> list[str]:
   <section class="hero">
     <div class="hero-kicker">SIGNAL BRIEF ENGINEERING BLOG</div>
     <h1>技术博客与零成本架构实战（中英双语）</h1>
-    <div class="meta">拆解 Signal Brief 如何在 $0 服务器成本下稳定运转 116 源财经科技新闻、45 全球资产 K 线、双人播客与 7 工具 Remote MCP。</div>
+    <div class="meta">拆解 Signal Brief 如何在 $0 服务器成本下稳定运转 120 源财经科技新闻、免费 Gemini 编校、45 全球资产 K 线、20 组对比页、双人播客与 7 工具 Remote MCP。</div>
   </section>
   <main>{"".join(cards_html)}</main>
   <footer>

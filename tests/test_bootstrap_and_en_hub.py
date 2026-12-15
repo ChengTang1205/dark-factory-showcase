@@ -73,11 +73,17 @@ class BootstrapAndBilingualSeoTests(unittest.TestCase):
             self.assertIn("Oracle beats revenue estimates", en_index)
             sitemap = (app / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("/en/</loc>", sitemap)
+            llms = (app / "llms.txt").read_text(encoding="utf-8")
+            self.assertIn("/compare/nvda-vs-amd/", llms)
+            self.assertIn("/tools/", llms)
+            self.assertIn("/en/", llms)
 
             write_tools(app, "https://signal-brief-e8i.pages.dev")
             tools_html = (app / "tools" / "index.html").read_text(encoding="utf-8")
             self.assertIn('id="lang-switch"', tools_html)
             self.assertIn('href="?lang=en"', tools_html)
+            self.assertIn('application/ld+json', tools_html)
+            self.assertIn('"BreadcrumbList"', tools_html)
 
     def test_sw_caches_latest_top_and_podcast_avoids_dead_daily_links(self):
         import xml.etree.ElementTree as ET
@@ -142,6 +148,8 @@ class BootstrapAndBilingualSeoTests(unittest.TestCase):
                 html = html_path.read_text(encoding="utf-8")
                 self.assertIn(f"https://signal-brief-e8i.pages.dev/compare/{slug}/", html)
                 self.assertEqual(html.count('href="../../compare/'), 10)
+                self.assertIn('"@type": "FAQPage"', html)
+                self.assertIn('"@type": "WebApplication"', html)
 
 
 if __name__ == "__main__":

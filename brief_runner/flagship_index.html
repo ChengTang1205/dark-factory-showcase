@@ -13,6 +13,48 @@
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" href="./icon.svg" type="image/svg+xml" />
 <link rel="alternate" type="application/rss+xml" title="信号早报精选 RSS" href="./rss-featured.xml" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "信号早报 · Signal Brief",
+      "alternateName": ["Signal Brief", "信号早报"],
+      "url": "__SITE_BASE_URL__/",
+      "inLanguage": ["zh-CN", "en"],
+      "description": "每 30 分钟自动聚合全球 120 个中英文一手信源，跨语种多源交叉验证、45+ 资产实时行情、20 组标的收益对比、双人 AI 播客与 7 工具零鉴权 Remote MCP。",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "__SITE_BASE_URL__/?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@type": "WebApplication",
+      "name": "信号早报 · Signal Brief",
+      "url": "__SITE_BASE_URL__/",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Any",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "image": "__SITE_BASE_URL__/og-cover.png",
+      "sameAs": [
+        "https://github.com/ChengTang1205/signal-brief",
+        "https://glama.ai/mcp/connectors/io.github.ChengTang1205/signal-brief",
+        "https://podcasts.apple.com/hk/podcast/id6845326834"
+      ],
+      "featureList": [
+        "120 curated CN/EN finance, macro, AI, dev & NBA feeds updated every 30 minutes",
+        "45+ live global asset quotes with MA20/50/200, RSI(14), MACD & 52W technicals",
+        "20 stock, ETF & crypto normalized return comparison pages plus DCA & compound calculators",
+        "Daily dual-host AI audio podcast RSS & installable offline-first PWA",
+        "Zero-auth 7-tool Streamable HTTP Remote MCP server"
+      ]
+    }
+  ]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet" />

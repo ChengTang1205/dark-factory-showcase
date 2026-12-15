@@ -24,12 +24,12 @@ from urllib.parse import quote, urlparse
 if __package__:
     from .brief_builder import write_builder
     from .brief_lab import write_lab
-    from .brief_tools import write_tools
+    from .brief_tools import COMPARE as TOOL_COMPARE_PAIRS, write_tools
     from .site_config import service_urls
 else:
     from brief_builder import write_builder
     from brief_lab import write_lab
-    from brief_tools import write_tools
+    from brief_tools import COMPARE as TOOL_COMPARE_PAIRS, write_tools
     from site_config import service_urls
 
 try:
@@ -2174,13 +2174,17 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
     """Generate an llmstxt.org compliant /llms.txt index for AI search engines and agents."""
     date_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
     gen_at = str(payload.get("generated_at") or date_str)
-    feeds_total = int(payload.get("feeds_total") or 116)
+    feeds_total = int(payload.get("feeds_total") or 120)
     dig = payload.get("daily_digest") if isinstance(payload.get("daily_digest"), dict) else {}
     headline = str(dig.get("headline") or "").strip()
 
     asset_lines = "\n".join(
         f"- [{a.get('label')} ({ASSET_EN_MAP.get(str(a.get('symbol') or ''), a.get('symbol'))} · {a.get('symbol')})]({site_base}/asset/{_asset_slug(str(a.get('symbol') or ''))}.html): Live price {_fmt_asset_price(a.get('price'), a.get('decimals', 2))} ({'+' if float(a.get('pct') or 0) >= 0 else ''}{float(a.get('pct') or 0):.2f}%)"
         for a in unique_assets[:20]
+    )
+    compare_lines = "\n".join(
+        f"- [{syms.replace(',', ' vs ')} · {en_label}]({site_base}/compare/{slug}/): {en_desc}"
+        for slug, (syms, _zh_label, _zh_desc, _zh_note, en_label, en_desc, _en_note) in TOOL_COMPARE_PAIRS.items()
     )
     topic_lines = "\n".join(
         f"- [{meta['short']}]({site_base}/topic/{cid}.html): {meta['desc']}"
@@ -2189,15 +2193,19 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 
     return f"""# Signal Brief (信号早报)
 
-> Zero-server-cost, 30-minute real-time bilingual (CN/EN) global finance, macro & AI news terminal, 45-asset live market & technical indicators workbench, daily dual-host AI podcast, and 7-tool zero-auth Remote MCP server.
+> Zero-server-cost, 30-minute real-time bilingual (CN/EN) global finance, macro & AI news terminal, 45-asset live market & technical indicators workbench, 20 stock/ETF comparison pages & calculators, daily dual-host AI podcast, and 7-tool zero-auth Remote MCP server.
 
 - Last Updated: {gen_at} (GMT+8)
-- Sources Tracked: {feeds_total} curated Chinese & English first-hand feeds across 13 verticals
+- Sources Tracked: {feeds_total} curated Chinese & English first-hand feeds across 13 verticals (incl. finance, macro, AI, dev/sec, energy, crypto & NBA)
 - Today's Lead Headline: {headline}
 
-## Live Interactive Terminal
-- [Chinese Flagship UI]({site_base}/): Full interactive terminal with 116-source deduplicated news, Ground News cross-lingual bars, Semafor impact splits, 45-asset live quotes, Market Heatmap, and 1-click Daily Poster.
-- [English Interactive UI]({site_base}/?lang=en): Full English interface with live market quotes, interactive charts, and original English headlines.
+## Live Interactive Terminal & Tools
+- [Chinese Flagship UI]({site_base}/): Full interactive terminal with {feeds_total}-source deduplicated news, Ground News cross-lingual bars, Semafor impact splits, 45-asset live quotes, Market Heatmap, 1-click Daily Poster, PWA install & 08:30 daily calendar reminder.
+- [English Hub]({site_base}/en/): Crawlable English edition hub linking to daily English archives, 45 English asset pages, and live English reader.
+- [English Interactive UI]({site_base}/?lang=en): Full English interface with live market quotes, interactive charts, and Gemini-translated bilingual digests.
+- [Financial Tools, DCA & Compound Calculators]({site_base}/tools/): Free client-side DCA backtester, compound growth calculator, and 20 stock/ETF/crypto return comparison pages.
+- [Custom Feed Builder (Zero Login)]({site_base}/builder/): Build a custom RSS/GitHub Actions briefing bot for Feishu, WeCom, or Telegram in 3 minutes.
+- [Cross-Lingual Deduplication Lab]({site_base}/lab/dedup/): Inspect how Signal Brief clusters multi-source breaking news across Chinese and English feeds.
 - [Direct Ticker Diagnostics Deep-Link]({site_base}/?ticker=NVDA&lang=en): Replace `NVDA` with any global stock, ETF, index, commodity, or crypto ticker (e.g., `0700.HK`, `600519.SS`, `BTC-USD`, `^GSPC`).
 
 ## Public Zero-Auth Remote MCP Server (Streamable HTTP JSON-RPC 2.0)
@@ -2207,7 +2215,8 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 - Tools: `get_top_signals`, `search_signals`, `get_market_and_risk_pulse`, `search_market_ticker`, `get_asset_technicals`, `get_entity_timeline`, `get_catalyst_calendar`
 
 ## Machine-Readable Feeds & Audio Podcast
-- [Live JSON Payload]({site_base}/data/latest.json): Full structured daily events, 45-asset quotes, risk pulse, hot entities & catalyst calendar.
+- [Fast Bootstrap JSON (~55 KB gzip)]({site_base}/data/latest-top.json): Progressive first-paint top-signal slice covering all 13 verticals and 45 quotes.
+- [Live Full JSON Payload]({site_base}/data/latest.json): Full structured daily events, 45-asset quotes, risk pulse, hot entities & catalyst calendar.
 - [Featured High-Signal RSS]({site_base}/rss-featured.xml)
 - [Full Site RSS]({site_base}/rss.xml)
 - [Daily Dual-Host AI Podcast RSS]({site_base}/podcast.xml)
@@ -2223,6 +2232,9 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 - [Weekly Milestone Digest]({site_base}/weekly/)
 - [Engineering Blog ($0 Serverless Architecture)]({site_base}/blog/)
 - [XML Sitemap]({site_base}/sitemap.xml)
+
+## 20 Stock, ETF & Asset Comparison Pages (/compare/)
+{compare_lines}
 
 ## Top Tracked Assets (Sample of 45 Static SEO Pages)
 {asset_lines}
