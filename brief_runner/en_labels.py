@@ -56,6 +56,7 @@ SOURCES = {
     "华人健康网": "Top1Health",
     "ETtoday 运动云": "ETtoday · Sports",
     "中央社运动": "CNA · Sports",
+    "NBA 中文快讯": "NBA China Wire",
     "阮一峰的网络日志": "Ruan Yifeng’s Blog",
 }
 
@@ -88,6 +89,7 @@ ENTITIES = {
     "稳定币": "Stablecoins & Payments",
     "特朗普": "US Policy & Trump Administration",
     "欧盟欧洲": "Europe & ECB",
+    "NBA": "NBA",
     # Additional entities used by brief_enhancers._ENTITY_RULES.
     "亚马逊": "Amazon",
     "英特尔": "Intel",

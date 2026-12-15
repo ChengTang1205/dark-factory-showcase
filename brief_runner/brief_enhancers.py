@@ -1893,6 +1893,7 @@ _ENTITY_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("甲骨文", re.compile(r"\boracle\b|甲骨文", re.I)),
     ("Palantir", re.compile(r"\bpalantir\b", re.I)),
     ("DeepSeek", re.compile(r"deepseek", re.I)),
+    ("NBA", re.compile(r"\bNBA\b|湖人|勇士|凯尔特人|掘金|雷霆|马刺|尼克斯|詹姆斯|库里|约基奇|东契奇|文班亚马", re.I)),
     ("xAI", re.compile(r"(?<![a-z])xai(?![a-z])|\bgrok\b", re.I)),
     ("MiniMax", re.compile(r"minimax|稀宇", re.I)),
     ("AI大模型", re.compile(r"(?<![a-z])llm(?![a-z])|大模型|人工智能|生成式ai|智能体|(?<![a-z])ai\s*agent", re.I)),
