@@ -101,6 +101,18 @@ class EnglishEditionTests(unittest.TestCase):
         self.assertIn("20,000,000,000,000", _prepare("20万亿枚"))
         self.assertEqual(_prepare("12.5%"), "12.5%")
 
+    def test_currency_scales_and_finance_terms_are_preserved(self):
+        self.assertIn("$232 billion", _prepare("全球AI芯片抵押融资达2320亿美元"))
+        self.assertIn("$680 million", _prepare("新一轮融资6.8亿美元"))
+        self.assertIn("$1.5 trillion", _prepare("市值突破1.5万亿美元"))
+        self.assertIn("HK$2.5 billion", _prepare("回购25亿港元"))
+        prepared_call = _prepare("甲骨文电话会：提前交付超级数据中心")
+        self.assertIn("Oracle", prepared_call)
+        self.assertIn("earnings call", prepared_call)
+        prepared_agent = _prepare("豆包手机官宣下线智能体服务")
+        self.assertIn("Doubao phone", prepared_agent)
+        self.assertIn("AI agent", prepared_agent)
+
     def test_robotics_is_a_business_pivot_not_a_person_changing_form(self):
         prepared = _prepare("贾跃亭放弃造车、转战机器人！法拉第未来宣布调整")
         self.assertIn("Jia Yueting", prepared)

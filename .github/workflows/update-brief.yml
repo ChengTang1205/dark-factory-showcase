@@ -22,6 +22,11 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     outputs:
       podcast_sha: ${{ steps.podcast.outputs.sha }}
@@ -31,6 +36,15 @@ jobs:
     steps:
       - name: Checkout showcase site
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out durable public daily archive
+        uses: actions/checkout@v4
+        with:
+          ref: daily-archive
+          path: .daily-archive-state
+          persist-credentials: false
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
@@ -71,12 +85,16 @@ jobs:
           restore-keys: |
             daily-brief-state-
 
+      - name: Restore historical editions (independent of cache)
+        run: python3 brief_runner/daily_archive_state.py restore --state-dir .daily-archive-state --app-dir brief_app
+
       - name: Install lightweight CPU NMT, OpenCC tw2sp & Microsoft Edge-TTS runtime
         run: python3 -m pip install --quiet ctranslate2 sentencepiece opencc-python-reimplemented edge-tts
 
       - name: Build bilingual brief, market ticker, dual-host podcast MP3 & PWA
         env:
           TZ: Asia/Shanghai
+          SIGNAL_BRIEF_FREEZE_DAILY_ARCHIVE: "1"
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}
           PODCAST_ARCHIVE_ORIGIN: ${{ vars.PODCAST_ARCHIVE_ORIGIN || (github.repository == 'ChengTang1205/dark-factory-showcase' && 'https://chengtang1205.github.io/dark-factory-showcase/app') || '' }}
@@ -110,9 +128,23 @@ jobs:
           if stats["missing_headlines"] > max(2, len(data["events"]) // 50):
               raise SystemExit("Too many missing English headlines. Keeping the previous deployment.")
           PY
-          for file in index.html pulse.js qrcode.js sitemap.xml tools/index.html tools/dca-calculator/index.html builder/index.html lab/dedup/signal-brief-dedup.zip; do
+          for file in index.html en/index.html data/latest.json data/latest-top.json pulse.js qrcode.js sitemap.xml tools/index.html tools/dca-calculator/index.html builder/index.html lab/dedup/signal-brief-dedup.zip; do
             test -s "brief_app/$file" || { echo "::error::Missing $file"; exit 1; }
           done
+
+      - name: Validate and retain new public editions before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://signal-brief-e8i.pages.dev' }}
+        run: |
+          python3 brief_runner/daily_archive_state.py save --state-dir .daily-archive-state --app-dir brief_app
+          cd .daily-archive-state
+          git add -- daily en/daily og/daily
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Archive public daily editions"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/daily-archive
+          fi
 
       - name: Optional Real-Time Telegram Multi-Source Breaking Alert (every 30m if configured)
         if: github.event_name != 'push'

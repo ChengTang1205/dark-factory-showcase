@@ -1,0 +1,9 @@
+# Daily archive without a storage subscription
+
+The `daily-archive` branch contains only public output: dated Chinese and English HTML, the matching share image, and `daily/_index.json`. The main-branch deployment workflow restores this state before generation. The first validated edition of each date is kept as a stable snapshot; subsequent runs still update the live terminal and its seven-day JSON window without changing that day's archived URL or rewriting it in Git.
+
+The scheduled deployment job checks the bilingual archive and sitemap, then commits and pushes only if new dates were added. The job uses the built-in `GITHUB_TOKEN` with `contents: write`; the archive checkout does not persist credential configuration. It pushes a normal fast-forward to `daily-archive` only. Keep the archive branch intact and allow this workflow's writes if you apply repository rules. An unavailable archive branch, a failed validation, or a rejected push stops the workflow **before** Cloudflare/GitHub Pages publishing, so the previous deployment stays live.
+
+Before the first production run, seed `daily-archive` with verified already-public editions. At minimum, the branch must have `daily/_index.json`; an empty index is only appropriate when there truly are no pages to retain. Use the same canonical site origin when seeding and publishing. No long-term credential, external storage product, public bucket, or change to the Pages plan is needed. Do not put source feeds, rolling JSON, private data, or secrets on this public branch. A vanished edition can be backfilled only from verified copies, as a complete indexed group of both pages and its image.
+
+To validate a rollout, open a seeded URL in both languages and its share image, then check both URLs in the sitemap after the next successful build. Keep an eye on the repository size and Pages file limit as the archive grows.

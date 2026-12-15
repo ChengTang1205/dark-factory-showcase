@@ -250,7 +250,7 @@ def write_tools(app_dir: Path, site_base: str) -> list[str]:
 <script defer src="{root}tools/tools.js"></script>
 </head><body>
 <header><a class="brand" href="{root}?utm_source=tools" data-en="Signal Brief">信号早报 <b>Signal Brief</b></a>
-<a href="{root}?utm_source=tools" data-en="Latest brief →">最新早报 →</a></header>
+<div class="header-actions"><a class="lang-switch" id="lang-switch" href="?lang=en" data-en="中文">English</a><a href="{root}?utm_source=tools" data-en="Latest brief →">最新早报 →</a></div></header>
 <nav>{nav}</nav>
 <main><h1 data-en="{escape(caption)}">{heading}</h1><p class="intro" data-en="{escape(en_description)}">{description}</p>
 {content}

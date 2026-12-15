@@ -2099,6 +2099,7 @@ function rememberEdition() {
     const previous = JSON.parse(localStorage.getItem(key) || "null");
     if (previous?.ts >= D.generated_ts) return;
     previousItems = previous?.items || null;
+    if (D._partial) return;
     const items = Object.fromEntries(D.events.map(ev => [ev.id, ev.count || 1]));
     localStorage.setItem(key, JSON.stringify({ ts: D.generated_ts, items }));
   } catch {}
@@ -4242,23 +4243,55 @@ function closeAllSheets() {
 
 // Pure Client Canvas 1080px High-DPI Editorial Share Card Generator
 function wrapLines(ctx, text, maxW, maxLines) {
-  const chars = Array.from(String(text || ""));
+  const raw = String(text || "");
+  if (!raw || maxLines <= 0) return [];
+  const paragraphs = raw.split("\n");
   const lines = [];
-  let cur = "";
-  for (const ch of chars) {
-    if (ch === "\n") { lines.push(cur); cur = ""; continue; }
-    const test = cur + ch;
-    if (ctx.measureText(test).width > maxW && cur) {
-      lines.push(cur);
-      cur = ch;
-      if (lines.length >= maxLines) break;
-    } else {
-      cur = test;
+  let truncated = false;
+  for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+    if (lines.length >= maxLines) { truncated = true; break; }
+    // Keep Latin/numeric words intact while allowing CJK characters to wrap naturally.
+    const tokens = paragraphs[pIdx].match(/[A-Za-z0-9$€£¥%.,:;!?'"’”()\/+-]+|\s+|./gu) || [];
+    let cur = "";
+    for (let tIdx = 0; tIdx < tokens.length; tIdx++) {
+      const tok = tokens[tIdx];
+      if (!cur && /^\s+$/.test(tok)) continue;
+      const test = cur + tok;
+      if (ctx.measureText(test).width <= maxW) {
+        cur = test;
+        continue;
+      }
+      if (cur) {
+        lines.push(cur.trimEnd());
+        cur = "";
+        if (lines.length >= maxLines) { truncated = true; break; }
+        if (/^\s+$/.test(tok)) continue;
+      }
+      if (ctx.measureText(tok).width <= maxW) {
+        cur = tok;
+      } else {
+        // Fallback character split only when a single word/URL exceeds maxW.
+        for (const ch of Array.from(tok)) {
+          if (ctx.measureText(cur + ch).width > maxW && cur) {
+            lines.push(cur.trimEnd());
+            cur = ch;
+            if (lines.length >= maxLines) { truncated = true; cur = ""; break; }
+          } else {
+            cur += ch;
+          }
+        }
+        if (truncated) break;
+      }
     }
+    if (truncated) break;
+    if (cur.trimEnd() && lines.length < maxLines) lines.push(cur.trimEnd());
+    else if (cur.trimEnd()) truncated = true;
+    else if (!paragraphs[pIdx] && lines.length < maxLines) lines.push("");
   }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  if (lines.length === maxLines && chars.join("").length > lines.join("").length + 2) {
-    lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+  if (truncated && lines.length) {
+    let last = lines[lines.length - 1].replace(/[\s,.;:!?'"’”]+$/, "");
+    while (last.length > 1 && ctx.measureText(last + "…").width > maxW) last = last.slice(0, -1).trimEnd();
+    lines[lines.length - 1] = last + "…";
   }
   return lines;
 }
@@ -5849,9 +5882,23 @@ document.addEventListener("visibilitychange", () => {
 // Switch the shell before the edition JSON arrives, including on slow connections.
 applyUiLang(uiLang, false);
 
-// Boot + ?event=<id> Deep-Link Auto-Open
-fetch(`${DATA_BASE}/data/latest.json?t=${Math.floor(Date.now() / 60000)}`)
-  .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+// Boot + Progressive Hydration (latest-top.json -> full latest.json) + ?event=<id> Deep-Link Auto-Open
+const _bootQs = new URLSearchParams(location.search);
+const _bootStamp = Math.floor(Date.now() / 60000);
+const _fullUrl = `${DATA_BASE}/data/latest.json?t=${_bootStamp}`;
+const _fastUrl = `${DATA_BASE}/data/latest-top.json?t=${_bootStamp}`;
+const _useFastBoot = !_bootQs.get("event") && !_bootQs.get("q");
+
+function _loadInitialEdition() {
+  if (!_useFastBoot) {
+    return fetch(_fullUrl).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+  }
+  return fetch(_fastUrl)
+    .then(r => r.ok ? r.json() : fetch(_fullUrl).then(r2 => { if (!r2.ok) throw new Error(`HTTP ${r2.status}`); return r2.json(); }))
+    .catch(() => fetch(_fullUrl).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }));
+}
+
+_loadInitialEdition()
   .then(async json => {
     D = json;
     document.getElementById("brandStatus").textContent = `${D.feeds_ok}/${D.feeds_total} ${tx("源", "sources")} · ${D.generated_at}`;
@@ -5861,6 +5908,26 @@ fetch(`${DATA_BASE}/data/latest.json?t=${Math.floor(Date.now() / 60000)}`)
     rememberEdition();
     applyUiLang(uiLang, false);
     setTimeout(() => refreshLiveQuotes(false), 600);
+    if (json._partial) {
+      fetch(_fullUrl)
+        .then(r => r.ok ? r.json() : null)
+        .then(fullJson => {
+          if (!fullJson || !Array.isArray(fullJson.events)) return;
+          if (D && D.date && fullJson.date && D.date !== fullJson.date) return;
+          if (D && D._quotesLiveTime) {
+            fullJson.market_ticker = D.market_ticker;
+            fullJson._quotesLiveTime = D._quotesLiveTime;
+          }
+          D = fullJson;
+          rememberEdition();
+          renderNav();
+          renderReturnBrief();
+          renderWatchPanel();
+          renderSidebar();
+          renderHeroAndFeed();
+        })
+        .catch(() => {});
+    }
     const qsBoot = new URLSearchParams(location.search);
     const evParam = qsBoot.get("event");
     const compareParam = (qsBoot.get("compare") || "").trim();

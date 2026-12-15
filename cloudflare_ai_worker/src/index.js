@@ -43,23 +43,38 @@ function cleanStr(val, maxLen) {
   return String(val ?? "").replace(/\s+/g, " ").trim().slice(0, maxLen);
 }
 
-function buildMessages(payload) {
+export function buildMessages(payload) {
+  const isEn = payload.lang === "en";
   if (payload.mode === "brief") {
-    const sysPrompt =
-      "你是《信号早报》AI 总编辑。请严格基于下面提供的同日/同频道全球高信号新闻清单，跨事件串联主线、提炼多空分化与产业链联动影响，用简体中文输出高密度分析。\n" +
-      "输出要求：\n" +
-      "1. 篇幅控制在 220~380 字，直奔核心判断，禁止寒暄废话；\n" +
-      "2. 用 3~4 个简明分点（用「• 」开头），点明具体涉及的公司/资产/政策与后续风向标；\n" +
-      "3. 严禁编造清单之外的数字或事实；不输出思考过程标签。";
+    const sysPrompt = isEn
+      ? "You are the Editor-in-Chief of Signal Brief. Based strictly on the curated high-signal global news items below, synthesize the main narrative, bullish/bearish divergences, and cross-sector implications in concise, authoritative English.\n" +
+        "Requirements:\n" +
+        "1. Keep the answer to 120-220 words; lead directly with the core takeaway with zero filler;\n" +
+        "2. Use 3-4 crisp bullet points (starting with '• ') highlighting specific companies, assets, policies, and next catalysts to watch;\n" +
+        "3. Never fabricate numbers or facts outside the provided list; do not output reasoning/thinking tags."
+      : "你是《信号早报》AI 总编辑。请严格基于下面提供的同日/同频道全球高信号新闻清单，跨事件串联主线、提炼多空分化与产业链联动影响，用简体中文输出高密度分析。\n" +
+        "输出要求：\n" +
+        "1. 篇幅控制在 220~380 字，直奔核心判断，禁止寒暄废话；\n" +
+        "2. 用 3~4 个简明分点（用「• 」开头），点明具体涉及的公司/资产/政策与后续风向标；\n" +
+        "3. 严禁编造清单之外的数字或事实；不输出思考过程标签。";
 
-    const ctxLines = [
-      `【分析范围】${payload.scope || payload.title || "全站高信号早报"}`,
-      payload.digestSummary ? `【当前总览】${payload.digestSummary}` : "",
-      "【核心新闻清单】",
-      ...payload.contextList.map((line, i) => `${i + 1}. ${line}`),
-      "",
-      `【读者向总编提问】${payload.question}`,
-    ].filter(Boolean);
+    const ctxLines = isEn
+      ? [
+          `[Scope] ${payload.scope || payload.title || "Global High-Signal Briefing"}`,
+          payload.digestSummary ? `[Current Overview] ${payload.digestSummary}` : "",
+          "[Key Stories]",
+          ...payload.contextList.map((line, i) => `${i + 1}. ${line}`),
+          "",
+          `[Reader Question] ${payload.question}`,
+        ].filter(Boolean)
+      : [
+          `【分析范围】${payload.scope || payload.title || "全站高信号早报"}`,
+          payload.digestSummary ? `【当前总览】${payload.digestSummary}` : "",
+          "【核心新闻清单】",
+          ...payload.contextList.map((line, i) => `${i + 1}. ${line}`),
+          "",
+          `【读者向总编提问】${payload.question}`,
+        ].filter(Boolean);
 
     return [
       { role: "system", content: sysPrompt },
@@ -67,23 +82,39 @@ function buildMessages(payload) {
     ];
   }
 
-  const sysPrompt =
-    "你是《信号早报》首席行业与投资分析师。请严格基于提供的新闻事实，用简体中文给出清晰、直接、高密度的深度回答。\n" +
-    "输出要求：\n" +
-    "1. 篇幅控制在 180~320 字，直奔结论，禁止废话寒暄；\n" +
-    "2. 用 3 个简明分点（用「• 」开头）拆解核心逻辑、受益/受损方或后续关键观察指标；\n" +
-    "3. 若新闻未披露具体数字，明确注明“尚待进一步披露”，严禁编造数据；不输出思考过程标签。";
+  const sysPrompt = isEn
+    ? "You are the Chief Industry & Investment Analyst at Signal Brief. Based strictly on the provided reporting, deliver a clear, direct, high-signal analysis in English.\n" +
+      "Requirements:\n" +
+      "1. Keep the answer to 100-180 words; lead directly with your conclusion with zero filler;\n" +
+      "2. Use 3 crisp bullet points (starting with '• ') breaking down the core logic, winners/losers, and key metrics to watch next;\n" +
+      "3. If specific figures are not disclosed in the report, explicitly note 'not yet disclosed' and never fabricate numbers; do not output reasoning/thinking tags."
+    : "你是《信号早报》首席行业与投资分析师。请严格基于提供的新闻事实，用简体中文给出清晰、直接、高密度的深度回答。\n" +
+      "输出要求：\n" +
+      "1. 篇幅控制在 180~320 字，直奔结论，禁止废话寒暄；\n" +
+      "2. 用 3 个简明分点（用「• 」开头）拆解核心逻辑、受益/受损方或后续关键观察指标；\n" +
+      "3. 若新闻未披露具体数字，明确注明“尚待进一步披露”，严禁编造数据；不输出思考过程标签。";
 
-  const ctxLines = [
-    `【标题】${payload.title}`,
-    payload.titleOrig && payload.titleOrig !== payload.title ? `【英文原标题】${payload.titleOrig}` : "",
-    payload.source ? `【来源】${payload.source}` : "",
-    payload.impact ? `【核心影响】${payload.impact}` : "",
-    payload.snippet ? `【摘要】${payload.snippet}` : "",
-    payload.bullets && payload.bullets.length ? `【要点】${payload.bullets.join("；")}` : "",
-    "",
-    `【读者追问】${payload.question}`,
-  ].filter(Boolean);
+  const ctxLines = isEn
+    ? [
+        `[Headline] ${payload.title}`,
+        payload.titleOrig && payload.titleOrig !== payload.title ? `[Original Headline] ${payload.titleOrig}` : "",
+        payload.source ? `[Source] ${payload.source}` : "",
+        payload.impact ? `[Core Impact] ${payload.impact}` : "",
+        payload.snippet ? `[Summary] ${payload.snippet}` : "",
+        payload.bullets && payload.bullets.length ? `[Key Points] ${payload.bullets.join("; ")}` : "",
+        "",
+        `[Reader Question] ${payload.question}`,
+      ].filter(Boolean)
+    : [
+        `【标题】${payload.title}`,
+        payload.titleOrig && payload.titleOrig !== payload.title ? `【英文原标题】${payload.titleOrig}` : "",
+        payload.source ? `【来源】${payload.source}` : "",
+        payload.impact ? `【核心影响】${payload.impact}` : "",
+        payload.snippet ? `【摘要】${payload.snippet}` : "",
+        payload.bullets && payload.bullets.length ? `【要点】${payload.bullets.join("；")}` : "",
+        "",
+        `【读者追问】${payload.question}`,
+      ].filter(Boolean);
 
   return [
     { role: "system", content: sysPrompt },
@@ -145,8 +176,10 @@ export default {
     }
 
     const mode = body.mode === "brief" ? "brief" : "article";
+    const lang = String(body.lang || "").toLowerCase().startsWith("en") ? "en" : "zh";
     const payload = {
       mode,
+      lang,
       eventId: cleanStr(body.eventId, 64),
       scope: cleanStr(body.scope, 80),
       digestSummary: cleanStr(body.digestSummary, 320),
@@ -177,7 +210,7 @@ export default {
     }
 
     // 1. Check KV Cache first (shared across all readers, instant <20ms, bypasses rate limit!)
-    const cacheSeed = `${mode}|${payload.eventId || payload.scope || payload.title}|${payload.question.toLowerCase()}`;
+    const cacheSeed = `${mode}|${payload.lang}|${payload.eventId || payload.scope || payload.title}|${payload.question.toLowerCase()}`;
     const cacheKey = `qa:v1:${(await sha256Hex(cacheSeed)).slice(0, 28)}`;
 
     if (env.QA_CACHE) {
@@ -211,8 +244,12 @@ export default {
         const curCnt = Number((await env.QA_CACHE.get(rlKey)) || "0");
         if (curCnt >= limitPerHour) {
           console.log(JSON.stringify({ event: "rate_limited", count: curCnt }));
+          const rlMsg =
+            payload.lang === "en"
+              ? "Hourly AI Q&A limit reached. Please try again later or open an external AI link below."
+              : "本小时 AI 深度追问次数已达上限，请稍后再试或使用下方外链提问。";
           return new Response(
-            JSON.stringify({ error: "本小时 AI 深度追问次数已达上限，请稍后再试或使用下方外链提问。" }),
+            JSON.stringify({ error: rlMsg }),
             { status: 429, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } }
           );
         }
@@ -270,7 +307,11 @@ export default {
       }
     } catch (err) {
       console.log(JSON.stringify({ event: "upstream_ai_fail", err: String(err) }));
-      return new Response(JSON.stringify({ error: "AI 思考通道暂忙，请稍后重试或使用外链追问。" }), {
+      const failMsg =
+        payload.lang === "en"
+          ? "AI analyst is temporarily busy. Please try again shortly."
+          : "AI 思考通道暂忙，请稍后重试或使用外链追问。";
+      return new Response(JSON.stringify({ error: failMsg }), {
         status: 502,
         headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
       });

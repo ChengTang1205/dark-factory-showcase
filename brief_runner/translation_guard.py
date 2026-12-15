@@ -48,11 +48,32 @@ def _unsafe_comparison(title: str, translated: str) -> bool:
     return value_wins != (chinese["left"].startswith("价值") == translated_wins)
 
 
+_EARNINGS_METRIC_EN = r"(?:revenue|sales|earnings|profit|eps|guidance|estimates?|expectations?|forecasts?|wall street)"
+_EARNINGS_BEAT_EN = re.compile(
+    rf"(?:\b(?:beats?|beating|topped|tops|surpasses?|surpassed|exceeds?|exceeded)\b.*\b{_EARNINGS_METRIC_EN}\b"
+    rf"|\b{_EARNINGS_METRIC_EN}\b.*\b(?:beats?|beating|topped|tops|surpasses?|surpassed|exceeds?|exceeded)\b)",
+    re.I,
+)
+_EARNINGS_NEG_EN = re.compile(r"\b(?:fails?\s+to|failed\s+to|misses?|missed|below|short\s+of|not\s+beat)\b", re.I)
+_EARNINGS_INVERTED_ZH = re.compile(r"被打败|被击败|败给|落败|未达预期|不及预期|低于预期")
+
+
+def _unsafe_earnings_beat(title: str, translated: str) -> bool:
+    """Catch active financial 'beats on revenue/guidance' inverted into passive defeat ('被打败')."""
+    if not title or "?" in title or _EARNINGS_NEG_EN.search(title):
+        return False
+    if not _EARNINGS_BEAT_EN.search(title):
+        return False
+    return bool(_EARNINGS_INVERTED_ZH.search(re.sub(r"\s+", "", translated)))
+
+
 def guard_translation(article: dict) -> None:
     title = article.get("title", "")
     if title in _CORRECTED_TITLES:
         article["title_zh"] = _CORRECTED_TITLES[title]
-    elif article.get("title_zh") and _unsafe_comparison(title, article["title_zh"]):
+    elif article.get("title_zh") and (
+        _unsafe_comparison(title, article["title_zh"]) or _unsafe_earnings_beat(title, article["title_zh"])
+    ):
         # Existing readers fall back to the original when no translation is supplied.
         article["title_zh"] = ""
         if "snippet_zh" in article:

@@ -213,7 +213,25 @@ _CT2_POST_FIXES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"Nvidia首席执行官Jensen Huang|Nvidia CEO\s*Jensen Huang"), "英伟达 CEO 黄仁勋"),
     (re.compile(r"Jensen Huang"), "黄仁勋"),
     (re.compile(r"\bNasdaq\b"), "纳斯达克"),
+    (re.compile(r"^元断电"), "Meta 宕机"),
+    (re.compile(r"^元(?=公司|推出|发布|计划|收购|股价|裁员|AI|将|称|正)"), "Meta "),
+    (re.compile(r"黑色的星期五"), "黑色星期五"),
+    (re.compile(r"\b(iOS|iPadOS|macOS|watchOS|Android|Windows)\s*([0-9][0-9.]*)\s*地物"), r"\1 \2 新特性"),
+    (re.compile(r"[:：]\s*iOS中的新事物"), "：iOS 更新亮点"),
 ]
+
+
+def _log_deepseek_err(stage: str, exc: Exception) -> None:
+    """Log DeepSeek API failures without exposing credentials."""
+    if isinstance(exc, urllib.error.HTTPError):
+        detail = ""
+        try:
+            detail = exc.read().decode("utf-8", errors="ignore").replace("\n", " ").strip()[:180]
+        except Exception:
+            detail = str(exc.reason or "")
+        print(f"[deepseek] {stage} failed: HTTP {exc.code} {detail}")
+    else:
+        print(f"[deepseek] {stage} failed: {type(exc).__name__}: {str(exc)[:180]}")
 
 
 def post_polish_ct2_zh(zh: str) -> str:
@@ -315,7 +333,8 @@ def _deepseek_translate_batch(
                     "m": mood,
                 }
         return out
-    except Exception:
+    except Exception as exc:
+        _log_deepseek_err("translate_batch", exc)
         return {}
 
 
@@ -390,8 +409,8 @@ def _deepseek_cn_impacts_and_digest(
                     ev["impact_zh"] = hit["i"]
                     if hit.get("b"):
                         ev["bullets_zh"] = hit["b"]
-        except Exception:
-            pass
+        except Exception as exc:
+            _log_deepseek_err("cn_impacts", exc)
 
     # Part B: Global 60-second Editor's Digest + All 13 Channel-Specific Briefings (cached together by Top-10 fp)
     all_channels = (
@@ -474,8 +493,8 @@ def _deepseek_cn_impacts_and_digest(
             if dig["summary"]:
                 cache[d_key] = dig
                 return {**dig, "source": "deepseek"}
-        except Exception:
-            pass
+        except Exception as exc:
+            _log_deepseek_err("daily_digest", exc)
 
     # Local translation and cross-language ranking have not run yet.
     return {"source": "rule-fallback"}
@@ -771,8 +790,8 @@ def _enrich_angles_and_calendar(
                     ang = trad_to_simp(str(it.get("a", "")).strip())
                     if ck:
                         cache[ck] = {"a": ang, "ts": now}
-            except Exception:
-                pass
+            except Exception as exc:
+                _log_deepseek_err("angles", exc)
         for ev in ms_candidates:
             hit = cache.get("angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2))))
             if hit and hit.get("a"):
@@ -841,8 +860,8 @@ def _enrich_angles_and_calendar(
             if clean_cal:
                 cache[cal_key] = {"items": clean_cal, "ts": now}
                 return clean_cal
-        except Exception:
-            pass
+        except Exception as exc:
+            _log_deepseek_err("calendar", exc)
 
     # Resolve fallback titles and event IDs after the cross-language merge.
     return []
@@ -2425,6 +2444,32 @@ def _make_podcast_cover_png(path: Path, width: int = 1400, height: int = 1400, f
     path.write_bytes(png)
 
 
+def build_bootstrap_payload(payload: dict, top_n: int = 36, per_cat: int = 3) -> dict:
+    """Create a lightweight initial payload (~10-15% of full latest.json) for instant first paint."""
+    events = payload.get("events") or []
+    selected: list[dict] = []
+    seen_idx: set[int] = set()
+    cat_counts: dict[str, int] = {}
+
+    for idx, ev in enumerate(events):
+        cat = str(ev.get("category") or "")
+        if idx < top_n:
+            selected.append(ev)
+            seen_idx.add(idx)
+            if cat:
+                cat_counts[cat] = cat_counts.get(cat, 0) + 1
+        elif cat and cat_counts.get(cat, 0) < per_cat:
+            selected.append(ev)
+            seen_idx.add(idx)
+            cat_counts[cat] = cat_counts.get(cat, 0) + 1
+
+    lite = dict(payload)
+    lite["events"] = selected
+    lite["feed_status"] = []
+    lite["_partial"] = True
+    return lite
+
+
 def write_pwa_app_bundle(
     app_dir: Path,
     payload: dict,
@@ -2452,6 +2497,9 @@ def write_pwa_app_bundle(
     (data_dir / "dates.json").write_text(json.dumps(dates, ensure_ascii=False), encoding="utf-8")
     (data_dir / "latest.json").write_text(
         json.dumps(payload_with_dates, ensure_ascii=False), encoding="utf-8"
+    )
+    (data_dir / "latest-top.json").write_text(
+        json.dumps(build_bootstrap_payload(payload_with_dates), ensure_ascii=False), encoding="utf-8"
     )
 
     site_base = get_site_base_url()

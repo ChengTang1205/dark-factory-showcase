@@ -30,6 +30,10 @@ _NAMES = {
     "比亚迪": "BYD", "赛诺菲": "Sanofi", "百奥赛图": "Biocytogen", "理想汽车": "Li Auto",
     "科创板": "STAR Market", "特斯拉": "Tesla", "台股": "台湾股市", "港股": "香港股市",
     "高市早苗": "Sanae Takaichi", "华为": "Huawei", "多智能体": "multi-agent",
+    "甲骨文": "Oracle", "电话会": "earnings call", "业绩会": "earnings call", "法说会": "earnings call",
+    "豆包手机": "Doubao phone", "豆包": "Doubao", "智能体": "AI agent", "夜盘": "overnight trading",
+    "限售股": "restricted shares", "解禁": "lock-up expiry", "宁德时代": "CATL", "贵州茅台": "Kweichow Moutai",
+    "拼多多": "PDD Holdings", "阿里巴巴": "Alibaba", "腾讯": "Tencent", "中芯国际": "SMIC", "美团": "Meituan",
 }
 _NAME_PATTERN = re.compile("|".join(map(re.escape, sorted(_NAMES, key=len, reverse=True))))
 
@@ -63,6 +67,27 @@ def _expand_quantity(match):
     return f"{int(value):,}" if value == int(value) else format(value, ",f")
 
 
+def _fmt_decimal(value: Decimal) -> str:
+    text = format(value.normalize(), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _expand_currency(match):
+    value = Decimal(match[1])
+    unit = match[2]
+    symbol = "HK$" if match[3] == "港元" else "$"
+    if unit == "万亿":
+        return f" {symbol}{_fmt_decimal(value)} trillion "
+    if unit == "亿":
+        if value >= 10:
+            return f" {symbol}{_fmt_decimal(value / Decimal(10))} billion "
+        return f" {symbol}{_fmt_decimal(value * Decimal(100))} million "
+    # 万 (ten-thousand)
+    if value >= 100:
+        return f" {symbol}{_fmt_decimal(value / Decimal(100))} million "
+    return f" {symbol}{int(value * 10000):,} "
+
+
 def _prepare(text):
     text = re.sub(r"(?:转战|转型|转向)(?:具身)?机器人(?=[！。，、；。!?]|$)",
                   lambda m: "将业务重心转向" + ("具身" if "具身" in m[0] else "") + "机器人行业", text)
@@ -71,6 +96,8 @@ def _prepare(text):
     text = re.sub(r"^详讯\d*[：:]", "", text)
     text = re.sub(r"^高市(?=启程|首相|赴美|将与|会晤)", "高市早苗", text)
     text = re.sub(r"(?<![一二三四五六七八九十两0-9])半个月", "十五天", text)
+    # Preserve Chinese currency scales (亿/万亿) so 2320亿美元 never degrades to $23.2 billion.
+    text = re.sub(r"(?<![.,\d])(\d{1,12}(?:\.\d+)?)\s*(万亿|亿|万)\s*(美元|港元)", _expand_currency, text)
     # Convert explicit token/share counts before translation to protect decimal scale.
     text = re.sub(r"(?<![.,\d])(\d{1,12}(?:\.\d+)?)\s*(万亿|亿|万)(?=枚|股|辆|台|件|人|份)", _expand_quantity, text)
     text = re.sub(r"冲刺科创板", "计划在科创板上市", text)

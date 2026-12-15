@@ -75,6 +75,38 @@ class TranslationGuardTests(unittest.TestCase):
             self.assertEqual(saved[old_key]["t"], affected["title_zh"])
             self.assertIn("价值股跑赢成长股", saved[other_key]["t"])
 
+    def test_earnings_beat_inversion_rejected_while_misses_preserved(self):
+        inverted = {
+            "title": "Oracle beats on revenue and guidance as cloud revenue surges 80%",
+            "title_zh": "甲骨文在收入和指导上被打败，因为云收入猛增了80%",
+            "snippet_zh": "摘要",
+        }
+        guard_translation(inverted)
+        self.assertEqual(inverted["title_zh"], "")
+        self.assertEqual(inverted["snippet_zh"], "")
+
+        valid_miss = {
+            "title": "Acme misses revenue estimates as demand slows",
+            "title_zh": "Acme 营收不及预期，需求放缓",
+        }
+        guard_translation(valid_miss)
+        self.assertEqual(valid_miss["title_zh"], "Acme 营收不及预期，需求放缓")
+
+        valid_rival = {
+            "title": "Startup beaten by rival in cloud contract bid",
+            "title_zh": "初创公司在云合同竞标中被竞争对手打败",
+        }
+        guard_translation(valid_rival)
+        self.assertEqual(valid_rival["title_zh"], "初创公司在云合同竞标中被竞争对手打败")
+
+    def test_ct2_post_polish_fixes_meta_ios_and_black_friday(self):
+        self.assertEqual(enhancers.post_polish_ct2_zh("元断电干扰了Instagram"), "Meta 宕机干扰了Instagram")
+        self.assertEqual(enhancers.post_polish_ct2_zh("苹果手表SE 3 黑色的星期五定价"), "苹果手表SE 3 黑色星期五定价")
+        self.assertEqual(
+            enhancers.post_polish_ct2_zh("iOS 27.3 地物:iOS中的新事物 27.3"),
+            "iOS 27.3 新特性：iOS 更新亮点 27.3",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

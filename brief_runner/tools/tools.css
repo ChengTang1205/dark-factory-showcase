@@ -20,6 +20,9 @@ a:hover { text-decoration: underline; }
 header, footer, nav, .share { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 header, footer { justify-content: space-between; padding: 20px 0; }
 header { border-bottom: 3px solid var(--ink); }
+.header-actions { display: flex; align-items: center; gap: 14px; }
+.lang-switch { padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--ink); white-space: nowrap; }
+.lang-switch:hover { border-color: var(--brand); color: var(--brand); text-decoration: none; }
 .brand, h1, h2 {
   font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
   font-weight: 800;

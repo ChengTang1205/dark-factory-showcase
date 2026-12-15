@@ -6,6 +6,17 @@ function toolText(zh, en) {
   return toolsEnglish ? en : zh;
 }
 
+function updateLangSwitch() {
+  const toggle = document.getElementById("lang-switch");
+  if (!toggle) return;
+  const url = new URL(location.href);
+  if (toolsEnglish) url.searchParams.delete("lang");
+  else url.searchParams.set("lang", "en");
+  toggle.href = url.pathname + url.search + url.hash;
+  toggle.textContent = toolsEnglish ? "中文" : "English";
+  toggle.setAttribute("aria-label", toolsEnglish ? "切换为中文界面" : "Switch to English");
+}
+
 function applyEnglishTools() {
   document.documentElement.lang = "en";
   for (const node of document.querySelectorAll("[data-en]")) {
@@ -17,6 +28,7 @@ function applyEnglishTools() {
   document.title = document.querySelector("h1").textContent + " | Signal Brief";
   document.querySelector('meta[name="description"]').content = document.querySelector(".intro").textContent;
   for (const link of document.links) {
+    if (link.id === "lang-switch") continue;
     const url = new URL(link.href);
     if (url.origin !== location.origin || link.getAttribute("href").startsWith("#")) continue;
     url.searchParams.set("lang", "en");
@@ -202,6 +214,7 @@ function initBacktest(form, base) {
 
 function initTools() {
   if (toolsEnglish) applyEnglishTools();
+  updateLangSwitch();
   const backtest = document.getElementById("backtest");
   if (backtest && window.SIGNAL_QUOTES_BASE) initBacktest(backtest, window.SIGNAL_QUOTES_BASE);
   const compare = document.getElementById("compare");

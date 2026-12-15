@@ -764,6 +764,79 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
 </html>"""
 
 
+def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
+    """Crawler-friendly English Edition root landing page (/en/index.html) preventing 404 on /en/."""
+    gen_at = str(payload.get("generated_at") or latest_date)
+    feeds_total = int(payload.get("feeds_total") or 116)
+    canon = f"{site_base}/en/"
+    zh_canon = f"{site_base}/"
+    og_img = f"{site_base}/og/daily/{latest_date}.png"
+    evs = payload.get("events") or []
+    lead_items = []
+    for ev in evs[:8]:
+        title = str((ev.get("preferred_en") or {}).get("title") or ev.get("title_en") or ev.get("title") or "").strip()
+        src = str((ev.get("preferred_en") or {}).get("source") or ev.get("source_en") or ev.get("source") or "").strip()
+        url = str((ev.get("preferred_en") or {}).get("url") or ev.get("url") or "").strip()
+        if title:
+            lead_items.append(
+                f'<li style="padding:10px 0;border-bottom:1px solid var(--border);list-style:none;">'
+                f'<a href="{_esc(url or "../?lang=en")}" style="font-weight:600;">{_esc(title)}</a>'
+                f'<div class="meta">{_esc(src)}</div></li>'
+            )
+    leads_html = "".join(lead_items)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Signal Brief — Live English Edition | Global Markets, AI & Finance</title>
+<meta name="description" content="Real-time bilingual global finance, macro and AI news terminal across {feeds_total} curated sources, 45+ live market assets, financial calculators and zero-auth Remote MCP." />
+<link rel="canonical" href="{_esc(canon)}" />
+<link rel="alternate" hreflang="en" href="{_esc(canon)}" />
+<link rel="alternate" hreflang="zh-CN" href="{_esc(zh_canon)}" />
+<link rel="alternate" hreflang="x-default" href="{_esc(zh_canon)}" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Signal Brief — Live English Edition" />
+<meta property="og:description" content="116-source deduplicated global finance & AI briefing, 45+ live tickers, interactive stock compare & Remote MCP." />
+<meta property="og:image" content="{_esc(og_img)}" />
+<meta property="og:url" content="{_esc(canon)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<style>{_SEO_CSS}</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="../?lang=en">⚡ Signal Brief</a>
+    <div class="nav-links">
+      <a class="pill primary" href="../?lang=en">⚡ Open Live English Terminal</a>
+      <a class="pill" href="./daily/{_esc(latest_date)}.html">📰 Today's Edition</a>
+      <a class="pill" href="./asset/">📊 45 Live Assets</a>
+      <a class="pill" href="../tools/?lang=en">🧮 Financial Tools</a>
+      <a class="pill" href="../builder/?lang=en">⚙️ Feed Builder</a>
+      <a class="pill" href="../">中文版</a>
+    </div>
+  </header>
+  <section class="hero">
+    <div class="hero-kicker">⚡ SIGNAL BRIEF · ENGLISH EDITION · {_esc(latest_date)}</div>
+    <h1>Global Markets, AI & Macro Briefing</h1>
+    <div class="meta">Updated {_esc(gen_at)} (GMT+8) · {feeds_total} first-hand CN/EN sources · Cross-lingual deduplication & live market workbench</div>
+    <p style="margin:14px 0 0;"><a class="pill primary" href="../?lang=en">Launch Interactive English Terminal →</a></p>
+  </section>
+  <section style="margin-top:20px;">
+    <h2>Today's Top Stories</h2>
+    <ul style="padding:0;margin:8px 0 0;">{leads_html}</ul>
+  </section>
+  <section style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+    <a class="pill" href="./daily/">📚 English Daily Archive →</a>
+    <a class="pill" href="./asset/">📊 45 Global Asset Pages →</a>
+    <a class="pill" href="../tools/?lang=en">🧮 Stock Compare & Calculators →</a>
+    <a class="pill" href="../lab/dedup/?lang=en">🧪 Deduplication Lab →</a>
+  </section>
+</div>
+</body>
+</html>"""
+
+
 def _render_daily_index(editions: list[dict], site_base: str) -> str:
     canon = f"{site_base}/daily/"
     en_canon = f"{site_base}/en/daily/"
@@ -2223,11 +2296,22 @@ def write_seo_static_bundle(
                 "count": 0,
             }
 
+    # A deployment restores the committed version of each dated issue. Do not
+    # replace it from the mutable seven-day cache (the live homepage still updates).
+    freeze = os.environ.get("SIGNAL_BRIEF_FREEZE_DAILY_ARCHIVE") == "1"
+    frozen_dates = {
+        stamp for stamp in perm_meta
+        if freeze and (daily_dir / f"{stamp}.html").is_file()
+        and (en_daily_dir / f"{stamp}.html").is_file()
+        and (og_daily_dir / f"{stamp}.png").is_file()
+    }
     fresh_dates = sorted(arch_payloads.keys(), reverse=True)
     all_perm_dates = sorted(set(perm_meta.keys()) | set(fresh_dates), reverse=True)
     og_count = 0
 
     for dt in fresh_dates:
+        if dt in frozen_dates:
+            continue
         p = arch_payloads[dt]
         dig = p.get("daily_digest") if isinstance(p.get("daily_digest"), dict) else {}
         evs = p.get("events") or []
@@ -2252,6 +2336,7 @@ def write_seo_static_bundle(
     en_existing_dates = sorted({f.stem for f in en_daily_dir.glob("????-??-??.html")}, reverse=True)
     en_editions_meta = [perm_meta[d] for d in en_existing_dates if d in perm_meta]
     (en_daily_dir / "index.html").write_text(_render_daily_index_en(en_editions_meta, site_base), encoding="utf-8")
+    (app_dir / "en" / "index.html").write_text(_render_en_hub_page(payload, today_str, site_base), encoding="utf-8")
 
     for cat_id in TOPIC_SEO_META:
         (topic_dir / f"{cat_id}.html").write_text(_render_topic_page(cat_id, payload, site_base), encoding="utf-8")
@@ -2334,6 +2419,7 @@ def write_seo_static_bundle(
     # Generate sitemap.xml & robots.txt
     url_entries: list[tuple[str, str, str, str]] = [
         (f"{site_base}/", today_str, "hourly", "1.0"),
+        (f"{site_base}/en/", today_str, "hourly", "0.95"),
         (f"{site_base}/daily/", today_str, "daily", "0.9"),
         (f"{site_base}/en/daily/", today_str, "daily", "0.9"),
         (f"{site_base}/weekly/", today_str, "weekly", "0.9"),
