@@ -2,7 +2,7 @@
   "stories/2026-12-15/ev_art_641d190f57bc/": {
     "zh": "OpenAI推出全新AI功能“Skydive”，支持语音操控电脑",
     "en": "OpenAI rolls out AI that lets users control a computer by talking to it",
-    "count": 17,
+    "count": 16,
     "links": [
       "025a559b3b58a01e2ea75dd3",
       "1c32a3b4431e8507c2ca231f",
@@ -15,12 +15,22 @@
       "8b9cb9dda8d80d5e621e11cd",
       "8e73f5f1c68ab7d70282beb2",
       "be4edfedffc81051cf0aac59",
-      "d1b2e82c44f78c762d36999b",
       "d4be3b1c3af080c8e97f00fb",
       "d508b7de7adced7db5e68157",
       "d88c3d29a5e05e88d867dbad",
       "d9e9025b04c75020d1d60d74",
       "db0dc8bb8f48915592025c28"
+    ]
+  },
+  "stories/2026-12-15/ev_art_cab7dfe08f18/": {
+    "zh": "苹果或于2027年推出智能眼镜及多款iPhone",
+    "en": "In 2027, Apple could launch smart glasses and so many iPhones",
+    "count": 4,
+    "links": [
+      "25f6eb200347b54344e9545e",
+      "7d9bd49f7a3238b9e7215246",
+      "c723ba930564f17ebc18aa88",
+      "fdc009762c8dcfaa9b69f0d9"
     ]
   },
   "stories/2026-12-15/ev_art_fd463f9e3df3/": {
@@ -34,6 +44,27 @@
       "d499c211206ba12a63f6a283"
     ]
   },
+  "stories/2026-12-15/ev_art_c75619e04dbb/": {
+    "zh": "美国 11 月 PPI 环比降 0.1%，内核 PPI 升 0.4% 高于预期",
+    "en": "U.S. November PPI falls 0.1% month-on-month, core PPI rises 0.4% above expectations.",
+    "count": 4,
+    "links": [
+      "33ef9e1961a004979f469ee6",
+      "5276dd25004b87d0dc9a3e03",
+      "66432c4ddb80e88b4d9f2946",
+      "d505a11dad3b272fb5ac1a91"
+    ]
+  },
+  "stories/2026-12-15/ev_art_d916036f61a4/": {
+    "zh": "微软365漏洞让攻击者对100多个品牌进行偷袭并绕过电子邮件认证",
+    "en": "Microsoft 365 Flaw Let Attackers Spoof Over 100 Brands and Bypass Email Authentication",
+    "count": 3,
+    "links": [
+      "4af54235033843365e929e4d",
+      "89f4fff0c56d76b67676dbf4",
+      "bf1601f51e87cd7516f66fde"
+    ]
+  },
   "stories/2026-12-15/ev_art_6f1a3b2861ef/": {
     "zh": "Chainlink 将纽交所实时股票及 ETF 数据接入超 70 条区块链",
     "en": "Chainlink brings real-time NYSE stock and ETF data to 70+ blockchains",
@@ -44,16 +75,6 @@
       "db025ca706b54bdda4fa98aa"
     ]
   },
-  "stories/2026-12-15/ev_art_d916036f61a4/": {
-    "zh": "微软365缺陷让攻击者偷袭100多个品牌并绕过电子邮件认证",
-    "en": "Microsoft 365 Flaw Let Attackers Spoof Over 100 Brands and Bypass Email Authentication",
-    "count": 3,
-    "links": [
-      "4af54235033843365e929e4d",
-      "89f4fff0c56d76b67676dbf4",
-      "bf1601f51e87cd7516f66fde"
-    ]
-  },
   "stories/2026-12-15/ev_art_774c0f74f40e/": {
     "zh": "根据资产负债表，英国石油公司在股票回购中标出约40亿美元",
     "en": "BP flags around $4 billion in share buybacks depending on balance sheet",
@@ -62,19 +83,6 @@
       "2e5a941dbccb1e25d9f9a316",
       "450e7a436c2c67c86499434b",
       "8666d4bfda34aadc999624df"
-    ]
-  },
-  "stories/2026-12-15/ev_art_cab7dfe08f18/": {
-    "zh": "2027年，苹果公司可以推出智能眼镜和这么多iPhone",
-    "en": "In 2027, Apple could launch smart glasses and so many iPhones",
-    "count": 6,
-    "links": [
-      "25f6eb200347b54344e9545e",
-      "7a6668f9acbc46944a34d71a",
-      "7d9bd49f7a3238b9e7215246",
-      "b51abb30b89b27d7dfcf070b",
-      "c723ba930564f17ebc18aa88",
-      "f52386ff908f356362bb593c"
     ]
   },
   "stories/2026-12-15/ev_art_fe082628bf64/": {
