@@ -1,8 +1,8 @@
 {
   "stories/2026-12-16/ev_art_b94e130cc036/": {
-    "zh": "OpenAI推出全新AI功能“Skydive”，支持语音操控电脑",
+    "zh": "OpenAI 推出 Skydive：用语音实时操控电脑、反应速度比之前快 17 倍",
     "en": "OpenAI rolls out AI that lets users control a computer by talking to it",
-    "count": 13,
+    "count": 9,
     "links": [
       "025a559b3b58a01e2ea75dd3",
       "1c32a3b4431e8507c2ca231f",
@@ -11,10 +11,6 @@
       "2b125e23b361a2cc7973924c",
       "825d8fa4774f869ebade7df2",
       "8b9cb9dda8d80d5e621e11cd",
-      "8e73f5f1c68ab7d70282beb2",
-      "be4edfedffc81051cf0aac59",
-      "d1b2e82c44f78c762d36999b",
-      "d4be3b1c3af080c8e97f00fb",
       "d88c3d29a5e05e88d867dbad",
       "db0dc8bb8f48915592025c28"
     ]
@@ -31,26 +27,25 @@
       "ab261a35e31a48be685394a5"
     ]
   },
-  "stories/2026-12-16/ev_art_ad93add609ba/": {
-    "zh": "苹果或于2027年推出智能眼镜及多款iPhone",
-    "en": "In 2027, Apple could launch smart glasses and so many iPhones",
-    "count": 5,
-    "links": [
-      "23fb1bacf30766316fa05ae1",
-      "25f6eb200347b54344e9545e",
-      "7d9bd49f7a3238b9e7215246",
-      "8af42c04e2bf51962e041dec",
-      "c723ba930564f17ebc18aa88"
-    ]
-  },
   "stories/2026-12-16/ev_art_b8bd6ef59ec4/": {
-    "zh": "苹果发布首个 macOS Golden Gate 27.4 开发者测试版",
-    "en": "Apple Releases First macOS Golden Gate 27.4 Beta",
+    "zh": "iOS 27.4 首个开发者测试版在 Safari 中引入全新图片搜索功能",
+    "en": "iOS 27.4 adds new Image Search feature to Safari",
     "count": 3,
     "links": [
       "5bf6c2889053b7f6430ba82c",
-      "711d308b94cb67ac2d44f05a",
-      "b97f5bce91a682b18256d289"
+      "a7371731638010bb2aa8fa51",
+      "b40d5a433fbb2561f26bec84"
+    ]
+  },
+  "stories/2026-12-16/ev_art_ad93add609ba/": {
+    "zh": "苹果或于2027年推出智能眼镜及多款iPhone",
+    "en": "In 2027, Apple could launch smart glasses and so many iPhones",
+    "count": 4,
+    "links": [
+      "23fb1bacf30766316fa05ae1",
+      "7d9bd49f7a3238b9e7215246",
+      "8af42c04e2bf51962e041dec",
+      "c723ba930564f17ebc18aa88"
     ]
   },
   "stories/2026-12-16/ev_art_f12edd0779ab/": {
