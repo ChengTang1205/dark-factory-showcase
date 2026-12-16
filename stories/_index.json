@@ -1,15 +1,15 @@
 {
-  "stories/2026-12-17/ev_art_11378ed0b95c/": {
-    "zh": "谷歌与美FTC达成10亿美元历史性罚款和解，涉嫌未经家长同意向儿童推销Gemini",
-    "en": "Google to Pay Record $1 Billion to Settle Federal Case Over Violating Child Privacy Rule With AI Chatbot",
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "美光与苹果扩大合作！约 85 亿美元锁定美国制内存，股价涨约 6%",
+    "en": "Micron and Apple expand partnership! Roughly $8.5 billion secures U.S.-made memory, shares surge about 6%",
     "count": 6,
     "links": [
-      "112fb67790428ef43d10f240",
-      "31444211a1a419f23133d7db",
-      "4f754e2a41a9af21f566e5c4",
-      "6d3040f5edca691be17819a8",
-      "b51e302908c111dc0870d557",
-      "ea8eb6cc78eee08274dfeaea"
+      "102566ada3bbfab923c78723",
+      "1949a47199cc68601228dc2c",
+      "3b74cbe9f38f2ea0fc618822",
+      "a560ceb6ac63c25df944248b",
+      "d968359100bc77a052108455",
+      "defe450c76f5d32b3ec669ef"
     ]
   },
   "stories/2026-12-17/ev_art_e58345f50a5b/": {
@@ -20,6 +20,37 @@
       "8ec9f7ebf71149c71fc6f85a",
       "af279e174d14e59c4565223e",
       "d1141eb9e46ebb55bbbf6e68"
+    ]
+  },
+  "stories/2026-12-17/ev_art_eefe522f8737/": {
+    "zh": "G20峰会的五大要点：特朗普习近平“形影相伴”",
+    "en": "Five takeaways from the G20 Summit: Trump and Xi Jinping remain inseparable",
+    "count": 2,
+    "links": [
+      "199b3868c794f2533bc2d339",
+      "996e5a59295ba643c7e30f93"
+    ]
+  },
+  "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
+    "zh": "谷歌发布最强网络安全AI模型，48小时发现逾百个零日漏洞，借力Wiz加速商业化",
+    "en": "Google releases its most powerful cybersecurity AI model, discovering over 100 zero-day vulnerabilities in 48 hours, leveraging Wiz to accelerate commercialization",
+    "count": 4,
+    "links": [
+      "0f87c8381f2867e3e46c0979",
+      "3058be78c502eb7b1585ab08",
+      "5d8a5c221a6340ac20dac762",
+      "e180a447de150e3734ab2a24"
+    ]
+  },
+  "stories/2026-12-17/ev_art_11378ed0b95c/": {
+    "zh": "谷歌与美FTC达成10亿美元历史性罚款和解，涉嫌未经家长同意向儿童推销Gemini",
+    "en": "Google to Pay Record $1 Billion to Settle Federal Case Over Violating Child Privacy Rule With AI Chatbot",
+    "count": 4,
+    "links": [
+      "31444211a1a419f23133d7db",
+      "4f754e2a41a9af21f566e5c4",
+      "6d3040f5edca691be17819a8",
+      "ea8eb6cc78eee08274dfeaea"
     ]
   },
   "stories/2026-12-17/ev_art_af740160ddc9/": {
@@ -40,38 +71,6 @@
       "c1c6fc16aaefcdc07127c6d7",
       "c21d9eaa914afc066eab01c6",
       "ef5afe903fe3178076330b6d"
-    ]
-  },
-  "stories/2026-12-17/ev_art_eefe522f8737/": {
-    "zh": "G20峰会的五大要点：特朗普习近平“形影相伴”",
-    "en": "Five takeaways from the G20 Summit: Trump and Xi Jinping remain inseparable",
-    "count": 2,
-    "links": [
-      "199b3868c794f2533bc2d339",
-      "996e5a59295ba643c7e30f93"
-    ]
-  },
-  "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "美光与苹果扩大合作！约 85 亿美元锁定美国制内存，股价涨约 6%",
-    "en": "Micron and Apple expand partnership! Roughly $8.5 billion secures U.S.-made memory, shares surge about 6%",
-    "count": 5,
-    "links": [
-      "102566ada3bbfab923c78723",
-      "1949a47199cc68601228dc2c",
-      "a560ceb6ac63c25df944248b",
-      "d968359100bc77a052108455",
-      "defe450c76f5d32b3ec669ef"
-    ]
-  },
-  "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
-    "zh": "谷歌发布 Gemini Titanium 前沿网络安全模型：Chrome 漏洞发现量达竞品 5 倍，实行定向审查准入",
-    "en": "Gemini Titanium",
-    "count": 4,
-    "links": [
-      "0f87c8381f2867e3e46c0979",
-      "5d8a5c221a6340ac20dac762",
-      "e180a447de150e3734ab2a24",
-      "ebba7d7b1d91adf38a1cb81d"
     ]
   },
   "stories/2026-12-17/ev_art_18426765f674/": {
