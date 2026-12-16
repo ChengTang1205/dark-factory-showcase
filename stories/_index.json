@@ -2,14 +2,16 @@
   "stories/2026-12-17/ev_art_a27cfbe18577/": {
     "zh": "苹果宣布85亿美元交易Micron的内存",
     "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 7,
+    "count": 9,
     "links": [
       "102566ada3bbfab923c78723",
       "1949a47199cc68601228dc2c",
       "1f799485aff43d4969e24734",
       "38de34939a7b6a71992565c9",
+      "6ad1fbac8677ddcdace1530a",
       "a560ceb6ac63c25df944248b",
       "d968359100bc77a052108455",
+      "defe450c76f5d32b3ec669ef",
       "f52dca1c5110814e87f598ab"
     ]
   },
@@ -32,19 +34,32 @@
     "links": [
       "258830f5168955af955289d1",
       "6043eb3673f217d2459262d5",
-      "7bc55e4479a6531da64e6fc7",
       "83b211ce0c278d948bfc8481",
-      "a5d669e0250395b67a12c1ce"
+      "a5d669e0250395b67a12c1ce",
+      "b237564cbbcda994487d4a36"
     ]
   },
   "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
-    "zh": "谷歌推出前沿网络安全模型Gemini Titanium，48小时发现逾百个严重漏洞",
+    "zh": "谷歌发布 Gemini Titanium 前沿网络安全模型：Chrome 漏洞发现量达竞品 5 倍，实行定向审查准入",
     "en": "Gemini Titanium",
-    "count": 3,
+    "count": 5,
     "links": [
       "0f87c8381f2867e3e46c0979",
       "2c9844f6fad90bd6df0b64af",
+      "5d8a5c221a6340ac20dac762",
+      "e180a447de150e3734ab2a24",
       "ebba7d7b1d91adf38a1cb81d"
+    ]
+  },
+  "stories/2026-12-17/ev_art_e58345f50a5b/": {
+    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
+    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
+    "count": 4,
+    "links": [
+      "31179c13fc3380ccf929e93a",
+      "8ec9f7ebf71149c71fc6f85a",
+      "af279e174d14e59c4565223e",
+      "d1141eb9e46ebb55bbbf6e68"
     ]
   },
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
