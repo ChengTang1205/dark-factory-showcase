@@ -2,11 +2,23 @@
   "stories/2026-12-16/ev_art_0552d0034e8f/": {
     "zh": "新华社：特朗普向中方表示美国愿向中国出口更多芯片",
     "en": "Trump tells Xi U.S. is willing to export more chips to China, Xinhua says",
-    "count": 3,
+    "count": 4,
     "links": [
       "258830f5168955af955289d1",
+      "44d6f7bb02c3dc6bc8f3f47f",
       "6043eb3673f217d2459262d5",
       "d7686871a763dcb748f6a994"
+    ]
+  },
+  "stories/2026-12-16/ev_art_f12edd0779ab/": {
+    "zh": "欧易上线ANDD、ANUU、DAMD及NVD的TradFi永续合约",
+    "en": "Coinbase brings stock perps to the US with 57 listings, including JPMorgan, Visa and Tesla",
+    "count": 4,
+    "links": [
+      "32dff7629433028db4d5b898",
+      "3e9e0db278ddd61545718554",
+      "8ef621f199143dce68bcf19a",
+      "ba552f003ee7e723d05a6432"
     ]
   },
   "stories/2026-12-16/ev_art_b94e130cc036/": {
@@ -17,15 +29,6 @@
       "3cbfc543bcf3c4bde6caed48",
       "c1bbe827e2b5c10ab5ca2b01",
       "db0dc8bb8f48915592025c28"
-    ]
-  },
-  "stories/2026-12-16/ev_art_f12edd0779ab/": {
-    "zh": "Coinbase在美推出股票永续合约，首批上线摩根大通、特斯拉等57个标的",
-    "en": "Coinbase brings stock perps to the US with 57 listings, including JPMorgan, Visa and Tesla",
-    "count": 2,
-    "links": [
-      "32dff7629433028db4d5b898",
-      "8ef621f199143dce68bcf19a"
     ]
   },
   "stories/2026-12-16/ev_art_b8bd6ef59ec4/": {
