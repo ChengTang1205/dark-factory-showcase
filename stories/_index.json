@@ -1,38 +1,46 @@
 {
-  "stories/2026-12-16/ev_art_b94e130cc036/": {
-    "zh": "OpenAI 的 Skydive 提供了高速语音控制计算机的使用",
-    "en": "OpenAI’s Skydive offers high-speed voice-controlled computer use",
-    "count": 7,
+  "stories/2026-12-16/ev_art_0552d0034e8f/": {
+    "zh": "传英伟达暂停向中国出口部分AI芯片",
+    "en": "Nvidia reportedly pauses AI chip shipments to China",
+    "count": 5,
     "links": [
-      "025a559b3b58a01e2ea75dd3",
-      "8e73f5f1c68ab7d70282beb2",
-      "a6660699990b70dfdcfffe31",
-      "c1bbe827e2b5c10ab5ca2b01",
-      "d1b2e82c44f78c762d36999b",
-      "d4be3b1c3af080c8e97f00fb",
-      "db0dc8bb8f48915592025c28"
+      "09a929d31e278b0bdbfe71ff",
+      "258830f5168955af955289d1",
+      "3cd2f3eecc1128396d851908",
+      "6043eb3673f217d2459262d5",
+      "ab261a35e31a48be685394a5"
+    ]
+  },
+  "stories/2026-12-16/ev_art_f12edd0779ab/": {
+    "zh": "Coinbase在美国推出股票永续合约，首批上线57个标的",
+    "en": "Coinbase brings stock perps to the US with 57 listings, including JPMorgan, Visa and Tesla",
+    "count": 4,
+    "links": [
+      "21c103f2646320099d438012",
+      "32dff7629433028db4d5b898",
+      "8ef621f199143dce68bcf19a",
+      "fba0b666d6cb794611c18663"
     ]
   },
   "stories/2026-12-16/ev_art_b8bd6ef59ec4/": {
     "zh": "苹果发布 iOS 27.4 Beta 1：Safari、Siri AI 及壁纸迎来更新",
     "en": "Everything new in iOS 27.4 beta 1 so far",
-    "count": 4,
+    "count": 3,
     "links": [
       "6e177386bcea3b44c9892b1d",
       "a53574055ac31d58bfa6a26c",
-      "b40d5a433fbb2561f26bec84",
-      "cb59b3cc5caf2db504f62c3d"
+      "b40d5a433fbb2561f26bec84"
     ]
   },
-  "stories/2026-12-16/ev_art_0552d0034e8f/": {
-    "zh": "传英伟达暂停向中国出口部分AI芯片",
-    "en": "Nvidia reportedly pauses AI chip shipments to China",
+  "stories/2026-12-16/ev_art_b94e130cc036/": {
+    "zh": "这个巧妙的工作让 ChatGPT 的 Skydive 与您的 iPhone 交互",
+    "en": "This clever workaround lets ChatGPT’s Skydive interact with your iPhone",
     "count": 4,
     "links": [
-      "258830f5168955af955289d1",
-      "3cd2f3eecc1128396d851908",
-      "6043eb3673f217d2459262d5",
-      "ab261a35e31a48be685394a5"
+      "3cbfc543bcf3c4bde6caed48",
+      "a6660699990b70dfdcfffe31",
+      "c1bbe827e2b5c10ab5ca2b01",
+      "db0dc8bb8f48915592025c28"
     ]
   },
   "stories/2026-12-16/ev_art_42a8c2066432/": {
@@ -42,16 +50,6 @@
     "links": [
       "23ee196d7203101fe999d485",
       "4af54235033843365e929e4d"
-    ]
-  },
-  "stories/2026-12-16/ev_art_f12edd0779ab/": {
-    "zh": "Coinbase 在美国推出 57 个股票及 ETF 永续期货",
-    "en": "Coinbase Launches 57 Stock and ETF Perpetual Futures in the US",
-    "count": 3,
-    "links": [
-      "32dff7629433028db4d5b898",
-      "e63470a989c1ffbc2f584367",
-      "fba0b666d6cb794611c18663"
     ]
   },
   "stories/2026-12-16/ev_art_ad93add609ba/": {
