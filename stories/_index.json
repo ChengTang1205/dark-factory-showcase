@@ -1,48 +1,27 @@
 {
-  "stories/2026-12-17/ev_art_eefe522f8737/": {
-    "zh": "特朗普闭幕G20峰会：称普京渴望达成协议，泽连斯基则不然",
-    "en": "Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
-    "count": 5,
-    "links": [
-      "199b3868c794f2533bc2d339",
-      "2d0edcaf14777965178f9ba1",
-      "4549d9dbe0324f193c907db4",
-      "5cc0425b973d3e645cc5cbf4",
-      "751a9a2c623a52f97e00f05c"
-    ]
-  },
-  "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
-    "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 5,
-    "links": [
-      "102566ada3bbfab923c78723",
-      "1949a47199cc68601228dc2c",
-      "38de34939a7b6a71992565c9",
-      "a560ceb6ac63c25df944248b",
-      "d968359100bc77a052108455"
-    ]
-  },
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
-    "zh": "Google支付10亿美元与AI聊天员解决联邦违反儿童隐私规则的案件",
-    "en": "Google to Pay Record $1 Billion to Settle Federal Case Over Violating Child Privacy Rule with AI Chatbot",
-    "count": 4,
+    "zh": "谷歌与美FTC达成10亿美元历史性罚款和解，涉嫌未经家长同意向儿童推销Gemini",
+    "en": "Google to Pay Record $1 Billion to Settle Federal Case Over Violating Child Privacy Rule With AI Chatbot",
+    "count": 6,
     "links": [
+      "112fb67790428ef43d10f240",
       "4f754e2a41a9af21f566e5c4",
+      "57de2664890466828c29815e",
       "6d3040f5edca691be17819a8",
       "b51e302908c111dc0870d557",
       "ea8eb6cc78eee08274dfeaea"
     ]
   },
-  "stories/2026-12-17/ev_art_66a053d8e008/": {
-    "zh": "苹果店员工说视觉亲\"感觉就像一个死产品\"",
-    "en": "Apple Store Employees Say Vision Pro 'Feels Like a Dead Product'",
-    "count": 4,
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "美光与苹果扩大合作！约 85 亿美元锁定美国制内存，股价涨约 6%",
+    "en": "Micron and Apple expand partnership! Roughly $8.5 billion secures U.S.-made memory, shares surge about 6%",
+    "count": 5,
     "links": [
-      "24b7e1893beace040eefa151",
-      "87e03fb4ee09091063f0efc1",
-      "c21d9eaa914afc066eab01c6",
-      "ef5afe903fe3178076330b6d"
+      "102566ada3bbfab923c78723",
+      "1949a47199cc68601228dc2c",
+      "a560ceb6ac63c25df944248b",
+      "d968359100bc77a052108455",
+      "defe450c76f5d32b3ec669ef"
     ]
   },
   "stories/2026-12-17/ev_art_e58345f50a5b/": {
@@ -53,6 +32,38 @@
       "8ec9f7ebf71149c71fc6f85a",
       "af279e174d14e59c4565223e",
       "d1141eb9e46ebb55bbbf6e68"
+    ]
+  },
+  "stories/2026-12-17/ev_art_af740160ddc9/": {
+    "zh": "英伟达开源表格语言预测模型 Kumo-Labs TLP",
+    "en": "Nvidia is latest to challenge Jev with its first open weight decision model",
+    "count": 3,
+    "links": [
+      "03297e05c550043b78684c88",
+      "617d08e5e17c02c8c6d450f7",
+      "eecd25eb3c4af6173ab908b2"
+    ]
+  },
+  "stories/2026-12-17/ev_art_66a053d8e008/": {
+    "zh": "Apple Watch，苹果第一个被抵制的 AI 硬件",
+    "en": "Apple Watch, Apple's first boycotted AI hardware",
+    "count": 3,
+    "links": [
+      "c1c6fc16aaefcdc07127c6d7",
+      "c21d9eaa914afc066eab01c6",
+      "ef5afe903fe3178076330b6d"
+    ]
+  },
+  "stories/2026-12-17/ev_art_eefe522f8737/": {
+    "zh": "特朗普闭幕G20峰会：称普京渴望达成协议，泽连斯基则不然",
+    "en": "Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
+    "count": 5,
+    "links": [
+      "199b3868c794f2533bc2d339",
+      "2d0edcaf14777965178f9ba1",
+      "4549d9dbe0324f193c907db4",
+      "5cc0425b973d3e645cc5cbf4",
+      "751a9a2c623a52f97e00f05c"
     ]
   },
   "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
@@ -84,16 +95,6 @@
     "links": [
       "9a621d1cfe524139f36b3a62",
       "acac01659744448a01f8c829"
-    ]
-  },
-  "stories/2026-12-17/ev_art_af740160ddc9/": {
-    "zh": "英伟达开源表格语言预测模型 Kumo-Labs TLP",
-    "en": "Nvidia is latest to challenge Jev with its first open weight decision model",
-    "count": 3,
-    "links": [
-      "03297e05c550043b78684c88",
-      "617d08e5e17c02c8c6d450f7",
-      "eecd25eb3c4af6173ab908b2"
     ]
   },
   "stories/2026-12-17/ev_art_cd760768098e/": {
