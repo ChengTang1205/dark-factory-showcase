@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { timingSafeEqual } from "node:crypto";
 import { runInNewContext } from "node:vm";
+import { RadarBuffer } from "../cloudflare_subscribe_worker/src/radar.js";
 import { handlePulse, handleStatsData, handleStatsPage } from "../cloudflare_subscribe_worker/src/analytics.js";
 
 const origin = "https://brief.test";
@@ -161,8 +162,8 @@ test("private dashboard renders escaped channel labels even when GitHub is unava
   data.star_placements.push({ target: "github_lab_star", seen_uv: 4, seen_click_uv: 1, click_uv: 2, dismiss_uv: 0 });
   const nodes = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m => [m[1], { addEventListener() {} }]));
   runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
-    location: url, URLSearchParams, setInterval() {},
-    document: { getElementById: id => nodes[id] },
+    location: url, URLSearchParams, setTimeout() {}, clearTimeout() {},
+    document: { addEventListener() {}, getElementById: id => nodes[id] },
     fetch: async path => ({ ok: path.startsWith("/stats/data?"), json: async () => data }),
   });
   await new Promise(resolve => setImmediate(resolve));
@@ -362,4 +363,265 @@ test("Star observer skips partial/background views, handles reused anchors, and 
     ["pv", ""], ["star_view", "github_lab_star"], ["star_view", "github_after_use_save"],
     out, ["star_dismiss", "github_after_use_save"],
   ]);
+});
+
+test("dashboard pauses hidden tabs, serializes each range and clearly identifies stale or missing data", async t => {
+  const { env } = fixture(t);
+  const url = new URL(origin + "/stats");
+  const request = new Request(url, { headers: { authorization: "Bearer test-only" } });
+  const html = await (await handleStatsPage(request, env, url)).text();
+  const data = await dashboard(env, "today");
+  const events = {}, timers = new Map(), requests = [];
+  const nodes = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m => [m[1], {
+    addEventListener(name, fn) { events[this.id + ":" + name] = fn; }, id: m[1],
+  }]));
+  const document = {
+    visibilityState: "hidden",
+    getElementById: id => nodes[id],
+    querySelectorAll: () => [],
+    addEventListener(name, fn) { events[name] = fn; },
+  };
+  let timerId = 0;
+  runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
+    location: url, URLSearchParams, document,
+    setTimeout(fn, ms) { timers.set(++timerId, { fn, ms }); return timerId; },
+    clearTimeout(id) { timers.delete(id); },
+    fetch(path) {
+      if (!path.startsWith("/stats/data?")) return Promise.resolve({ ok: false });
+      return new Promise(resolve => requests.push({ path, resolve }));
+    },
+  });
+  const switchTo = range => events["rangeSeg:click"]({ target: { closest: () => ({ dataset: { range } }) } });
+  const visibility = state => { document.visibilityState = state; events.visibilitychange(); };
+  const answer = async (range, body, status = 200) => {
+    const call = requests.shift();
+    assert.equal(call.path, "/stats/data?range=" + range);
+    call.resolve({ ok: status === 200, status, json: async () => body });
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  const scheduled = () => { assert.equal(timers.size, 1); return [...timers.values()][0]; };
+
+  assert.equal(requests.length, 0);
+  visibility("visible");
+  events["refreshBtn:click"]();
+  assert.equal(requests.length, 1);
+  await answer("today", data);
+  assert.equal(scheduled().ms, 60000);
+  visibility("hidden");
+  assert.equal(timers.size, 0);
+  visibility("visible");
+  assert.equal(requests.length, 1);
+  await answer("today", { code: "db_unavailable" }, 503);
+  assert.equal(nodes.report.hidden, false);
+  assert.ok(nodes.metaTime.textContent.includes(data.now_cst));
+  assert.match(nodes.metaTime.textContent, /暂时不可用.*保留上次数据/);
+  assert.equal(scheduled().ms, 120000);
+  scheduled().fn();
+  await answer("today", { code: "db_quota", retry_after_sec: 600 }, 503);
+  assert.match(nodes.metaTime.textContent, /额度/);
+  assert.equal(scheduled().ms, 600000);
+  scheduled().fn();
+  switchTo("7d");
+  assert.equal(nodes.report.hidden, true);
+  switchTo("today");
+  switchTo("7d");
+  assert.equal(requests.length, 2);
+  await answer("today", data);
+  assert.equal(nodes.report.hidden, true);
+  assert.equal(timers.size, 0);
+  await answer("7d", {}, 500);
+  assert.equal(nodes.report.hidden, true);
+  assert.doesNotMatch(nodes.metaTime.textContent, /保留上次数据/);
+  assert.equal(scheduled().ms, 600000);
+  scheduled().fn();
+  const week = await dashboard(env, "7d");
+  await answer("7d", { ...week, stale: true, retry_after_sec: 900 });
+  assert.equal(nodes.report.hidden, false);
+  assert.match(nodes.metaTime.textContent, /缓存数据/);
+  assert.ok(nodes.metaTime.textContent.includes(week.now_cst));
+  assert.equal(scheduled().ms, 900000);
+  scheduled().fn();
+  await answer("7d", { ...week, partial: true, buffered_since_cst: "2026-12-16 15:40" });
+  assert.match(nodes.metaTime.textContent, /临时统计.*15:40/);
+  assert.equal(nodes.kAll.textContent, "—");
+  assert.match(nodes.kUvSub.textContent, /历史恢复/);
+  scheduled().fn();
+  await answer("7d", week);
+  assert.doesNotMatch(nodes.metaTime.textContent, /缓存数据|失败/);
+  assert.equal(scheduled().ms, 300000);
+  scheduled().fn();
+  await answer("7d", {}, 401);
+  assert.equal(nodes.report.hidden, true);
+  assert.equal(timers.size, 0);
+});
+
+test("small-window report matches full SQL and never truncates a busy day", async t => {
+  const { db, env } = fixture(t);
+  const now = Date.now();
+  const day = new Date(now + 28800000).toISOString().slice(0, 10);
+  const insert = db.prepare(`INSERT INTO site_events
+    (ts, day_cst, hour_cst, visitor_hash, client_id, session_id, event_type, target, utm_source)
+    VALUES (?, ?, '08', 'hash', 'reader', 'tab', ?, ?, ?)`);
+  function hit(kind, target = "", source = "", ts = now) {
+    insert.run(ts, day, kind, target, source);
+  }
+  const prepare = env.DB.prepare.bind(env.DB);
+  let statements = 0;
+  env.DB.prepare = sql => { statements++; return prepare(sql); };
+  hit("pv");
+  hit("pv", "", "story_share");
+  hit("star_view", "github_header_star");
+  hit("article_click", "github_header_star");
+  hit("pv", "", "github_readme");
+  hit("engage", "dedup_replay");
+  hit("outbound", "github_template");
+  for (let i = 0; i < 50; i++) hit("engage", "", "", now - 1);
+  const small = await dashboard(env, "today");
+  assert.ok(statements < 15);
+  statements = 0;
+  // Extra old heartbeats from the same reader affect neither UV nor actions.
+  for (let i = 0; i < 1501; i++) hit("engage", "", "", now - 2);
+  const large = await dashboard(env, "today");
+  assert.ok(statements > 15);
+  assert.deepEqual({ ...large, now_cst: "" }, { ...small, now_cst: "" });
+  hit("pv", "", "late_source");
+  const latest = await dashboard(env, "today");
+  assert.equal(latest.summary.pv, 4);
+  assert.ok(latest.session_channels.some(row => row.channel === "utm:late_source"));
+});
+
+function radarFixture(t) {
+  const { env, db } = fixture(t);
+  const sqlite = new DatabaseSync(":memory:");
+  t.after(() => sqlite.close());
+  const kv = new Map();
+  const storage = {
+    sql: { exec(query, ...args) {
+      const rows = sqlite.prepare(query).all(...args);
+      return { toArray: () => rows };
+    } },
+    async get(key) { return structuredClone(kv.get(key)); },
+    async put(key, value) { kv.set(key, structuredClone(value)); },
+    async delete(keys) { for (const k of keys) kv.delete(k); },
+    transactionSync(fn) { fn(); },
+    async setAlarm(at) { this.next = at; },
+  };
+  const state = { blocked: true, lostAck: false, reads: 0 };
+  const { prepare } = env.DB;
+  env.DB.prepare = text => {
+    state.reads++;
+    if (state.blocked) throw new Error("D1_ERROR: Your account has exceeded D1's free tier daily row read limit");
+    return prepare(text);
+  };
+  env.DB.batch = async stmts => {
+    db.exec("BEGIN");
+    try {
+      for (const stmt of stmts) stmt.run();
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+    if (state.lostAck) throw new Error("Reply lost after transaction committed");
+  };
+  const restart = () => { state.object = new RadarBuffer({ storage }, env); };
+  restart();
+  env.RADAR = {
+    idFromName: key => key,
+    get: () => ({ fetch: (...args) => state.object.fetch(new Request(...args)) }),
+  };
+  async function post(wd = false) {
+    const req = new Request(endpoint, { method: "POST",
+      headers: { Origin: origin, "User-Agent": "Mozilla/5.0", "CF-Connecting-IP": "192.0.2.14" },
+      body: JSON.stringify({ event: "pv", cid: "reader", sid: "tab", p: "/path?private=1", wd }),
+    });
+    return (await handlePulse(req, env, {}, new Set([origin]))).status;
+  }
+  return { db, env, storage, state, post, restart, sqlite };
+}
+
+test("quota outage buffers privately and replays across restarts, batches and lost acknowledgments", async t => {
+  const { db, env, storage, state, post, restart, sqlite } = radarFixture(t);
+  const count = () => db.prepare("SELECT COUNT(*) AS n FROM site_events").get().n;
+  const url = new URL(origin + "/stats/data");
+  assert.equal((await handleStatsData(new Request(url), env, url)).status, 401);
+  assert.equal(state.reads, 0);
+  const before = Date.now();
+  assert.equal(await post(), 204);
+  assert.equal(storage.next, (Math.floor(before / 86400000) + 1) * 86400000 + 60000);
+  restart();
+  for (let i = 1; i < 14; i++) assert.equal(await post(), 204);
+  assert.equal(await post(true), 204);
+  assert.equal(state.reads, 1);
+  const rows = sqlite.prepare("SELECT * FROM site_events").all();
+  assert.doesNotMatch(JSON.stringify(rows), /192\.0\.2\.14|Mozilla|private=1|test-only/);
+  for (const range of ["today","7d","14d","30d"]) {
+    const d = await dashboard(env, range);
+    assert.equal(d.partial, true);
+    assert.ok(d.buffered_since_cst);
+    assert.equal(d.summary.pv, 14);
+    assert.equal(d.summary.uv, 1);
+    assert.equal(d.summary.bots_filtered, 1);
+    assert.equal(d.summary.all_time_uv, null);
+    assert.equal(d.realtime.active_subscribers, null);
+  }
+  await state.object.alarm();
+  assert.equal(count(), 0);
+  state.blocked = false;
+  state.lostAck = true;
+  await state.object.alarm();
+  assert.equal(count(), 12);
+  state.lostAck = false;
+  restart();
+  await post();
+  await state.object.alarm();
+  assert.equal(count(), 16);
+  await state.object.alarm();
+  await state.object.alarm();
+  assert.equal(count(), 16);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM site_events").get().n, 0);
+  assert.equal(db.prepare("SELECT pv_count FROM site_visitors").get().pv_count, 15);
+  const full = await dashboard(env, "today");
+  assert.ok(!full.partial);
+  assert.equal(full.summary.pv, 15);
+  const reads = state.reads;
+  restart();
+  await dashboard(env, "today");
+  assert.equal(state.reads, reads);
+  state.blocked = true;
+  assert.equal(await post(), 204);
+  state.blocked = false;
+  await state.object.alarm();
+  await state.object.alarm();
+  assert.equal(count(), 17);
+  assert.equal(db.prepare("SELECT pv_count FROM site_visitors").get().pv_count, 16);
+});
+
+test("outage on the first report schedules recovery, storage failures never masquerade as successful writes", async t => {
+  const { env, storage, post, state } = radarFixture(t);
+  const report = await dashboard(env, "today");
+  assert.equal(report.partial, true);
+  assert.equal(report.summary.pv, 0);
+  assert.ok(storage.next > Date.now());
+  state.blocked = false;
+  await state.object.alarm();
+  assert.equal(await post(), 204);
+  assert.equal((await dashboard(env, "today")).summary.pv, 1);
+  state.blocked = true;
+  delete env.RADAR;
+  assert.equal(await post(), 503);
+});
+
+test("ambiguous first write is checked against the committed event on replay", async t => {
+  const { env, db, state, post, restart } = radarFixture(t);
+  state.blocked = false;
+  state.lostAck = true;
+  assert.equal(await post(), 204);
+  assert.equal((await dashboard(env, "today")).partial, true);
+  state.lostAck = false;
+  restart();
+  await state.object.alarm();
+  await state.object.alarm();
+  assert.equal((await dashboard(env, "today")).summary.pv, 1);
+  assert.equal(db.prepare("SELECT pv_count FROM site_visitors").get().pv_count, 1);
 });

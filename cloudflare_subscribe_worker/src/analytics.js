@@ -76,7 +76,7 @@ export async function verifySecret(provided, expected) {
   return diff === 0;
 }
 
-function getCstParts(ms) {
+export function getCstParts(ms) {
   const shifted = new Date(ms + 8 * 3600 * 1000);
   const iso = shifted.toISOString();
   return {
@@ -216,58 +216,25 @@ export async function handlePulse(request, env, cors, allowedOrigins) {
   const city = sanitizeText(cf.city || "", 48);
   const { os, device, browser } = parseUA(ua);
 
-  let isReturning = 0;
+  const event = {
+    ts: nowMs, day_cst: cst.day, hour_cst: cst.hour, event_type: eventType, target, path,
+    visitor_hash: visitorHash, client_id: clientId, session_id: sessionId, ref_host: refHost,
+    utm_source: utmSource, country, city, device, os, browser, is_bot: isBot,
+  };
   try {
-    if (!isBot && clientId) {
-      const existing = await env.DB.prepare(
-        "SELECT first_day_cst, last_day_cst FROM site_visitors WHERE client_id = ?"
-      )
-        .bind(clientId)
-        .first();
-
-      if (existing) {
-        if (existing.first_day_cst < cst.day) isReturning = 1;
-        if (eventType === "pv") {
-          const dayInc = existing.last_day_cst < cst.day ? 1 : 0;
-          await env.DB.prepare(
-            `UPDATE site_visitors
-             SET last_day_cst = ?, last_ts = ?, visit_days = visit_days + ?, pv_count = pv_count + 1,
-                 last_country = CASE WHEN ? != '' THEN ? ELSE last_country END,
-                 last_city = CASE WHEN ? != '' THEN ? ELSE last_city END,
-                 last_os = ?, last_browser = ?
-             WHERE client_id = ?`
-          )
-            .bind(cst.day, nowMs, dayInc, country, country, city, city, os, browser, clientId)
-            .run();
-        } else {
-          await env.DB.prepare("UPDATE site_visitors SET last_ts = ? WHERE client_id = ?")
-            .bind(nowMs, clientId)
-            .run();
-        }
-      } else if (eventType === "pv") {
-        await env.DB.prepare(
-          `INSERT OR IGNORE INTO site_visitors
-           (client_id, first_day_cst, last_day_cst, last_ts, visit_days, pv_count, last_country, last_city, last_os, last_browser, first_ref)
-           VALUES (?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?)`
-        )
-          .bind(clientId, cst.day, cst.day, nowMs, country, city, os, browser, refHost || utmSource)
-          .run();
-      }
+    if (env.RADAR) {
+      const reply = await radar(env).fetch("https://radar.internal/event", {
+        method: "POST", body: JSON.stringify(event),
+      });
+      if (!reply.ok) throw new Error("Analytics unavailable");
+    } else {
+      const statements = eventStatements(env.DB, event);
+      if (env.DB.batch) await env.DB.batch(statements);
+      else for (const stmt of statements) await stmt.run();
     }
-
-    await env.DB.prepare(
-      `INSERT INTO site_events
-       (ts, day_cst, hour_cst, event_type, target, path, visitor_hash, client_id, session_id,
-        ref_host, utm_source, country, city, device, os, browser, is_returning, is_bot)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-      .bind(
-        nowMs, cst.day, cst.hour, eventType, target, path, visitorHash, clientId, sessionId,
-        refHost, utmSource, country, city, device, os, browser, isReturning, isBot
-      )
-      .run();
-  } catch (err) {
-    console.log(JSON.stringify({ event: "pulse_db_err", err: String(err) }));
+  } catch {
+    console.warn("pulse_storage_unavailable");
+    return new Response(null, { status: 503, headers: { ...cors, "Retry-After": "60" } });
   }
 
   return new Response(null, { status: 204, headers: {
@@ -276,10 +243,51 @@ export async function handlePulse(request, env, cors, allowedOrigins) {
   } });
 }
 
+function radar(env) {
+  return env.RADAR.get(env.RADAR.idFromName("analytics-v1"));
+}
+
+// Only normalized fields cross the private binding. Replay uses the original
+// clock, fingerprint and campaign fields, never the IP, UA or admin token.
+export const eventFields = [
+  "ts", "day_cst", "hour_cst", "event_type", "target", "path", "visitor_hash", "client_id",
+  "session_id", "ref_host", "utm_source", "country", "city", "device", "os", "browser", "is_bot",
+];
+
+export function eventStatements(db, e) {
+  const statements = [];
+  const known = !e.is_bot && e.client_id;
+  if (known && e.event_type === "pv") {
+    statements.push(db.prepare(`INSERT INTO site_visitors
+      (client_id, first_day_cst, last_day_cst, last_ts, last_country, last_city, last_os, last_browser, first_ref)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(client_id) DO UPDATE SET
+        visit_days = visit_days + (excluded.last_day_cst > last_day_cst),
+        last_day_cst = max(last_day_cst, excluded.last_day_cst),
+        last_ts = max(last_ts, excluded.last_ts), pv_count = pv_count + 1,
+        last_country = coalesce(nullif(excluded.last_country,''),last_country),
+        last_city = coalesce(nullif(excluded.last_city,''),last_city),
+        last_os = excluded.last_os, last_browser = excluded.last_browser`)
+      .bind(e.client_id, e.day_cst, e.day_cst, e.ts, e.country, e.city, e.os, e.browser, e.ref_host || e.utm_source));
+  } else if (known) {
+    statements.push(db.prepare("UPDATE site_visitors SET last_ts = max(last_ts, ?) WHERE client_id = ?")
+      .bind(e.ts, e.client_id));
+  }
+  statements.push(db.prepare(`INSERT INTO site_events (${eventFields.join(",")},is_returning)
+    VALUES (${eventFields.map(() => "?").join(",")},
+      EXISTS(SELECT 1 FROM site_visitors WHERE client_id = ? AND first_day_cst < ?))`)
+    .bind(...eventFields.map(k => e[k]), known || null, e.day_cst));
+  return statements;
+}
+
+export function quotaError(err) {
+  return /daily.*(?:limit|quota)|exceeded.*row|free tier/i.test(String(err));
+}
+
 // Older deployments used the 'e' compatibility field from pulse.js. Recover
 // known targets at query time without rewriting historical telemetry.
 const VISITOR = "COALESCE(NULLIF(client_id, ''), visitor_hash)";
-const ACTIVITY = `activity AS (
+const activitySql = (extra = "", limit = "") => `activity AS (
   SELECT id, ts, day_cst, ${VISITOR} AS visitor, session_id, visitor_hash, path, target, utm_source,
     CASE
       WHEN event_type = 'article_click' AND target GLOB 'github_*' THEN 'outbound'
@@ -296,9 +304,10 @@ const ACTIVITY = `activity AS (
       WHEN utm_source NOT IN ('','tools','tools_compare','compare_news','brief') AND utm_source NOT GLOB 'internal_*'
         THEN 'utm:' || utm_source
       WHEN ref_host != '' THEN ref_host
-    END AS source
-  FROM site_events WHERE day_cst >= ? AND is_bot = 0
+    END AS source${extra}
+  FROM site_events WHERE day_cst >= ? AND is_bot = 0${limit}
 )`;
+const ACTIVITY = activitySql();
 // These are independent visitor counts, not funnel stages. Only constant SQL
 // fragments live here. Never interpolate query parameters or beacon values.
 const ACTIVE = "kind NOT IN ('pv','engage','star_view','star_dismiss')";
@@ -412,6 +421,162 @@ const STAR_SQL = `WITH ${VISITS},
   )
   GROUP BY target ORDER BY seen_uv DESC, click_uv DESC, target`;
 
+// For a small reporting window, fetch normalized events once instead of
+// scanning site_events separately for each chart. The extra row is a sentinel:
+// larger windows still use the full SQL aggregates below, never a sample.
+const WINDOW_LIMIT = 1500;
+const ruleNames = Object.keys(UV_RULES);
+const flag = Object.fromEntries(ruleNames.map((name, i) => [name, 2 ** i]));
+const WINDOW_SQL = `WITH ${activitySql(", hour_cst, ref_host, country, city, device, os, browser", " LIMIT " + (WINDOW_LIMIT + 1))}
+  SELECT *, (${ACTIVE}) AS acted,
+    ${ruleNames.map(name => `((${UV_RULES[name]}) * ${flag[name]})`).join(" | ")} AS flags
+  FROM activity`;
+
+async function smallWindow(db, startDay, hourly) {
+  const { results } = await db.prepare(WINDOW_SQL).bind(startDay).all();
+  if (results.length > WINDOW_LIMIT) return null;
+  results.sort((a, b) => a.ts - b.ts || a.id - b.id);
+  const summary = { pv: 0, actions: 0 };
+  const first = new Map(), tabs = new Map(), visits = [];
+  const channels = new Map(), sessions = new Map(), stars = new Map();
+  const github = new Map(), shares = new Map(), trend = new Map(), refs = new Map();
+  const geo = new Map(), device = new Map(), os = new Map(), browser = new Map();
+  const features = new Map(), targets = new Map(), paths = new Map();
+
+  function group(map, key, initial) {
+    if (!map.has(key)) map.set(key, initial);
+    return map.get(key);
+  }
+  function distinct(row, key, visitor) {
+    (row[key] ??= new Set()).add(visitor);
+  }
+  function hit(map, key, fields, visitor, column, amount = 1) {
+    const row = group(map, key, fields);
+    distinct(row, "uv", visitor);
+    if (column) row[column] = (row[column] || 0) + amount;
+  }
+  for (const e of results) {
+    const { visitor, kind, target, source, flags } = e;
+    const pv = Number(kind === "pv");
+    const arrival = pv && source !== null;
+    distinct(summary, "uv", visitor);
+    distinct(summary, "ip_ua_uv", e.visitor_hash);
+    summary.pv += pv;
+    summary.actions += e.acted;
+    for (const name of ruleNames) if (flags & flag[name]) distinct(summary, name, visitor);
+
+    // First attributable PV supersedes earlier direct traffic and its actions.
+    let reader = first.get(visitor);
+    if (pv && (!reader || (arrival && reader.source === null))) {
+      first.set(visitor, reader = { source, pv: 0, days: new Set(), flags: 0, acted: 0 });
+    }
+    if (reader) {
+      if (pv) reader.days.add(e.day_cst);
+      reader.pv += pv;
+      reader.flags |= flags;
+      reader.acted |= e.acted;
+    }
+
+    // Reset exposure history on each externally attributed arrival in a tab.
+    let visit;
+    if (e.session_id) {
+      const tab = JSON.stringify([visitor, e.session_id]);
+      visit = tabs.get(tab);
+      if (!visit || arrival) {
+        visit = { visitor, source: arrival ? source : null, flags: 0, seen: new Set() };
+        tabs.set(tab, visit);
+        visits.push(visit);
+      }
+      visit.pv ||= pv;
+      visit.flags |= flags;
+      if (kind === "star_view") visit.seen.add(target);
+    }
+    if (Object.hasOwn(STAR_LABELS, target) && (kind === "star_view" || kind === "star_dismiss" || kind === "outbound")) {
+      const action = kind === "outbound" ? "click_uv" : kind === "star_view" ? "seen_uv" : "dismiss_uv";
+      const clicked = kind === "outbound" && visit?.seen.has(target);
+      if (clicked) visit.clicked = true;
+      for (const placement of [target, null]) {
+        const row = group(stars, placement, { target: placement });
+        distinct(row, action, visitor);
+        if (clicked) distinct(row, "seen_click_uv", visitor);
+      }
+    }
+    if (flags & flag.github_uv) hit(github, target, { target }, visitor, "cnt");
+    if (flags & flag.share_uv) hit(shares, e.utm_source, { source: e.utm_source }, visitor, "pv");
+    if (pv) {
+      const ref = e.utm_source ? "utm:" + e.utm_source : e.ref_host || "直接访问 / 书签";
+      hit(refs, ref, { source: ref }, visitor, "pv");
+      hit(paths, e.path, { path: e.path }, visitor, "pv");
+    }
+    if (!hourly || e.day_cst === startDay) {
+      const bucket = hourly ? e.hour_cst : e.day_cst;
+      hit(trend, bucket, { bucket }, visitor, "pv", pv);
+    }
+    hit(geo, JSON.stringify([e.country, e.city]), { country: e.country || "未知", city: e.city }, visitor, "pv", pv);
+    hit(device, e.device, { name: e.device }, visitor);
+    hit(os, e.os, { name: e.os }, visitor);
+    hit(browser, e.browser, { name: e.browser }, visitor);
+    if (e.acted) {
+      hit(features, kind, { name: kind }, visitor, "cnt");
+      if (target && kind !== "search_ticker") {
+        hit(targets, JSON.stringify([kind, target]), { event_type: kind, target }, visitor, "cnt");
+      }
+    }
+  }
+
+  for (const r of first.values()) {
+    const row = group(channels, r.source, { channel: r.source ?? "直接访问 / 未知", uv: 0, pv: 0,
+      action_uv: 0, github_uv: 0, star_uv: 0, template_uv: 0, download_uv: 0, repeat_uv: 0 });
+    row.uv++;
+    row.pv += r.pv;
+    row.action_uv += r.acted;
+    row.repeat_uv += Number(r.days.size >= 2);
+    for (const k of ["github_uv", "star_uv", "template_uv", "download_uv"]) row[k] += Number(!!(r.flags & flag[k]));
+  }
+  for (const v of visits) {
+    if (!v.pv) continue;
+    const row = group(sessions, v.source, { channel: v.source ?? "直接访问 / 未知", visits: 0 });
+    row.visits++;
+    distinct(row, "uv", v.visitor);
+    for (const k of ["lab_uv", "star_seen_uv", "github_uv", "template_uv"]) {
+      if (v.flags & flag[k]) distinct(row, k, v.visitor);
+    }
+    if (v.clicked) distinct(row, "seen_click_uv", v.visitor);
+  }
+
+  function counts(row) {
+    for (const key in row) if (row[key] instanceof Set) row[key] = row[key].size;
+    return row;
+  }
+  function list(map, order, limit, defaults) {
+    const rows = Array.from(map.values(), r => defaults ? { ...defaults, ...counts(r) } : counts(r));
+    if (order) rows.sort(order);
+    return { results: rows.slice(0, limit) };
+  }
+  const cmp = (a, b) => a === b ? 0 : a === null || (b !== null && a < b) ? -1 : 1;
+  const byViews = (a, b) => b.uv - a.uv || b.pv - a.pv;
+  const byDevice = (a, b) => b.uv - a.uv || cmp(b.name, a.name);
+  return {
+    summary: counts(summary),
+    channels: list(channels, (a, b) => byViews(a, b) || cmp(a.channel, b.channel), 20),
+    sessions: list(sessions, (a, b) => b.uv - a.uv || b.visits - a.visits || cmp(a.channel, b.channel), 30,
+      { lab_uv: 0, star_seen_uv: 0, seen_click_uv: 0, github_uv: 0, template_uv: 0 }),
+    stars: list(stars, (a, b) => b.seen_uv - a.seen_uv || b.click_uv - a.click_uv || cmp(a.target, b.target), undefined,
+      { seen_uv: 0, dismiss_uv: 0, click_uv: 0, seen_click_uv: 0 }),
+    github: list(github, (a, b) => b.uv - a.uv || b.cnt - a.cnt || cmp(a.target, b.target), 24),
+    shares: list(shares, (a, b) => byViews(a, b) || cmp(a.source, b.source), 12),
+    trend: list(trend),
+    refs: list(refs, (a, b) => byViews(a, b) || cmp(a.source, b.source), 12),
+    geo: list(geo, (a, b) => byViews(a, b) || cmp(b.country === "未知" ? "" : b.country, a.country === "未知" ? "" : a.country) || cmp(b.city, a.city), 12),
+    device: list(device, byDevice), os: list(os, byDevice, 8), browser: list(browser, byDevice, 8),
+    features: list(features, (a, b) => b.cnt - a.cnt || cmp(b.name, a.name)),
+    targets: list(targets, (a, b) => b.cnt - a.cnt || cmp(a.event_type, b.event_type) || cmp(a.target, b.target), 12),
+    paths: list(paths, (a, b) => b.pv - a.pv || cmp(b.path, a.path), 10),
+  };
+}
+
+const RANGES = { today: 1, "7d": 7, "14d": 14, "30d": 30 };
+
 export async function handleStatsData(request, env, url) {
   const key = extractAdminKey(request, url);
   const authorized = await verifySecret(key, env.STATS_ADMIN_KEY);
@@ -426,11 +591,21 @@ export async function handleStatsData(request, env, url) {
   }
 
   const rangeParam = String(url.searchParams.get("range") || "today").toLowerCase();
-  const rangeMap = { today: 1, "7d": 7, "14d": 14, "30d": 30 };
-  const rangeKey = Object.hasOwn(rangeMap, rangeParam) ? rangeParam : "today";
-  const days = rangeMap[rangeKey];
+  const rangeKey = Object.hasOwn(RANGES, rangeParam) ? rangeParam : "today";
+  try {
+    if (env.RADAR) {
+      const reply = await radar(env).fetch("https://radar.internal/report?range=" + rangeKey);
+      return new Response(reply.body, { status: reply.status, headers: baseHeaders });
+    }
+    return Response.json(await queryStats(env.DB, rangeKey), { headers: baseHeaders });
+  } catch (error) {
+    return Response.json({ ok: false, code: quotaError(error) ? "db_quota" : "db_unavailable" },
+      { status: 503, headers: baseHeaders });
+  }
+}
 
-  const nowMs = Date.now();
+export async function queryStats(db, rangeKey, nowMs = Date.now()) {
+  const days = RANGES[rangeKey];
   const cst = getCstParts(nowMs);
   const startDay = shiftCstDay(nowMs, -(days - 1));
   const fiveMinAgo = nowMs - 5 * 60 * 1000;
@@ -439,321 +614,314 @@ export async function handleStatsData(request, env, url) {
   const visitorExpr = VISITOR;
   const lastCohortDay = shiftCstDay(nowMs, -2);
 
-  try {
-    const [
-      online5Row,
-      online30Row,
-      summaryRow,
-      channelRes,
-      sessionsRes,
-      starRes,
-      githubRes,
-      retentionRow,
-      shareRes,
-      botRow,
-      allTimeRow,
-      subRow,
-      retBreakdownRow,
-      trendRes,
-      refRes,
-      geoRes,
-      devRes,
-      osRes,
-      browserRes,
-      featRes,
-      targetRes,
-      pathRes,
-      feedRes,
-    ] = await Promise.all([
-      env.DB.prepare(`SELECT COUNT(DISTINCT ${visitorExpr}) AS uv FROM site_events WHERE ts >= ? AND is_bot = 0`)
-        .bind(fiveMinAgo).first(),
-      env.DB.prepare(`SELECT COUNT(DISTINCT ${visitorExpr}) AS uv FROM site_events WHERE ts >= ? AND is_bot = 0`)
-        .bind(thirtyMinAgo).first(),
-      env.DB.prepare(
-        `WITH ${ACTIVITY}
-         SELECT
-           COUNT(DISTINCT visitor) AS uv,
-           COUNT(DISTINCT visitor_hash) AS ip_ua_uv,
-           SUM(kind = 'pv') AS pv,
-           ${uvColumns},
-           SUM(${ACTIVE}) AS actions
-         FROM activity`
-      ).bind(startDay).first(),
-      env.DB.prepare(CHANNEL_SQL).bind(startDay).all(),
-      env.DB.prepare(SESSION_SQL).bind(startDay).all(),
-      env.DB.prepare(STAR_SQL).bind(startDay).all(),
-      env.DB.prepare(
-        `WITH ${ACTIVITY}
-         SELECT target, COUNT(*) AS cnt, COUNT(DISTINCT visitor) AS uv
-         FROM activity WHERE ${UV_RULES.github_uv}
-         GROUP BY target ORDER BY uv DESC, cnt DESC, target LIMIT 24`
-      ).bind(startDay).all(),
-      // Only use stable IDs. The privacy hash rotates daily and cannot track D1.
-      // Deduplicate the eligible return days once, instead of rescanning all
-      // page views on a given day for each member of the preceding cohort.
-      env.DB.prepare(
-        `WITH return_days AS (
-           SELECT DISTINCT client_id, day_cst
+  const small = await smallWindow(db, startDay, rangeKey === "today");
+  const [
+    online5Row,
+    online30Row,
+    summaryRow,
+    channelRes,
+    sessionsRes,
+    starRes,
+    githubRes,
+    retentionRow,
+    shareRes,
+    botRow,
+    allTimeRow,
+    subRow,
+    retBreakdownRow,
+    trendRes,
+    refRes,
+    geoRes,
+    devRes,
+    osRes,
+    browserRes,
+    featRes,
+    targetRes,
+    pathRes,
+    feedRes,
+  ] = await Promise.all([
+    db.prepare(`SELECT COUNT(DISTINCT ${visitorExpr}) AS uv FROM site_events WHERE ts >= ? AND is_bot = 0`)
+      .bind(fiveMinAgo).first(),
+    db.prepare(`SELECT COUNT(DISTINCT ${visitorExpr}) AS uv FROM site_events WHERE ts >= ? AND is_bot = 0`)
+      .bind(thirtyMinAgo).first(),
+    small?.summary ?? db.prepare(
+      `WITH ${ACTIVITY}
+       SELECT
+         COUNT(DISTINCT visitor) AS uv,
+         COUNT(DISTINCT visitor_hash) AS ip_ua_uv,
+         SUM(kind = 'pv') AS pv,
+         ${uvColumns},
+         SUM(${ACTIVE}) AS actions
+       FROM activity`
+    ).bind(startDay).first(),
+    small?.channels ?? db.prepare(CHANNEL_SQL).bind(startDay).all(),
+    small?.sessions ?? db.prepare(SESSION_SQL).bind(startDay).all(),
+    small?.stars ?? db.prepare(STAR_SQL).bind(startDay).all(),
+    small?.github ?? db.prepare(
+      `WITH ${ACTIVITY}
+       SELECT target, COUNT(*) AS cnt, COUNT(DISTINCT visitor) AS uv
+       FROM activity WHERE ${UV_RULES.github_uv}
+       GROUP BY target ORDER BY uv DESC, cnt DESC, target LIMIT 24`
+    ).bind(startDay).all(),
+    // Only use stable IDs. The privacy hash rotates daily and cannot track D1.
+    // Deduplicate the eligible return days once, instead of rescanning all
+    // page views on a given day for each member of the preceding cohort.
+    db.prepare(
+      `WITH return_days AS (
+         SELECT DISTINCT client_id, day_cst
+         FROM site_events
+         WHERE day_cst BETWEEN date(?, '+1 day') AND date(?, '+1 day')
+           AND is_bot = 0 AND event_type = 'pv' AND client_id != ''
+       )
+       SELECT COUNT(*) AS eligible, COUNT(r.client_id) AS retained
+       FROM site_visitors v LEFT JOIN return_days r
+         ON r.client_id = v.client_id AND r.day_cst = date(v.first_day_cst, '+1 day')
+       WHERE v.first_day_cst BETWEEN ? AND ? AND v.client_id != ''`
+    ).bind(startDay, lastCohortDay, startDay, lastCohortDay).first(),
+    small?.shares ?? db.prepare(
+      `WITH ${ACTIVITY}
+       SELECT utm_source AS source, COUNT(*) AS pv, COUNT(DISTINCT visitor) AS uv
+       FROM activity WHERE ${UV_RULES.share_uv}
+       GROUP BY utm_source ORDER BY uv DESC, pv DESC, source LIMIT 12`
+    ).bind(startDay).all(),
+    db.prepare(
+      `SELECT COUNT(*) AS cnt FROM site_events WHERE day_cst >= ? AND is_bot = 1`
+    ).bind(startDay).first(),
+    db.prepare(
+      `SELECT
+         COUNT(*) AS total_uv,
+         SUM(CASE WHEN visit_days >= 2 THEN 1 ELSE 0 END) AS loyal_uv
+       FROM site_visitors`
+    ).first(),
+    db.prepare(
+      `SELECT COUNT(*) AS cnt FROM subscribers WHERE status = 'active'`
+    ).first(),
+    rangeKey === "today"
+      ? db.prepare(
+          `SELECT
+             SUM(CASE WHEN first_day_cst >= ? THEN 1 ELSE 0 END) AS new_uv,
+             SUM(CASE WHEN first_day_cst < ? THEN 1 ELSE 0 END) AS returning_uv
+           FROM site_visitors
+           WHERE last_day_cst >= ?`
+        ).bind(startDay, startDay, startDay).first()
+      : db.prepare(
+          `SELECT
+             SUM(CASE WHEN first_day_cst >= ? AND visit_days <= 1 THEN 1 ELSE 0 END) AS new_uv,
+             SUM(CASE WHEN first_day_cst < ? OR visit_days >= 2 THEN 1 ELSE 0 END) AS returning_uv
+           FROM site_visitors
+           WHERE last_day_cst >= ?`
+        ).bind(startDay, startDay, startDay).first(),
+    small?.trend ?? (rangeKey === "today"
+      ? db.prepare(
+          `SELECT hour_cst AS bucket,
+                  COUNT(DISTINCT ${visitorExpr}) AS uv,
+                  SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
            FROM site_events
-           WHERE day_cst BETWEEN date(?, '+1 day') AND date(?, '+1 day')
-             AND is_bot = 0 AND event_type = 'pv' AND client_id != ''
-         )
-         SELECT COUNT(*) AS eligible, COUNT(r.client_id) AS retained
-         FROM site_visitors v LEFT JOIN return_days r
-           ON r.client_id = v.client_id AND r.day_cst = date(v.first_day_cst, '+1 day')
-         WHERE v.first_day_cst BETWEEN ? AND ? AND v.client_id != ''`
-      ).bind(startDay, lastCohortDay, startDay, lastCohortDay).first(),
-      env.DB.prepare(
-        `WITH ${ACTIVITY}
-         SELECT utm_source AS source, COUNT(*) AS pv, COUNT(DISTINCT visitor) AS uv
-         FROM activity WHERE ${UV_RULES.share_uv}
-         GROUP BY utm_source ORDER BY uv DESC, pv DESC, source LIMIT 12`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `SELECT COUNT(*) AS cnt FROM site_events WHERE day_cst >= ? AND is_bot = 1`
-      ).bind(startDay).first(),
-      env.DB.prepare(
-        `SELECT
-           COUNT(*) AS total_uv,
-           SUM(CASE WHEN visit_days >= 2 THEN 1 ELSE 0 END) AS loyal_uv
-         FROM site_visitors`
-      ).first(),
-      env.DB.prepare(
-        `SELECT COUNT(*) AS cnt FROM subscribers WHERE status = 'active'`
-      ).first(),
-      rangeKey === "today"
-        ? env.DB.prepare(
-            `SELECT
-               SUM(CASE WHEN first_day_cst >= ? THEN 1 ELSE 0 END) AS new_uv,
-               SUM(CASE WHEN first_day_cst < ? THEN 1 ELSE 0 END) AS returning_uv
-             FROM site_visitors
-             WHERE last_day_cst >= ?`
-          ).bind(startDay, startDay, startDay).first()
-        : env.DB.prepare(
-            `SELECT
-               SUM(CASE WHEN first_day_cst >= ? AND visit_days <= 1 THEN 1 ELSE 0 END) AS new_uv,
-               SUM(CASE WHEN first_day_cst < ? OR visit_days >= 2 THEN 1 ELSE 0 END) AS returning_uv
-             FROM site_visitors
-             WHERE last_day_cst >= ?`
-          ).bind(startDay, startDay, startDay).first(),
-      rangeKey === "today"
-        ? env.DB.prepare(
-            `SELECT hour_cst AS bucket,
-                    COUNT(DISTINCT ${visitorExpr}) AS uv,
-                    SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
-             FROM site_events
-             WHERE day_cst = ? AND is_bot = 0
-             GROUP BY hour_cst
-             ORDER BY hour_cst ASC`
-          ).bind(cst.day).all()
-        : env.DB.prepare(
-            `SELECT day_cst AS bucket,
-                    COUNT(DISTINCT ${visitorExpr}) AS uv,
-                    SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
-             FROM site_events
-             WHERE day_cst >= ? AND is_bot = 0
-             GROUP BY day_cst
-             ORDER BY day_cst ASC`
-          ).bind(startDay).all(),
-      env.DB.prepare(
-        `SELECT
-           CASE
-             WHEN utm_source != '' THEN 'utm:' || utm_source
-             WHEN ref_host != '' THEN ref_host
-             ELSE '直接访问 / 书签'
-           END AS source,
-           COUNT(DISTINCT ${visitorExpr}) AS uv,
-           COUNT(*) AS pv
-         FROM site_events
-         WHERE day_cst >= ? AND is_bot = 0 AND event_type = 'pv'
-         GROUP BY source
-         ORDER BY uv DESC, pv DESC
-         LIMIT 12`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `SELECT
-           CASE WHEN country != '' THEN country ELSE '未知' END AS country,
-           city,
-           COUNT(DISTINCT ${visitorExpr}) AS uv,
-           SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
-         FROM site_events
-         WHERE day_cst >= ? AND is_bot = 0
-         GROUP BY country, city
-         ORDER BY uv DESC, pv DESC
-         LIMIT 12`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `SELECT device AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
-         FROM site_events
-         WHERE day_cst >= ? AND is_bot = 0
-         GROUP BY device ORDER BY uv DESC`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `SELECT os AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
-         FROM site_events
-         WHERE day_cst >= ? AND is_bot = 0
-         GROUP BY os ORDER BY uv DESC LIMIT 8`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `SELECT browser AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
-         FROM site_events
-         WHERE day_cst >= ? AND is_bot = 0
-         GROUP BY browser ORDER BY uv DESC LIMIT 8`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `WITH ${ACTIVITY}
-         SELECT kind AS name,
-                COUNT(*) AS cnt,
-                COUNT(DISTINCT visitor) AS uv
-         FROM activity
-         WHERE ${ACTIVE}
-         GROUP BY kind
-         ORDER BY cnt DESC`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `WITH ${ACTIVITY}
-         SELECT kind AS event_type, target,
-                COUNT(*) AS cnt,
-                COUNT(DISTINCT visitor) AS uv
-         FROM activity
-         WHERE target != '' AND ${ACTIVE} AND kind != 'search_ticker'
-         GROUP BY kind, target
-         ORDER BY cnt DESC
-         LIMIT 12`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `SELECT path,
-                COUNT(DISTINCT ${visitorExpr}) AS uv,
-                COUNT(*) AS pv
-         FROM site_events
-         WHERE day_cst >= ? AND is_bot = 0 AND event_type = 'pv'
-         GROUP BY path
-         ORDER BY pv DESC
-         LIMIT 10`
-      ).bind(startDay).all(),
-      env.DB.prepare(
-        `SELECT ts, day_cst, event_type, target, path,
-                SUBSTR(COALESCE(NULLIF(client_id, ''), visitor_hash), 1, 6) AS vtag,
-                is_returning, ref_host, utm_source, country, city, device, os, browser
-         FROM site_events
-         WHERE is_bot = 0
-         ORDER BY ts DESC
-         LIMIT 40`
-      ).all(),
-    ]);
+           WHERE day_cst = ? AND is_bot = 0
+           GROUP BY hour_cst
+           ORDER BY hour_cst ASC`
+        ).bind(cst.day).all()
+      : db.prepare(
+          `SELECT day_cst AS bucket,
+                  COUNT(DISTINCT ${visitorExpr}) AS uv,
+                  SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
+           FROM site_events
+           WHERE day_cst >= ? AND is_bot = 0
+           GROUP BY day_cst
+           ORDER BY day_cst ASC`
+        ).bind(startDay).all()),
+    small?.refs ?? db.prepare(
+      `SELECT
+         CASE
+           WHEN utm_source != '' THEN 'utm:' || utm_source
+           WHEN ref_host != '' THEN ref_host
+           ELSE '直接访问 / 书签'
+         END AS source,
+         COUNT(DISTINCT ${visitorExpr}) AS uv,
+         COUNT(*) AS pv
+       FROM site_events
+       WHERE day_cst >= ? AND is_bot = 0 AND event_type = 'pv'
+       GROUP BY source
+       ORDER BY uv DESC, pv DESC
+       LIMIT 12`
+    ).bind(startDay).all(),
+    small?.geo ?? db.prepare(
+      `SELECT
+         CASE WHEN country != '' THEN country ELSE '未知' END AS country,
+         city,
+         COUNT(DISTINCT ${visitorExpr}) AS uv,
+         SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
+       FROM site_events
+       WHERE day_cst >= ? AND is_bot = 0
+       GROUP BY country, city
+       ORDER BY uv DESC, pv DESC
+       LIMIT 12`
+    ).bind(startDay).all(),
+    small?.device ?? db.prepare(
+      `SELECT device AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
+       FROM site_events
+       WHERE day_cst >= ? AND is_bot = 0
+       GROUP BY device ORDER BY uv DESC`
+    ).bind(startDay).all(),
+    small?.os ?? db.prepare(
+      `SELECT os AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
+       FROM site_events
+       WHERE day_cst >= ? AND is_bot = 0
+       GROUP BY os ORDER BY uv DESC LIMIT 8`
+    ).bind(startDay).all(),
+    small?.browser ?? db.prepare(
+      `SELECT browser AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
+       FROM site_events
+       WHERE day_cst >= ? AND is_bot = 0
+       GROUP BY browser ORDER BY uv DESC LIMIT 8`
+    ).bind(startDay).all(),
+    small?.features ?? db.prepare(
+      `WITH ${ACTIVITY}
+       SELECT kind AS name,
+              COUNT(*) AS cnt,
+              COUNT(DISTINCT visitor) AS uv
+       FROM activity
+       WHERE ${ACTIVE}
+       GROUP BY kind
+       ORDER BY cnt DESC`
+    ).bind(startDay).all(),
+    small?.targets ?? db.prepare(
+      `WITH ${ACTIVITY}
+       SELECT kind AS event_type, target,
+              COUNT(*) AS cnt,
+              COUNT(DISTINCT visitor) AS uv
+       FROM activity
+       WHERE target != '' AND ${ACTIVE} AND kind != 'search_ticker'
+       GROUP BY kind, target
+       ORDER BY cnt DESC
+       LIMIT 12`
+    ).bind(startDay).all(),
+    small?.paths ?? db.prepare(
+      `SELECT path,
+              COUNT(DISTINCT ${visitorExpr}) AS uv,
+              COUNT(*) AS pv
+       FROM site_events
+       WHERE day_cst >= ? AND is_bot = 0 AND event_type = 'pv'
+       GROUP BY path
+       ORDER BY pv DESC
+       LIMIT 10`
+    ).bind(startDay).all(),
+    db.prepare(
+      `SELECT ts, day_cst, event_type, target, path,
+              SUBSTR(COALESCE(NULLIF(client_id, ''), visitor_hash), 1, 6) AS vtag,
+              is_returning, ref_host, utm_source, country, city, device, os, browser
+       FROM site_events
+       WHERE is_bot = 0
+       ORDER BY ts DESC
+       LIMIT 40`
+    ).all(),
+  ]);
 
-    const uv = Number(summaryRow?.uv || 0);
-    const pv = Number(summaryRow?.pv || 0);
-    const engagedUv = Number(summaryRow?.engaged_uv || 0);
-    const eligible = Number(retentionRow?.eligible || 0);
-    const retained = Number(retentionRow?.retained || 0);
+  const uv = Number(summaryRow?.uv || 0);
+  const pv = Number(summaryRow?.pv || 0);
+  const engagedUv = Number(summaryRow?.engaged_uv || 0);
+  const eligible = Number(retentionRow?.eligible || 0);
+  const retained = Number(retentionRow?.retained || 0);
 
-    // Gap-fill trend buckets cleanly
-    const rawBuckets = new Map((trendRes?.results || []).map((r) => [String(r.bucket), r]));
-    const trend = [];
-    if (rangeKey === "today") {
-      const curH = Number(cst.hour);
-      for (let h = 0; h <= Math.max(curH, 23); h++) {
-        const keyH = String(h).padStart(2, "0");
-        const row = rawBuckets.get(keyH);
-        trend.push({
-          label: `${keyH}:00`,
-          uv: Number(row?.uv || 0),
-          pv: Number(row?.pv || 0),
-          future: h > curH,
-        });
-      }
-    } else {
-      for (let i = days - 1; i >= 0; i--) {
-        const dStr = shiftCstDay(nowMs, -i);
-        const row = rawBuckets.get(dStr);
-        trend.push({
-          label: dStr.slice(5),
-          day: dStr,
-          uv: Number(row?.uv || 0),
-          pv: Number(row?.pv || 0),
-          future: false,
-        });
-      }
+  // Gap-fill trend buckets cleanly
+  const rawBuckets = new Map((trendRes?.results || []).map((r) => [String(r.bucket), r]));
+  const trend = [];
+  if (rangeKey === "today") {
+    const curH = Number(cst.hour);
+    for (let h = 0; h <= Math.max(curH, 23); h++) {
+      const keyH = String(h).padStart(2, "0");
+      const row = rawBuckets.get(keyH);
+      trend.push({
+        label: `${keyH}:00`,
+        uv: Number(row?.uv || 0),
+        pv: Number(row?.pv || 0),
+        future: h > curH,
+      });
     }
-
-    const recentFeed = (feedRes?.results || []).map((r) => {
-      const t = getCstParts(Number(r.ts || nowMs));
-      return {
-        ts: Number(r.ts),
-        day: r.day_cst,
-        time: t.hms,
-        event: r.event_type,
-        target: r.event_type === "search_ticker" ? "" : r.target || "",
-        path: (r.path || "/").split(/[?#]/, 1)[0],
-        vtag: String(r.vtag || "").toUpperCase(),
-        returning: Boolean(r.is_returning),
-        ref: r.utm_source ? `utm:${r.utm_source}` : r.ref_host || "直接访问",
-        country: r.country || "",
-        city: r.city || "",
-        device: r.device || "",
-        os: r.os || "",
-        browser: r.browser || "",
-      };
-    });
-
-    return new Response(
-      JSON.stringify({
-        ok: true,
-        now_cst: cst.full,
-        today_cst: cst.day,
-        range: rangeKey,
-        start_day_cst: startDay,
-        realtime: {
-          online_5m_uv: Number(online5Row?.uv || 0),
-          online_30m_uv: Number(online30Row?.uv || 0),
-          active_subscribers: Number(subRow?.cnt || 0),
-        },
-        summary: {
-          uv,
-          ip_ua_uv: Number(summaryRow?.ip_ua_uv || 0),
-          pv,
-          pv_per_uv: uv > 0 ? Number((pv / uv).toFixed(2)) : 0,
-          new_uv: Number(retBreakdownRow?.new_uv || 0),
-          returning_uv: Number(retBreakdownRow?.returning_uv || 0),
-          ...Object.fromEntries(Object.keys(UV_RULES).map(k => [k, Number(summaryRow?.[k] || 0)])),
-          engage_rate: uv > 0 ? Number(((engagedUv / uv) * 100).toFixed(1)) : 0,
-          actions: Number(summaryRow?.actions || 0),
-          bots_filtered: Number(botRow?.cnt || 0),
-          all_time_uv: Number(allTimeRow?.total_uv || 0),
-          loyal_uv: Number(allTimeRow?.loyal_uv || 0),
-        },
-        trend,
-        first_channels: channelRes?.results || [],
-        session_channels: sessionsRes?.results || [],
-        star_placements: (starRes?.results || []).filter(r => r.target),
-        star_total: (starRes?.results || []).find(r => r.target === null) ||
-          { target: null, seen_uv: 0, dismiss_uv: 0, click_uv: 0, seen_click_uv: 0 },
-        github_entries: githubRes?.results || [],
-        share_sources: shareRes?.results || [],
-        retention: {
-          eligible, retained,
-          last_cohort_day: lastCohortDay,
-          d1_pct: eligible ? Number((100 * retained / eligible).toFixed(1)) : null,
-        },
-        referrers: refRes?.results || [],
-        geo: geoRes?.results || [],
-        devices: {
-          device: devRes?.results || [],
-          os: osRes?.results || [],
-          browser: browserRes?.results || [],
-        },
-        features: featRes?.results || [],
-        top_targets: targetRes?.results || [],
-        paths: pathRes?.results || [],
-        recent_feed: recentFeed,
-      }),
-      { status: 200, headers: baseHeaders }
-    );
-  } catch (err) {
-    console.log(JSON.stringify({ event: "stats_query_err", err: String(err) }));
-    return new Response(JSON.stringify({ ok: false, error: "Query failed" }), { status: 500, headers: baseHeaders });
+  } else {
+    for (let i = days - 1; i >= 0; i--) {
+      const dStr = shiftCstDay(nowMs, -i);
+      const row = rawBuckets.get(dStr);
+      trend.push({
+        label: dStr.slice(5),
+        day: dStr,
+        uv: Number(row?.uv || 0),
+        pv: Number(row?.pv || 0),
+        future: false,
+      });
+    }
   }
+
+  const recentFeed = (feedRes?.results || []).map((r) => {
+    const t = getCstParts(Number(r.ts || nowMs));
+    return {
+      ts: Number(r.ts),
+      day: r.day_cst,
+      time: t.hms,
+      event: r.event_type,
+      target: r.event_type === "search_ticker" ? "" : r.target || "",
+      path: (r.path || "/").split(/[?#]/, 1)[0],
+      vtag: String(r.vtag || "").toUpperCase(),
+      returning: Boolean(r.is_returning),
+      ref: r.utm_source ? `utm:${r.utm_source}` : r.ref_host || "直接访问",
+      country: r.country || "",
+      city: r.city || "",
+      device: r.device || "",
+      os: r.os || "",
+      browser: r.browser || "",
+    };
+  });
+
+  return {
+    ok: true,
+    now_cst: cst.full,
+    today_cst: cst.day,
+    range: rangeKey,
+    start_day_cst: startDay,
+    realtime: {
+      online_5m_uv: Number(online5Row?.uv || 0),
+      online_30m_uv: Number(online30Row?.uv || 0),
+      active_subscribers: Number(subRow?.cnt || 0),
+    },
+    summary: {
+      uv,
+      ip_ua_uv: Number(summaryRow?.ip_ua_uv || 0),
+      pv,
+      pv_per_uv: uv > 0 ? Number((pv / uv).toFixed(2)) : 0,
+      new_uv: Number(retBreakdownRow?.new_uv || 0),
+      returning_uv: Number(retBreakdownRow?.returning_uv || 0),
+      ...Object.fromEntries(Object.keys(UV_RULES).map(k => [k, Number(summaryRow?.[k] || 0)])),
+      engage_rate: uv > 0 ? Number(((engagedUv / uv) * 100).toFixed(1)) : 0,
+      actions: Number(summaryRow?.actions || 0),
+      bots_filtered: Number(botRow?.cnt || 0),
+      all_time_uv: Number(allTimeRow?.total_uv || 0),
+      loyal_uv: Number(allTimeRow?.loyal_uv || 0),
+    },
+    trend,
+    first_channels: channelRes?.results || [],
+    session_channels: sessionsRes?.results || [],
+    star_placements: (starRes?.results || []).filter(r => r.target),
+    star_total: (starRes?.results || []).find(r => r.target === null) ||
+      { target: null, seen_uv: 0, dismiss_uv: 0, click_uv: 0, seen_click_uv: 0 },
+    github_entries: githubRes?.results || [],
+    share_sources: shareRes?.results || [],
+    retention: {
+      eligible, retained,
+      last_cohort_day: lastCohortDay,
+      d1_pct: eligible ? Number((100 * retained / eligible).toFixed(1)) : null,
+    },
+    referrers: refRes?.results || [],
+    geo: geoRes?.results || [],
+    devices: {
+      device: devRes?.results || [],
+      os: osRes?.results || [],
+      browser: browserRes?.results || [],
+    },
+    features: featRes?.results || [],
+    top_targets: targetRes?.results || [],
+    paths: pathRes?.results || [],
+    recent_feed: recentFeed,
+  };
 }
 
 export async function handleStatsPage(request, env, url) {
@@ -908,7 +1076,7 @@ export async function handleStatsPage(request, env, url) {
     <div class="brand">
       <div class="brand-bar"></div>
       <h1>信号早报 · 实时访客雷达</h1>
-      <span class="live-pill"><span class="dot"></span>第一方统计 · 每 15 秒刷新</span>
+      <span class="live-pill"><span class="dot"></span>第一方统计 · <span id="pollLabel">每 60 秒刷新</span></span>
     </div>
     <div class="controls">
       <div class="seg" id="rangeSeg">
@@ -922,10 +1090,11 @@ export async function handleStatsPage(request, env, url) {
   </div>
 
   <div class="meta-line">
-    <span id="metaTime">正在加载实时数据…</span>
+    <span id="metaTime" role="status">正在加载实时数据…</span>
     <span id="metaBots">已自动过滤爬虫与自动化测试</span>
   </div>
 
+  <div id="report" hidden>
   <div class="kpis">
     <div class="kpi hl">
       <div class="kpi-label">此刻活跃 (近 5 分钟)</div>
@@ -1102,6 +1271,8 @@ export async function handleStatsPage(request, env, url) {
         <tbody id="feedBody"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody>
       </table>
     </div>
+  </div>
+
   </div>
 
   <div class="owner-bar">
@@ -1286,21 +1457,51 @@ export async function handleStatsPage(request, env, url) {
     ].map(([label, count]) => '<span class="chip">' + esc(label) + ' <strong>' + Number(count) + '</strong> 人</span>').join("");
   }
 
-  let requestId = 0;
+  const report = document.getElementById("report");
+  const meta = document.getElementById("metaTime");
+  const pollLabel = document.getElementById("pollLabel");
+  const pending = new Set();
+  let timer, failures = 0, lastTime = "";
+
+  function delayText(seconds) {
+    return seconds > 60 && seconds % 60 === 0 ? seconds / 60 + " 分钟" : seconds + " 秒";
+  }
+
+  // Keep one in-flight request per range, including rapid A → B → A switches.
   async function loadData() {
-    const id = ++requestId;
+    const range = curRange;
+    if (document.visibilityState === "hidden" || pending.has(range)) return;
+    clearTimeout(timer);
+    pending.add(range);
+    const interval = range === "today" ? 60 : 300;
+    let delay = interval;
+    let problem = "";
+    pollLabel.textContent = "正在刷新…";
     try {
-      const resp = await fetch("/stats/data?range=" + encodeURIComponent(curRange), {
+      const resp = await fetch("/stats/data?range=" + encodeURIComponent(range), {
         headers: { Authorization: "Bearer " + key },
         cache: "no-store",
+        signal: globalThis.AbortSignal?.timeout?.(30000),
       });
-      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      if (range !== curRange) return;
+      if (resp.status === 401 || resp.status === 403) {
+        report.hidden = true;
+        lastTime = "";
+        meta.textContent = "访问验证失败，请重新登录。";
+        document.getElementById("metaBots").textContent = "";
+        pollLabel.textContent = "已暂停刷新";
+        delay = 0;
+        return;
+      }
       const d = await resp.json();
-      if (id !== requestId) return;
-      if (!d.ok) throw new Error(d.error || "API error");
+      if (range !== curRange) return;
+      delay = Math.max(interval, Math.min(86400, Number(d?.retry_after_sec) || 0));
+      if (!resp.ok || !d?.ok || d.range !== range) {
+        if (d?.code === "db_quota") problem = "统计数据库额度已用完";
+        if (d?.code === "db_unavailable") problem = "统计数据库暂时不可用";
+        throw new Error("Invalid report");
+      }
 
-      document.getElementById("metaTime").textContent =
-        "统计范围：" + d.start_day_cst + " 至 " + d.today_cst + " (GMT+8) · 最后刷新 " + d.now_cst;
       document.getElementById("metaBots").textContent =
         "已自动过滤 " + d.summary.bots_filtered + " 次爬虫 / 自动化测试请求";
 
@@ -1323,6 +1524,11 @@ export async function handleStatsPage(request, env, url) {
       document.getElementById("kAllSub").textContent =
         "跨天回访老客 " + d.summary.loyal_uv + " · 邮件订阅 " + d.realtime.active_subscribers;
 
+      if (d.partial) {
+        document.getElementById("kUvSub").textContent = "历史恢复后区分新客与回访";
+        document.getElementById("kAll").textContent = "—";
+        document.getElementById("kAllSub").textContent = "累计访客与订阅暂不可用";
+      }
       renderTrend(d.trend, d.range);
 
       renderBars(
@@ -1368,14 +1574,14 @@ export async function handleStatsPage(request, env, url) {
 
       const tbody = document.getElementById("feedBody");
       if (!d.recent_feed || !d.recent_feed.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty">还没有真实访客记录（部署后第一位陌生访客进入会秒级出现在这里）</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">当前统计范围内暂未记录到访客</td></tr>';
       } else {
         tbody.innerHTML = d.recent_feed.map((f) => {
           const evLabel = EVENT_LABELS[f.event] || f.event;
           const evCls = f.event === "pv" ? "pv" : f.event === "engage" || f.event.startsWith("star_") ? "" : "act";
           const targetTxt = f.target ? ' · <strong>' + esc(f.target) + '</strong>' : (f.path && f.path !== "/" ? ' · <span>' + esc(f.path) + '</span>' : "");
           const geoTxt = (COUNTRY_MAP[f.country] || f.country || "未知") + (f.city ? " · " + f.city : "");
-          const retBadge = f.returning ? '<span class="badge-ret">回访</span>' : '<span class="badge-new">新客</span>';
+          const retBadge = d.partial ? "" : f.returning ? '<span class="badge-ret">回访</span>' : '<span class="badge-new">新客</span>';
           return '<tr>' +
             '<td class="mono">' + esc(f.day.slice(5) + " " + f.time) + '</td>' +
             '<td><span class="vtag mono">#' + esc(f.vtag || "ANON") + '</span>' + retBadge + '</td>' +
@@ -1386,15 +1592,43 @@ export async function handleStatsPage(request, env, url) {
           '</tr>';
         }).join("");
       }
-    } catch (e) {
-      if (id === requestId) document.getElementById("metaTime").textContent = "加载失败：" + String(e);
+      lastTime = d.now_cst;
+      report.hidden = false;
+      failures = 0;
+      meta.textContent = "统计范围 " + d.start_day_cst + " 至 " + d.today_cst + " (GMT+8) · " +
+        (d.stale ? "当前显示缓存数据，最后更新 " : "最后更新 ") + lastTime;
+      if (d.partial) {
+        meta.textContent = "临时统计 · 主库暂不可用，仅含 " + d.buffered_since_cst +
+          " (GMT+8) 起暂存的记录，历史数据恢复后自动合并 · 更新于 " + lastTime;
+      }
+      pollLabel.textContent = d.stale ? delayText(delay) + "后重试" : "每 " + delayText(delay) + "刷新";
+    } catch {
+      if (range !== curRange) return;
+      delay = Math.max(delay, Math.min(1800, interval * 2 ** ++failures));
+      pollLabel.textContent = delayText(delay) + "后重试";
+      meta.textContent = (problem || "访客统计加载失败") +
+        (lastTime ? "，保留上次数据（" + lastTime + " GMT+8）" : "，稍后将自动重试。");
+    } finally {
+      pending.delete(range);
+      if (range === curRange && delay && document.visibilityState !== "hidden") {
+        timer = setTimeout(loadData, delay * 1000);
+      }
     }
   }
 
   document.getElementById("rangeSeg").addEventListener("click", (ev) => {
     const btn = ev.target.closest("button[data-range]");
     if (!btn) return;
-    curRange = btn.dataset.range;
+    if (curRange !== btn.dataset.range) {
+      clearTimeout(timer);
+      curRange = btn.dataset.range;
+      report.hidden = true;
+      failures = 0;
+      lastTime = "";
+      meta.textContent = "正在加载所选范围…";
+      document.getElementById("metaBots").textContent = "";
+      pollLabel.textContent = "正在刷新…";
+    }
     document.querySelectorAll("#rangeSeg button").forEach((b) => b.classList.toggle("active", b === btn));
     loadData();
   });
@@ -1410,8 +1644,11 @@ export async function handleStatsPage(request, env, url) {
     } catch {}
   });
 
+  document.addEventListener("visibilitychange", () => {
+    clearTimeout(timer);
+    if (document.visibilityState === "visible") loadData();
+  });
   loadData();
-  setInterval(loadData, 15000);
 })();
 </script>
 </body>

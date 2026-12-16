@@ -16,6 +16,8 @@
  *   0 0 * * * (08:00 GMT+8)    -> Sends Morning Brief email via Resend & prunes >90d analytics logs
  */
 
+export { RadarBuffer } from "./radar.js";
+
 import {
   handlePulse,
   handleStatsData,
@@ -347,17 +349,19 @@ export default {
     }
 
     if (url.pathname === "/health") {
-      let activeCount = 0;
+      let activeCount = null;
       try {
         const row = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM subscribers WHERE status = 'active'").first();
         activeCount = Number((row && row.cnt) || 0);
       } catch (err) {
-        console.log(JSON.stringify({ event: "health_db_err", err: String(err) }));
+        console.warn("health_db_unavailable");
       }
       return jsonResp(
         {
-          ok: true,
+          ok: activeCount !== null,
           service: "signal-brief-subscribe",
+          db_available: activeCount !== null,
+          has_radar_buffer: Boolean(env.RADAR),
           has_db: Boolean(env.DB),
           has_resend: Boolean(env.RESEND_API_KEY),
           has_stats: Boolean(env.STATS_ADMIN_KEY),
