@@ -1,4 +1,58 @@
 {
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "苹果宣布85亿美元交易Micron的内存",
+    "en": "Apple announces $8.5 billion deal with Micron for memory",
+    "count": 7,
+    "links": [
+      "102566ada3bbfab923c78723",
+      "1949a47199cc68601228dc2c",
+      "1f799485aff43d4969e24734",
+      "38de34939a7b6a71992565c9",
+      "a560ceb6ac63c25df944248b",
+      "d968359100bc77a052108455",
+      "f52dca1c5110814e87f598ab"
+    ]
+  },
+  "stories/2026-12-17/ev_art_eefe522f8737/": {
+    "zh": "G20峰会的五大要点：特朗普习近平“形影相伴”",
+    "en": "Five takeaways from the G20 Summit: Trump and Xi Jinping remain inseparable",
+    "count": 3,
+    "links": [
+      "199b3868c794f2533bc2d339",
+      "751a9a2c623a52f97e00f05c",
+      "996e5a59295ba643c7e30f93"
+    ]
+  },
+  "stories/2026-12-17/ev_art_66a053d8e008/": {
+    "zh": "Apple Watch，苹果第一个被抵制的 AI 硬件",
+    "en": "Apple Watch, Apple's first anti-AI hardware",
+    "count": 3,
+    "links": [
+      "c1c6fc16aaefcdc07127c6d7",
+      "c21d9eaa914afc066eab01c6",
+      "ef5afe903fe3178076330b6d"
+    ]
+  },
+  "stories/2026-12-17/ev_art_af740160ddc9/": {
+    "zh": "英伟达开源表格语言预测模型 Kumo-Labs TLP",
+    "en": "Nvidia is latest to challenge Jev with its first open weight decision model",
+    "count": 3,
+    "links": [
+      "03297e05c550043b78684c88",
+      "617d08e5e17c02c8c6d450f7",
+      "eecd25eb3c4af6173ab908b2"
+    ]
+  },
+  "stories/2026-12-17/ev_art_cd760768098e/": {
+    "zh": "美国财务自动化平台 Ramp 完成 30 亿美元融资，估值达 780 亿美元",
+    "en": "Goodfire, one of OpenAI’s safety auditors, raises $200M at $2.1B valuation",
+    "count": 3,
+    "links": [
+      "64c3c87d530cfb7295aa9a79",
+      "806193fe1593be8790f2c270",
+      "ff6878753bab3108378cfa10"
+    ]
+  },
   "stories/2026-12-16/ev_art_0552d0034e8f/": {
     "zh": "G20峰会的五大要点：特朗普习近平“形影相伴”",
     "en": "Five takeaways from the G20 Summit: Trump and Xi Jinping remain inseparable",
