@@ -2,36 +2,36 @@
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
     "zh": "谷歌与FTC达成10亿美元和解，将允许学校关闭搜索中的AI功能",
     "en": "Google says it will let schools turn off its AI features following a $1B settlement",
-    "count": 5,
+    "count": 6,
     "links": [
       "31444211a1a419f23133d7db",
       "391b910545288542d9cd02a8",
       "3e41761beee717bc714f2e5c",
       "4f754e2a41a9af21f566e5c4",
+      "dbf9a3220c4204e1f51e7f79",
       "ea8eb6cc78eee08274dfeaea"
     ]
   },
+  "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
+    "zh": "谷歌推出前沿网络安全模型Gemini Titanium，48小时发现逾百个严重漏洞",
+    "en": "Google launches Titanium, its first dedicated frontier cyber model",
+    "count": 4,
+    "links": [
+      "0f87c8381f2867e3e46c0979",
+      "3c21eefd68205009f49cf14d",
+      "5d8a5c221a6340ac20dac762",
+      "c2b4a23540776c4389eb86fa"
+    ]
+  },
   "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "美光与苹果扩大合作！约 85 亿美元锁定美国制内存，股价涨约 6%",
-    "en": "Micron and Apple expand partnership! Roughly $8.5 billion secures U.S.-made memory, shares surge about 6%",
-    "count": 5,
+    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
+    "en": "Apple announces $8.5 billion deal with Micron for memory",
+    "count": 4,
     "links": [
       "1949a47199cc68601228dc2c",
-      "3b74cbe9f38f2ea0fc618822",
       "a560ceb6ac63c25df944248b",
       "d968359100bc77a052108455",
       "defe450c76f5d32b3ec669ef"
-    ]
-  },
-  "stories/2026-12-17/ev_art_e58345f50a5b/": {
-    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
-    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
-    "count": 4,
-    "links": [
-      "31179c13fc3380ccf929e93a",
-      "8ec9f7ebf71149c71fc6f85a",
-      "af279e174d14e59c4565223e",
-      "d1141eb9e46ebb55bbbf6e68"
     ]
   },
   "stories/2026-12-17/ev_art_eefe522f8737/": {
@@ -44,6 +44,16 @@
       "b4c4a45346473afff9bdff2a"
     ]
   },
+  "stories/2026-12-17/ev_art_e58345f50a5b/": {
+    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
+    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
+    "count": 3,
+    "links": [
+      "31179c13fc3380ccf929e93a",
+      "8ec9f7ebf71149c71fc6f85a",
+      "d1141eb9e46ebb55bbbf6e68"
+    ]
+  },
   "stories/2026-12-17/ev_art_66a053d8e008/": {
     "zh": "Apple Watch，苹果第一个被抵制的 AI 硬件",
     "en": "Apple Watch, Apple's first boycotted AI hardware",
@@ -52,17 +62,6 @@
       "9867332881676d7c4391678b",
       "c21d9eaa914afc066eab01c6",
       "ef5afe903fe3178076330b6d"
-    ]
-  },
-  "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
-    "zh": "谷歌发布最强网络安全AI模型，48小时发现逾百个零日漏洞，借力Wiz加速商业化",
-    "en": "Google releases its most powerful cybersecurity AI model, discovering over 100 zero-day vulnerabilities in 48 hours, leveraging Wiz to accelerate commercialization",
-    "count": 4,
-    "links": [
-      "0f87c8381f2867e3e46c0979",
-      "3058be78c502eb7b1585ab08",
-      "5d8a5c221a6340ac20dac762",
-      "e180a447de150e3734ab2a24"
     ]
   },
   "stories/2026-12-17/ev_art_af740160ddc9/": {
