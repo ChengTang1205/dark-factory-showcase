@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="$lang" data-space="$space">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$heading</title>
+<meta name="description" content="$description">
+<link rel="canonical" href="$canonical">
+<link rel="alternate" hreflang="zh-CN" href="$zh">
+<link rel="alternate" hreflang="en" href="$en">
+<link rel="alternate" hreflang="x-default" href="$zh">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="$locale">
+<meta property="og:url" content="$canonical">
+<meta property="og:title" content="$heading">
+<meta property="og:description" content="$description">
+<meta property="og:image" content="$image">
+<meta property="og:image:alt" content="$image_alt">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="$heading">
+<meta name="twitter:description" content="$description">
+<meta name="twitter:image" content="$image">
+<meta name="twitter:image:alt" content="$image_alt">
+$styles
+</head>
+<body>
+<main>
+  <header>
+    <a class="logo" href="$home" id="home" target="_blank" rel="noopener"><i></i><strong id="brand">$brand</strong></a>
+    <nav>
+      <button id="share" hidden>$share</button>
+      <a id="language" href="$alternate">$language</a>
+    </nav>
+  </header>
+  <input id="manual" readonly hidden aria-label="$manual">
+  <div class="row">
+    <div class="kicker" id="count">01 / 0$size · $topic</div>
+    <div id="steps" aria-hidden="true"></div>
+  </div>
+  <h1 id="title" tabindex="-1">$title</h1>
+  <p id="intro">$intro</p>
+  <div id="pair" aria-live="polite" aria-atomic="true">
+    <article><b>A</b><h2 id="first">$first</h2></article>
+    <article><b>B</b><h2 id="second">$second</h2></article>
+  </div>
+  <noscript><p>$disabled <a href="$library">$archive</a></p></noscript>
+  <div class="choices" hidden>
+    <button id="merge">$merge</button><button id="split">$split</button>
+  </div>
+  <section id="feedback" hidden>
+    <div role="status"><h3 id="label" tabindex="-1"></h3><p id="reason"></p></div>
+    <div class="row">
+      <a id="replay" href="$library" target="_blank" rel="noopener">$replay</a>
+      <button id="next">$next</button>
+    </div>
+  </section>
+  <footer>
+    <a id="play" href="$tool" target="_blank" rel="noopener">$play</a>
+    <a id="source" href="$github" data-github-target="github_quiz_source" target="_blank" rel="noopener">$source</a>
+  </footer>
+  <small id="note">$note</small>
+</main>
+<script type="application/json" id="data">$data</script>
+$script
+</body>
+</html>

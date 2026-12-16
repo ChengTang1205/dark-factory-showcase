@@ -1,0 +1,301 @@
+{
+  "name": "Rank new arXiv papers by title and abstract relevance for a Telegram reading list",
+  "active": false,
+  "nodes": [
+    {
+      "id": "ba7b7fdb-02a0-4d2e-8265-ba5bda153e51",
+      "name": "Workflow overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -270
+      ],
+      "parameters": {
+        "content": "### How it works\n\nAt 15:00 Hong Kong time, this workflow ranks new and cross-listed arXiv cs.AI papers by topic. Title matches outweigh abstract matches. Researchers receive one Telegram reading list with excerpts from the original abstracts and links to the papers.\n\nOnly scheduled runs with delivery enabled can send. Empty results stay quiet. Recent IDs are saved after Telegram confirms delivery.\n\n### Setup\n\n1. Open **Choose briefing rules**. Leave **deliver** false. Run **Compose one digest** as an individual step to preview its text.\n\n2. In **Send digest to Telegram**, select a Telegram bot credential and replace the chat ID. Start a chat with your bot first.\n\n3. Set **deliver** to true, then publish. Check the first scheduled run.\n\n### Customization\n\nEdit topics or change the arXiv RSS category. A topic in the title scores three points, in the abstract alone one. Revisions share the same paper ID.",
+        "width": 500,
+        "height": 760,
+        "color": 1
+      }
+    },
+    {
+      "id": "a8ffce82-db6a-4497-8a0b-050ee1a91cd7",
+      "name": "Reading rules",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ],
+      "parameters": {
+        "content": "## Select the stories\nRank title matches above abstract mentions. Keep one entry per paper across versions.",
+        "width": 1030,
+        "height": 600,
+        "color": 7
+      }
+    },
+    {
+      "id": "d2271e45-9c4d-4cd8-80b4-92847abcece1",
+      "name": "Delivery rules",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -220
+      ],
+      "parameters": {
+        "content": "## Deliver once\nOnly live runs with new matches reach Telegram. Unconfirmed sends stay eligible for retry.",
+        "width": 720,
+        "height": 600,
+        "color": 7
+      }
+    },
+    {
+      "id": "6b469917-48ee-490f-80bc-93b30f4f7742",
+      "name": "Preview without sending",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        55,
+        -65
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "4c71da80-469f-4bc3-816b-e27524def560",
+      "name": "Daily at 15:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        55,
+        175
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 15,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4e0e1735-927d-4110-8db1-f7fa877304b6",
+      "name": "Choose briefing rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"deliver\": false,\n  \"url\": \"https://rss.arxiv.org/rss/cs.AI\",\n  \"heading\": \"arXiv · AI reading list\",\n  \"hours\": 30,\n  \"limit\": 4,\n  \"topics\": [\n    \"retrieval\",\n    \"reasoning\",\n    \"evaluation\"\n  ],\n  \"announcements\": [\n    \"new\",\n    \"cross\"\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "15982e42-52fd-462a-8f37-bc5bac1cc5ec",
+      "name": "Read RSS stories",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        655,
+        60
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "85520cd5-9fa3-4d84-896a-35bd2552f653",
+      "name": "Compose one digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        865,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function matches(text, term) {\n  const word = String(term).trim().toLowerCase();\n  if (!word) return false;\n  text = text.toLowerCase();\n  // Match Chinese substrings, but don't find AI inside \"said\" or ARM in \"farm\".\n  if (/[^\\x00-\\x7f]/.test(word)) return text.includes(word);\n  for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {\n    if (!/[a-z0-9]/.test(text[at - 1] || '') && !/[a-z0-9]/.test(text[at + word.length] || '')) return true;\n  }\n  return false;\n}\n\nfunction selectPapers({ title, detail, url }, rules) {\n  const paper = /^https?:\\/\\/arxiv\\.org\\/abs\\/(\\d{4}\\.\\d{4,5})(?:v\\d+)?$/i.exec(url);\n  if (!paper) return;\n  const kind = /Announce Type:\\s*([\\w-]+)/i.exec(detail)?.[1].toLowerCase();\n  if (kind && !rules.announcements.includes(kind)) return;\n  const abstract = detail.replace(/^.*?\\bAbstract:\\s*/i, '');\n  if (!abstract) return;\n  const score = rules.topics.reduce((sum, term) => sum +\n    (matches(title, term) ? 3 : matches(abstract, term) ? 1 : 0), 0);\n  if (rules.topics.length && score === 0) return;\n  return { key: paper[1], label: paper[1], summary: abstract, rank: score };\n}\n\nfunction compose(rules, rows, seen, select) {\n  const clean = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();\n  const escape = str => str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n  const clip = (s, n) => escape([...s].length <= n ? s : [...s].slice(0, n - 1).join('') + '…');\n  const now = Date.now();\n  if (!Number.isInteger(rules.limit) || rules.limit < 1 || rules.limit > 10 ||\n      !Number.isFinite(rules.hours) || rules.hours <= 0) throw Error('Check limit (1–10) and hours (>0)');\n  const candidates = [];\n  for (const row of rows) {\n    const title = clean(row.title);\n    const detail = clean(row.contentSnippet || row.content || row.description);\n    const url = String(row.link || '').trim();\n    const time = Date.parse(row.isoDate || row.pubDate);\n    if (!Number.isFinite(time) || time > now || time < now - rules.hours * 3600000) continue;\n    if (!title || url.length > 1500 || !/^https?:\\/\\/[a-z0-9.-]+(?:\\/[^\\s\"'<>\\\\]*)?$/i.test(url)) continue;\n    const item = select({ title, detail, url, time }, rules);\n    if (!item) continue;\n    const key = item.key || String(row.guid || url);\n    if (!seen.has(key)) candidates.push({ ...item, title, url, key });\n  }\n  // Stable sort preserves the feed's original ranking on ties.\n  candidates.sort((a, b) => b.rank - a.rank);\n  let text = '<b>' + clip(String(rules.heading), 72) + '</b>';\n  const keys = [], urls = new Set();\n  for (const item of candidates) {\n    if (keys.length >= rules.limit) break;\n    if (urls.has(item.url) || keys.includes(item.key)) continue;\n    const label = item.label ? '<b>' + clip(item.label, 48) + '</b> · ' : '';\n    let block = '\\n\\n' + label + '<a href=\"' + escape(item.url) + '\">' + clip(item.title, 154) + '</a>';\n    if (item.summary) block += '\\n' + clip(item.summary, 260);\n    if ((text + block).length > 3950) continue;\n    text += block;\n    keys.push(item.key);\n    urls.add(item.url);\n  }\n  return { text: keys.length ? text : 'No new matches', keys };\n}\n\nfunction run() {\n  const rules = $('Choose briefing rules').first().json;\n  const live = $execution.mode === 'production' && rules.deliver === true;\n  const seen = live ? $getWorkflowStaticData('global').delivered || [] : [];\n  const digest = compose(rules, $input.all().map(item => item.json), new Set(seen), select);\n  return [{ json: { ...digest, send: live && digest.keys.length > 0 } }];\n}\n\nconst select = selectPapers;\nreturn run();"
+      }
+    },
+    {
+      "id": "f133d3bc-da8a-423e-8515-43b2dfc7c76b",
+      "name": "Ready to send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "48d065aa-ecdb-4310-875b-67a57fbfe1f3",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d9d3ac14-2cc3-4690-8840-8abcec7d7ae6",
+      "name": "Send digest to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        -55
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "REPLACE_WITH_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      }
+    },
+    {
+      "id": "5ce83f0e-31e9-44a8-8ebf-39ebdacabc40",
+      "name": "Remember confirmed IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1590,
+        -55
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function remember() {\n  const response = $input.first().json;\n  if ($execution.mode !== 'production' || !(response.result?.message_id || response.message_id)) {\n    throw Error('Missing Telegram confirmation. No delivery recorded.');\n  }\n  const keys = $('Compose one digest').first().json.keys;\n  const data = $getWorkflowStaticData('global');\n  data.delivered = [...(data.delivered || []), ...keys].slice(-500);\n  return [{ json: { delivered: keys.length } }];\n}\nreturn remember();"
+      }
+    },
+    {
+      "id": "416804ac-408c-4a9d-8f0f-02f4daec8569",
+      "name": "Preview or no matches",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        185
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Preview without sending": {
+      "main": [
+        [
+          {
+            "node": "Choose briefing rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily at 15:00": {
+      "main": [
+        [
+          {
+            "node": "Choose briefing rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose briefing rules": {
+      "main": [
+        [
+          {
+            "node": "Read RSS stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read RSS stories": {
+      "main": [
+        [
+          {
+            "node": "Compose one digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose one digest": {
+      "main": [
+        [
+          {
+            "node": "Ready to send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to send?": {
+      "main": [
+        [
+          {
+            "node": "Send digest to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preview or no matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send digest to Telegram": {
+      "main": [
+        [
+          {
+            "node": "Remember confirmed IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Hong_Kong"
+  }
+}

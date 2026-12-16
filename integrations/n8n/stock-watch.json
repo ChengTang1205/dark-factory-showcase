@@ -1,0 +1,326 @@
+{
+  "name": "Track ticker and company aliases across four news feeds with Telegram alerts",
+  "active": false,
+  "nodes": [
+    {
+      "id": "8842d130-090b-4d55-8d55-8c4176d93552",
+      "name": "Workflow overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -270
+      ],
+      "parameters": {
+        "content": "### How it works\n\nEvery 30 minutes, this workflow scans four Chinese-first RSS feeds for company aliases. It labels each headline with all matching tickers, sorts by recency and sends one compact Telegram message. Feed coverage is limited and keyword matches can be ambiguous.\n\nOnly scheduled runs with delivery enabled can send. Empty results stay quiet. Recent IDs are saved after Telegram confirms delivery.\n\n### Setup\n\n1. Open **Choose briefing rules**. Leave **deliver** false. Run **Compose one digest** as an individual step to preview its text.\n\n2. In **Send digest to Telegram**, select a Telegram bot credential and replace the chat ID. Start a chat with your bot first.\n\n3. Set **deliver** to true, then publish. Check the first scheduled run.\n\n### Customization\n\nSet a ticker and an array of aliases for each company under watchlist. Include Chinese names to improve recall. Adjust hours and limit to change alert volume.",
+        "width": 500,
+        "height": 760,
+        "color": 1
+      }
+    },
+    {
+      "id": "b91ae74b-0291-468e-88ee-80a03dbf0b8a",
+      "name": "Reading rules",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -220
+      ],
+      "parameters": {
+        "content": "## Select the stories\nCheck tickers and aliases across feeds. Label multi-company stories once and sort newest first.",
+        "width": 1030,
+        "height": 600,
+        "color": 7
+      }
+    },
+    {
+      "id": "4e39e6c8-ce8d-4378-8ca8-b2cd4aed487b",
+      "name": "Delivery rules",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -220
+      ],
+      "parameters": {
+        "content": "## Deliver once\nOnly live runs with new matches reach Telegram. Unconfirmed sends stay eligible for retry.",
+        "width": 720,
+        "height": 600,
+        "color": 7
+      }
+    },
+    {
+      "id": "071a9265-2fe5-4984-8e9d-c88ae0a131e9",
+      "name": "Preview without sending",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        55,
+        -65
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "cd5a5b15-0358-488e-8b2a-9aecc8d34597",
+      "name": "Every 30 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        55,
+        175
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b791fdb6-cfc0-4e6c-87d4-4b3f9d9a8206",
+      "name": "Choose briefing rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"deliver\": false,\n  \"feeds\": [\n    \"https://signal-brief-e8i.pages.dev/rss-finance.xml\",\n    \"https://signal-brief-e8i.pages.dev/rss-ai_tech.xml\",\n    \"https://signal-brief-e8i.pages.dev/rss-cn.xml\",\n    \"https://signal-brief-e8i.pages.dev/rss-ev_auto.xml\"\n  ],\n  \"heading\": \"Watchlist · News\",\n  \"hours\": 6,\n  \"limit\": 6,\n  \"watchlist\": {\n    \"NVDA\": [\n      \"NVIDIA\",\n      \"英伟达\",\n      \"輝達\"\n    ],\n    \"TSLA\": [\n      \"Tesla\",\n      \"特斯拉\"\n    ],\n    \"0700.HK\": [\n      \"Tencent\",\n      \"腾讯\",\n      \"騰訊\"\n    ]\n  }\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "30c5cad5-ce0a-4559-83ae-8bd526186483",
+      "name": "List news feeds",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        455,
+        60
+      ],
+      "parameters": {
+        "fieldToSplitOut": "feeds",
+        "options": {
+          "destinationFieldName": "url"
+        }
+      }
+    },
+    {
+      "id": "48160841-86f8-4bd5-8c34-acdec85f2c7c",
+      "name": "Read RSS stories",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        655,
+        60
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "606a34c0-701e-490c-8b05-7d34dba38352",
+      "name": "Compose one digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        865,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function matches(text, term) {\n  const word = String(term).trim().toLowerCase();\n  if (!word) return false;\n  text = text.toLowerCase();\n  // Match Chinese substrings, but don't find AI inside \"said\" or ARM in \"farm\".\n  if (/[^\\x00-\\x7f]/.test(word)) return text.includes(word);\n  for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {\n    if (!/[a-z0-9]/.test(text[at - 1] || '') && !/[a-z0-9]/.test(text[at + word.length] || '')) return true;\n  }\n  return false;\n}\n\nfunction selectStocks({ title, detail, time }, rules) {\n  const text = title + ' ' + detail.replace(/(?:^|\\|\\s*)来源：.*$/, '');\n  const hits = Object.entries(rules.watchlist)\n    .filter(([ticker, aliases]) => [ticker, ...aliases].some(term => matches(text, term)));\n  if (!hits.length) return;\n  return { label: hits.map(([ticker]) => ticker).join(' / '), rank: time };\n}\n\nfunction compose(rules, rows, seen, select) {\n  const clean = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();\n  const escape = str => str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n  const clip = (s, n) => escape([...s].length <= n ? s : [...s].slice(0, n - 1).join('') + '…');\n  const now = Date.now();\n  if (!Number.isInteger(rules.limit) || rules.limit < 1 || rules.limit > 10 ||\n      !Number.isFinite(rules.hours) || rules.hours <= 0) throw Error('Check limit (1–10) and hours (>0)');\n  const candidates = [];\n  for (const row of rows) {\n    const title = clean(row.title);\n    const detail = clean(row.contentSnippet || row.content || row.description);\n    const url = String(row.link || '').trim();\n    const time = Date.parse(row.isoDate || row.pubDate);\n    if (!Number.isFinite(time) || time > now || time < now - rules.hours * 3600000) continue;\n    if (!title || url.length > 1500 || !/^https?:\\/\\/[a-z0-9.-]+(?:\\/[^\\s\"'<>\\\\]*)?$/i.test(url)) continue;\n    const item = select({ title, detail, url, time }, rules);\n    if (!item) continue;\n    const key = item.key || String(row.guid || url);\n    if (!seen.has(key)) candidates.push({ ...item, title, url, key });\n  }\n  // Stable sort preserves the feed's original ranking on ties.\n  candidates.sort((a, b) => b.rank - a.rank);\n  let text = '<b>' + clip(String(rules.heading), 72) + '</b>';\n  const keys = [], urls = new Set();\n  for (const item of candidates) {\n    if (keys.length >= rules.limit) break;\n    if (urls.has(item.url) || keys.includes(item.key)) continue;\n    const label = item.label ? '<b>' + clip(item.label, 48) + '</b> · ' : '';\n    let block = '\\n\\n' + label + '<a href=\"' + escape(item.url) + '\">' + clip(item.title, 154) + '</a>';\n    if (item.summary) block += '\\n' + clip(item.summary, 260);\n    if ((text + block).length > 3950) continue;\n    text += block;\n    keys.push(item.key);\n    urls.add(item.url);\n  }\n  return { text: keys.length ? text : 'No new matches', keys };\n}\n\nfunction run() {\n  const rules = $('Choose briefing rules').first().json;\n  const live = $execution.mode === 'production' && rules.deliver === true;\n  const seen = live ? $getWorkflowStaticData('global').delivered || [] : [];\n  const digest = compose(rules, $input.all().map(item => item.json), new Set(seen), select);\n  return [{ json: { ...digest, send: live && digest.keys.length > 0 } }];\n}\n\nconst select = selectStocks;\nreturn run();"
+      }
+    },
+    {
+      "id": "59f05c0e-ba47-4545-8da6-7cba4dbddf1f",
+      "name": "Ready to send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b61e7108-7901-42ce-846b-648c9b5bc183",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4b424588-955b-460a-8094-56bb8988dc84",
+      "name": "Send digest to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        -55
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "REPLACE_WITH_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      }
+    },
+    {
+      "id": "1d94b500-3d4c-4870-8ff8-57a80c5b2cde",
+      "name": "Remember confirmed IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1590,
+        -55
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function remember() {\n  const response = $input.first().json;\n  if ($execution.mode !== 'production' || !(response.result?.message_id || response.message_id)) {\n    throw Error('Missing Telegram confirmation. No delivery recorded.');\n  }\n  const keys = $('Compose one digest').first().json.keys;\n  const data = $getWorkflowStaticData('global');\n  data.delivered = [...(data.delivered || []), ...keys].slice(-500);\n  return [{ json: { delivered: keys.length } }];\n}\nreturn remember();"
+      }
+    },
+    {
+      "id": "058c2a9e-7c43-4e32-8921-e7d66bd0be67",
+      "name": "Preview or no matches",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        185
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Preview without sending": {
+      "main": [
+        [
+          {
+            "node": "Choose briefing rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Choose briefing rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose briefing rules": {
+      "main": [
+        [
+          {
+            "node": "List news feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List news feeds": {
+      "main": [
+        [
+          {
+            "node": "Read RSS stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read RSS stories": {
+      "main": [
+        [
+          {
+            "node": "Compose one digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose one digest": {
+      "main": [
+        [
+          {
+            "node": "Ready to send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to send?": {
+      "main": [
+        [
+          {
+            "node": "Send digest to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preview or no matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send digest to Telegram": {
+      "main": [
+        [
+          {
+            "node": "Remember confirmed IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Hong_Kong"
+  }
+}

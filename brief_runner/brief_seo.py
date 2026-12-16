@@ -25,6 +25,8 @@ if __package__:
     from .brief_builder import write_builder
     from .brief_lab import write_lab
     from .brief_play import write_play
+    from .brief_quiz import write_quiz
+    from .brief_workflows import write_workflows
     from .brief_project import write_project
     from .brief_guides import write_guides
     from .brief_tools import COMPARE as TOOL_COMPARE_PAIRS, write_tools
@@ -33,6 +35,8 @@ else:
     from brief_builder import write_builder
     from brief_lab import write_lab
     from brief_play import write_play
+    from brief_quiz import write_quiz
+    from brief_workflows import write_workflows
     from brief_project import write_project
     from brief_guides import write_guides
     from brief_tools import COMPARE as TOOL_COMPARE_PAIRS, write_tools
@@ -842,6 +846,8 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     <a class="pill" href="./asset/">📊 45 Global Asset Pages →</a>
     <a class="pill" href="../tools/?lang=en">🧮 Stock Compare & Calculators →</a>
     <a class="pill" href="./lab/dedup/">🧪 Deduplication Lab →</a>
+    <a class="pill" href="./lab/quiz/">Take the headline quiz →</a>
+    <a class="pill" href="./n8n/">Download n8n workflows →</a>
     <a class="pill" href="./lab/play/">Try your own headlines →</a>
     <a class="pill" href="./open-source/">Open-source project →</a>
     <a class="pill" href="./guides/">Guides →</a>
@@ -2218,6 +2224,8 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 - [Chinese Flagship UI]({site_base}/): Full interactive terminal with {feeds_total}-source deduplicated news, Ground News cross-lingual bars, Semafor impact splits, 45-asset live quotes, Market Heatmap, 1-click Daily Poster, PWA install & 08:30 daily calendar reminder.
 - [Live English reader]({site_base}/en/live/)
 - [Build your own news reader]({site_base}/en/open-source/) · [Chinese]({site_base}/open-source/)
+- [Interactive headline quiz]({site_base}/en/lab/quiz/) · [Chinese]({site_base}/lab/quiz/)
+- [n8n news and paper workflows]({site_base}/en/n8n/) · [Chinese]({site_base}/n8n/)
 - [Local headline grouping tool]({site_base}/en/lab/play/) · [Chinese]({site_base}/lab/play/)
 - [Guides to Python deduplication, AI research and GitHub Actions]({site_base}/en/guides/) · [Chinese]({site_base}/guides/)
 - [Interactive tour]({site_base}/en/tour/): Compare two archived headline clusters with their Python replays and trace a story through publication.
@@ -2469,10 +2477,10 @@ def write_seo_static_bundle(
             from brief_events import write_event_pages
         story_urls = write_event_pages(app_dir, payload, site_base)
     # Keep the lab reachable in the first IndexNow batch even after the story archive grows.
-    for url in write_lab(app_dir, site_base) + write_play(app_dir, site_base):
+    for url in write_lab(app_dir, site_base) + write_play(app_dir, site_base) + write_quiz(app_dir, site_base):
         url_entries.append((url, today_str, "monthly", "0.85"))
     project_paths = write_project(app_dir, site_base, int(payload.get("feeds_total") or 120))
-    for path in project_paths + write_guides(app_dir, site_base):
+    for path in project_paths + write_guides(app_dir, site_base) + write_workflows(app_dir, site_base):
         url_entries.append((f"{site_base}/{path}", today_str, "monthly", "0.85"))
     if (app_dir / "en/live/index.html").is_file():
         url_entries.append((f"{site_base}/en/live/", today_str, "hourly", "0.95"))

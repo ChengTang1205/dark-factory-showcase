@@ -106,6 +106,23 @@ def _card(file: Path, day: str, title: str, reports: list[dict]) -> None:
     cv.save_png(file)
 
 
+def _overview_card(file: Path) -> None:
+    """Give the permanent collection an evergreen preview independent of today's stories."""
+    cv = _FastCanvas()
+    cyan, white, muted = (85, 202, 255), (241, 248, 255), (178, 198, 223)
+    cv.draw_text("SIGNAL BRIEF", 66, 64, 5, cyan)
+    cv.draw_text("CHINESE / ENGLISH", 732, 70, 4, muted)
+    cv.draw_text("COMPARE NEWS COVERAGE", 66, 160, 8, white)
+    for i, heading in enumerate(("HEADLINES", "SOURCES", "TIMELINE")):
+        x = 66 + 362 * i
+        cv.fill_rect(x, 284, 342, 260, (28, 49, 84))
+        cv.fill_rect(x, 284, 342, 6, cyan)
+        cv.draw_text(heading, x + 24, 324, 4, white)
+        for j, width in enumerate(((280, 242, 140), (148, 246, 206), (264, 192, 244))[i]):
+            cv.fill_rect(x + 24, 400 + 36 * j, width, 10, muted)
+    cv.save_png(file)
+
+
 _STYLE = """
 :root{color-scheme:light dark;--ink:#112036;--muted:#53627a;--line:#d9e1e9;--paper:#fff;--accent:#155489;--wash:#f2f6fa}
 @media(prefers-color-scheme:dark){
@@ -172,18 +189,20 @@ def _page(base: str, path: str, en: bool, title: str, desc: str, content: str,
     canonical = en_url if en else zh_url
     locale = "en" if en else "zh-CN"
     root = "../" * (path.count("/") + int(en))
-    home = f"{root}?lang={locale[:2]}"
+    home = root + ("en/live/" if en else "?lang=zh")
+    follow = root + f"?lang={locale[:2]}&amp;cat=following#watchPanel"
+    local = root + ("en/" if en else "")
     brand = "Signal Brief" if en else "信号早报"
     headline = f"{title} · {brand}"
-    image = zh_url + "card.png" if day else ""
-    share_image = f'<meta property="og:image" content="{esc(image)}">' if image else ""
+    image = zh_url + ("card.png" if day else "overview.png")
     data = {
         "@context": "https://schema.org", "@type": "Article" if day else "CollectionPage",
-        "headline": title, "description": desc, "url": canonical, "inLanguage": locale,
+        "headline": title, "description": desc, "url": canonical, "inLanguage": locale, "image": image,
         "publisher": {"@type": "Organization", "name": brand, "url": base + "/"},
     }
     if day:
-        data.update(datePublished=day, image=image, citation=list(sources))
+        data.update(datePublished=day, citation=list(sources),
+                    isPartOf={"@type": "CollectionPage", "url": base + ("/en/" if en else "/") + "stories/"})
     ld = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     return f"""<!doctype html>
 <html lang="{locale}"><head>
@@ -197,18 +216,26 @@ def _page(base: str, path: str, en: bool, title: str, desc: str, content: str,
 <meta property="og:type" content="{'article' if day else 'website'}">
 <meta property="og:title" content="{esc(headline)}">
 <meta property="og:description" content="{esc(desc)}">
-{share_image}
-<meta name="twitter:card" content="{'summary_large_image' if day else 'summary'}">
+<meta property="og:locale" content="{'en_US' if en else 'zh_CN'}">
+<meta property="og:image" content="{esc(image)}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{esc(title)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(headline)}">
+<meta name="twitter:description" content="{esc(desc)}">
+<meta name="twitter:image" content="{esc(image)}">
+<meta name="twitter:image:alt" content="{esc(title)}">
 <script type="application/ld+json">{ld}</script>
 <style>{_STYLE}</style></head><body>
 <nav><a href="{home}">{brand}</a>
-<a href="{root}{'en/' if en else ''}stories/">{'Press reviews' if en else '多源对读'}</a>
+<a href="{local}stories/">{'Compare coverage' if en else '多源对读'}</a>
 <a href="{root}{'' if en else 'en/'}{path}" hreflang="{'zh-CN' if en else 'en'}">{'中文' if en else 'EN'}</a></nav>
 <main>{content}</main>
 <footer><a href="{home}">{'Live briefing' if en else '实时早报'}</a>
-<a href="{home}&amp;cat=following#watchPanel">{'Follow topics' if en else '关注关键词'}</a>
+<a href="{follow}">{'Follow topics' if en else '关注关键词'}</a>
 <a href="{home}#subCard">{'Subscribe' if en else '订阅早报'}</a>
 <a href="{root}builder/?lang={locale[:2]}">{'Build your own' if en else '自建早报'}</a>
+<a href="{local}lab/quiz/">{'Which headlines belong together?' if en else '这两条新闻该合并吗？'}</a>
 <a data-github-target="github_story" href="https://github.com/ChengTang1205/signal-brief" rel="noopener">GitHub ↗</a></footer>
 {_SHARE if day else ''}</body></html>"""
 
@@ -382,11 +409,13 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
             event.update(event_path=path, event_path_en="en/" + path)
 
     rows = {**current, **{k: v for k, v in history.items() if k not in current}}
+    _overview_card(app_dir / "stories/overview.png")
     urls = []
     for english, prefix in [(False, ""), (True, "en/")]:
-        title = "Press reviews" if english else "多源对读"
-        desc = ("Compare headlines and sources covering the same event in Chinese and English." if english
-                else "对照同一事件的中英文标题、报道角度和来源时间线。")
+        title = "Compare Chinese and English news coverage" if english else "多源对读 · 中英文媒体如何报道同一事件"
+        desc = ("Pick a story to compare headlines, see when each source reported it and open the original articles. "
+                "Check the timeline for later updates and look for outlets citing the same report." if english
+                else "选择一件新闻，对照中英文媒体的标题和报道角度。按时间线打开各家原文，分辨后续进展与多家媒体转引的同一篇报道。")
         content = f'<h1>{title}</h1><p>{desc}</p>{_directory(rows, english)}'
         folder = app_dir / prefix / "stories"
         folder.mkdir(parents=True, exist_ok=True)

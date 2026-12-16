@@ -19,13 +19,13 @@ RUN_DOC = "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manua
 # The first entry in each language is the collection. The rest are reading order.
 GUIDES = {
     "zh-CN": {
-        "": ("信号早报实用教程", "用真实标题测试新闻去重，挑选 AI 论文信源，再用 GitHub Actions 把选好的内容发布成自己的双语早报。每篇都配有示例和检查方法。"),
+        "": ("RSS 新闻去重与自建早报教程 · 信号早报", "用真实标题测试新闻去重，挑选 AI 论文信源，再用 GitHub Actions 把选好的内容发布成自己的双语早报。每篇都配有示例和检查方法。"),
         "dedup": ("如何用 Python 给 RSS 新闻标题去重？", "14 家公司的营收公告要拆开，7 篇并购报道要合并。用两个归档样本和自己的标题测试 Python 分组规则，找出误合并和漏合并。"),
         "research": ("用 arXiv 和 Hugging Face 定制 AI 论文早报", "从 AI 论文模板选信源，优先展示检索和评测论文，检查过滤词，导出可直接用于信号早报的 feeds.json。"),
         "actions": ("用 GitHub Actions 自动发布双语 RSS 早报", "从开源模板创建仓库，替换信源，在 GitHub Pages 发布第一份早报。核对手动运行、定时更新和推送预览的区别。"),
     },
     "en": {
-        "": ("Signal Brief guides", "Test news grouping on archived headlines, choose AI paper feeds and publish a bilingual RSS briefing. Each guide includes a worked example and a way to check the result."),
+        "": ("RSS deduplication and self-hosting guides · Signal Brief", "Test news grouping on archived headlines, choose AI paper feeds and publish a bilingual RSS briefing. Each guide includes a worked example and a way to check the result."),
         "dedup": ("How to deduplicate RSS headlines with Python", "Separate 14 revenue reports and keep seven accounts of one merger together. Replay both samples and check your own headlines for false merges and missed matches."),
         "research": ("Build an AI paper digest with arXiv and Hugging Face", "Select research feeds, give retrieval and evaluation papers a boost, check for unwanted exclusions and export a working feeds.json for Signal Brief."),
         "actions": ("Publish a bilingual RSS digest with GitHub Actions", "Create a repository from the template, replace the feeds and deploy to GitHub Pages. Check the first build, scheduled updates and delivery preview."),
@@ -67,6 +67,7 @@ python3 signal-brief-dedup.zip --example merger</code></pre>"""
     if en:
         return f"""
 <h2>01 / Decide what belongs together</h2>
+<p>Would you group a product announcement with a hands-on review? Try the <a href="{lab}quiz/">four-pair headline quiz</a> before you check the Python results.</p>
 <p>Start with the <a href="{lab}dedup/revenue/">14 revenue announcements</a>. Mask the company names and they read like copies of one release. Put the names back. Each issuer reports its own numbers, so one cluster would hide 13 companies.</p>
 <p>Now open the <a href="{lab}dedup/merger/">seven merger headlines</a>. One headline discusses a valuation gap, another a share price. Both describe the same pair of companies ending talks. Splitting whenever the wording changes would repeat the story.</p>
 <h2>02 / Run both checks offline</h2>
@@ -81,6 +82,7 @@ python3 signal-brief-dedup.zip --example merger</code></pre>"""
 <a class="action" href="{lab}play/">Try your headlines in the browser →</a>"""
     return f"""
 <h2>01 / 先写下哪些报道应该放在一起</h2>
+<p>同一款产品的发布消息和上手实测，该合并吗？先做一次<a href="{lab}quiz/">新闻标题分组小测</a>，再把你的判断与 Python 的分组结果对照。</p>
 <p>打开<a href="{lab}dedup/revenue/">14 家公司的营收公告</a>。如果遮住公司名，月份和句式几乎一样。再看公司名，每家都在披露自己的数字。合成一组会让读者错过另外 13 家公司。</p>
 <p>接着看<a href="{lab}dedup/merger/">七篇并购报道</a>。有的写估值分歧，有的写股价变化，但它们都提到了同一对公司结束谈判。若仅凭措辞不同就拆组，读者会反复读到同一件事。</p>
 <h2>02 / 在本地运行两组对照</h2>
@@ -96,6 +98,7 @@ python3 signal-brief-dedup.zip --example merger</code></pre>"""
 
 
 def _research(root: str, en: bool) -> str:
+    n8n = root + ("en/" if en else "") + "n8n/"
     preset = root + "builder/?preset=research&amp;lang=" + ("en" if en else "zh")
     sample = "<pre><code>retrieval, reranking, benchmark</code></pre>"
     validate = "<pre><code>python3 -m json.tool feeds.json</code></pre>"
@@ -111,8 +114,10 @@ def _research(root: str, en: bool) -> str:
 <h2>03 / Check the file you will publish</h2>
 <p>Choose <b>Preview JSON</b>. Look for both sources under <code>feeds</code> and your three terms under <code>boost_keywords</code>. Download <code>feeds.json</code>. If you edited it by hand, check the syntax in the download folder.</p>
 {validate}
+<p>Check the feed format too. The arXiv source uses RSS. Hugging Face Daily Papers uses a JSON feed, so keep <code>"format": "hf_papers"</code> on that entry when editing by hand.</p>
 <p>Replace <code>brief_runner/feeds.json</code> in your own copy and <a href="../actions/">publish the digest</a>. After one edition, open the most relevant paper and record its dataset, baseline and metric. If none answer your question, try adding the dataset name before broadening your sources.</p>
 <aside>Copy preset link shares the starting selection. Custom feeds and keywords stay out of that link. The exported file contains your choices, so use only public feed addresses and terms you are willing to publish.</aside>
+<p>Prefer a daily message? Use the <a href="{n8n}">arXiv workflow for self-hosted n8n</a> to send excerpts from paper abstracts to your Telegram bot.</p>
 <a class="action" href="{preset}">Build my research digest →</a>"""
     return f"""
 <h2>01 / 先确定一个阅读问题</h2>
@@ -125,12 +130,15 @@ def _research(root: str, en: bool) -> str:
 <h2>03 / 检查真正要发布的配置</h2>
 <p>展开「预览 JSON」，在 <code>feeds</code> 中确认两家信源，在 <code>boost_keywords</code> 中确认刚才加的三个词。下载 <code>feeds.json</code>。如果手动修改过文件，可以在下载目录运行下面的命令检查语法。</p>
 {validate}
+<p>还要核对信源格式。arXiv 使用 RSS，Hugging Face Daily Papers 返回 JSON。手动编辑时，记得为后者保留 <code>"format": "hf_papers"</code>。</p>
 <p>在自己的仓库替换 <code>brief_runner/feeds.json</code>，然后<a href="../actions/">发布早报</a>。第一期出来后，挑一篇最相关的论文，记下数据集、比较基线和评测指标。如果没有一篇回答你的问题，先试试加入具体的数据集名称。</p>
 <aside>「复制模板链接」只分享起始方案，不含自定义信源或关键词。导出的文件会保留你的设置，请只填写可公开的订阅地址和词条。</aside>
+<p>想直接收到每日推送？用<a href="{n8n}">自托管 n8n 的 arXiv 工作流</a>通过自己的 Telegram 机器人接收论文摘要摘录。</p>
 <a class="action" href="{preset}">定制我的论文早报 →</a>"""
 
 
 def _actions(root: str, en: bool) -> str:
+    n8n = root + ("en/" if en else "") + "n8n/"
     workflow = REPO + "/blob/main/.github/workflows/update-brief.yml"
     builder = root + "builder/?lang=" + ("en" if en else "zh")
     if en:
@@ -147,6 +155,7 @@ def _actions(root: str, en: bool) -> str:
 https://YOUR-ACCOUNT.github.io/my-brief/rss.xml</code></pre>
 <p>The template requests a scheduled run every 30 minutes. Check the next scheduled run and the timestamp on the home page. If the build succeeds but deployment is skipped, check the Pages source and start a fresh run. If the button is missing, check your write access and the workflow on the default branch against <a href="{RUN_DOC}">GitHub’s manual-run guide</a>.</p>
 <aside>Start with the site and RSS. Add optional delivery credentials only in your own repository under Settings → Secrets and variables → Actions. Scheduled runs can send messages once delivery is configured.</aside>
+<p>Already run n8n on your own server? Browse the <a href="{n8n}">self-hosted workflows for AI news, stock alerts and arXiv papers</a> and choose a delivery schedule.</p>
 <a class="action" href="{REPO}/generate">Create my repository →</a>"""
     return f"""
 <h2>01 / 在自己的仓库保留一份配置</h2>
@@ -161,6 +170,7 @@ https://YOUR-ACCOUNT.github.io/my-brief/rss.xml</code></pre>
 https://YOUR-ACCOUNT.github.io/my-brief/rss.xml</code></pre>
 <p>模板设置了每 30 分钟一次的定时任务。检查下一次定时运行记录和首页时间戳。如果构建成功但部署被跳过，请核对 Pages 发布来源，再启动一次。如果没有手动运行按钮，按 <a href="{RUN_DOC}">GitHub 手动运行说明</a>检查写入权限和默认分支上的工作流。</p>
 <aside>建议先验证网页和 RSS。需要推送时，把凭据放入自己仓库的 Settings → Secrets and variables → Actions 下的 Secrets。完成配置后，定时任务可以真正发送消息。</aside>
+<p>如果你已自托管 n8n，还可以从<a href="{n8n}">AI 新闻、自选股和 arXiv 论文工作流</a>中选一个，单独设置推送时间。</p>
 <a class="action" href="{REPO}/generate">用模板创建我的仓库 →</a>"""
 
 
@@ -258,7 +268,9 @@ def _page(base: str, key: str, lang: str) -> str:
 <meta property="og:description" content="{escape(description)}">
 <meta property="og:image" content="{escape(image)}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{escape(title)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="{escape(title)}">
 <meta name="twitter:title" content="{escape(full_title)}">
 <meta name="twitter:description" content="{escape(description)}">
 <meta name="twitter:image" content="{escape(image)}">

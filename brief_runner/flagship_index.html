@@ -1595,6 +1595,8 @@
     <a href="./tools/">金融工具</a>
     <a href="./builder/">自建早报</a>
     <a href="./lab/dedup/" data-rel="lab/dedup/">去重实验室</a>
+    <a href="./lab/quiz/" data-rel="lab/quiz/">新闻分组挑战</a>
+    <a href="./n8n/" data-rel="n8n/">n8n 模板</a>
     <a href="./lab/play/" data-rel="lab/play/">在线标题去重</a>
     <a href="./open-source/" data-rel="open-source/">开源项目</a>
     <a href="./guides/" data-rel="guides/">实用教程</a>
@@ -5949,7 +5951,7 @@ function applyUiLang(nextLang, persist = true) {
   document.getElementById("mktColorLbl").textContent = document.documentElement.dataset.mktcolor === "cn"
     ? tx("红涨绿跌", "Red up") : tx("绿涨红跌", "Green up");
 
-  for (const a of document.querySelectorAll('a[data-rel="daily/"], a[data-rel="asset/"], a[data-rel="lab/dedup/"], a[data-rel="lab/play/"], a[data-rel="open-source/"], a[data-rel="guides/"]')) {
+  for (const a of document.querySelectorAll('a[data-rel="daily/"], a[data-rel="asset/"], a[data-rel="lab/dedup/"], a[data-rel="lab/play/"], a[data-rel="lab/quiz/"], a[data-rel="n8n/"], a[data-rel="open-source/"], a[data-rel="guides/"]')) {
     a.href = `${DATA_BASE}/${isEn() ? "en/" : ""}${a.dataset.rel}`;
   }
   for (const section of ["builder", "tools"]) {
@@ -6017,6 +6019,7 @@ const renderFixedLabels = (() => {
     "信号早报 · Signal Brief": "Signal Brief",
     "· 全球 120 个中英文一手信源 · 每 30 分钟自动编校": "· 120 Chinese and English sources · Updated every 30 minutes",
     "45 标的百科": "45 assets", "热议实体": "Topics (Chinese)", "金融工具": "Finance tools",
+    "新闻分组挑战": "Headline quiz", "n8n 模板": "n8n workflows",
     "在线标题去重": "Group your headlines", "开源项目": "Open source", "实用教程": "Guides",
     "去重实验室": "Deduplication lab", "英文导览": "How it works", "技术博客": "Blog", "嵌入挂件": "Widgets",
     "精选 RSS": "Featured RSS", "双人播客 RSS": "Mandarin podcast RSS", "快捷键 ?": "Shortcuts ?",
