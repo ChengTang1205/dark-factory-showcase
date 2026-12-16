@@ -205,6 +205,71 @@ def _render(template, site, lang, case, groups, translations):
     )
 
 
+def _flow(titles, partition, indices):
+    """Draw the actual membership of each headline in the archived or replayed set."""
+    def y(index, size):
+        return 93 if size == 1 else 9 + round(index * 168 / (size - 1))
+
+    rows = {title: i for i, group in enumerate(partition) for title in group}
+    paths, nodes = [], []
+    for i, title in enumerate(titles):
+        start, end = y(i, len(titles)), y(rows[title], len(partition))
+        colour = ("a", "b")[indices.index(i)] if i in indices else "other"
+        paths.append((colour, f'<path class="{colour}" d="M10 {start} C153 {start} 145 {end} 288 {end}"/>'))
+        nodes.append(f'<circle class="{colour}" cx="10" cy="{start}" r="4"/>')
+    for group in range(len(partition)):
+        nodes.append(f'<rect x="284" y="{y(group, len(partition))-4}" width="8" height="8" rx="1"/>')
+    # Keep the two highlighted headlines visible where the tracks converge.
+    return ('<svg viewBox="0 0 298 186" aria-hidden="true">' +
+            ''.join(p for _, p in sorted(paths, reverse=True)) + ''.join(nodes) + '</svg>')
+
+
+def _tour_example(key, groups, translations):
+    archive, replay = groups[key]
+    titles = [title for group in archive for title in group]
+    if key == "revenue":
+        indices = (1, 5)
+        notes = ("The archive grouped November sales together. Look at the company names.",
+                 "Acer and GlobalWafers reported for the same month. Different issuers keep these reports apart.")
+    else:
+        indices = (3, 6)
+        notes = ("Both headlines describe the same talks ending. One focuses on share prices, the other on valuation.",
+                 "The wording changes, but both companies and the end of their talks connect the reports.")
+    quotes = []
+    for i in indices:
+        title = titles[i]
+        if key == "revenue":
+            title = translations[title]
+        quotes.append(f'<li><span>#{i+1:02d}</span> {escape(title)}</li>')
+    figures = []
+    for mode, partition, note in zip(("Archive", "Replay"), (archive, replay), notes):
+        count = len(partition)
+        unit = "group" if count == 1 else "groups"
+        figures.append(
+            f'<figure data-view="{mode.lower()}"><div class="axis"><span>{len(titles)} headlines</span>'
+            f'<strong>{mode} · {count} {unit}</strong></div>{_flow(titles, partition, indices)}'
+            f'<figcaption>{note}</figcaption></figure>')
+    label = "English translations" if key == "revenue" else "Original headlines"
+    return (f'<article data-example="{key}"><div class="clips"><h3>{escape(COPY[key]["en"][0])}</h3>'
+            f'<small>{label} · {CASES[key][0]}</small><ul>{"".join(quotes)}</ul>'
+            f'<a href="../lab/dedup/{key}/">Inspect all {len(titles)} headlines →</a></div>'
+            f'<div class="chart" aria-live="polite">{"".join(figures)}</div></article>')
+
+
+def _write_tour(app_dir, site, groups, translations):
+    folder = app_dir / "en" / "tour"
+    folder.mkdir(parents=True, exist_ok=True)
+    url = site + "en/tour/"
+    template = Template((LAB / "tour.html").read_text(encoding="utf-8"))
+    page = template.substitute(
+        canonical=escape(url), github=GITHUB, card=escape(site + "lab/dedup/cards/revenue-en.png"),
+        examples="".join(_tour_example(key, groups, translations) for key in ("revenue", "merger")),
+        headline=escape(groups["merger"][0][0][-1]),
+    )
+    (folder / "index.html").write_text(page, encoding="utf-8")
+    return url
+
+
 def write_lab(app_dir: Path, site_base: str) -> list[str]:
     """Compute each replay once. Both editions and the ZIP share its exact inputs."""
     folder = app_dir / "lab" / "dedup"
@@ -233,4 +298,5 @@ def write_lab(app_dir: Path, site_base: str) -> list[str]:
                 card = f"cards/{case}-{lang}.png"
                 copyfile(LAB / card, folder / card)
             urls.append(site + path)
+    urls.append(_write_tour(app_dir, site, groups, translations))
     return urls

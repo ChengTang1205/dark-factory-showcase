@@ -9,13 +9,28 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "brief_runner"))
-from brief_seo import ENTITY_SEO_META, _asset_news_sections, _match_asset_events, write_seo_static_bundle
+from brief_seo import ENTITY_SEO_META, _render_en_hub_page, _asset_news_sections, _match_asset_events, write_seo_static_bundle
 from ping_indexnow import extract_sitemap_urls
 from brief_tools import write_tools
 from site_config import service_urls, inject_page_services
 
 
 class SeoGrowthTests(unittest.TestCase):
+    def test_english_hub_links_tour_and_matches_english_attribution(self):
+        events = [
+            {"title": "只有中文", "source": "中文媒体", "url": "https://example.org/a"},
+            {"title_en": "Translated story", "source": "中文媒体", "url": "https://example.org/b"},
+            {"title": "中文报道", "preferred_en": {"title": "English coverage", "source": "英文源",
+                                                 "source_en": "A press agency", "url": "https://example.org/c"}},
+        ]
+        html = _render_en_hub_page({"events": events}, "2026-12-01", "https://example.org/demo")
+        self.assertIn('href="./tour/"', html)
+        self.assertNotIn("只有中文", html)
+        self.assertNotIn("中文媒体", html)
+        self.assertIn("Translated story", html)
+        self.assertIn("A press agency", html)
+        self.assertIn('href="https://example.org/c"', html)
+
     def _sample_payload(self, date_str: str = "2026-12-11") -> dict:
         return {
             "date": date_str,
@@ -216,7 +231,7 @@ class SeoGrowthTests(unittest.TestCase):
             self.assertIn(f"{site}/en/asset/nvda.html", locs)
             self.assertIn(f"{site}/entity/fed.html", locs)
             self.assertIn(f"{site}/blog/zero-cost-serverless-finance-terminal-en.html", locs)
-            for path in ("builder", "lab/dedup", "tools", "tools/compound-interest",
+            for path in ("builder", "lab/dedup", "en/tour", "tools", "tools/compound-interest",
                          "tools/dca-calculator", "tools/stock-compare", "compare/qqq-vs-voo",
                          "compare/nvda-vs-tsm", "compare/nvda-vs-tsm-vs-avgo", "compare/0700-hk-vs-9988-hk"):
                 self.assertIn(f"{site}/{path}/", locs)

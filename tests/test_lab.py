@@ -69,7 +69,7 @@ class DedupLabTests(unittest.TestCase):
 
     def test_sitemap_urls_and_assets_under_project_path(self):
         paths = list(HUBS.values()) + [f"{hub}{key}/" for hub in HUBS.values() for key in COUNTS]
-        self.assertCountEqual(self.urls, [BASE + path for path in paths])
+        self.assertCountEqual(self.urls, [BASE + path for path in paths + ["en/tour/"]])
         inject_page_services(self.root, {"PULSE_URL": "https://stats.test/pulse"})
         for path in paths:
             with self.subTest(path=path):
@@ -86,6 +86,27 @@ class DedupLabTests(unittest.TestCase):
                     self.assertIn(BASE + HUBS["zh-CN"] + name, resolved)
                     self.assertTrue((self.lab / name).is_file())
                 self.assertEqual(resolved.count(BASE + "pulse.js"), 1)
+
+    def test_english_tour_compares_both_replays_and_supports_subpaths(self):
+        inject_page_services(self.root, {"PULSE_URL": "https://stats.test/pulse"})
+        path = "en/tour/"
+        page = LabPage((self.root / path / "index.html").read_text(encoding="utf-8"))
+        self.assertEqual(page.tags["html"][0]["lang"], "en")
+        self.assertEqual([a["href"] for a in page.tags["link"] if a.get("rel") == "canonical"], [BASE + path])
+        self.assertEqual([a["data-example"] for a in page.tags["article"]], ["revenue", "merger"])
+        self.assertEqual([a["data-view"] for a in page.tags["figure"]], ["archive", "replay"] * 2)
+        self.assertEqual(len(page.tags["path"]), (14 + 7) * 2)
+        self.assertEqual(len(page.tags["rect"]), 1 + 14 + 1 + 1)
+        self.assertEqual([s["src"] for s in page.tags["script"] if "src" in s], ["../../pulse.js"])
+        links = {urljoin(BASE + path, a["href"]) for a in page.tags["a"]}
+        for ref in ("en/lab/dedup/merger/", "en/lab/dedup/revenue/", "lab/dedup/signal-brief-dedup.zip",
+                    "?lang=en", "en/stories/", "builder/?lang=en"):
+            self.assertIn(BASE + ref, links)
+        self.assertIn("https://github.com/ChengTang1205/signal-brief", links)
+        text = " ".join(page.text)
+        self.assertNotRegex(text, HAN)
+        for term in ("Replay · 14 groups", "Replay · 1 group", "Acer", "GlobalWafers", "SpaceX"):
+            self.assertIn(term, text)
 
     def test_localized_case_pages_and_share_cards(self):
         with ZipFile(self.download) as archive:

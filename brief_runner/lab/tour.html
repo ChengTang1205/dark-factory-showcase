@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Signal Brief groups news | Interactive Python demo</title>
+<meta name="description" content="Should 14 revenue headlines count as one story? Replay two archived examples, explore a bilingual news pipeline and run the Python code offline.">
+<link rel="canonical" href="$canonical">
+<meta property="og:type" content="website">
+<meta property="og:url" content="$canonical">
+<meta property="og:title" content="14 revenue headlines. How many stories?">
+<meta property="og:description" content="Compare archived stories with a Python replay. Follow a headline from RSS to a bilingual daily briefing.">
+<meta property="og:image" content="$card">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="$card">
+<style>
+:root{--ink:#10253d;--blue:#124fc2;--muted:#506277;--rule:#d2dbe3;--orange:#ad410e;--paper:#f8f9f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+header,main,footer{width:min(1110px,92%);margin:auto}
+header,nav,.actions,.controls,.axis,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.controls,.axis,footer{justify-content:space-between}
+header{border-bottom:2px solid;padding:17px 0}
+a{font-weight:650;text-underline-offset:4px;color:var(--blue)}
+header a,.actions a,footer a{text-decoration:none}
+a:hover{text-decoration:underline}
+.brand{border-left:6px solid var(--blue);padding-left:10px;font-weight:850;color:var(--ink);font-size:23px;letter-spacing:-.7px;line-height:1.1}
+nav{font-size:14px;gap:22px}
+h1,h2,h3,p,figure,ul{margin:0}
+h1,h2{font:600 clamp(41px,5.2vw,72px)/1 Georgia,"Times New Roman",serif;letter-spacing:-.05em;text-wrap:balance}
+h2{font-size:clamp(32px,3.8vw,49px)}
+h3{font-size:21px;letter-spacing:-.03em}
+h1 em{font-weight:400;color:var(--blue)}
+.intro,article{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:6%}
+.intro{padding:42px 0 34px}
+.kicker,small,.axis,li span,.step{font:600 12px/1.5 ui-monospace,Menlo,monospace;color:var(--muted)}
+.kicker{margin-bottom:12px;color:var(--blue);text-transform:uppercase;letter-spacing:.11em}
+.intro p{font-size:18px;color:#374b60;max-width:45ch}
+.actions{margin-top:18px}
+.actions a,button{font:inherit;font-size:14px;font-weight:650;padding:11px 16px;border:1px solid var(--rule);color:var(--ink);background:white;border-radius:7px;cursor:pointer}
+.actions .primary{background:var(--blue);color:white;border-color:var(--blue)}
+button:hover,.actions a:hover{box-shadow:0 0 0 2px #90b4ef}
+:focus-visible{outline:3px solid #e78d3b;outline-offset:4px}
+.workbench{border:1px solid #c9d5e0;border-radius:14px;background:white;box-shadow:0 6px 18px #152f4810;overflow:hidden}
+.controls{padding:14px 22px;background:#eef2f7;border-bottom:1px solid var(--rule)}
+.switch{background:#fff;display:flex;padding:3px;border:1px solid var(--rule);border-radius:9px}
+.switch button{background:transparent;border:none;border-radius:6px;padding:8px 14px}
+button[aria-pressed=true]{color:white;background:var(--ink)}
+.switch.views button[aria-pressed=true]{background:var(--blue)}
+article{gap:5%;padding:24px 30px;align-items:start}
+article+article{border-top:1px solid var(--rule)}
+.clips{align-self:center}
+ul{padding:0;list-style:none;margin:15px 0}
+li{font:500 clamp(17px,1.7vw,21px)/1.32 Georgia,serif;padding:1px 0 1px 13px;border-left:4px solid var(--blue);margin:13px 0}
+li span{color:var(--blue);vertical-align:2px}
+li+li{border-color:var(--orange)}
+li+li span{color:var(--orange)}
+.clips a{font-size:14px}
+.axis{border-bottom:1px dotted var(--rule);padding-bottom:7px}
+.axis strong{font-size:14px;color:var(--blue)}
+svg{display:block;width:100%;height:178px;margin:8px auto}
+path{stroke:currentColor;stroke-width:1.5;fill:none}
+circle{fill:currentColor}
+.a,.b{color:var(--blue);stroke-width:2.6}
+.b{color:var(--orange)}
+.other{color:#a4b4c5}
+rect{fill:var(--ink)}
+figcaption,.note,footer{font-size:14px;color:var(--muted)}
+.note{margin:14px 0 0}
+.pipeline{margin:44px 0;padding:30px 0;border-block:1px solid var(--rule)}
+.sample{font-size:17px;margin:16px 0 20px}
+.stages{display:grid;gap:8px;grid-template-columns:repeat(5,1fr)}
+.stages button{text-align:left;padding:15px}
+.step{display:block;margin-bottom:4px;color:inherit}
+.detail{padding:20px 22px;margin-top:10px;border-left:4px solid var(--blue);background:#e9eff8}
+.detail p{max-width:81ch;margin-top:5px}
+.offline p{margin-top:12px}
+code{display:block;background:var(--ink);color:white;padding:17px;border-radius:8px;overflow-wrap:anywhere;margin:18px 0}
+footer{border-top:2px solid var(--ink);padding:20px 0 32px;margin-top:42px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+  figure:not([hidden]) path{animation:draw .55s ease-out both}
+  @keyframes draw{from{stroke-dasharray:0 500}to{stroke-dasharray:500 500}}
+}
+@media(max-width:760px){
+  .intro,article{grid-template-columns:1fr;gap:20px;padding:24px 0}
+  .intro p{font-size:16px}
+  h1{font-size:clamp(37px,9.6vw,58px)}
+  .stages{grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:5px}
+  .stages button{padding:9px}
+  .controls,article{padding:14px}
+  .controls{justify-content:center;gap:8px}
+  .switch{flex:1}
+  .switch button{flex:1;padding:9px 5px;white-space:nowrap}
+  .actions{gap:8px;margin-top:13px}
+  .actions a{padding:10px 12px}
+  .brand{font-size:19px}
+  nav{gap:10px;font-size:13px}
+  svg{height:145px}
+  .pipeline{margin:26px 0}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../../?lang=en">Signal Brief</a>
+  <nav><a href="../lab/dedup/">All cases</a><a href="$github" data-github-target="github_tour_nav">GitHub ↗</a></nav>
+</header>
+<main>
+  <section class="intro">
+    <div><div class="kicker">Open source · Python · RSS</div>
+      <h1><span id="count">14</span> headlines.<br><em>One story?</em></h1></div>
+    <div><p>Signal Brief groups Chinese and English news by event. Compare what different publishers wrote, then open the original reports.</p>
+      <div class="actions">
+        <a class="primary" href="../../?lang=en">Read today’s briefing →</a>
+        <a href="$github" data-github-target="github_tour_code">View on GitHub</a>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Compare two archived examples">
+    <div class="workbench">
+      <div class="controls" hidden>
+        <div class="switch" role="group" aria-label="Choose a story">
+          <button data-case="revenue">14 revenue reports</button><button data-case="merger">7 merger reports</button>
+        </div>
+        <div class="switch views" role="group" aria-label="Show grouping">
+          <button data-mode="archive">Archive</button><button data-mode="replay">Python replay →</button>
+        </div>
+      </div>
+      $examples
+    </div>
+    <p class="note">Compare the archive with the Python replay. Each line connects a headline to its group. The replay uses only the original titles at build time. Group counts alone can’t measure accuracy.</p>
+  </section>
+  <section class="pipeline">
+    <div class="kicker">Inside the live reader</div>
+    <h2>Follow a headline from feed to front page</h2>
+    <p class="sample">Example from the archive &nbsp; “$headline”</p>
+    <div class="stages" role="group" aria-label="Explore the publishing steps" hidden>
+      <button><span class="step">01</span>Collect</button>
+      <button><span class="step">02</span>Group</button>
+      <button><span class="step">03</span>Translate</button>
+      <button><span class="step">04</span>Match</button>
+      <button><span class="step">05</span>Publish</button>
+    </div>
+    <div aria-live="polite">
+      <div class="detail"><h3>Start with the publisher’s words</h3><p>Python fetches feeds in parallel, checks timestamps and removes repeated links. The headline about valuation keeps its source and original URL. A report with a different URL can still cover the same talks.</p></div>
+      <div class="detail"><h3>Which reports describe the same event?</h3><p>The first pass compares original titles and snippets. Repeated names like Tesla and SpaceX help connect different accounts. The reader scores the resulting groups and balances coverage across topics.</p></div>
+      <div class="detail"><h3>Keep the English original</h3><p>The Chinese edition can reuse a cached translation or request a new one. Keeping the original alongside it lets the English reader return to the publisher’s wording about valuation.</p></div>
+      <div class="detail"><h3>Look across languages</h3><p>Could a Chinese report describe the same talks? A second pass checks overlapping Chinese character pairs and shared entities. When both timestamps are known, reports more than a day apart stay separate in this pass.</p></div>
+      <div class="detail"><h3>Give the reader a way to check</h3><p>The site ranks the stories again and prepares each edition. English coverage takes priority for English readers. When only Chinese reporting is available, the reader can show a translation and link back to the original.</p><p><a href="../stories/">Compare coverage in today’s edition →</a></p></div>
+    </div>
+  </section>
+  <section class="offline">
+    <div class="kicker">Try it offline</div>
+    <h2>Which headlines would you split?</h2>
+    <p><a href="../../lab/dedup/signal-brief-dedup.zip" download>Download the Python replay</a> and run this command in your downloads folder. Only the Python standard library is needed.</p>
+    <code>python3 signal-brief-dedup.zip --example revenue</code>
+    <p>Use <b>--example merger</b> for the second case or <b>--file headlines.txt</b> for your own UTF-8 file with one title per line.</p>
+    <div class="actions">
+      <a class="primary" href="$github" data-github-target="github_tour_end">Star on GitHub ↗</a>
+      <a href="$github/blob/main/brief_runner/news_dedup_engine.py" data-github-target="github_tour_engine">Inspect the code</a>
+      <button id="share" hidden>Copy demo &amp; GitHub links</button>
+    </div>
+    <p role="status" id="feedback"></p>
+  </section>
+</main>
+<footer><a href="../../?lang=en">Signal Brief · Live edition</a><a href="../../builder/?lang=en">Build your own feed →</a></footer>
+<script>
+(() => {
+  const all = selector => [...document.querySelectorAll(selector)];
+  const cases = all('[data-case]'), modes = all('[data-mode]');
+  let selected = 'revenue', mode = 'archive';
+  function render() {
+    document.getElementById('count').textContent = selected === 'revenue' ? '14' : '7';
+    cases.forEach(b => b.setAttribute('aria-pressed', b.dataset.case === selected));
+    modes.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+    all('[data-example]').forEach(panel => panel.hidden = panel.dataset.example !== selected);
+    all('[data-view]').forEach(panel => panel.hidden = panel.dataset.view !== mode);
+  }
+  cases.concat(modes).forEach(b => b.addEventListener('click', () => {
+    selected = b.dataset.case || selected;
+    mode = b.dataset.mode || mode;
+    render();
+    window.sbPulse?.('tool_use', 'tour_' + selected + '_' + mode);
+  }));
+  const steps = all('.stages button');
+  function explore(index) {
+    steps.forEach((b, i) => b.setAttribute('aria-pressed', i === index));
+    all('.detail').forEach((detail, i) => detail.hidden = i !== index);
+  }
+  steps.forEach((b, i) => b.addEventListener('click', () => {
+    explore(i);
+    window.sbPulse?.('tool_use', 'tour_stage_' + (i + 1));
+  }));
+  render();
+  explore(0);
+  document.querySelector('.controls').hidden = document.querySelector('.stages').hidden = false;
+  const share = document.getElementById('share');
+  share.hidden = !navigator.clipboard?.writeText;
+  share.addEventListener('click', async () => {
+    const url = new URL(document.querySelector('link[rel=canonical]').href);
+    url.searchParams.set('utm_source', 'tour_share');
+    const copy = 'Why split 14 revenue reports but keep seven merger headlines together?\n' +
+      url.href + '\n$github\n#Python #OpenSource';
+    const feedback = document.getElementById('feedback');
+    try {
+      await navigator.clipboard.writeText(copy);
+      feedback.textContent = 'Copied a short intro, both links and two hashtags.';
+      window.sbPulse?.('brief_share', 'tour_copy');
+    } catch {
+      feedback.style.whiteSpace = 'pre-wrap';
+      feedback.style.overflowWrap = 'anywhere';
+      feedback.textContent = copy;
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -773,10 +773,13 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     og_img = f"{site_base}/og/daily/{latest_date}.png"
     evs = payload.get("events") or []
     lead_items = []
-    for ev in evs[:8]:
-        title = str((ev.get("preferred_en") or {}).get("title") or ev.get("title_en") or ev.get("title") or "").strip()
-        src = str((ev.get("preferred_en") or {}).get("source") or ev.get("source_en") or ev.get("source") or "").strip()
-        url = str((ev.get("preferred_en") or {}).get("url") or ev.get("url") or "").strip()
+    for ev in evs:
+        if len(lead_items) == 8:
+            break
+        report = ev.get("preferred_en") or ev
+        title = _english_headline(ev)
+        src = _english_value(report.get("source_en"), report.get("source"), "Chinese-language source")
+        url = str(report.get("url") or ev.get("url") or "").strip()
         if title:
             lead_items.append(
                 f'<li style="padding:11px 0;border-bottom:1px solid var(--border);list-style:none;">'
@@ -820,7 +823,7 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     <div class="hero-kicker">⚡ SIGNAL BRIEF · ENGLISH EDITION · {_esc(latest_date)}</div>
     <h1>Global Markets, AI & Macro Briefing</h1>
     <div class="meta">Updated {_esc(gen_at)} (GMT+8) · {feeds_total} first-hand CN/EN sources · Cross-lingual deduplication & live market workbench</div>
-    <p style="margin:14px 0 0;"><a class="pill primary" href="../?lang=en">Launch Interactive English Terminal →</a></p>
+    <p style="margin:14px 0 0;"><a class="pill primary" href="../?lang=en">Read the live briefing →</a> <a class="pill" href="./tour/">How does news grouping work?</a></p>
   </section>
   <section style="margin-top:20px;">
     <h2>Today's Top Stories</h2>
@@ -2204,6 +2207,7 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 ## Live Interactive Terminal & Tools
 - [Compare coverage in English]({site_base}/en/stories/) · [Chinese]({site_base}/stories/): Selected events with links to the original reports.
 - [Chinese Flagship UI]({site_base}/): Full interactive terminal with {feeds_total}-source deduplicated news, Ground News cross-lingual bars, Semafor impact splits, 45-asset live quotes, Market Heatmap, 1-click Daily Poster, PWA install & 08:30 daily calendar reminder.
+- [Interactive tour]({site_base}/en/tour/): Compare two archived headline clusters with their Python replays and trace a story through publication.
 - [English Hub]({site_base}/en/): Crawlable English edition hub linking to daily English archives, 45 English asset pages, and live English reader.
 - [English Interactive UI]({site_base}/?lang=en): Full English interface with live market quotes, interactive charts, and Gemini-translated bilingual digests.
 - [Financial Tools, DCA & Compound Calculators]({site_base}/tools/): Free client-side DCA backtester, compound growth calculator, and 20 stock/ETF/crypto return comparison pages.
