@@ -2,7 +2,7 @@
   "stories/2026-12-17/ev_art_a27cfbe18577/": {
     "zh": "苹果与美光达成85亿美元内存芯片采购协议",
     "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 7,
+    "count": 8,
     "links": [
       "102566ada3bbfab923c78723",
       "1949a47199cc68601228dc2c",
@@ -10,6 +10,7 @@
       "38de34939a7b6a71992565c9",
       "a560ceb6ac63c25df944248b",
       "d968359100bc77a052108455",
+      "defe450c76f5d32b3ec669ef",
       "f52dca1c5110814e87f598ab"
     ]
   },
@@ -25,16 +26,37 @@
       "751a9a2c623a52f97e00f05c"
     ]
   },
+  "stories/2026-12-17/ev_art_11378ed0b95c/": {
+    "zh": "Google将让学校在1B美元FTC和解后关闭AI",
+    "en": "Google will let schools switch off AI in Search after $1B FTC settlement",
+    "count": 5,
+    "links": [
+      "112fb67790428ef43d10f240",
+      "668bddd2db09c4ff5d70c3b2",
+      "aaa6c19cded243139c682d35",
+      "b51e302908c111dc0870d557",
+      "ea8eb6cc78eee08274dfeaea"
+    ]
+  },
   "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
     "zh": "谷歌发布 Gemini Titanium 前沿网络安全模型：Chrome 漏洞发现量达竞品 5 倍，实行定向审查准入",
     "en": "Gemini Titanium",
-    "count": 5,
+    "count": 4,
     "links": [
       "0f87c8381f2867e3e46c0979",
-      "2c9844f6fad90bd6df0b64af",
       "5d8a5c221a6340ac20dac762",
       "e180a447de150e3734ab2a24",
       "ebba7d7b1d91adf38a1cb81d"
+    ]
+  },
+  "stories/2026-12-17/ev_art_e58345f50a5b/": {
+    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
+    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
+    "count": 3,
+    "links": [
+      "8ec9f7ebf71149c71fc6f85a",
+      "af279e174d14e59c4565223e",
+      "d1141eb9e46ebb55bbbf6e68"
     ]
   },
   "stories/2026-12-17/ev_art_18426765f674/": {
@@ -55,27 +77,6 @@
     "links": [
       "9a621d1cfe524139f36b3a62",
       "acac01659744448a01f8c829"
-    ]
-  },
-  "stories/2026-12-17/ev_art_e58345f50a5b/": {
-    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
-    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
-    "count": 4,
-    "links": [
-      "31179c13fc3380ccf929e93a",
-      "8ec9f7ebf71149c71fc6f85a",
-      "af279e174d14e59c4565223e",
-      "d1141eb9e46ebb55bbbf6e68"
-    ]
-  },
-  "stories/2026-12-17/ev_art_11378ed0b95c/": {
-    "zh": "Google要支付1B美元，让学校在FTC 和解中选择退出 AI 模式",
-    "en": "Google to pay $1B, let schools opt out of AI mode in FTC settlement",
-    "count": 3,
-    "links": [
-      "112fb67790428ef43d10f240",
-      "668bddd2db09c4ff5d70c3b2",
-      "aaa6c19cded243139c682d35"
     ]
   },
   "stories/2026-12-17/ev_art_66a053d8e008/": {
