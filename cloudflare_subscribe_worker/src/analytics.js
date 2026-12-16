@@ -690,6 +690,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
     db.prepare(
       `SELECT
          COUNT(*) AS total_uv,
+         COALESCE(SUM(pv_count), 0) AS total_pv,
          SUM(CASE WHEN visit_days >= 2 THEN 1 ELSE 0 END) AS loyal_uv
        FROM site_visitors`
     ).first(),
@@ -895,6 +896,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
       actions: Number(summaryRow?.actions || 0),
       bots_filtered: Number(botRow?.cnt || 0),
       all_time_uv: Number(allTimeRow?.total_uv || 0),
+      all_time_pv: Number(allTimeRow?.total_pv || 0),
       loyal_uv: Number(allTimeRow?.loyal_uv || 0),
     },
     trend,
@@ -957,6 +959,8 @@ export async function handleStatsPage(request, env, url) {
     return new Response(loginHtml, { status: 401, headers });
   }
 
+  // Scope local aggregate snapshots to the verified admin. A key rotation starts a fresh cache.
+  const cacheId = (await sha256Hex(JSON.stringify(["radar-complete-v1", key, env.ANALYTICS_SALT || ""]))).slice(0, 32);
   const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -1001,8 +1005,20 @@ export async function handleStatsPage(request, env, url) {
   .meta-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; color: var(--muted); font-size: 12px; }
   .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
-  @media (max-width: 960px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .quota, .partial { margin-bottom: 14px; padding: 11px 14px; border: 1px solid var(--rule); background: var(--surface); overflow-wrap: anywhere; }
+  .quota { --tone: var(--brand); }
+  .quota.warning, .partial { --tone: #854305; border-color: #EBC582; background: #FFFAEC; }
+  .quota.critical, .quota.exhausted { --tone: #A5211D; border-color: #F3B9AE; background: #FFF4F0; }
+  .quota-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; color: var(--tone); }
+  .quota-row progress { flex: 1 1 120px; width: 100%; height: 10px; accent-color: var(--tone); }
+  .quota-note, .partial-note { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+  .partial { border-left: 4px solid #C87A18; }
+  .partial strong { color: var(--tone); font-size: 14px; }
+  .comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 9px 0 4px; }
+  .comparison > div { padding: 8px 10px; border: 1px solid #E8D9BB; background: #FFFFFFBF; }
+  .comparison .mono { font-size: 15px; margin-top: 3px; font-weight: 700; }
+  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; overflow-wrap: anywhere; }
+  @media (max-width: 1024px) { .kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } }
   .kpi { background: var(--surface); border: 1px solid var(--rule); padding: 13px 14px; }
   .kpi.hl { border-top: 3px solid var(--up); }
   .kpi.hl-brand { border-top: 3px solid var(--brand); }
@@ -1029,6 +1045,11 @@ export async function handleStatsPage(request, env, url) {
   #githubSnapshot { padding-top: 10px; margin-top: 12px; border-top: 1px solid var(--rule); color: var(--ink-2); }
   .chip,.owner-bar code { overflow-wrap: anywhere; }
   @media(max-width:640px) {
+    .kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .kpi-val { font-size: clamp(20px,5.4vw,26px); }
+    .comparison { grid-template-columns: 1fr; gap: 6px; }
+    .quota, .partial { padding: 10px; }
+    .quota-row progress { flex-basis: 100%; order: 1; }
     .growth { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .wrap { padding: 12px 10px; }
     .brand { flex-wrap: wrap; }
@@ -1095,6 +1116,30 @@ export async function handleStatsPage(request, env, url) {
   </div>
 
   <div id="report" hidden>
+  <section id="quota" class="quota" aria-label="数据库读取额度" hidden>
+    <div class="quota-row">
+      <strong id="quotaState"></strong>
+      <progress id="quotaBar" aria-label="D1 每日读取额度使用比例"></progress>
+      <span id="quotaValue" class="mono"></span>
+    </div>
+    <div id="quotaNote" class="quota-note"></div>
+  </section>
+  <section id="partialNotice" class="partial" aria-label="临时统计与完整快照" hidden>
+    <strong>临时统计 · 下方报表仅含暂存记录</strong>
+    <div class="comparison">
+      <div>
+        <b>当前暂存</b>
+        <div id="bufferCounts" class="mono"></div>
+        <div id="bufferWhen" class="partial-note"></div>
+      </div>
+      <div>
+        <b id="snapshotLabel">上次完整快照</b>
+        <div id="snapshotCounts" class="mono"></div>
+        <div id="snapshotWhen" class="partial-note"></div>
+      </div>
+    </div>
+    <div class="partial-note">两组数据可能重叠，请勿相加。主库恢复后将自动合并，所有时间均为北京时间。</div>
+  </section>
   <div class="kpis">
     <div class="kpi hl">
       <div class="kpi-label">此刻活跃 (近 5 分钟)</div>
@@ -1120,6 +1165,11 @@ export async function handleStatsPage(request, env, url) {
       <div class="kpi-label">累计独立访客</div>
       <div class="kpi-val mono" id="kAll">-</div>
       <div class="kpi-sub" id="kAllSub">跨天回访老客 - · 邮件订阅 -</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">累计浏览量 (PV)</div>
+      <div class="kpi-val mono" id="kAllPv">—</div>
+      <div class="kpi-sub" id="kAllPvSub">按已保存的访客 ID 汇总，排除爬虫</div>
     </div>
   </div>
 
@@ -1388,6 +1438,10 @@ export async function handleStatsPage(request, env, url) {
       const cx = padL + idx * step + step / 2;
       const uvH = ((d.uv || 0) / maxY) * innerH;
       const pvY = padT + innerH - ((d.pv || 0) / maxY) * innerH;
+      if (d.unknown) {
+        bars += '<rect x="' + (cx - step/2).toFixed(1) + '" y="' + padT + '" width="' + step.toFixed(1) + '" height="' + innerH + '" fill="#F1F2F4"><title>' + esc(d.label) + ' · 暂存开始前，数据待恢复</title></rect>';
+        return;
+      }
       if (!d.future) pvPts.push(cx.toFixed(1) + "," + pvY.toFixed(1));
       bars += '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + (padT + innerH - uvH).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(0, uvH).toFixed(1) + '" fill="' + (d.future ? '#E5E7EB' : '#0F4C81') + '" opacity="' + (d.future ? '0.4' : '0.88') + '"><title>' + esc(d.label + ' | UV: ' + d.uv + ' | PV: ' + d.pv) + '</title></rect>';
       if (idx % labelEvery === 0 || idx === trend.length - 1) {
@@ -1401,7 +1455,8 @@ export async function handleStatsPage(request, env, url) {
 
     box.innerHTML = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + grid + bars + poly + labels + '</svg>';
     document.getElementById("chartTitle").textContent =
-      range === "today" ? "今日分时独立访客 UV / 浏览 PV（北京时间 GMT+8）" : "近 " + trend.length + " 天每日独立访客 UV / 浏览 PV（北京时间 GMT+8）";
+      (range === "today" ? "今日分时独立访客 UV / 浏览 PV（北京时间 GMT+8）" : "近 " + trend.length + " 天每日独立访客 UV / 浏览 PV（北京时间 GMT+8）") +
+      (trend.some(d => d.unknown) ? " · 灰色区域待恢复" : "");
   }
 
   function renderGrowth(d) {
@@ -1467,6 +1522,89 @@ export async function handleStatsPage(request, env, url) {
     return seconds > 60 && seconds % 60 === 0 ? seconds / 60 + " 分钟" : seconds + " 秒";
   }
 
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  const fmt = n => count(n) ? n.toLocaleString("zh-CN") : "—";
+  const cachePrefix = "sb_radar_v1:${cacheId}:";
+  const snapshots = new Map();
+
+  // Only allow dates, the selected range and four counters. Never persist report rows.
+  function snapshot(data, range) {
+    if (!data || data.range !== range || data.partial || data.stale) return null;
+    const { now_cst, today_cst, start_day_cst } = data;
+    const { uv, pv, all_time_uv, all_time_pv } = data.summary || data;
+    const day = value => typeof value === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value);
+    if (!count(uv) || !count(pv) || !day(today_cst) || !day(start_day_cst) || start_day_cst > today_cst ||
+        typeof now_cst !== "string" || !now_cst.startsWith(today_cst + " ") ||
+        !/^[0-9]{2}:[0-9]{2}:[0-9]{2}$/.test(now_cst.slice(11))) return null;
+    return { range, now_cst, today_cst, start_day_cst, uv, pv,
+      all_time_uv: count(all_time_uv) ? all_time_uv : null,
+      all_time_pv: count(all_time_pv) ? all_time_pv : null };
+  }
+
+  function readSummary(range) {
+    try { return snapshot(JSON.parse(localStorage.getItem(cachePrefix + range)), range); } catch { return null; }
+  }
+
+  function renderSnapshot(d) {
+    const range = d.range;
+    const storageKey = cachePrefix + range;
+    const saved = readSummary(range);
+    const incoming = snapshot(d.partial ? d.last_complete : d, range);
+    const latest = [saved, snapshots.get(range), incoming].filter(Boolean)
+      .sort((a, b) => b.now_cst.localeCompare(a.now_cst))[0];
+    if (latest) {
+      snapshots.set(range, latest);
+      if (!saved || latest.now_cst > saved.now_cst) {
+        try { localStorage.setItem(storageKey, JSON.stringify(latest)); } catch {}
+      }
+    }
+    document.getElementById("partialNotice").hidden = !d.partial;
+    if (!d.partial) return;
+    const totals = s => fmt(s.uv) + " UV · " + fmt(s.pv) + " PV";
+    document.getElementById("bufferCounts").textContent = totals(d.summary);
+    document.getElementById("bufferWhen").textContent = d.buffered_since_cst
+      ? "自 " + d.buffered_since_cst + " 起暂存，按所选范围统计" : "仅限所选范围内已暂存的记录";
+    document.getElementById("snapshotLabel").textContent = latest && latest.today_cst !== d.today_cst
+      ? "上次完整快照 · 历史日期" : "上次完整快照";
+    document.getElementById("snapshotCounts").textContent = latest ? totals(latest) : "暂无完整快照";
+    document.getElementById("snapshotWhen").textContent = latest
+      ? (latest.start_day_cst === latest.today_cst ? "" : latest.start_day_cst + " 至 ") +
+        latest.now_cst + (count(latest.all_time_uv) && count(latest.all_time_pv)
+          ? " · 累计 " + fmt(latest.all_time_uv) + " UV / " + fmt(latest.all_time_pv) + " PV" : " · 截至该时刻")
+      : "此范围尚无完整数据，主库恢复后再查看。";
+  }
+
+  function renderQuota(q) {
+    const box = document.getElementById("quota");
+    box.hidden = !q || !count(q.reads) || !count(q.limit) || !q.limit;
+    if (box.hidden) return;
+    const estimated = q.source !== "account" || q.estimated;
+    const exhausted = q.exhausted || q.level === "exhausted" || q.reads >= q.limit;
+    const level = exhausted ? "exhausted" : q.level === "critical" ? "critical"
+      : q.reads >= 0.8 * q.limit || q.level === "warning" ? "warning" : "normal";
+    const warnings = { normal: "", warning: " · 用量预警", critical: " · 即将用完", exhausted: " · 额度已用完" };
+    box.className = "quota " + level;
+    document.getElementById("quotaState").textContent = "D1 每日读取额度" + warnings[level];
+    const meter = document.getElementById("quotaBar");
+    meter.max = q.limit;
+    meter.value = Math.min(q.reads, q.limit);
+    const percent = Math.floor(q.reads * 1000 / q.limit) / 10;
+    if (q.confirmed_limit) {
+      meter.value = q.limit;
+      document.getElementById("quotaValue").textContent = "已达 " + fmt(q.limit) + " 行上限";
+      document.getElementById("quotaNote").textContent = "Cloudflare 已返回账户读取超限通知，正在暂存访问。预计 " +
+        q.reset_cst + " 重置（北京时间），约 1 分钟后开始重试。";
+      return;
+    }
+    document.getElementById("quotaValue").textContent =
+      (estimated ? "至少 " : "") + fmt(q.reads) + " / " + fmt(q.limit) + " 行 (" + percent + "%)";
+    const source = q.source === "account" ? "账户总用量" : "本站统计 Worker";
+    document.getElementById("quotaNote").textContent = source +
+      (q.since_cst ? " 自 " + q.since_cst + " 起" : "") +
+      (estimated ? "的估算下限，账户实际用量可能更高。达到 80% 自动降频" : "的读取行数") +
+      (q.reset_cst ? " · " + q.reset_cst + " 重置（北京时间）" : "");
+  }
+
   // Keep one in-flight request per range, including rapid A → B → A switches.
   async function loadData() {
     const range = curRange;
@@ -1523,6 +1661,10 @@ export async function handleStatsPage(request, env, url) {
       document.getElementById("kAll").textContent = d.summary.all_time_uv;
       document.getElementById("kAllSub").textContent =
         "跨天回访老客 " + d.summary.loyal_uv + " · 邮件订阅 " + d.realtime.active_subscribers;
+      const hasTotalPv = !d.partial && count(d.summary.all_time_pv);
+      document.getElementById("kAllPv").textContent = hasTotalPv ? fmt(d.summary.all_time_pv) : "—";
+      document.getElementById("kAllPvSub").textContent = hasTotalPv
+        ? "按已保存的访客 ID 汇总，排除爬虫" : "累计浏览量暂不可用";
 
       if (d.partial) {
         document.getElementById("kUvSub").textContent = "历史恢复后区分新客与回访";
@@ -1592,22 +1734,30 @@ export async function handleStatsPage(request, env, url) {
           '</tr>';
         }).join("");
       }
+      renderQuota(d.quota);
+      renderSnapshot(d);
       lastTime = d.now_cst;
       report.hidden = false;
       failures = 0;
       meta.textContent = "统计范围 " + d.start_day_cst + " 至 " + d.today_cst + " (GMT+8) · " +
         (d.stale ? "当前显示缓存数据，最后更新 " : "最后更新 ") + lastTime;
       if (d.partial) {
-        meta.textContent = "临时统计 · 主库暂不可用，仅含 " + d.buffered_since_cst +
-          " (GMT+8) 起暂存的记录，历史数据恢复后自动合并 · 更新于 " + lastTime;
+        meta.textContent = "临时统计 · 主库暂不可用" +
+          (d.buffered_since_cst ? "，自 " + d.buffered_since_cst + " 起暂存" : "") +
+          " · 更新于 " + lastTime + " (GMT+8)";
       }
       pollLabel.textContent = d.stale ? delayText(delay) + "后重试" : "每 " + delayText(delay) + "刷新";
     } catch {
       if (range !== curRange) return;
       delay = Math.max(delay, Math.min(1800, interval * 2 ** ++failures));
       pollLabel.textContent = delayText(delay) + "后重试";
+      const cached = snapshots.get(range) || readSummary(range);
       meta.textContent = (problem || "访客统计加载失败") +
         (lastTime ? "，保留上次数据（" + lastTime + " GMT+8）" : "，稍后将自动重试。");
+      if (!lastTime && cached) {
+        meta.textContent += " 上次完整快照（截至 " + cached.now_cst + " GMT+8） · " +
+          fmt(cached.uv) + " UV · " + fmt(cached.pv) + " PV";
+      }
     } finally {
       pending.delete(range);
       if (range === curRange && delay && document.visibilityState !== "hidden") {

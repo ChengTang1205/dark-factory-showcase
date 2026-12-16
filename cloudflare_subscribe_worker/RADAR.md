@@ -8,6 +8,28 @@ list or production database identifier to a public fork.
 - The authenticated report shares a private snapshot per range. Hidden tabs stop
   polling. Active tabs start at 60 seconds for today and 300 seconds for history.
   Expensive queries extend that interval based on the measured rows read.
+  The Free plan target is 5,000,000 D1 rows per UTC day. At 80% of that
+  budget the dashboard warns and triples polling intervals. At 95% it raises
+  the minimum to 10 times the base. Cost-based backoff can extend this
+  further. Server caching also applies to manual refresh and multiple tabs.
+  The budget resets at 08:00 China time, separately from the local report day.
+- The meter counts returned D1 rows_read metadata for reports, event writes
+  and replay. It is a lower bound. Other databases, direct queries, pruning,
+  subscription jobs, prior activity and failed calls without metadata are
+  outside the meter. A confirmed account read-limit error is shown separately.
+  Buffered reports use their own SQLite budget. See [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
+- The latest successful summary for each range survives in the private
+  object. An authenticated browser also caches date, range and counts only.
+  Temporary reports show that timestamped snapshot beside the buffer.
+  Never sum UV across the two. Lifetime UV and PV use the retained visitor
+  records, excluding bots and events without a client ID. Pruning event
+  details does not reset these counters.
+- For an outage already underway before this upgrade, an optional private
+  RADAR_BASELINE JSON string accepts captured (Unix milliseconds before
+  the outage) and pairs [uv, pv] for today, 7d, 14d or 30d. Only set
+  read_limit_utc (YYYY-MM-DD) for a confirmed D1 read-limit incident.
+  Newer complete snapshots win. Import never inserts traffic or edits the
+  queue. Keep production values out of source control.
 - When D1 rejects a request, the single named object buffers normalized events
   in SQLite. It does not copy raw IP addresses, user agents or subscriber records.
   A partial report covers only that buffer. Unknown lifetime counts are null.

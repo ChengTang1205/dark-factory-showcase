@@ -625,3 +625,242 @@ test("ambiguous first write is checked against the committed event on replay", a
   assert.equal((await dashboard(env, "today")).summary.pv, 1);
   assert.equal(db.prepare("SELECT pv_count FROM site_visitors").get().pv_count, 1);
 });
+
+test("dashboard separates complete and partial reports, scopes aggregate storage and warns at 80% of D1 reads", async t => {
+  const { env } = fixture(t);
+  const url = new URL(origin + "/stats");
+  const store = new Map();
+  const localStorage = {
+    getItem: key => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+  };
+  const sample = await dashboard(env, "today");
+  const base = {
+    ...sample, now_cst: "2026-12-15 16:00:00", today_cst: "2026-12-15", start_day_cst: "2026-12-15",
+    summary: { ...sample.summary, uv: 23, pv: 64, all_time_uv: 235, all_time_pv: 12345 },
+    quota: { source: "account", limit: 5000000, reads: 4000000, level: "normal",
+      estimated: false, exhausted: false, reset_cst: "2026-12-16 08:00:00", since_cst: "2026-12-15 08:00:00" },
+  };
+  async function view(data, admin = env.STATS_ADMIN_KEY, storage = localStorage) {
+    const req = new Request(url, { headers: { authorization: "Bearer " + admin } });
+    const html = await (await handleStatsPage(req, { ...env, STATS_ADMIN_KEY: admin }, url)).text();
+    assert.ok(!html.includes(admin));
+    const nodes = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m => [m[1], { addEventListener() {} }]));
+    const delays = [];
+    runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
+      location: url, URLSearchParams, localStorage: storage,
+      document: { getElementById: id => nodes[id], addEventListener() {} },
+      setTimeout: (_fn, ms) => delays.push(ms), clearTimeout() {},
+      fetch: async path => ({ ok: path.startsWith("/stats/data?"), json: async () => data }),
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(nodes.report.hidden, false, nodes.metaTime.textContent);
+    assert.deepEqual(delays, [Math.max(60, data.retry_after_sec || 0) * 1000]);
+    return nodes;
+  }
+
+  const full = await view(base);
+  assert.equal(full.partialNotice.hidden, true);
+  assert.equal(full.kAllPv.textContent, "12,345");
+  assert.match(full.kAllPvSub.textContent, /已保存/);
+  assert.match(full.quota.className, /warning/);
+  assert.match(full.quotaNote.textContent, /账户总用量.*08:00:00 重置/);
+  assert.match(full.quotaValue.textContent, /80%/);
+  assert.equal(full.quotaBar.max, 5000000);
+  assert.equal(full.quotaBar.value, 4000000);
+  assert.equal(store.size, 1);
+  const [[key, saved]] = store;
+  assert.match(key, /^sb_radar_v1:[0-9a-f]{32}:today$/);
+  const snap = { range: "today", now_cst: base.now_cst, start_day_cst: base.start_day_cst,
+    today_cst: base.today_cst, uv: 23, pv: 64, all_time_uv: 235, all_time_pv: 12345 };
+  assert.deepEqual(JSON.parse(saved), snap);
+
+  const partial = {
+    ...base, partial: true, last_complete: null, now_cst: "2026-12-16 13:00:00",
+    today_cst: "2026-12-16", start_day_cst: "2026-12-16", buffered_since_cst: "2026-12-16 12:30:00",
+    summary: { ...base.summary, uv: 4, pv: 7 }, retry_after_sec: 900,
+    quota: { ...base.quota, source: "worker", estimated: true, reads: 1000000, exhausted: true, level: "exhausted" },
+  };
+  const offline = await view(partial);
+  assert.equal(offline.partialNotice.hidden, false);
+  assert.equal(offline.kAllPv.textContent, "—");
+  assert.equal(offline.bufferCounts.textContent, "4 UV · 7 PV");
+  assert.match(offline.bufferWhen.textContent, /12:30/);
+  assert.match(offline.snapshotLabel.textContent, /历史日期/);
+  assert.equal(offline.snapshotCounts.textContent, "23 UV · 64 PV");
+  assert.match(offline.snapshotWhen.textContent, /2026-12-15 16:00:00.*235 UV.*12,345 PV/);
+  assert.match(offline.quotaState.textContent, /已用完/);
+  assert.match(offline.quotaNote.textContent, /Worker.*估算下限.*可能更高/);
+  assert.match(offline.quotaValue.textContent, /至少.*20%/);
+  const confirmed = await view({ ...partial, quota: { ...partial.quota, reads: 0, confirmed_limit: true },
+    trend: [{ label: "08:00", unknown: true, pv: null, uv: null }, { label: "09:00", pv: 4, uv: 3 }] });
+  assert.equal(confirmed.quotaBar.value, 5000000);
+  assert.match(confirmed.quotaValue.textContent, /已达 5,000,000 行/);
+  assert.match(confirmed.quotaNote.textContent, /08:00:00 重置/);
+  assert.match(confirmed.chartTitle.textContent, /待恢复/);
+  assert.match(confirmed.trendChart.innerHTML, /暂存开始前/);
+  assert.equal(store.get(key), saved);
+  const rotated = await view({ ...partial, last_complete: { ...snap, range: "7d" } }, "rotated-key");
+  assert.match(rotated.snapshotCounts.textContent, /暂无完整快照/);
+  const newer = { ...snap, now_cst: "2026-12-15 16:35:00", pv: 69 };
+  const remote = await view({ ...partial, last_complete: { ...newer, feed: ["private"] } });
+  assert.equal(remote.snapshotCounts.textContent, "23 UV · 69 PV");
+  assert.deepEqual(JSON.parse(store.get(key)), newer);
+  const blocked = { getItem() { throw new Error(); }, setItem() { throw new Error(); } };
+  const fallback = await view({ ...partial, last_complete: snap }, "rotated-key", blocked);
+  assert.equal(fallback.snapshotCounts.textContent, "23 UV · 64 PV");
+  const stale = await view({ ...base, stale: true, now_cst: "2026-12-15 17:00:00",
+    quota: { ...base.quota, reads: 3999999 }, summary: { ...base.summary, all_time_pv: null } });
+  assert.equal(stale.quota.className, "quota normal");
+  assert.equal(stale.kAllPv.textContent, "—");
+  assert.deepEqual(JSON.parse(store.get(key)), newer);
+});
+
+test("lifetime counts survive event pruning, quota failure, restarts and replay across days", async t => {
+  let now = Date.parse("2026-01-20T07:15:00Z");
+  t.mock.method(Date, "now", () => now);
+  const { state, env, db, post, restart, sqlite } = radarFixture(t);
+  state.blocked = false;
+  await post();
+  await post();
+  await post(true);
+  const old = await dashboard(env, "today");
+  assert.equal(old.summary.all_time_pv, 2);
+  assert.equal(old.summary.all_time_uv, 1);
+  db.exec("DELETE FROM site_events");
+  now += 86400000;
+  state.blocked = true;
+  await post();
+  restart();
+  const d = await dashboard(env, "today");
+  assert.equal(d.partial, true);
+  assert.equal(d.summary.all_time_pv, null);
+  assert.deepEqual([d.summary.uv, d.summary.pv], [1, 1]);
+  assert.deepEqual(d.last_complete, {
+    now_cst: old.now_cst, today_cst: old.today_cst, start_day_cst: old.start_day_cst,
+    range: "today", uv: 1, pv: 2, all_time_uv: 1, all_time_pv: 2,
+  });
+  assert.ok(d.trend.slice(0, 15).every(row => row.unknown && row.uv === null && row.pv === null));
+  assert.equal(d.trend[15].pv, 1);
+  assert.equal(d.quota.level, "exhausted");
+  assert.equal(d.quota.confirmed_limit, true);
+  assert.equal(d.quota.reset_cst, "2026-01-22 08:00:00");
+  const week = await dashboard(env, "7d");
+  assert.equal(week.last_complete, null);
+  assert.ok(week.trend[0].unknown);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM radar_complete").get().n, 1);
+  now = Date.parse("2026-01-22T00:01:00Z");
+  assert.equal((await dashboard(env, "today")).quota.level, "normal");
+  state.blocked = false;
+  await state.object.alarm();
+  restart();
+  await state.object.alarm();
+  const restored = await dashboard(env, "7d");
+  assert.equal(restored.summary.all_time_uv, 1);
+  assert.equal(restored.summary.all_time_pv, 3);
+  assert.equal(restored.summary.pv, 1);
+  assert.equal(restored.summary.loyal_uv, 1);
+  assert.ok(!restored.partial);
+});
+
+test("observed batch and report rows pace every tab at 80% and 95%, then reset at UTC midnight", async t => {
+  let now = Date.parse("2026-01-20T12:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  const { state, env, post, restart } = radarFixture(t);
+  state.blocked = false;
+  const { prepare, batch } = env.DB;
+  env.DB.prepare = text => {
+    const stmt = prepare(text);
+    if (text.includes("MAX(id) AS id")) {
+      const all = stmt.all;
+      stmt.all = () => ({ ...all(), meta: { rows_read: 9 } });
+    }
+    return stmt;
+  };
+  let cost = 3999990;
+  env.DB.batch = async stmts => {
+    await batch(stmts);
+    return [{meta:{rows_read:cost-1}}, {meta:{rows_read:1}}];
+  };
+  await post();
+  const normal = await dashboard(env, "today");
+  assert.equal(normal.quota.reads, 3999999);
+  assert.equal(normal.quota.level, "normal");
+  assert.equal(normal.retry_after_sec, 60);
+  cost = 1;
+  await post();
+  now += 61000;
+  restart();
+  let calls = state.reads;
+  const warning = await dashboard(env, "today");
+  assert.equal(warning.quota.level, "warning");
+  assert.equal(warning.quota.reads, 4000000);
+  assert.equal(warning.retry_after_sec, 119);
+  assert.equal(state.reads, calls);
+  cost = 750000;
+  await post();
+  now += 125000;
+  calls = state.reads;
+  const slow = await dashboard(env, "today");
+  assert.equal(slow.quota.level, "critical");
+  assert.equal(slow.retry_after_sec, 414);
+  assert.equal(state.reads, calls);
+  now += 415000;
+  assert.equal((await dashboard(env, "today")).retry_after_sec, 600);
+  assert.ok(state.reads > calls);
+  now = Date.parse("2026-01-21T00:00:00Z");
+  const reset = await dashboard(env, "today");
+  assert.equal(reset.quota.reads, 9);
+  assert.equal(reset.quota.level, "normal");
+  assert.equal(reset.retry_after_sec, 60);
+});
+
+test("pre-upgrade outage keeps its alarm and queue, imports only verified per-range counters", async t => {
+  const now = Date.parse("2026-01-20T06:30:00Z");
+  t.mock.method(Date, "now", () => now);
+  const { env, restart, sqlite, storage, post } = radarFixture(t);
+  await post();
+  const alarm = storage.next;
+  sqlite.exec("DROP TABLE radar_usage; DROP TABLE radar_complete");
+  await storage.put("snapshot:today", { since: now, created: now, until: now + 60000,
+    data: { partial: true, today_cst: "2026-01-20", summary: { pv: 55 } } });
+  env.RADAR_BASELINE = JSON.stringify({ captured: now - 7200000, today: [7, 10], "7d": [17, 20],
+    "14d": [-1, 9], "30d": [9, 2, "private"], read_limit_utc: "2026-01-20" });
+  restart();
+  delete env.RADAR_BASELINE;
+  restart();
+  const data = await dashboard(env, "today");
+  assert.equal(storage.next, alarm);
+  assert.equal(data.summary.pv, 1);
+  assert.equal(data.last_complete.pv, 10);
+  assert.equal(data.last_complete.all_time_pv, null);
+  assert.equal(data.quota.confirmed_limit, true);
+  const week = await dashboard(env, "7d");
+  assert.equal(week.last_complete.start_day_cst, "2026-01-14");
+  assert.equal(week.last_complete.uv, 17);
+  assert.equal((await dashboard(env, "14d")).last_complete, null);
+  assert.equal((await dashboard(env, "30d")).last_complete, null);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM site_events").get().n, 1);
+});
+
+test("cache failure cannot force a second D1 scan or duplicate a committed visit", async t => {
+  const { env, post, state, storage, db } = radarFixture(t);
+  state.blocked = false;
+  storage.put = async () => { throw new Error("no cache"); };
+  const { batch } = env.DB;
+  env.DB.batch = async stmts => { await batch(stmts); return [{meta: {rows_read: 25}}]; };
+  const exec = storage.sql.exec;
+  storage.sql.exec = (sql, ...args) => {
+    if (sql.startsWith("INSERT OR REPLACE INTO radar_usage")) throw new Error("no meter");
+    return exec(sql, ...args);
+  };
+  assert.equal(await post(), 204);
+  const d = await dashboard(env, "today");
+  assert.equal(d.summary.pv, 1);
+  assert.equal(d.quota.reads, 25);
+  assert.equal(storage.next, undefined);
+  const before = state.reads;
+  await dashboard(env, "today");
+  assert.equal(state.reads, before);
+  assert.equal(db.prepare("SELECT SUM(pv_count) AS n FROM site_visitors").get().n, 1);
+});
