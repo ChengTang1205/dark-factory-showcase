@@ -1,19 +1,4 @@
 {
-  "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
-    "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 8,
-    "links": [
-      "102566ada3bbfab923c78723",
-      "1949a47199cc68601228dc2c",
-      "1f799485aff43d4969e24734",
-      "38de34939a7b6a71992565c9",
-      "a560ceb6ac63c25df944248b",
-      "d968359100bc77a052108455",
-      "defe450c76f5d32b3ec669ef",
-      "f52dca1c5110814e87f598ab"
-    ]
-  },
   "stories/2026-12-17/ev_art_eefe522f8737/": {
     "zh": "特朗普闭幕G20峰会：称普京渴望达成协议，泽连斯基则不然",
     "en": "Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
@@ -26,12 +11,25 @@
       "751a9a2c623a52f97e00f05c"
     ]
   },
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
+    "en": "Apple announces $8.5 billion deal with Micron for memory",
+    "count": 6,
+    "links": [
+      "102566ada3bbfab923c78723",
+      "1949a47199cc68601228dc2c",
+      "38de34939a7b6a71992565c9",
+      "a560ceb6ac63c25df944248b",
+      "d968359100bc77a052108455",
+      "f52dca1c5110814e87f598ab"
+    ]
+  },
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
-    "zh": "Google将让学校在1B美元FTC和解后关闭AI",
+    "zh": "谷歌在达成10亿美元FTC和解协议后，将允许学校关闭搜索中的AI功能",
     "en": "Google will let schools switch off AI in Search after $1B FTC settlement",
     "count": 5,
     "links": [
-      "112fb67790428ef43d10f240",
+      "4f754e2a41a9af21f566e5c4",
       "668bddd2db09c4ff5d70c3b2",
       "aaa6c19cded243139c682d35",
       "b51e302908c111dc0870d557",
