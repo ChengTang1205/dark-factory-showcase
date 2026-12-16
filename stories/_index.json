@@ -14,26 +14,45 @@
   "stories/2026-12-17/ev_art_a27cfbe18577/": {
     "zh": "苹果与美光达成85亿美元内存芯片采购协议",
     "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 6,
+    "count": 5,
     "links": [
       "102566ada3bbfab923c78723",
       "1949a47199cc68601228dc2c",
       "38de34939a7b6a71992565c9",
       "a560ceb6ac63c25df944248b",
-      "d968359100bc77a052108455",
-      "f52dca1c5110814e87f598ab"
+      "d968359100bc77a052108455"
     ]
   },
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
-    "zh": "谷歌在达成10亿美元FTC和解协议后，将允许学校关闭搜索中的AI功能",
-    "en": "Google will let schools switch off AI in Search after $1B FTC settlement",
-    "count": 5,
+    "zh": "Google支付10亿美元与AI聊天员解决联邦违反儿童隐私规则的案件",
+    "en": "Google to Pay Record $1 Billion to Settle Federal Case Over Violating Child Privacy Rule with AI Chatbot",
+    "count": 4,
     "links": [
       "4f754e2a41a9af21f566e5c4",
-      "668bddd2db09c4ff5d70c3b2",
-      "aaa6c19cded243139c682d35",
+      "6d3040f5edca691be17819a8",
       "b51e302908c111dc0870d557",
       "ea8eb6cc78eee08274dfeaea"
+    ]
+  },
+  "stories/2026-12-17/ev_art_66a053d8e008/": {
+    "zh": "苹果店员工说视觉亲\"感觉就像一个死产品\"",
+    "en": "Apple Store Employees Say Vision Pro 'Feels Like a Dead Product'",
+    "count": 4,
+    "links": [
+      "24b7e1893beace040eefa151",
+      "87e03fb4ee09091063f0efc1",
+      "c21d9eaa914afc066eab01c6",
+      "ef5afe903fe3178076330b6d"
+    ]
+  },
+  "stories/2026-12-17/ev_art_e58345f50a5b/": {
+    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
+    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
+    "count": 3,
+    "links": [
+      "8ec9f7ebf71149c71fc6f85a",
+      "af279e174d14e59c4565223e",
+      "d1141eb9e46ebb55bbbf6e68"
     ]
   },
   "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
@@ -45,16 +64,6 @@
       "5d8a5c221a6340ac20dac762",
       "e180a447de150e3734ab2a24",
       "ebba7d7b1d91adf38a1cb81d"
-    ]
-  },
-  "stories/2026-12-17/ev_art_e58345f50a5b/": {
-    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
-    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
-    "count": 3,
-    "links": [
-      "8ec9f7ebf71149c71fc6f85a",
-      "af279e174d14e59c4565223e",
-      "d1141eb9e46ebb55bbbf6e68"
     ]
   },
   "stories/2026-12-17/ev_art_18426765f674/": {
@@ -75,16 +84,6 @@
     "links": [
       "9a621d1cfe524139f36b3a62",
       "acac01659744448a01f8c829"
-    ]
-  },
-  "stories/2026-12-17/ev_art_66a053d8e008/": {
-    "zh": "Apple Watch，苹果第一个被抵制的 AI 硬件",
-    "en": "Apple Watch, Apple's first anti-AI hardware",
-    "count": 3,
-    "links": [
-      "c1c6fc16aaefcdc07127c6d7",
-      "c21d9eaa914afc066eab01c6",
-      "ef5afe903fe3178076330b6d"
     ]
   },
   "stories/2026-12-17/ev_art_af740160ddc9/": {
