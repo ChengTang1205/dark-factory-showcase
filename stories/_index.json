@@ -5,33 +5,11 @@
     "count": 6,
     "links": [
       "112fb67790428ef43d10f240",
+      "31444211a1a419f23133d7db",
       "4f754e2a41a9af21f566e5c4",
-      "57de2664890466828c29815e",
       "6d3040f5edca691be17819a8",
       "b51e302908c111dc0870d557",
       "ea8eb6cc78eee08274dfeaea"
-    ]
-  },
-  "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "美光与苹果扩大合作！约 85 亿美元锁定美国制内存，股价涨约 6%",
-    "en": "Micron and Apple expand partnership! Roughly $8.5 billion secures U.S.-made memory, shares surge about 6%",
-    "count": 5,
-    "links": [
-      "102566ada3bbfab923c78723",
-      "1949a47199cc68601228dc2c",
-      "a560ceb6ac63c25df944248b",
-      "d968359100bc77a052108455",
-      "defe450c76f5d32b3ec669ef"
-    ]
-  },
-  "stories/2026-12-17/ev_art_e58345f50a5b/": {
-    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
-    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
-    "count": 3,
-    "links": [
-      "8ec9f7ebf71149c71fc6f85a",
-      "af279e174d14e59c4565223e",
-      "d1141eb9e46ebb55bbbf6e68"
     ]
   },
   "stories/2026-12-17/ev_art_af740160ddc9/": {
@@ -55,15 +33,33 @@
     ]
   },
   "stories/2026-12-17/ev_art_eefe522f8737/": {
-    "zh": "特朗普闭幕G20峰会：称普京渴望达成协议，泽连斯基则不然",
-    "en": "Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
-    "count": 5,
+    "zh": "G20峰会的五大要点：特朗普习近平“形影相伴”",
+    "en": "Five takeaways from the G20 Summit: Trump and Xi Jinping remain inseparable",
+    "count": 2,
     "links": [
       "199b3868c794f2533bc2d339",
-      "2d0edcaf14777965178f9ba1",
-      "4549d9dbe0324f193c907db4",
-      "5cc0425b973d3e645cc5cbf4",
-      "751a9a2c623a52f97e00f05c"
+      "996e5a59295ba643c7e30f93"
+    ]
+  },
+  "stories/2026-12-17/ev_art_e58345f50a5b/": {
+    "zh": "关于Rivian自动驾驶与特斯拉自动驾驶对比的补充说明",
+    "en": "An Addendum on Rivian Autonomy vs. Tesla Autonomy",
+    "count": 2,
+    "links": [
+      "8ec9f7ebf71149c71fc6f85a",
+      "af279e174d14e59c4565223e"
+    ]
+  },
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "美光与苹果扩大合作！约 85 亿美元锁定美国制内存，股价涨约 6%",
+    "en": "Micron and Apple expand partnership! Roughly $8.5 billion secures U.S.-made memory, shares surge about 6%",
+    "count": 5,
+    "links": [
+      "102566ada3bbfab923c78723",
+      "1949a47199cc68601228dc2c",
+      "a560ceb6ac63c25df944248b",
+      "d968359100bc77a052108455",
+      "defe450c76f5d32b3ec669ef"
     ]
   },
   "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
