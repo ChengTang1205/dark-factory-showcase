@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$title · Signal Brief</title>
+<meta name="description" content="$desc">
+<link rel="icon" href="${root}icon.svg">
+<link rel="canonical" href="$url">
+<link rel="alternate" hreflang="zh-CN" href="$site/open-source/">
+<link rel="alternate" hreflang="en" href="$site/en/open-source/">
+<link rel="alternate" hreflang="x-default" href="$site/open-source/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="$url">
+<meta property="og:title" content="$title · Signal Brief">
+<meta property="og:description" content="$desc">
+<meta property="og:image" content="$site/og/open-source.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="$site/og/open-source.png">
+<script type="application/ld+json">$schema</script>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102740;--copy:#405777;--blue:#164faa;--line:#c9d6e2;--bg:#f9faf7;--paper:#fff}
+body{margin:0 auto;max-width:1160px;padding:0 clamp(16px,4vw,44px);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);overflow-wrap:anywhere}
+a{color:var(--blue);text-underline-offset:4px;text-decoration-thickness:1px;font-weight:600}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #e48b24;outline-offset:4px}
+nav,.row,.cta,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px}
+nav,footer{padding:20px 0;font-size:14px}
+nav{border-bottom:1px solid var(--line)}
+nav a{text-decoration:none}
+.brand{margin-right:auto;font-weight:850;letter-spacing:-.6px;font-size:21px;border-left:5px solid var(--blue);padding-left:10px;line-height:1.15;color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:5%;align-items:center;padding:clamp(30px,6vw,80px) 0;border-bottom:1px solid var(--line)}
+.tag,small,code,.seq{font:600 12px/1.65 ui-monospace,monospace;letter-spacing:.05em}
+.tag,.seq{color:var(--blue)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-family:Georgia,"Songti SC",serif;line-height:1.11;text-wrap:balance;letter-spacing:-.035em}
+h1{font-size:clamp(37px,5.7vw,70px);margin:18px 0 24px}
+:lang(zh-CN) h1{font-size:clamp(33px,4.2vw,54px);line-height:1.27}
+h2{font-size:clamp(27px,3.4vw,39px)}
+p,footer{color:var(--copy)}
+.row{margin-top:22px;font-size:15px}
+.btn{display:inline-flex;justify-content:center;padding:11px 17px;background:var(--blue);color:var(--paper);text-decoration:none;border-radius:6px;font-weight:700}
+.btn:hover{filter:brightness(1.14)}
+figure,code{background:#0e2843;color:#f9fbff;border-radius:12px}
+figure{padding:clamp(18px,3vw,34px);font-size:15px}
+.result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:15px 0;border-bottom:1px solid #496076}
+.result span:last-child{color:#6ee5c9;text-align:right}
+.result b{font:600 32px/1 ui-monospace,monospace}
+.result:first-child,figcaption{color:#b6ccdf}
+.result:first-child{padding-top:0}
+figcaption{font-size:13px;padding-top:18px}
+figure a{color:white;font-size:14px}
+section{padding:40px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:28px}
+article{border-top:2px solid var(--ink);padding-top:16px}
+h3{font-size:20px;margin:9px 0}
+.run{display:grid;grid-template-columns:1fr 1fr;gap:18px 5%;border-top:1px solid var(--line)}
+.run p{margin-top:14px}
+code{display:block;padding:18px 20px;font-size:14px;letter-spacing:0;margin:8px 0}
+.cta{border:1px solid var(--line);padding:22px;background:var(--paper);border-radius:9px}
+.cta strong{flex:1 1 300px}
+footer{font-size:13px;padding-bottom:40px}
+@media(max-width:760px){.hero,.grid,.run{grid-template-columns:1fr;gap:26px}.hero{padding:32px 0}nav{gap:10px 16px}.row{gap:12px 18px}.brand{font-size:18px}section{padding:28px 0}}
+@media(prefers-color-scheme:dark){:root{--ink:#edf4fa;--copy:#bbcbda;--blue:#97c7ff;--line:#364f68;--bg:#0b1928;--paper:#122338}}
+</style>
+</head>
+<body>
+<nav><a class="brand" href="$home">$brand</a><a href="${local}guides/">$guides</a><a href="$other">$language</a></nav>
+<main>
+<section class="hero">
+<div><span class="tag">PYTHON &nbsp; / &nbsp; RSS &nbsp; / &nbsp; MIT</span>
+<h1>$title</h1><p>$desc</p>
+<div class="row"><a class="btn" href="${root}builder/?lang=$edition">$start →</a>
+<a href="$github" data-github-target="github_project_code">$code ↗</a></div></div>
+<figure>
+<div class="result"><small>$in_label</small><small>$out_label</small></div>
+<div class="result"><span><b>14</b> $outlets</span><span><b>14</b> $groups</span></div>
+<div class="result"><span><b>7</b> $merger</span><span><b>1</b> $one</span></div>
+<figcaption>$archive</figcaption>
+<div class="row"><a href="${local}lab/dedup/">$lab</a><a href="${local}lab/play/">$test →</a></div>
+</figure>
+</section>
+<section><h2>$how</h2>
+<div class="grid">
+<article><span class="seq">01 / RSS</span><h3><a href="${local}guides/research/">$collect →</a></h3><p>$pick</p></article>
+<article><span class="seq">02 / PYTHON</span><h3><a href="${local}guides/dedup/">$group →</a></h3><p>$compare</p></article>
+<article><span class="seq">03 / GITHUB ACTIONS</span><h3><a href="${local}guides/actions/">$publish →</a></h3><p>$deploy</p></article>
+</div></section>
+<section class="run">
+<div><h2>$offline</h2><p>$explain</p><div class="row"><a href="${root}lab/dedup/signal-brief-dedup.zip" download>$zip ↓</a><a href="$github/generate">$template ↗</a></div></div>
+<div><code>python3 signal-brief-dedup.zip --example revenue</code><code>python3 signal-brief-dedup.zip --example merger</code></div>
+</section>
+<div class="cta"><strong>$invitation</strong><a class="btn" href="$github" data-star-context="open_star" data-github-target="github_open_star">☆ $star</a></div>
+</main>
+<footer><span>$tools <a href="$github/tree/main/mcp-stdio">$mcp ↗</a></span>
+<a href="$github/blob/main/LICENSE">MIT</a><p>$terms</p></footer>
+</body></html>

@@ -24,11 +24,17 @@ from urllib.parse import quote, urlparse
 if __package__:
     from .brief_builder import write_builder
     from .brief_lab import write_lab
+    from .brief_play import write_play
+    from .brief_project import write_project
+    from .brief_guides import write_guides
     from .brief_tools import COMPARE as TOOL_COMPARE_PAIRS, write_tools
     from .site_config import service_urls
 else:
     from brief_builder import write_builder
     from brief_lab import write_lab
+    from brief_play import write_play
+    from brief_project import write_project
+    from brief_guides import write_guides
     from brief_tools import COMPARE as TOOL_COMPARE_PAIRS, write_tools
     from site_config import service_urls
 
@@ -770,7 +776,7 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     feeds_total = int(payload.get("feeds_total") or 120)
     canon = f"{site_base}/en/"
     zh_canon = f"{site_base}/"
-    og_img = f"{site_base}/og/daily/{latest_date}.png"
+    og_img = f"{site_base}/og/live-en.png"
     evs = payload.get("events") or []
     lead_items = []
     for ev in evs:
@@ -811,7 +817,7 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
   <header class="nav">
     <a class="brand" href="../?lang=en">⚡ Signal Brief</a>
     <div class="nav-links">
-      <a class="pill primary" href="../?lang=en">⚡ Open Live English Terminal</a>
+      <a class="pill primary" href="./live/">Open Live English Terminal</a>
       <a class="pill" href="./daily/{_esc(latest_date)}.html">📰 Today's Edition</a>
       <a class="pill" href="./asset/">📊 45 Live Assets</a>
       <a class="pill" href="../tools/?lang=en">🧮 Financial Tools</a>
@@ -823,7 +829,7 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     <div class="hero-kicker">⚡ SIGNAL BRIEF · ENGLISH EDITION · {_esc(latest_date)}</div>
     <h1>Global Markets, AI & Macro Briefing</h1>
     <div class="meta">Updated {_esc(gen_at)} (GMT+8) · {feeds_total} first-hand CN/EN sources · Cross-lingual deduplication & live market workbench</div>
-    <p style="margin:14px 0 0;"><a class="pill primary" href="../?lang=en">Read the live briefing →</a> <a class="pill" href="./tour/">How does news grouping work?</a></p>
+    <p style="margin:14px 0 0;"><a class="pill primary" href="./live/">Read the live briefing →</a> <a class="pill" href="./tour/">How does news grouping work?</a></p>
   </section>
   <section style="margin-top:20px;">
     <h2>Today's Top Stories</h2>
@@ -836,6 +842,9 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
     <a class="pill" href="./asset/">📊 45 Global Asset Pages →</a>
     <a class="pill" href="../tools/?lang=en">🧮 Stock Compare & Calculators →</a>
     <a class="pill" href="./lab/dedup/">🧪 Deduplication Lab →</a>
+    <a class="pill" href="./lab/play/">Try your own headlines →</a>
+    <a class="pill" href="./open-source/">Open-source project →</a>
+    <a class="pill" href="./guides/">Guides →</a>
   </section>
 </div>
 </body>
@@ -2207,6 +2216,10 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 ## Live Interactive Terminal & Tools
 - [Compare coverage in English]({site_base}/en/stories/) · [Chinese]({site_base}/stories/): Selected events with links to the original reports.
 - [Chinese Flagship UI]({site_base}/): Full interactive terminal with {feeds_total}-source deduplicated news, Ground News cross-lingual bars, Semafor impact splits, 45-asset live quotes, Market Heatmap, 1-click Daily Poster, PWA install & 08:30 daily calendar reminder.
+- [Live English reader]({site_base}/en/live/)
+- [Build your own news reader]({site_base}/en/open-source/) · [Chinese]({site_base}/open-source/)
+- [Local headline grouping tool]({site_base}/en/lab/play/) · [Chinese]({site_base}/lab/play/)
+- [Guides to Python deduplication, AI research and GitHub Actions]({site_base}/en/guides/) · [Chinese]({site_base}/guides/)
 - [Interactive tour]({site_base}/en/tour/): Compare two archived headline clusters with their Python replays and trace a story through publication.
 - [English Hub]({site_base}/en/): Crawlable English edition hub linking to daily English archives, 45 English asset pages, and live English reader.
 - [English Interactive UI]({site_base}/?lang=en): Full English interface with live market quotes, interactive charts, and Gemini-translated bilingual digests.
@@ -2456,8 +2469,13 @@ def write_seo_static_bundle(
             from brief_events import write_event_pages
         story_urls = write_event_pages(app_dir, payload, site_base)
     # Keep the lab reachable in the first IndexNow batch even after the story archive grows.
-    for url in write_lab(app_dir, site_base):
+    for url in write_lab(app_dir, site_base) + write_play(app_dir, site_base):
         url_entries.append((url, today_str, "monthly", "0.85"))
+    project_paths = write_project(app_dir, site_base, int(payload.get("feeds_total") or 120))
+    for path in project_paths + write_guides(app_dir, site_base):
+        url_entries.append((f"{site_base}/{path}", today_str, "monthly", "0.85"))
+    if (app_dir / "en/live/index.html").is_file():
+        url_entries.append((f"{site_base}/en/live/", today_str, "hourly", "0.95"))
     for path in story_urls:
         url_entries.append((f"{site_base}/{path}", today_str, "daily", "0.88"))
     write_builder(app_dir, site_base, payload)

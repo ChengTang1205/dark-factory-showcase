@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="$lang"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<meta name="description" content="$description">
+<link rel="canonical" href="$canonical">
+<link rel="alternate" hreflang="zh-CN" href="${site}lab/play/">
+<link rel="alternate" hreflang="en" href="${site}en/lab/play/">
+<link rel="alternate" hreflang="x-default" href="${site}lab/play/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="$title">
+<meta property="og:url" content="$canonical">
+<meta property="og:description" content="$description">
+<meta property="og:image" content="${site}lab/dedup/cards/revenue-$edition.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="${root}icon.svg">
+<link rel="stylesheet" href="${root}lab/dedup/lab.css">
+<link rel="stylesheet" href="${root}lab/play/play.css">
+<script defer src="${root}lab/play/play.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="$home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>$brand</a>
+  <nav><a href="${root}${prefix}open-source/">$about</a><a href="${root}${alternate}lab/play/">$language</a></nav>
+</header>
+<main>
+  <div class="eyebrow"><a href="${root}${prefix}lab/dedup/">$lab</a></div>
+  <h1>$heading</h1>
+  <p class="intro">$intro</p>
+  <noscript><p>$disabled</p></noscript>
+  <div class="spread">
+    <section>
+      <h2><label for="titles">$input_label</label></h2>
+      <div class="examples" role="group" aria-label="$samples">$buttons<button id="restore" hidden>$restore</button></div>
+      <textarea id="titles" rows="8" aria-describedby="hint error" autocomplete="off" autocorrect="off" spellcheck="false" translate="no">$initial</textarea>
+      <p id="hint">$hint</p>
+      <p id="error" role="alert"></p>
+      <div class="actions"><button class="primary" id="run" disabled>$run</button><button id="clear">$clear</button></div>
+    </section>
+    <aside>
+      <h2>$local</h2>
+      <p>$python</p>
+      <a href="${root}lab/dedup/signal-brief-dedup.zip" id="zip" class="download" download>$download ↓</a>
+      <button id="txt" disabled>$save ↓</button>
+      <code class="command">python3 signal-brief-dedup.zip --file headlines.txt</code>
+      <div class="sources">
+        <a href="$github/blob/main/brief_runner/news_dedup_engine.py" data-github-target="github_play_engine" target="_blank" rel="noopener">$source ↗</a>
+        <a href="$github/blob/main/brief_runner/lab/play.js" data-github-target="github_play_code" target="_blank" rel="noopener">$script ↗</a>
+      </div>
+    </aside>
+  </div>
+  <section id="results" hidden>
+    <h2 id="summary" tabindex="-1"></h2>
+    <div class="actions"><button class="primary" id="json">$export ↓</button><a href="#titles">$edit ↑</a></div>
+    <div id="star">$star_note <a href="$github" data-star-context="play_star" data-github-target="github_play_star" target="_blank" rel="noopener">☆ $star ↗</a></div>
+    <div id="groups"></div>
+  </section>
+  <section class="method">
+    <h2>$how</h2>
+    <p>$method</p><p>$limits</p>
+    <a href="${root}${prefix}lab/dedup/">$view →</a>
+  </section>
+</main>
+<footer><a href="$home">$brand</a><a href="${root}${prefix}open-source/">$about →</a></footer>
+$sample_data
+</body></html>

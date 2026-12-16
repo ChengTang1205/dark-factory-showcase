@@ -38,6 +38,10 @@
     <h1>$headline</h1>
     <p class="intro">$description</p>
     <nav class="samples" aria-label="$examples">$links</nav>
+    <div class="actions shortcuts">
+      <a href="$play">$play_label →</a>
+      <a href="$guide">$guide_label →</a>
+    </div>
     <div class="spread">
       <div class="cases">$panels</div>
       <aside id="download">
@@ -56,7 +60,7 @@
         </details>
         <a class="source" href="${assets}news_dedup_engine.py" download>$module ↓</a>
         <a class="source" href="$github/blob/main/brief_runner/news_dedup_engine.py" target="_blank" rel="noopener">$source ↗</a>
-        <p id="labStar" hidden><a href="$github" data-github-target="github_lab_star" target="_blank" rel="noopener">$star ↗</a></p>
+        <p id="labStar"><a href="$github" data-github-target="github_lab_star" data-star-context="lab_star" target="_blank" rel="noopener">$star ↗</a></p>
       </aside>
     </div>
     <section class="method">

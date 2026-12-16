@@ -112,7 +112,7 @@ footer{border-top:2px solid var(--ink);padding:20px 0 32px;margin-top:42px}
       <h1><span id="count">14</span> headlines.<br><em>One story?</em></h1></div>
     <div><p>Signal Brief groups Chinese and English news by event. Compare what different publishers wrote, then open the original reports.</p>
       <div class="actions">
-        <a class="primary" href="../../?lang=en">Read today’s briefing →</a>
+        <a class="primary" href="../live/">Read today’s briefing →</a>
         <a href="$github" data-github-target="github_tour_code">View on GitHub</a>
       </div>
     </div>
@@ -128,6 +128,11 @@ footer{border-top:2px solid var(--ink);padding:20px 0 32px;margin-top:42px}
         </div>
       </div>
       $examples
+    </div>
+    <div class="actions">
+      <a href="../lab/play/">Try your own headlines →</a>
+      <a id="caseLink" href="../lab/dedup/revenue/">Inspect this case</a>
+      <a href="../open-source/">Build your own brief</a>
     </div>
     <p class="note">Compare the archive with the Python replay. Each line connects a headline to its group. The replay uses only the original titles at build time. Group counts alone can’t measure accuracy.</p>
   </section>
@@ -154,10 +159,10 @@ footer{border-top:2px solid var(--ink);padding:20px 0 32px;margin-top:42px}
     <div class="kicker">Try it offline</div>
     <h2>Which headlines would you split?</h2>
     <p><a href="../../lab/dedup/signal-brief-dedup.zip" download>Download the Python replay</a> and run this command in your downloads folder. Only the Python standard library is needed.</p>
-    <code>python3 signal-brief-dedup.zip --example revenue</code>
-    <p>Use <b>--example merger</b> for the second case or <b>--file headlines.txt</b> for your own UTF-8 file with one title per line.</p>
+    <code id="runCase">python3 signal-brief-dedup.zip --example revenue</code>
+    <p>Switch cases above to update the command. Use <b>--file headlines.txt</b> for your own UTF-8 file with one title per line.</p>
     <div class="actions">
-      <a class="primary" href="$github" data-github-target="github_tour_end">Star on GitHub ↗</a>
+      <a class="primary" href="$github" data-github-target="github_tour_end" data-star-context="tour_end">Star on GitHub ↗</a>
       <a href="$github/blob/main/brief_runner/news_dedup_engine.py" data-github-target="github_tour_engine">Inspect the code</a>
       <button id="share" hidden>Copy demo &amp; GitHub links</button>
     </div>
@@ -172,6 +177,8 @@ footer{border-top:2px solid var(--ink);padding:20px 0 32px;margin-top:42px}
   let selected = 'revenue', mode = 'archive';
   function render() {
     document.getElementById('count').textContent = selected === 'revenue' ? '14' : '7';
+    document.getElementById('runCase').textContent = 'python3 signal-brief-dedup.zip --example ' + selected;
+    document.getElementById('caseLink').href = '../lab/dedup/' + selected + '/';
     cases.forEach(b => b.setAttribute('aria-pressed', b.dataset.case === selected));
     modes.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
     all('[data-example]').forEach(panel => panel.hidden = panel.dataset.example !== selected);

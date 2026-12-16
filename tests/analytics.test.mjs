@@ -116,7 +116,7 @@ test("first external channel credits subsequent actions and excludes bots and im
   assert.deepEqual(report.retention, { eligible: 2, retained: 1, last_cohort_day: day(-2), d1_pct: 50 });
   assert.deepEqual(report.first_channels.find(row => row.channel === "utm:story_share"), {
     channel: "utm:story_share", uv: 1, pv: 4, action_uv: 1, github_uv: 1,
-    template_uv: 0, download_uv: 1, repeat_uv: 1,
+    star_uv: 0, template_uv: 0, download_uv: 1, repeat_uv: 1,
   });
   assert.equal(report.first_channels.length, 4);
   assert.equal(report.first_channels.find(row => row.channel === "source.test").repeat_uv, 0);
@@ -157,6 +157,8 @@ test("private dashboard renders escaped channel labels even when GitHub is unava
   assert.deepEqual({ ...db.prepare("SELECT target,path FROM site_events").get() }, { target: "", path: "/tools/" });
   const data = await dashboard(env, "today");
   data.first_channels.push({ channel: "<img>" });
+  data.session_channels.push({ channel: "<script>" });
+  data.star_placements.push({ target: "github_lab_star", seen_uv: 4, seen_click_uv: 1, click_uv: 2, dismiss_uv: 0 });
   const nodes = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m => [m[1], { addEventListener() {} }]));
   runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
     location: url, URLSearchParams, setInterval() {},
@@ -166,6 +168,9 @@ test("private dashboard renders escaped channel labels even when GitHub is unava
   await new Promise(resolve => setImmediate(resolve));
   assert.doesNotMatch(nodes.metaTime.textContent, /加载失败/);
   assert.match(nodes.channels.innerHTML, /&lt;img&gt;/);
+  assert.match(nodes.sessionChannels.innerHTML, /&lt;script&gt;/);
+  assert.match(nodes.starPlacements.innerHTML, /去重案例.*25.00%/);
+  assert.doesNotMatch(nodes.starPlacements.innerHTML, /Infinity|NaN/);
   assert.match(nodes.conversions.innerHTML, /暂无完整样本/);
   assert.match(nodes.feedBody.innerHTML, /全球搜股/);
 });
@@ -197,10 +202,164 @@ test("pulse protects search terms and records only repository-bound placements",
   link("/ChengTang1205/signal-brief", "github_story");
   link("/ChengTang1205/signal-brief/generate", "github_story");
   link("/ChengTang1205/signal-brief", "github_template");
+  link("/ChengTang1205/signal-brief/blob/main/tests/test_news_dedup_engine.py");
   link("/ChengTang1205/elsewhere", "github_test");
-  assert.deepEqual(data.slice(2).map(e => e.t), ["github_story", "github_template", "github_source"]);
+  assert.deepEqual(data.slice(2).map(e => e.t), ["github_story", "github_template", "github_source", "github_tests"]);
   assert.ok(data.slice(2).every(e => e.e === "article_click" && e.event === "outbound"));
   assert.doesNotMatch(JSON.stringify(data), /private/);
   assert.equal(run("/?utm_source=tools", origin).data[0].u, "");
   assert.equal(run("/?owner=1", origin).data.length, 0);
+});
+
+test("Star placements are distinct from repository traffic, visits and active engagement", async t => {
+  const { db, env } = fixture(t);
+  const now = Date.now();
+  const day = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
+  const add = db.prepare(`INSERT INTO site_events
+    (ts, day_cst, hour_cst, visitor_hash, client_id, session_id, event_type, target, utm_source, is_bot)
+    VALUES (?, ?, '10', 'hash', ?, ?, ?, ?, ?, ?)`);
+  const log = (user, sid, event, target = "", source = "") =>
+    add.run(now, day, user, sid, event, target, source, Number(user === "robot"));
+  const star = "github_play_star";
+  log("one", "tab", "pv", "", "github_readme");
+  log("one", "tab", "star_view", star);
+  log("one", "tab", "pv", "", "x_merger_02");
+  log("one", "tab", "outbound", star); // New arrival, can't claim the earlier view.
+  log("one", "tab", "pv");
+  log("one", "tab", "engage", "tour_revenue_replay");
+  log("one", "tab", "star_view", star);
+  log("one", "tab", "outbound", "github_header_star"); // Different placement.
+  log("one", "tab", "outbound", star);
+  log("one", "tab", "outbound", star);
+  log("one", "tab", "outbound", "github_play_engine");
+  log("one", "tab", "outbound", "github_lab_tests");
+  log("one", "other", "pv", "", "x_merger_02");
+  log("one", "other", "tool_use", "dedup_play");
+  log("one", "other", "outbound", "github_template");
+  log("two", "tab", "pv", "", "reddit_python");
+  log("two", "tab", "star_view", star);
+  log("two", "tab", "star_dismiss", star);
+  log("three", "tab", "pv", "", "reddit_python");
+  log("three", "tab", "star_view", star);
+  log("three", "other", "pv", "", "reddit_python");
+  log("three", "other", "article_click", star);
+  log("four", "tab", "pv", "", "reddit_python");
+  log("four", "tab", "star_view", star);
+  log("robot", "tab", "pv", "", "bot");
+  log("robot", "tab", "outbound", star);
+
+  const d = await dashboard(env);
+  const s = d.summary;
+  assert.equal(s.uv, 4);
+  assert.equal(s.pv, 8);
+  assert.equal(s.engaged_uv, 2);
+  assert.equal(s.star_uv, 2);
+  assert.equal(s.star_seen_uv, 4);
+  assert.equal(s.star_dismiss_uv, 1);
+  assert.equal(s.template_uv, 1);
+  assert.equal(s.lab_uv, 1);
+  assert.equal(s.code_uv, 1);
+  assert.equal(s.tests_uv, 1);
+  assert.equal(s.actions, 10);
+  assert.ok(!d.features.some(row => row.name.startsWith("star_")));
+  assert.ok(!d.top_targets.some(row => row.event_type.startsWith("star_")));
+  assert.deepEqual(d.star_total, { target: null, seen_uv: 4, click_uv: 2, seen_click_uv: 1, dismiss_uv: 1 });
+  assert.deepEqual(d.star_placements, [
+    { target: star, seen_uv: 4, click_uv: 2, seen_click_uv: 1, dismiss_uv: 1 },
+    { target: "github_header_star", seen_uv: 0, click_uv: 1, seen_click_uv: 0, dismiss_uv: 0 },
+  ]);
+  assert.equal(d.first_channels.find(r => r.channel === "utm:github_readme").star_uv, 1);
+  assert.equal(d.first_channels.find(r => r.channel === "utm:reddit_python").action_uv, 1);
+  assert.equal(d.first_channels.length, 2);
+  assert.equal(d.session_channels.length, 3);
+  assert.equal(d.session_channels.find(r => r.channel === "utm:github_readme").github_uv, 0);
+  assert.equal(d.session_channels.find(r => r.channel === "utm:reddit_python").seen_click_uv, 0);
+  assert.deepEqual(d.session_channels.find(r => r.channel === "utm:x_merger_02"), {
+    channel: "utm:x_merger_02", visits: 2, uv: 1, lab_uv: 1,
+    github_uv: 1, template_uv: 1, star_seen_uv: 1, seen_click_uv: 1,
+  });
+});
+
+test("Star events negotiate support on the normal PV and only accept enumerated contexts", async t => {
+  const { env } = fixture(t);
+  const post = (event, target) => handlePulse(new Request(endpoint, {
+    method: "POST", headers: { Origin: origin, "User-Agent": "Mozilla/5.0" },
+    body: JSON.stringify({ event, t: target, cid: "reader", sid: "tab" }),
+  }), env, {}, new Set([origin]));
+  const pv = await post("pv", "");
+  assert.equal(pv.headers.get("X-SB-Star"), "1");
+  assert.equal(pv.headers.get("Access-Control-Expose-Headers"), "X-SB-Star");
+  assert.equal((await post("star_view", "github_template")).status, 400);
+  assert.equal((await post("star_dismiss", "private")).status, 400);
+  assert.equal((await post("star_view", "github_after_use_compare")).status, 204);
+  assert.equal((await post("star_dismiss", "github_after_use_compare")).status, 204);
+  const d = await dashboard(env);
+  assert.equal(d.summary.star_dismiss_uv, 1);
+  assert.equal(d.summary.actions, 0);
+  assert.equal(d.summary.engaged_uv, 0);
+  assert.equal(d.summary.github_uv, 0);
+  assert.equal(d.first_channels[0].action_uv, 0);
+});
+
+test("Star observer skips partial/background views, handles reused anchors, and preserves legacy clicks", async () => {
+  const script = readFileSync(new URL("../brief_runner/pulse.js", import.meta.url), "utf8");
+  async function run(modern) {
+    const posted = [], listeners = {};
+    const link = Object.assign(new URL("https://github.com/ChengTang1205/signal-brief"), {
+      dataset: { starContext: "lab_star", githubTarget: "github_lab_star" },
+      matches: () => true, isConnected: true, checkVisibility: () => true,
+    });
+    const document = {
+      currentScript: { dataset: { endpoint } }, visibilityState: "hidden",
+      querySelectorAll: () => [link],
+      addEventListener(name, fn) { listeners[name] = fn; },
+    };
+    const storage = { getItem: () => null, setItem() {} };
+    let intersection, mutation, observed;
+    runInNewContext(script, {
+      URL, URLSearchParams, document, crypto, location: new URL(origin), window: {}, setInterval() {},
+      localStorage: storage, sessionStorage: storage,
+      navigator: { sendBeacon(_url, body) { posted.push(JSON.parse(body)); return true; } },
+      async fetch(_url, {body}) {
+        posted.push(JSON.parse(body));
+        return new Response(null, { status: 204, headers: modern ? { "X-SB-Star": "1" } : {} });
+      },
+      IntersectionObserver: class {
+        constructor(fn) { intersection = fn; }
+        observe(el) { observed = el; }
+        unobserve() { observed = null; }
+      },
+      MutationObserver: class {
+        constructor(fn) { mutation = fn; }
+        observe() {}
+      },
+    });
+    const show = ratio => intersection([{ target: observed, isIntersecting: true, intersectionRatio: ratio, intersectionRect: {width: 20, height: 10} }]);
+    show(1);
+    document.visibilityState = "visible";
+    listeners.visibilitychange();
+    show(0.3);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(posted.map(row => row.event), ["pv"]);
+    show(1);
+    show(1);
+    link.dataset.starContext = "after_use_save";
+    link.dataset.githubTarget = "github_after_use_save";
+    mutation([{ type: "attributes", target: link }]);
+    show(1);
+    show(1);
+    await new Promise(resolve => setImmediate(resolve));
+    listeners.click({ target: { closest: selector => selector.startsWith("a") ? link : null } });
+    for (const value of ["private", "after_use_save", "after_use_save"]) {
+      listeners.click({ target: { closest: selector => selector.startsWith("button") ? {dataset: {starDismiss: value}} : null } });
+    }
+    await new Promise(resolve => setImmediate(resolve));
+    return posted.map(row => [row.event, row.t]);
+  }
+  const out = ["outbound", "github_after_use_save"];
+  assert.deepEqual(await run(false), [["pv", ""], out]);
+  assert.deepEqual(await run(true), [
+    ["pv", ""], ["star_view", "github_lab_star"], ["star_view", "github_after_use_save"],
+    out, ["star_dismiss", "github_after_use_save"],
+  ]);
 });

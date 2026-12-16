@@ -160,7 +160,7 @@ aside{position:sticky;top:12px;overflow-wrap:anywhere}
 <a id="download" download="feeds.json" data-en="Download feeds.json">下载 feeds.json</a>
 <div id="support" hidden>
 <span data-en="Keep up with new sources and templates.">想继续跟进新信源和模板？</span>
-<a href="https://github.com/ChengTang1205/signal-brief" data-github-target="github_builder_star" target="_blank" rel="noopener" data-en="☆ Star Signal Brief on GitHub ↗">☆ 在 GitHub 给信号早报点 Star ↗</a>
+<a href="https://github.com/ChengTang1205/signal-brief" data-github-target="github_builder_star" data-star-context="builder_star" target="_blank" rel="noopener" data-en="☆ Star Signal Brief on GitHub ↗">☆ 在 GitHub 给信号早报点 Star ↗</a>
 </div>
 <details><summary data-en="Preview JSON">预览 JSON</summary><pre id="preview"></pre></details>
 <label><span data-en="Delivery guide">推送设置指引</span>

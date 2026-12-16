@@ -31,6 +31,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from brief_seo import get_site_base_url, write_seo_static_bundle
+from brief_project import english_reader
 from brief_events import write_event_pages
 from brief_tools import COMPARE
 from site_config import inject_page_services, service_urls
@@ -2583,6 +2584,9 @@ def write_pwa_app_bundle(
         for key, value in services.items():
             flagship_html = flagship_html.replace(f"__SIGNAL_{key}__", value)
         (app_dir / "index.html").write_text(flagship_html, encoding="utf-8")
+        live = app_dir / "en" / "live"
+        live.mkdir(parents=True, exist_ok=True)
+        (live / "index.html").write_text(english_reader(flagship_html, site_base), encoding="utf-8")
     else:
         (app_dir / "index.html").write_text(html_standalone, encoding="utf-8")
     write_rss_xml(app_dir / "rss.xml", payload_with_dates, site_url=site_slash)

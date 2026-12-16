@@ -29,7 +29,26 @@ const VALID_EVENTS = new Set([
   "share_preview",
   "watch_updates",
   "tool_use",
+  "star_view",
+  "star_dismiss",
 ]);
+
+// Only links asking for a Star belong here. Names are also the public
+// pulse.js context contract. Keep old explicit invitations in historical data.
+const STAR_LABELS = {
+  github_header_star: "顶部 Star",
+  github_after_use: "使用后提示（旧版）",
+  github_after_use_sources: "多源对读后",
+  github_after_use_save: "收藏后",
+  github_after_use_compare: "行情对比后",
+  github_lab_star: "去重案例",
+  github_tour_end: "英文导览",
+  github_builder_star: "自建早报",
+  github_play_star: "自定义标题分组",
+  github_open_star: "开源介绍",
+  github_guide_star: "教程",
+  github_mcp_star: "MCP 接入",
+};
 
 const BOT_UA_RE =
   /bot|crawl|spider|slurp|headless|playwright|puppeteer|selenium|phantom|lighthouse|pagespeed|curl|wget|python-requests|python-urllib|axios|node-fetch|go-http-client|java\/|okhttp|facebookexternalhit|twitterbot|slackbot|discordbot|telegrambot|whatsapp|linkedinbot|pinterest|preview|uptime|monitor|check_http|ahrefs|semrush|mj12bot|dotbot|bytespider|petalbot|bingpreview|googlebot|yandex|baiduspider|sogou|360spider|duckduckbot|applebot|gptbot|claudebot|oai-searchbot|perplexitybot|ccbot|postman|insomnia/i;
@@ -164,7 +183,8 @@ export async function handlePulse(request, env, cors, allowedOrigins) {
   }
 
   const eventType = String(body.event || body.e || "pv").trim();
-  if (!VALID_EVENTS.has(eventType)) {
+  if (!VALID_EVENTS.has(eventType) ||
+      (eventType.startsWith("star_") && (typeof body.t !== "string" || !Object.hasOwn(STAR_LABELS, body.t)))) {
     return new Response(null, { status: 400, headers: cors });
   }
 
@@ -250,20 +270,23 @@ export async function handlePulse(request, env, cors, allowedOrigins) {
     console.log(JSON.stringify({ event: "pulse_db_err", err: String(err) }));
   }
 
-  return new Response(null, { status: 204, headers: { ...cors, "Cache-Control": "no-store" } });
+  return new Response(null, { status: 204, headers: {
+    ...cors, "Cache-Control": "no-store",
+    "Access-Control-Expose-Headers": "X-SB-Star", "X-SB-Star": "1",
+  } });
 }
 
 // Older deployments used the 'e' compatibility field from pulse.js. Recover
 // known targets at query time without rewriting historical telemetry.
 const VISITOR = "COALESCE(NULLIF(client_id, ''), visitor_hash)";
 const ACTIVITY = `activity AS (
-  SELECT id, ts, day_cst, ${VISITOR} AS visitor, visitor_hash, path, target, utm_source,
+  SELECT id, ts, day_cst, ${VISITOR} AS visitor, session_id, visitor_hash, path, target, utm_source,
     CASE
       WHEN event_type = 'article_click' AND target GLOB 'github_*' THEN 'outbound'
       WHEN event_type = 'brief_share' AND target IN ('claude','cursor','stdio','skill','url') THEN 'mcp_copy'
       WHEN event_type = 'engage' AND (
         target IN ('compound','dca','dca_history','stock_compare','sync_export','calendar_ics')
-        OR target GLOB 'builder_*' OR target GLOB 'dedup_*'
+        OR target GLOB 'builder_*' OR target GLOB 'dedup_*' OR target GLOB 'tour_*'
         OR target GLOB 'compare_*' OR target GLOB 'pwa_*'
       ) AND target != 'compare_png' THEN 'tool_use'
       WHEN event_type = 'engage' AND target IN ('daily_poster','compare_png','card') THEN 'share_preview'
@@ -278,9 +301,16 @@ const ACTIVITY = `activity AS (
 )`;
 // These are independent visitor counts, not funnel stages. Only constant SQL
 // fragments live here. Never interpolate query parameters or beacon values.
+const ACTIVE = "kind NOT IN ('pv','engage','star_view','star_dismiss')";
+const STAR_TARGET = "target IN (" + Object.keys(STAR_LABELS).map(name => "'" + name + "'").join(",") + ")";
 const UV_RULES = {
-  engaged_uv: "kind != 'pv'",
+  engaged_uv: "kind NOT IN ('pv','star_view','star_dismiss')",
   github_uv: "kind = 'outbound' AND target GLOB 'github_*'",
+  star_uv: "kind = 'outbound' AND " + STAR_TARGET,
+  star_seen_uv: "kind = 'star_view'",
+  star_dismiss_uv: "kind = 'star_dismiss'",
+  code_uv: "kind = 'outbound' AND (target IN ('github_source','github_en_hub','github_compare','github_tools') OR target GLOB 'github_*_engine' OR target GLOB 'github_*_code' OR target GLOB 'github_*_source')",
+  tests_uv: "kind = 'outbound' AND (target = 'github_tests' OR target GLOB 'github_*_tests')",
   template_uv: "kind = 'outbound' AND target = 'github_template'",
   tool_uv: `kind IN ('asset_compare','asset_compare_modal','heatmap_open') OR
     (kind = 'tool_use' AND (target IN ('stock_compare','compound','dca','dca_history') OR target GLOB 'compare_*'))`,
@@ -288,7 +318,7 @@ const UV_RULES = {
   share_action_uv: "kind = 'brief_share'",
   builder_uv: "kind = 'tool_use' AND target GLOB 'builder_preset_*'",
   download_uv: "kind = 'tool_use' AND target = 'builder_download'",
-  lab_uv: "kind = 'tool_use' AND target GLOB 'dedup_*'",
+  lab_uv: "kind = 'tool_use' AND (target GLOB 'dedup_*' OR target GLOB 'tour_*')",
   calendar_uv: "kind = 'tool_use' AND target = 'calendar_ics'",
   reminder_uv: "kind = 'pv' AND utm_source = 'calendar_reminder'",
   install_prompt_uv: "kind = 'tool_use' AND target IN ('pwa_install_prompt','pwa_install_tip')",
@@ -310,8 +340,9 @@ const CHANNEL_SQL = `WITH ${ACTIVITY},
   visitors AS (
     SELECT a.visitor, e.source,
       SUM(kind = 'pv') AS pv,
-      MAX(kind NOT IN ('pv','engage')) AS acted,
+      MAX(${ACTIVE}) AS acted,
       MAX(${UV_RULES.github_uv}) AS github,
+      MAX(${UV_RULES.star_uv}) AS star,
       MAX(${UV_RULES.template_uv}) AS template,
       MAX(${UV_RULES.download_uv}) AS downloaded,
       COUNT(DISTINCT CASE WHEN kind = 'pv' THEN day_cst END) AS visit_days
@@ -320,10 +351,66 @@ const CHANNEL_SQL = `WITH ${ACTIVITY},
     GROUP BY a.visitor, e.source
   )
   SELECT COALESCE(source, '直接访问 / 未知') AS channel, COUNT(*) AS uv,
-    SUM(pv) AS pv, SUM(acted) AS action_uv, SUM(github) AS github_uv,
+    SUM(pv) AS pv, SUM(acted) AS action_uv, SUM(github) AS github_uv, SUM(star) AS star_uv,
     SUM(template) AS template_uv, SUM(downloaded) AS download_uv,
     SUM(visit_days >= 2) AS repeat_uv
   FROM visitors GROUP BY source ORDER BY uv DESC, pv DESC, channel LIMIT 20`;
+
+// The tab's anonymous session ID may survive another external arrival. Start
+// a new attribution window at each tagged/referring PV and carry its source
+// through internal navigation. A prior click or a view elsewhere cannot
+// improve this placement's click-through rate.
+const VISITS = `${ACTIVITY},
+  arrivals AS (
+    SELECT *, SUM(kind = 'pv' AND source IS NOT NULL) OVER (
+      PARTITION BY visitor, session_id ORDER BY ts, id
+    ) AS arrival
+    FROM activity
+  ),
+  attributed AS (
+    SELECT *, MAX(kind = 'star_view') OVER (
+      PARTITION BY visitor, session_id, arrival, target ORDER BY ts, id
+    ) AS seen
+    FROM arrivals
+  )`;
+
+const SESSION_SQL = `WITH ${VISITS},
+  visits AS (
+    SELECT visitor, MAX(CASE WHEN kind = 'pv' THEN source END) AS channel,
+      MAX(${UV_RULES.lab_uv}) AS lab,
+      MAX(${UV_RULES.star_seen_uv}) AS exposed,
+      MAX(seen AND ${UV_RULES.star_uv}) AS clicked,
+      MAX(${UV_RULES.github_uv}) AS github,
+      MAX(${UV_RULES.template_uv}) AS template
+    FROM attributed WHERE session_id != ''
+    GROUP BY visitor, session_id, arrival HAVING MAX(kind = 'pv')
+  )
+  SELECT COALESCE(channel, '直接访问 / 未知') AS channel, COUNT(*) AS visits,
+    COUNT(DISTINCT visitor) AS uv,
+    COUNT(DISTINCT CASE WHEN lab THEN visitor END) AS lab_uv,
+    COUNT(DISTINCT CASE WHEN exposed THEN visitor END) AS star_seen_uv,
+    COUNT(DISTINCT CASE WHEN clicked THEN visitor END) AS seen_click_uv,
+    COUNT(DISTINCT CASE WHEN github THEN visitor END) AS github_uv,
+    COUNT(DISTINCT CASE WHEN template THEN visitor END) AS template_uv
+  FROM visits GROUP BY channel ORDER BY uv DESC, visits DESC, channel LIMIT 30`;
+
+// Project both the named placement and an aggregate row. Count a reader
+// who used several invitations just once in the all-placements click rate.
+const STAR_SQL = `WITH ${VISITS},
+  invitations AS (
+    SELECT visitor, target, kind, seen, session_id
+    FROM attributed WHERE ${STAR_TARGET} AND kind IN ('star_view','star_dismiss','outbound')
+  )
+  SELECT target,
+    COUNT(DISTINCT CASE WHEN kind = 'star_view' THEN visitor END) AS seen_uv,
+    COUNT(DISTINCT CASE WHEN kind = 'star_dismiss' THEN visitor END) AS dismiss_uv,
+    COUNT(DISTINCT CASE WHEN kind = 'outbound' THEN visitor END) AS click_uv,
+    COUNT(DISTINCT CASE WHEN seen AND kind = 'outbound' AND session_id != '' THEN visitor END) AS seen_click_uv
+  FROM (
+    SELECT * FROM invitations
+    UNION ALL SELECT visitor, NULL, kind, seen, session_id FROM invitations
+  )
+  GROUP BY target ORDER BY seen_uv DESC, click_uv DESC, target`;
 
 export async function handleStatsData(request, env, url) {
   const key = extractAdminKey(request, url);
@@ -358,6 +445,8 @@ export async function handleStatsData(request, env, url) {
       online30Row,
       summaryRow,
       channelRes,
+      sessionsRes,
+      starRes,
       githubRes,
       retentionRow,
       shareRes,
@@ -387,10 +476,12 @@ export async function handleStatsData(request, env, url) {
            COUNT(DISTINCT visitor_hash) AS ip_ua_uv,
            SUM(kind = 'pv') AS pv,
            ${uvColumns},
-           SUM(kind NOT IN ('pv','engage')) AS actions
+           SUM(${ACTIVE}) AS actions
          FROM activity`
       ).bind(startDay).first(),
       env.DB.prepare(CHANNEL_SQL).bind(startDay).all(),
+      env.DB.prepare(SESSION_SQL).bind(startDay).all(),
+      env.DB.prepare(STAR_SQL).bind(startDay).all(),
       env.DB.prepare(
         `WITH ${ACTIVITY}
          SELECT target, COUNT(*) AS cnt, COUNT(DISTINCT visitor) AS uv
@@ -515,7 +606,7 @@ export async function handleStatsData(request, env, url) {
                 COUNT(*) AS cnt,
                 COUNT(DISTINCT visitor) AS uv
          FROM activity
-         WHERE kind NOT IN ('pv', 'engage')
+         WHERE ${ACTIVE}
          GROUP BY kind
          ORDER BY cnt DESC`
       ).bind(startDay).all(),
@@ -525,7 +616,7 @@ export async function handleStatsData(request, env, url) {
                 COUNT(*) AS cnt,
                 COUNT(DISTINCT visitor) AS uv
          FROM activity
-         WHERE target != '' AND kind NOT IN ('pv', 'engage', 'search_ticker')
+         WHERE target != '' AND ${ACTIVE} AND kind != 'search_ticker'
          GROUP BY kind, target
          ORDER BY cnt DESC
          LIMIT 12`
@@ -634,6 +725,10 @@ export async function handleStatsData(request, env, url) {
         },
         trend,
         first_channels: channelRes?.results || [],
+        session_channels: sessionsRes?.results || [],
+        star_placements: (starRes?.results || []).filter(r => r.target),
+        star_total: (starRes?.results || []).find(r => r.target === null) ||
+          { target: null, seen_uv: 0, dismiss_uv: 0, click_uv: 0, seen_click_uv: 0 },
         github_entries: githubRes?.results || [],
         share_sources: shareRes?.results || [],
         retention: {
@@ -862,11 +957,43 @@ export async function handleStatsPage(request, env, url) {
   <div class="panel">
     <div class="panel-hd">
       <span class="panel-title">分享、回访与开源转化</span>
-      <span class="panel-sub">按访客去重 · 模板点击包含在 GitHub 跳转内</span>
+      <span class="panel-sub">按访客去重 · GitHub 跳转包含 Star、源码、测试和模板等链接</span>
     </div>
     <div class="growth" id="conversions"></div>
     <p class="note" id="cohort"></p>
     <div class="panel-sub" id="githubSnapshot">站内点击只代表跳转，Star 数以 GitHub 为准。</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hd">
+      <span class="panel-title">Star 邀请效果</span>
+      <span class="panel-sub">看到后点击率 = 同次访问中先看到再点击该入口的人数 ÷ 看到人数</span>
+    </div>
+    <div class="table-wrap">
+      <table class="rates" aria-label="各场景的 Star 邀请曝光、点击和关闭人数">
+        <thead><tr>
+          <th>邀请位置</th><th>看到</th><th>全部点击</th><th>看到后点击</th><th>看到后点击率</th><th>关闭</th>
+        </tr></thead>
+        <tbody id="starPlacements"></tbody>
+      </table>
+    </div>
+    <p class="note">页面在前台且入口至少一半进入可视范围才记录曝光。分行去重，同一人可能看到多个入口。旧版点击或尚未收到曝光的点击只列入全部点击。曝光与关闭均不计入互动。</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hd">
+      <span class="panel-title">这次访问来自哪里？</span>
+      <span class="panel-sub">前 30 个渠道 · 每个渠道内按访客去重</span>
+    </div>
+    <div class="table-wrap">
+      <table class="rates" aria-label="按本次访问渠道统计体验和跳转人数">
+        <thead><tr>
+          <th>渠道</th><th>访问次数</th><th>访客</th><th>去重体验</th><th>看到 Star</th><th>看到后点击</th><th>GitHub</th><th>打开模板</th>
+        </tr></thead>
+        <tbody id="sessionChannels"></tbody>
+      </table>
+    </div>
+    <p class="note">同一标签页内的站内跳转沿用进入时的渠道，再次从外部进入时重新计算。只计有会话标识和浏览记录的访问。来自 GitHub README 的回流单列在 utm:github_readme。同一人可来自多个渠道，人数不可相加。去重体验含导览与实验操作，各列独立统计。</p>
   </div>
 
   <div class="panel">
@@ -877,7 +1004,7 @@ export async function handleStatsPage(request, env, url) {
     <div class="table-wrap">
       <table class="rates" aria-label="按访客首次外部来源统计后续行动">
         <thead><tr>
-          <th>渠道</th><th>访客</th><th>浏览量</th><th>操作</th><th>配置下载</th><th>GitHub</th><th>打开模板</th><th>跨日再访</th>
+          <th>渠道</th><th>访客</th><th>浏览量</th><th>操作</th><th>配置下载</th><th>GitHub</th><th>点 Star 入口</th><th>打开模板</th><th>跨日再访</th>
         </tr></thead>
         <tbody id="channels"></tbody>
       </table>
@@ -1004,6 +1131,8 @@ export async function handleStatsPage(request, env, url) {
     brief_share: "复制分享内容 / 下载",
     share_preview: "预览海报",
     outbound: "前往 GitHub",
+    star_view: "看到 Star 邀请",
+    star_dismiss: "关闭 Star 邀请",
     mcp_modal_open: "打开接入配置",
     mcp_copy: "复制接入配置",
     asset_compare_modal: "多标的对比",
@@ -1107,29 +1236,41 @@ export async function handleStatsPage(request, env, url) {
   function renderGrowth(d) {
     const s = d.summary;
     const r = d.retention;
-    const rate = s.uv ? (s.github_uv * 100 / s.uv).toFixed(1) + "%" : "—";
+    const pct = (n, total) => total ? (100 * n / total).toFixed(2) + "%" : "—";
+    const rate = pct(s.github_uv, s.uv);
     const metrics = [
       ["分享标记到站", s.share_uv, "复制或下载分享内容 " + s.share_action_uv + " 人"],
       ["前往 GitHub", s.github_uv, "占访客 " + rate],
       ["打开自建模板", s.template_uv, "下载自建配置 " + s.download_uv + " 人"],
       ["次日留存率", r.d1_pct == null ? "—" : r.d1_pct + "%", r.eligible ? r.retained + " / " + r.eligible + " 位新客次日再访" : "暂无完整样本"],
+      ["看到 Star 邀请", s.star_seen_uv, "关闭邀请 " + s.star_dismiss_uv + " 人"],
+      ["点击 Star 入口", s.star_uv, "占访客 " + pct(s.star_uv, s.uv)],
+      ["查看项目代码", s.code_uv, "源码、引擎及相应项目入口"],
+      ["查看测试", s.tests_uv, "跳转到 GitHub 测试文件"],
     ];
     document.getElementById("conversions").innerHTML = metrics.map(([label, count, detail]) =>
       '<div><span>' + esc(label) + '</span><strong>' + esc(count) + '</strong><small>' + esc(detail) + '</small></div>').join("");
     document.getElementById("cohort").textContent = d.range === "today"
       ? "选择近 7 天或更长时段查看次日留存。只统计有稳定匿名标识、次日已结束的新客。"
       : "次日留存按 " + d.start_day_cst + " 至 " + r.last_cohort_day + " 首次访问且有稳定匿名标识的访客计算，统计下一个自然日再次打开页面的比例。";
-    document.getElementById("channels").innerHTML = d.first_channels.map(row =>
-      '<tr>' + ["channel","uv","pv","action_uv","download_uv","github_uv","template_uv","repeat_uv"]
-        .map(key => '<td>' + esc(row[key]) + '</td>').join("") + '</tr>'
-    ).join("") || '<tr><td colspan="8" class="empty">暂无页面浏览</td></tr>';
-
     const placements = {
-      github_template: "创建模板", github_header_star: "顶部 Star", github_source: "查看源码",
+      ...${JSON.stringify(STAR_LABELS)},
+      github_template: "创建模板", github_source: "查看源码", github_tests: "项目测试", github_project_code: "开源介绍 · 项目源码",
       github_footer: "页脚链接", github_mcp: "MCP 接入", github_story: "多源事件页",
-      github_builder_star: "配置下载后", github_lab_star: "去重实验室", github_compare: "标的对比",
-      github_tools: "金融工具", github_en_hub: "英文入口", github_after_use: "使用后提示"
+      github_compare: "标的对比", github_tools: "金融工具", github_en_hub: "英文入口",
+      github_tour_code: "导览顶部项目链接", github_tour_engine: "导览 · 分组源码",
+      github_lab_tests: "去重测试", github_play_engine: "分组工具 · Python 源码",
+      github_play_code: "分组工具 · 网页源码", github_tour_nav: "导览导航", github_lab_nav: "实验导航"
     };
+    function table(id, rows, keys) {
+      document.getElementById(id).innerHTML = rows.map(row =>
+        '<tr>' + keys.map(k => '<td>' + esc(typeof k === "function" ? k(row) : row[k]) + '</td>').join("") + '</tr>'
+      ).join("") || '<tr><td colspan="' + keys.length + '" class="empty">暂无记录</td></tr>';
+    }
+    table("channels", d.first_channels, ["channel","uv","pv","action_uv","download_uv","github_uv","star_uv","template_uv","repeat_uv"]);
+    table("sessionChannels", d.session_channels, ["channel","visits","uv","lab_uv","star_seen_uv","seen_click_uv","github_uv","template_uv"]);
+    table("starPlacements", [d.star_total, ...d.star_placements], [row => row.target ? placements[row.target] || row.target : "所有位置（去重）",
+      "seen_uv","click_uv","seen_click_uv",row => pct(row.seen_click_uv, row.seen_uv),"dismiss_uv"]);
     const shares = {
       daily_poster: "早报长图", ticker_share: "单个标的", story_share: "单条新闻",
       compare_share: "标的对比", tools_share: "工具", builder_share: "自建配置"
@@ -1231,7 +1372,7 @@ export async function handleStatsPage(request, env, url) {
       } else {
         tbody.innerHTML = d.recent_feed.map((f) => {
           const evLabel = EVENT_LABELS[f.event] || f.event;
-          const evCls = f.event === "pv" ? "pv" : f.event === "engage" ? "" : "act";
+          const evCls = f.event === "pv" ? "pv" : f.event === "engage" || f.event.startsWith("star_") ? "" : "act";
           const targetTxt = f.target ? ' · <strong>' + esc(f.target) + '</strong>' : (f.path && f.path !== "/" ? ' · <span>' + esc(f.path) + '</span>' : "");
           const geoTxt = (COUNTRY_MAP[f.country] || f.country || "未知") + (f.city ? " · " + f.city : "");
           const retBadge = f.returning ? '<span class="badge-ret">回访</span>' : '<span class="badge-new">新客</span>';

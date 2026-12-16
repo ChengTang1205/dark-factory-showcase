@@ -44,13 +44,19 @@
         r: internal ? "" : referrer,
         u: internal ? "" : source, cid, sid, wd: navigator.webdriver ? 1 : 0,
       });
+      // Negotiate optional signals with the normal page view. Older Workers
+      // cannot accept them. Never relabel an impression as an engagement.
+      if (event === "pv" && typeof fetch === "function" && typeof IntersectionObserver === "function") {
+        return fetch(endpoint, { method: "POST", body, keepalive: true, credentials: "omit" })
+          .then(res => res.ok && res.headers.get("X-SB-Star") === "1").catch(() => false);
+      }
       if (!navigator.sendBeacon?.(endpoint, body)) {
         fetch(endpoint, { method: "POST", body, keepalive: true }).catch(() => {});
       }
     } catch { /* Storage and reporting are optional. */ }
   }
   window.sbPulse = send;
-  send("pv");
+  const supportsStar = send("pv");
   let seconds = 0;
   const timer = setInterval(() => {
     if (document.visibilityState === "visible") seconds += 5;
@@ -60,7 +66,56 @@
     }
   }, 5000);
 
+  // The same CTA may move into a drawer, or be reused for a different action.
+  // Send only enumerated placement names, never text, headlines or attributes.
+  const contexts = new Set(["header_star", "after_use_sources", "after_use_save", "after_use_compare",
+    "lab_star", "tour_end", "builder_star", "play_star", "open_star", "guide_star", "mcp_star"]);
+  const reported = new Set();
+  function reportOnce(event, context) {
+    if (!contexts.has(context) || reported.has(event + context)) return;
+    reported.add(event + context);
+    supportsStar.then(enabled => { if (enabled) send(event, "github_" + context); });
+  }
+  if (supportsStar) {
+    const selector = "a[data-star-context], a#ghStarBtn";
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const el = entry.target;
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.5 ||
+            !entry.intersectionRect.width || !entry.intersectionRect.height ||
+            !el.isConnected || document.visibilityState !== "visible") continue;
+        if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        reportOnce("star_view", el.id === "ghStarBtn" ? "header_star" : el.dataset.starContext);
+      }
+    }, { threshold: 0.5 });
+    function watch(el) {
+      observer.unobserve(el);
+      if (el.matches(selector) && el.isConnected) observer.observe(el);
+    }
+    function scan(root) { root.querySelectorAll(selector).forEach(watch); }
+    scan(document);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") scan(document);
+    });
+    new MutationObserver(records => {
+      for (const change of records) {
+        if (change.type === "attributes") watch(change.target);
+        else for (const el of [...change.addedNodes, ...change.removedNodes]) {
+          if (el.nodeType !== 1) continue;
+          if (el.matches(selector)) watch(el);
+          scan(el);
+        }
+      }
+    }).observe(document.documentElement, {
+      subtree: true, childList: true, attributes: true, attributeFilter: ["data-star-context"],
+    });
+  }
+
   document.addEventListener("click", event => {
+    if (supportsStar) {
+      const dismiss = event.target.closest("button[data-star-dismiss]");
+      if (dismiss) reportOnce("star_dismiss", dismiss.dataset.starDismiss);
+    }
     const link = event.target.closest("a[href]");
     if (!link || !/^https?:$/.test(link.protocol) || link.origin === location.origin) return;
     const host = link.hostname.replace(/^www\./, "");
@@ -70,6 +125,7 @@
       const placement = link.dataset?.githubTarget || "";
       if (/\/generate\/?$/.test(link.pathname)) target = "github_template";
       else if (/^github_[a-z0-9_]{1,48}$/.test(placement) && placement !== "github_template") target = placement;
+      else if (/\/(?:blob|tree)\/[^/]+\/tests(?:\/|$)/.test(link.pathname)) target = "github_tests";
       else if (link.id === "ghStarBtn") target = "github_header_star";
       else if (link.closest("#mcpMask")) target = "github_mcp";
       else if (link.closest("footer")) target = "github_footer";
@@ -77,5 +133,5 @@
     } else if (link.closest("article, #feedBody, #heroBlock, #readerSheet, #assetNews")) {
       send("article_click", host);
     }
-  }, { passive: true });
+  }, { passive: true, capture: true });
 })();

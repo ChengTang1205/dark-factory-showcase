@@ -8,12 +8,14 @@
 <meta name="theme-color" content="#0F4C81" />
 <link rel="canonical" href="__SITE_BASE_URL__/" />
 <link rel="alternate" hreflang="zh-CN" href="__SITE_BASE_URL__/" />
-<link rel="alternate" hreflang="en" href="__SITE_BASE_URL__/en/" />
+<link rel="alternate" hreflang="en" href="__SITE_BASE_URL__/en/live/" />
 <meta name="application-version" content="1.4.1" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="信号早报 · 全球 120 源实时中文智能早报" />
-<meta property="og:description" content="3 分钟晨读全球财经、AI 科技、新能源、开发安全与地缘要闻，支持跨语种多源验证、流式 AI 追问与双人通勤播客。" />
-<meta property="og:image" content="__SITE_BASE_URL__/og-cover.png" />
+<meta property="og:title" content="Signal Brief · 信号早报" />
+<meta property="og:description" content="Compare Chinese and English coverage of the same story. 全球热点，中英对读。" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="og:image" content="__SITE_BASE_URL__/og/live-en.png" />
+<meta name="twitter:image" content="__SITE_BASE_URL__/og/live-en.png" />
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" href="./icon.svg" type="image/svg+xml" />
 <link rel="alternate" type="application/rss+xml" title="信号早报精选 RSS" href="./rss-featured.xml" />
@@ -378,7 +380,9 @@
   .quiet-close:hover { background: var(--surface-tint); color: var(--ink); }
   .project-note { flex: none; border-width: 1px 0 0; border-radius: 0; background: var(--surface-subtle); gap: 8px; }
   .project-note[hidden], #welcomeRead[hidden] { display: none; }
-  .project-note strong { margin-right: auto; font-size: 12px; }
+  .project-note strong { margin-right: auto; font-size: 12px; line-height: 1.5; min-width: 0; }
+  .project-note .btn { flex: none; }
+  .project-note .learn { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
   .project-note a { color: var(--brand); }
   @media (max-width: 780px) {
     .welcome-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 4px; padding: 4px 8px 8px 10px; }
@@ -1289,7 +1293,7 @@
         <span id="audioBtnTxt" class="hide-xs">听早报</span>
       </button>
       <button type="button" class="btn" id="uiLangBtn" title="Switch UI Language (中 / EN)" style="min-width:44px;font-weight:700;">EN</button>
-      <a class="btn" id="ghStarBtn" href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" title="开源项目 · 前往 GitHub 点 Star 或 3 分钟自建早报机器人">
+      <a class="btn" id="ghStarBtn" data-star-context="header_star" data-github-target="github_header_star" href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" title="开源项目 · 前往 GitHub 点 Star 或 3 分钟自建早报机器人">
         <svg viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.69 1.25 3.35.95.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
         <span class="hide-xs" id="ghStarLbl">GitHub Star</span><span class="mono" id="ghStarCnt"></span>
       </a>
@@ -1591,6 +1595,9 @@
     <a href="./tools/">金融工具</a>
     <a href="./builder/">自建早报</a>
     <a href="./lab/dedup/" data-rel="lab/dedup/">去重实验室</a>
+    <a href="./lab/play/" data-rel="lab/play/">在线标题去重</a>
+    <a href="./open-source/" data-rel="open-source/">开源项目</a>
+    <a href="./guides/" data-rel="guides/">实用教程</a>
     <a href="./en/tour/">英文导览</a>
     <a data-rel="blog/" href="./blog/" target="_blank" rel="noopener">技术博客</a>
     <a data-rel="widgets/" href="./widgets/" target="_blank" rel="noopener">嵌入挂件</a>
@@ -1687,7 +1694,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a class="btn" href="https://github.com/ChengTang1205/signal-brief/generate" target="_blank" rel="noopener" style="height:30px;font-size:12px;">使用模板一键自建 ↗</a>
-          <a class="btn primary" href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" style="height:30px;font-size:12px;">★ GitHub 点 Star 支持 ↗</a>
+          <a class="btn primary" data-star-context="mcp_star" data-github-target="github_mcp_star" href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" style="height:30px;font-size:12px;">★ GitHub 点 Star 支持 ↗</a>
         </div>
       </div>
     </div>
@@ -1748,7 +1755,7 @@
 </aside>
 
 <div class="project-note" id="projectNote" hidden>
-  <strong id="projectReason"></strong>
+  <strong><span id="projectReason"></span> <a class="learn" id="projectLearn" href="./open-source/"></a></strong>
   <a id="projectLink" class="btn" href="https://github.com/ChengTang1205/signal-brief" target="_blank" rel="noopener" data-github-target="github_after_use"></a>
   <button type="button" class="quiet-close" id="dismissProject">×</button>
 </div>
@@ -1860,7 +1867,7 @@ const ASSET_EN_NAMES = {
   "COIN": "Coinbase", "MSTR": "Strategy", "IBIT": "BlackRock BTC ETF",
 };
 let uiLang = (() => {
-  const qp = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
+  const qp = (new URLSearchParams(location.search).get("lang") || document.documentElement.dataset.edition || "").toLowerCase();
   if (qp === "en" || qp === "zh") {
     try { localStorage.setItem("sb_ui_lang", qp); } catch {}
     return qp;
@@ -2302,26 +2309,51 @@ const projectNote = document.getElementById("projectNote");
 const projectLink = document.getElementById("projectLink");
 const dismissProject = document.getElementById("dismissProject");
 const headerProject = document.getElementById("ghStarBtn");
-let offeredProject = false;
+let offeredProject = false, projectScene = "sources";
 function rememberOffer() {
   offeredProject = true;
   try { localStorage.setItem("sb_project_offered", "1"); } catch {}
 }
 function projectLabels() {
   headerProject.setAttribute("aria-label", tx("在 GitHub 查看信号早报并点 Star", "View and star Signal Brief on GitHub"));
-  document.getElementById("projectReason").textContent = tx("信号早报已开源，欢迎查看源码。", "Signal Brief is open source. Explore the code.");
+  const read = projectScene === "sources", save = projectScene === "save";
+  document.getElementById("projectReason").textContent = read
+    ? tx("想知道不同媒体的报道如何归组？", "How were these reports grouped?")
+    : save ? tx("用自己的信源生成早报。", "Build a brief with your own feeds.")
+    : tx("想复用收益对比工具？", "Reuse this comparison tool.");
+  const learn = document.getElementById("projectLearn");
+  learn.textContent = read ? tx("试试去重", "Try it") : save ? tx("选信源", "Choose feeds") : tx("看开源指南", "Explore the code");
+  learn.href = DATA_BASE + (save ? tx("/builder/", "/builder/?lang=en") :
+    (isEn() ? "/en/" : "/") + (read ? "lab/play/" : "open-source/"));
+  learn.target = "_blank";
+  learn.rel = "noopener";
   projectLink.textContent = tx("☆ 去 GitHub 点 Star", "☆ Star on GitHub");
   dismissProject.setAttribute("aria-label", tx("关闭开源提示", "Dismiss GitHub invitation"));
 }
-function offerProject(host) {
+function offerProject(host, scene = "sources") {
   if (offeredProject) return;
   try { if (localStorage.getItem("sb_project_offered")) return; } catch {}
-  rememberOffer();
+  projectScene = scene;
+  const context = "after_use_" + scene;
+  projectLink.dataset.githubTarget = "github_" + context;
+  projectLink.dataset.starContext = context;
+  dismissProject.dataset.starDismiss = context;
+  projectLabels();
   host.append(projectNote);
   projectNote.hidden = false;
+  // Reserve this visit immediately, persist only after a real view or a click.
+  offeredProject = true;
+  if (typeof IntersectionObserver === "undefined") return rememberOffer();
+  const seen = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)) {
+      rememberOffer();
+      seen.disconnect();
+    }
+  }, {threshold: 0.5});
+  seen.observe(projectLink);
 }
 headerProject.addEventListener("click", rememberOffer);
-projectLink.onclick = dismissProject.onclick = () => { projectNote.hidden = true; };
+projectLink.onclick = dismissProject.onclick = () => { rememberOffer(); projectNote.hidden = true; };
 
 function rememberEdition() {
   const key = "sb_last_edition";
@@ -3298,7 +3330,7 @@ function openSheet(id, initialTab = "brief") {
   // Update bookmark button IN-PLACE without wiping AI streaming text or active tab!
   document.getElementById("shSaveBtn").addEventListener("click", () => {
     toggleSave(id);
-    if (savedMap[id]) offerProject(document.getElementById("readerSheet"));
+    if (savedMap[id]) offerProject(document.getElementById("readerSheet"), "save");
     document.getElementById("shSaveBtn").textContent = savedMap[id] ? tx("已收藏", "Saved") : tx("加入收藏", "Save");
   });
   const archived = Object.keys(archiveCache).find(day => archiveCache[day].some(item => item.id === id));
@@ -5750,7 +5782,7 @@ async function loadAndRenderMultiCompare(direct = false) {
     return;
   }
   if (!direct && document.getElementById("cmpMask").classList.contains("open")) {
-    offerProject(tableHost.parentElement);
+    offerProject(tableHost.parentElement, "compare");
   }
 }
 
@@ -5884,7 +5916,7 @@ function applyUiLang(nextLang, persist = true) {
     try { localStorage.setItem("sb_ui_lang", uiLang); } catch {}
     // A direct link's language should not override a later choice on refresh.
     const url = new URL(location.href);
-    if (url.searchParams.has("lang")) {
+    if (url.searchParams.has("lang") || document.documentElement.dataset.edition) {
       url.searchParams.set("lang", uiLang);
       history.replaceState(history.state, "", url.href);
     }
@@ -5917,7 +5949,7 @@ function applyUiLang(nextLang, persist = true) {
   document.getElementById("mktColorLbl").textContent = document.documentElement.dataset.mktcolor === "cn"
     ? tx("红涨绿跌", "Red up") : tx("绿涨红跌", "Green up");
 
-  for (const a of document.querySelectorAll('a[data-rel="daily/"], a[data-rel="asset/"], a[data-rel="lab/dedup/"]')) {
+  for (const a of document.querySelectorAll('a[data-rel="daily/"], a[data-rel="asset/"], a[data-rel="lab/dedup/"], a[data-rel="lab/play/"], a[data-rel="open-source/"], a[data-rel="guides/"]')) {
     a.href = `${DATA_BASE}/${isEn() ? "en/" : ""}${a.dataset.rel}`;
   }
   for (const section of ["builder", "tools"]) {
@@ -5985,6 +6017,7 @@ const renderFixedLabels = (() => {
     "信号早报 · Signal Brief": "Signal Brief",
     "· 全球 120 个中英文一手信源 · 每 30 分钟自动编校": "· 120 Chinese and English sources · Updated every 30 minutes",
     "45 标的百科": "45 assets", "热议实体": "Topics (Chinese)", "金融工具": "Finance tools",
+    "在线标题去重": "Group your headlines", "开源项目": "Open source", "实用教程": "Guides",
     "去重实验室": "Deduplication lab", "英文导览": "How it works", "技术博客": "Blog", "嵌入挂件": "Widgets",
     "精选 RSS": "Featured RSS", "双人播客 RSS": "Mandarin podcast RSS", "快捷键 ?": "Shortcuts ?",
     "GitHub 开源 ↗": "GitHub ↗", "全球市场热力一览": "Global market heatmap",
@@ -6027,7 +6060,7 @@ const renderFixedLabels = (() => {
       if (Object.hasOwn(labels, zh)) bindings.push(() => node.setAttribute(attr, tx(zh, labels[zh])));
     }
   }
-  const zhTitle = document.title;
+  const zhTitle = document.documentElement.dataset.zhTitle || document.title;
   return () => {
     document.title = tx(zhTitle, "Signal Brief · Global news and markets");
     for (const update of bindings) update();

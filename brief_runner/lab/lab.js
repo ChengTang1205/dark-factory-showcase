@@ -79,6 +79,7 @@
     try {
       await navigator.clipboard.writeText(command.textContent);
       status.textContent = english ? "Copied." : "命令已复制。";
+      status.after(star);
       window.sbPulse?.("tool_use", "dedup_copy");
     } catch {
       window.getSelection()?.selectAllChildren(command);

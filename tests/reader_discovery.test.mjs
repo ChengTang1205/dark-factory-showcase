@@ -109,3 +109,18 @@ test("an earlier header click suppresses the invitation without claiming a Star"
   ctx.offerProject(get("readerSheet"));
   assert.equal(get("projectNote").hidden,true);
 });
+
+test("invitations preserve the relevant destination and measured placement in both languages", () => {
+  for (const [scene, route] of Object.entries({sources: "lab/play/", save: "builder/", compare: "open-source/"})) {
+    const {ctx,get} = reader();
+    ctx.offerProject(get("readerSheet"), scene);
+    assert.equal(get("projectLearn").href, "./" + route);
+    assert.equal(get("projectLink").dataset.githubTarget, "github_after_use_" + scene);
+    assert.equal(get("projectLink").dataset.starContext, "after_use_" + scene);
+    assert.equal(get("dismissProject").dataset.starDismiss, "after_use_" + scene);
+    ctx.en = true;
+    ctx.projectLabels();
+    assert.equal(get("projectLearn").href, scene === "save" ? "./builder/?lang=en" : "./en/" + route);
+    assert.doesNotMatch(get("projectReason").textContent, /\p{Script=Han}/u);
+  }
+});
