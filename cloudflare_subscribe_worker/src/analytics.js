@@ -287,42 +287,51 @@ export function quotaError(err) {
 // Older deployments used the 'e' compatibility field from pulse.js. Recover
 // known targets at query time without rewriting historical telemetry.
 const VISITOR = "COALESCE(NULLIF(client_id, ''), visitor_hash)";
-const activitySql = (extra = "", limit = "") => `activity AS (
+// D1 counts probes of transient IN lists as reads. Expand these short lists
+// of compile-time literals into comparisons. None of these values are user input.
+function anyOf(column, ...values) {
+  return "(" + values.map(value => column + " = '" + value + "'").join(" OR ") + ")";
+}
+function noneOf(column, ...values) {
+  return "(" + values.map(value => column + " != '" + value + "'").join(" AND ") + ")";
+}
+const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activity AS (
   SELECT id, ts, day_cst, ${VISITOR} AS visitor, session_id, visitor_hash, path, target, utm_source,
     CASE
       WHEN event_type = 'article_click' AND target GLOB 'github_*' THEN 'outbound'
-      WHEN event_type = 'brief_share' AND target IN ('claude','cursor','stdio','skill','url') THEN 'mcp_copy'
+      WHEN event_type = 'brief_share' AND ${anyOf("target", "claude", "cursor", "stdio", "skill", "url")} THEN 'mcp_copy'
       WHEN event_type = 'engage' AND (
-        target IN ('compound','dca','dca_history','stock_compare','sync_export','calendar_ics')
+        ${anyOf("target", "compound", "dca", "dca_history", "stock_compare", "sync_export", "calendar_ics")}
         OR target GLOB 'builder_*' OR target GLOB 'dedup_*' OR target GLOB 'tour_*'
         OR target GLOB 'compare_*' OR target GLOB 'pwa_*'
       ) AND target != 'compare_png' THEN 'tool_use'
-      WHEN event_type = 'engage' AND target IN ('daily_poster','compare_png','card') THEN 'share_preview'
+      WHEN event_type = 'engage' AND ${anyOf("target", "daily_poster", "compare_png", "card")} THEN 'share_preview'
       ELSE event_type
     END AS kind,
     CASE
-      WHEN utm_source NOT IN ('','tools','tools_compare','compare_news','brief') AND utm_source NOT GLOB 'internal_*'
+      WHEN ${noneOf("utm_source", "", "tools", "tools_compare", "compare_news", "brief")} AND utm_source NOT GLOB 'internal_*'
         THEN 'utm:' || utm_source
       WHEN ref_host != '' THEN ref_host
     END AS source${extra}
-  FROM site_events WHERE day_cst >= ? AND is_bot = 0${limit}
+  FROM site_events${byId ? " NOT INDEXED" : ""} WHERE ${dayFilter} AND is_bot = 0${limit}
 )`;
-const ACTIVITY = activitySql();
 // These are independent visitor counts, not funnel stages. Only constant SQL
 // fragments live here. Never interpolate query parameters or beacon values.
-const ACTIVE = "kind NOT IN ('pv','engage','star_view','star_dismiss')";
-const STAR_TARGET = "target IN (" + Object.keys(STAR_LABELS).map(name => "'" + name + "'").join(",") + ")";
+const ACTIVE = noneOf("kind", "pv", "engage", "star_view", "star_dismiss");
+const STAR_TARGET = anyOf("target", ...Object.keys(STAR_LABELS));
 const UV_RULES = {
-  engaged_uv: "kind NOT IN ('pv','star_view','star_dismiss')",
+  engaged_uv: noneOf("kind", "pv", "star_view", "star_dismiss"),
   github_uv: "kind = 'outbound' AND target GLOB 'github_*'",
   star_uv: "kind = 'outbound' AND " + STAR_TARGET,
   star_seen_uv: "kind = 'star_view'",
   star_dismiss_uv: "kind = 'star_dismiss'",
-  code_uv: "kind = 'outbound' AND (target IN ('github_source','github_en_hub','github_compare','github_tools') OR target GLOB 'github_*_engine' OR target GLOB 'github_*_code' OR target GLOB 'github_*_source')",
+  code_uv: `kind = 'outbound' AND (
+    ${anyOf("target", "github_source", "github_en_hub", "github_compare", "github_tools")}
+    OR target GLOB 'github_*_engine' OR target GLOB 'github_*_code' OR target GLOB 'github_*_source')`,
   tests_uv: "kind = 'outbound' AND (target = 'github_tests' OR target GLOB 'github_*_tests')",
   template_uv: "kind = 'outbound' AND target = 'github_template'",
-  tool_uv: `kind IN ('asset_compare','asset_compare_modal','heatmap_open') OR
-    (kind = 'tool_use' AND (target IN ('stock_compare','compound','dca','dca_history') OR target GLOB 'compare_*'))`,
+  tool_uv: `${anyOf("kind", "asset_compare", "asset_compare_modal", "heatmap_open")} OR
+    (kind = 'tool_use' AND (${anyOf("target", "stock_compare", "compound", "dca", "dca_history")} OR target GLOB 'compare_*'))`,
   share_uv: "kind = 'pv' AND source IS NOT NULL AND (utm_source = 'daily_poster' OR utm_source GLOB '*_share')",
   share_action_uv: "kind = 'brief_share'",
   builder_uv: "kind = 'tool_use' AND target GLOB 'builder_preset_*'",
@@ -330,7 +339,7 @@ const UV_RULES = {
   lab_uv: "kind = 'tool_use' AND (target GLOB 'dedup_*' OR target GLOB 'tour_*')",
   calendar_uv: "kind = 'tool_use' AND target = 'calendar_ics'",
   reminder_uv: "kind = 'pv' AND utm_source = 'calendar_reminder'",
-  install_prompt_uv: "kind = 'tool_use' AND target IN ('pwa_install_prompt','pwa_install_tip')",
+  install_prompt_uv: `kind = 'tool_use' AND ${anyOf("target", "pwa_install_prompt", "pwa_install_tip")}`,
   installed_uv: "kind = 'tool_use' AND target = 'pwa_installed'",
 };
 const uvColumns = Object.entries(UV_RULES)
@@ -339,15 +348,23 @@ const uvColumns = Object.entries(UV_RULES)
 // Each audience member belongs to one channel in the selected window. A
 // bookmark or an internal hop must not replace a known source. Attribute only
 // actions after the first attributable page view, using event ID to break ties.
-const CHANNEL_SQL = `WITH ${ACTIVITY},
+// Carry the selected PV down its visitor partition. Joining back to the
+// expression-based visitor key would re-scan the full window for each PV.
+const channelSql = activity => `WITH ${activity},
   entrances AS (
-    SELECT visitor, ts, id, source, ROW_NUMBER() OVER (
-      PARTITION BY visitor ORDER BY source IS NULL, ts, id
-    ) AS rank
-    FROM activity WHERE kind = 'pv'
+    SELECT *,
+      FIRST_VALUE(kind) OVER entry AS entry_kind,
+      FIRST_VALUE(source) OVER entry AS entry_source,
+      FIRST_VALUE(ts) OVER entry AS entry_ts,
+      FIRST_VALUE(id) OVER entry AS entry_id
+    FROM activity
+    WINDOW entry AS (
+      PARTITION BY visitor ORDER BY kind != 'pv', source IS NULL, ts, id
+      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    )
   ),
   visitors AS (
-    SELECT a.visitor, e.source,
+    SELECT visitor, entry_source AS source,
       SUM(kind = 'pv') AS pv,
       MAX(${ACTIVE}) AS acted,
       MAX(${UV_RULES.github_uv}) AS github,
@@ -355,9 +372,8 @@ const CHANNEL_SQL = `WITH ${ACTIVITY},
       MAX(${UV_RULES.template_uv}) AS template,
       MAX(${UV_RULES.download_uv}) AS downloaded,
       COUNT(DISTINCT CASE WHEN kind = 'pv' THEN day_cst END) AS visit_days
-    FROM activity a JOIN entrances e ON a.visitor = e.visitor AND e.rank = 1
-      AND (a.ts, a.id) >= (e.ts, e.id)
-    GROUP BY a.visitor, e.source
+    FROM entrances WHERE entry_kind = 'pv' AND (ts, id) >= (entry_ts, entry_id)
+    GROUP BY visitor, entry_source
   )
   SELECT COALESCE(source, '直接访问 / 未知') AS channel, COUNT(*) AS uv,
     SUM(pv) AS pv, SUM(acted) AS action_uv, SUM(github) AS github_uv, SUM(star) AS star_uv,
@@ -369,7 +385,7 @@ const CHANNEL_SQL = `WITH ${ACTIVITY},
 // a new attribution window at each tagged/referring PV and carry its source
 // through internal navigation. A prior click or a view elsewhere cannot
 // improve this placement's click-through rate.
-const VISITS = `${ACTIVITY},
+const visitsSql = activity => `${activity},
   arrivals AS (
     SELECT *, SUM(kind = 'pv' AND source IS NOT NULL) OVER (
       PARTITION BY visitor, session_id ORDER BY ts, id
@@ -383,7 +399,7 @@ const VISITS = `${ACTIVITY},
     FROM arrivals
   )`;
 
-const SESSION_SQL = `WITH ${VISITS},
+const sessionSql = activity => `WITH ${visitsSql(activity)},
   visits AS (
     SELECT visitor, MAX(CASE WHEN kind = 'pv' THEN source END) AS channel,
       MAX(${UV_RULES.lab_uv}) AS lab,
@@ -405,10 +421,10 @@ const SESSION_SQL = `WITH ${VISITS},
 
 // Project both the named placement and an aggregate row. Count a reader
 // who used several invitations just once in the all-placements click rate.
-const STAR_SQL = `WITH ${VISITS},
+const starSql = activity => `WITH ${visitsSql(activity)},
   invitations AS (
     SELECT visitor, target, kind, seen, session_id
-    FROM attributed WHERE ${STAR_TARGET} AND kind IN ('star_view','star_dismiss','outbound')
+    FROM attributed WHERE ${STAR_TARGET} AND ${anyOf("kind", "star_view", "star_dismiss", "outbound")}
   )
   SELECT target,
     COUNT(DISTINCT CASE WHEN kind = 'star_view' THEN visitor END) AS seen_uv,
@@ -427,15 +443,32 @@ const STAR_SQL = `WITH ${VISITS},
 const WINDOW_LIMIT = 1500;
 const ruleNames = Object.keys(UV_RULES);
 const flag = Object.fromEntries(ruleNames.map((name, i) => [name, 2 ** i]));
-const WINDOW_SQL = `WITH ${activitySql(", hour_cst, ref_host, country, city, device, os, browser", " LIMIT " + (WINDOW_LIMIT + 1))}
+export const windowLimit = WINDOW_LIMIT;
+export const engagedFlag = flag.engaged_uv;
+const windowSql = (filter, byId = false) => `WITH ${activitySql(
+  filter, ", hour_cst, ref_host, country, city, device, os, browser", " LIMIT " + (WINDOW_LIMIT + 1), byId
+)}
   SELECT *, (${ACTIVE}) AS acted,
     ${ruleNames.map(name => `((${UV_RULES[name]}) * ${flag[name]})`).join(" | ")} AS flags
   FROM activity`;
 
-async function smallWindow(db, startDay, hourly) {
-  const { results } = await db.prepare(WINDOW_SQL).bind(startDay).all();
-  if (results.length > WINDOW_LIMIT) return null;
-  results.sort((a, b) => a.ts - b.ts || a.id - b.id);
+async function boundedRows(stmt) {
+  const { results } = await stmt.all();
+  return results.length > WINDOW_LIMIT ? null : results;
+}
+
+// Use the day index for a cold start and the integer primary key for deltas.
+// The upper watermark keeps concurrent appends out until the next refresh.
+export async function readWindow(db, startDay, afterId, throughId) {
+  if (afterId > 0) {
+    return boundedRows(db.prepare(windowSql("id > ? AND id <= ? AND day_cst = ?", true))
+      .bind(afterId, throughId, startDay));
+  }
+  return boundedRows(db.prepare(windowSql("day_cst = ? AND id <= ?")).bind(startDay, throughId));
+}
+
+export function aggregateWindow(results, startDay, hourly, dailyTrend) {
+  const ordered = results.toSorted((a, b) => a.ts - b.ts || a.id - b.id);
   const summary = { pv: 0, actions: 0 };
   const first = new Map(), tabs = new Map(), visits = [];
   const channels = new Map(), sessions = new Map(), stars = new Map();
@@ -455,7 +488,7 @@ async function smallWindow(db, startDay, hourly) {
     distinct(row, "uv", visitor);
     if (column) row[column] = (row[column] || 0) + amount;
   }
-  for (const e of results) {
+  for (const e of ordered) {
     const { visitor, kind, target, source, flags } = e;
     const pv = Number(kind === "pv");
     const arrival = pv && source !== null;
@@ -508,7 +541,7 @@ async function smallWindow(db, startDay, hourly) {
       hit(refs, ref, { source: ref }, visitor, "pv");
       hit(paths, e.path, { path: e.path }, visitor, "pv");
     }
-    if (!hourly || e.day_cst === startDay) {
+    if (!dailyTrend && (!hourly || e.day_cst === startDay)) {
       const bucket = hourly ? e.hour_cst : e.day_cst;
       hit(trend, bucket, { bucket }, visitor, "pv", pv);
     }
@@ -604,20 +637,69 @@ export async function handleStatsData(request, env, url) {
   }
 }
 
-export async function queryStats(db, rangeKey, nowMs = Date.now()) {
+// Only the active counts change as the clock advances. Callers with an
+// unchanged event watermark can reuse a previously sanitized feed.
+export async function queryLive(db, nowMs = Date.now(), previousFeed) {
+  const [active, feedRes] = await Promise.all([
+    db.prepare(`SELECT
+        COUNT(DISTINCT CASE WHEN ts >= ? THEN ${VISITOR} END) AS active5,
+        COUNT(DISTINCT ${VISITOR}) AS active30
+      FROM site_events WHERE ts >= ? AND is_bot = 0`)
+      .bind(nowMs - 300000, nowMs - 1800000).first(),
+    previousFeed == null ? db.prepare(
+      `SELECT ts, day_cst, event_type, target, path,
+              SUBSTR(${VISITOR}, 1, 6) AS vtag,
+              is_returning, ref_host, utm_source, country, city, device, os, browser
+       FROM site_events
+       WHERE is_bot = 0
+       ORDER BY ts DESC
+       LIMIT 40`
+    ).all() : null,
+  ]);
+  const recentFeed = previousFeed ?? (feedRes?.results || []).map((r) => {
+    const t = getCstParts(Number(r.ts || nowMs));
+    return {
+      ts: Number(r.ts),
+      day: r.day_cst,
+      time: t.hms,
+      event: r.event_type,
+      target: r.event_type === "search_ticker" ? "" : r.target || "",
+      path: (r.path || "/").split(/[?#]/, 1)[0],
+      vtag: String(r.vtag || "").toUpperCase(),
+      returning: Boolean(r.is_returning),
+      ref: r.utm_source ? `utm:${r.utm_source}` : r.ref_host || "直接访问",
+      country: r.country || "",
+      city: r.city || "",
+      device: r.device || "",
+      os: r.os || "",
+      browser: r.browser || "",
+    };
+  });
+  return {
+    online_5m_uv: Number(active?.active5 || 0),
+    online_30m_uv: Number(active?.active30 || 0),
+    recent_feed: recentFeed,
+  };
+}
+
+export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {}) {
   const days = RANGES[rangeKey];
   const cst = getCstParts(nowMs);
   const startDay = shiftCstDay(nowMs, -(days - 1));
-  const fiveMinAgo = nowMs - 5 * 60 * 1000;
-  const thirtyMinAgo = nowMs - 30 * 60 * 1000;
-
-  const visitorExpr = VISITOR;
   const lastCohortDay = shiftCstDay(nowMs, -2);
-
-  const small = await smallWindow(db, startDay, rangeKey === "today");
+  const hourly = rangeKey === "today";
+  // Equality uses both leading columns in (day_cst, is_bot, event_type).
+  const dayFilter = hourly ? "day_cst = ?" : "day_cst >= ?";
+  const activity = activitySql(dayFilter);
+  const dailyTrend = hourly ? null : options.dailyTrend;
+  // An explicit null is a known oversized window. Never aggregate a prefix.
+  const rows = options.windowRows === undefined
+    ? await boundedRows(db.prepare(windowSql(dayFilter)).bind(startDay))
+    : options.windowRows;
+  const small = rows && rows.length <= WINDOW_LIMIT
+    ? aggregateWindow(rows, startDay, hourly, dailyTrend) : null;
   const [
-    online5Row,
-    online30Row,
+    live,
     summaryRow,
     channelRes,
     sessionsRes,
@@ -638,14 +720,10 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
     featRes,
     targetRes,
     pathRes,
-    feedRes,
   ] = await Promise.all([
-    db.prepare(`SELECT COUNT(DISTINCT ${visitorExpr}) AS uv FROM site_events WHERE ts >= ? AND is_bot = 0`)
-      .bind(fiveMinAgo).first(),
-    db.prepare(`SELECT COUNT(DISTINCT ${visitorExpr}) AS uv FROM site_events WHERE ts >= ? AND is_bot = 0`)
-      .bind(thirtyMinAgo).first(),
+    options.live ?? queryLive(db, nowMs),
     small?.summary ?? db.prepare(
-      `WITH ${ACTIVITY}
+      `WITH ${activity}
        SELECT
          COUNT(DISTINCT visitor) AS uv,
          COUNT(DISTINCT visitor_hash) AS ip_ua_uv,
@@ -654,11 +732,11 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
          SUM(${ACTIVE}) AS actions
        FROM activity`
     ).bind(startDay).first(),
-    small?.channels ?? db.prepare(CHANNEL_SQL).bind(startDay).all(),
-    small?.sessions ?? db.prepare(SESSION_SQL).bind(startDay).all(),
-    small?.stars ?? db.prepare(STAR_SQL).bind(startDay).all(),
+    small?.channels ?? db.prepare(channelSql(activity)).bind(startDay).all(),
+    small?.sessions ?? db.prepare(sessionSql(activity)).bind(startDay).all(),
+    small?.stars ?? db.prepare(starSql(activity)).bind(startDay).all(),
     small?.github ?? db.prepare(
-      `WITH ${ACTIVITY}
+      `WITH ${activity}
        SELECT target, COUNT(*) AS cnt, COUNT(DISTINCT visitor) AS uv
        FROM activity WHERE ${UV_RULES.github_uv}
        GROUP BY target ORDER BY uv DESC, cnt DESC, target LIMIT 24`
@@ -666,7 +744,8 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
     // Only use stable IDs. The privacy hash rotates daily and cannot track D1.
     // Deduplicate the eligible return days once, instead of rescanning all
     // page views on a given day for each member of the preceding cohort.
-    db.prepare(
+    // Today's cohort cannot have a completed next day yet.
+    hourly ? null : db.prepare(
       `WITH return_days AS (
          SELECT DISTINCT client_id, day_cst
          FROM site_events
@@ -679,13 +758,13 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
        WHERE v.first_day_cst BETWEEN ? AND ? AND v.client_id != ''`
     ).bind(startDay, lastCohortDay, startDay, lastCohortDay).first(),
     small?.shares ?? db.prepare(
-      `WITH ${ACTIVITY}
+      `WITH ${activity}
        SELECT utm_source AS source, COUNT(*) AS pv, COUNT(DISTINCT visitor) AS uv
        FROM activity WHERE ${UV_RULES.share_uv}
        GROUP BY utm_source ORDER BY uv DESC, pv DESC, source LIMIT 12`
     ).bind(startDay).all(),
     db.prepare(
-      `SELECT COUNT(*) AS cnt FROM site_events WHERE day_cst >= ? AND is_bot = 1`
+      `SELECT COUNT(*) AS cnt FROM site_events WHERE ${dayFilter} AND is_bot = 1`
     ).bind(startDay).first(),
     db.prepare(
       `SELECT
@@ -697,13 +776,13 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
     db.prepare(
       `SELECT COUNT(*) AS cnt FROM subscribers WHERE status = 'active'`
     ).first(),
-    rangeKey === "today"
+    hourly
       ? db.prepare(
           `SELECT
              SUM(CASE WHEN first_day_cst >= ? THEN 1 ELSE 0 END) AS new_uv,
              SUM(CASE WHEN first_day_cst < ? THEN 1 ELSE 0 END) AS returning_uv
            FROM site_visitors
-           WHERE last_day_cst >= ?`
+           WHERE last_day_cst = ?`
         ).bind(startDay, startDay, startDay).first()
       : db.prepare(
           `SELECT
@@ -712,10 +791,10 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
            FROM site_visitors
            WHERE last_day_cst >= ?`
         ).bind(startDay, startDay, startDay).first(),
-    small?.trend ?? (rangeKey === "today"
+    dailyTrend ?? small?.trend ?? (hourly
       ? db.prepare(
           `SELECT hour_cst AS bucket,
-                  COUNT(DISTINCT ${visitorExpr}) AS uv,
+                  COUNT(DISTINCT ${VISITOR}) AS uv,
                   SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
            FROM site_events
            WHERE day_cst = ? AND is_bot = 0
@@ -724,10 +803,10 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
         ).bind(cst.day).all()
       : db.prepare(
           `SELECT day_cst AS bucket,
-                  COUNT(DISTINCT ${visitorExpr}) AS uv,
+                  COUNT(DISTINCT ${VISITOR}) AS uv,
                   SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
            FROM site_events
-           WHERE day_cst >= ? AND is_bot = 0
+           WHERE ${dayFilter} AND is_bot = 0
            GROUP BY day_cst
            ORDER BY day_cst ASC`
         ).bind(startDay).all()),
@@ -738,10 +817,10 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
            WHEN ref_host != '' THEN ref_host
            ELSE '直接访问 / 书签'
          END AS source,
-         COUNT(DISTINCT ${visitorExpr}) AS uv,
+         COUNT(DISTINCT ${VISITOR}) AS uv,
          COUNT(*) AS pv
        FROM site_events
-       WHERE day_cst >= ? AND is_bot = 0 AND event_type = 'pv'
+       WHERE ${dayFilter} AND is_bot = 0 AND event_type = 'pv'
        GROUP BY source
        ORDER BY uv DESC, pv DESC
        LIMIT 12`
@@ -750,34 +829,34 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
       `SELECT
          CASE WHEN country != '' THEN country ELSE '未知' END AS country,
          city,
-         COUNT(DISTINCT ${visitorExpr}) AS uv,
+         COUNT(DISTINCT ${VISITOR}) AS uv,
          SUM(CASE WHEN event_type = 'pv' THEN 1 ELSE 0 END) AS pv
        FROM site_events
-       WHERE day_cst >= ? AND is_bot = 0
+       WHERE ${dayFilter} AND is_bot = 0
        GROUP BY country, city
        ORDER BY uv DESC, pv DESC
        LIMIT 12`
     ).bind(startDay).all(),
     small?.device ?? db.prepare(
-      `SELECT device AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
+      `SELECT device AS name, COUNT(DISTINCT ${VISITOR}) AS uv
        FROM site_events
-       WHERE day_cst >= ? AND is_bot = 0
+       WHERE ${dayFilter} AND is_bot = 0
        GROUP BY device ORDER BY uv DESC`
     ).bind(startDay).all(),
     small?.os ?? db.prepare(
-      `SELECT os AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
+      `SELECT os AS name, COUNT(DISTINCT ${VISITOR}) AS uv
        FROM site_events
-       WHERE day_cst >= ? AND is_bot = 0
+       WHERE ${dayFilter} AND is_bot = 0
        GROUP BY os ORDER BY uv DESC LIMIT 8`
     ).bind(startDay).all(),
     small?.browser ?? db.prepare(
-      `SELECT browser AS name, COUNT(DISTINCT ${visitorExpr}) AS uv
+      `SELECT browser AS name, COUNT(DISTINCT ${VISITOR}) AS uv
        FROM site_events
-       WHERE day_cst >= ? AND is_bot = 0
+       WHERE ${dayFilter} AND is_bot = 0
        GROUP BY browser ORDER BY uv DESC LIMIT 8`
     ).bind(startDay).all(),
     small?.features ?? db.prepare(
-      `WITH ${ACTIVITY}
+      `WITH ${activity}
        SELECT kind AS name,
               COUNT(*) AS cnt,
               COUNT(DISTINCT visitor) AS uv
@@ -787,7 +866,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
        ORDER BY cnt DESC`
     ).bind(startDay).all(),
     small?.targets ?? db.prepare(
-      `WITH ${ACTIVITY}
+      `WITH ${activity}
        SELECT kind AS event_type, target,
               COUNT(*) AS cnt,
               COUNT(DISTINCT visitor) AS uv
@@ -799,23 +878,14 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
     ).bind(startDay).all(),
     small?.paths ?? db.prepare(
       `SELECT path,
-              COUNT(DISTINCT ${visitorExpr}) AS uv,
+              COUNT(DISTINCT ${VISITOR}) AS uv,
               COUNT(*) AS pv
        FROM site_events
-       WHERE day_cst >= ? AND is_bot = 0 AND event_type = 'pv'
+       WHERE ${dayFilter} AND is_bot = 0 AND event_type = 'pv'
        GROUP BY path
        ORDER BY pv DESC
        LIMIT 10`
     ).bind(startDay).all(),
-    db.prepare(
-      `SELECT ts, day_cst, event_type, target, path,
-              SUBSTR(COALESCE(NULLIF(client_id, ''), visitor_hash), 1, 6) AS vtag,
-              is_returning, ref_host, utm_source, country, city, device, os, browser
-       FROM site_events
-       WHERE is_bot = 0
-       ORDER BY ts DESC
-       LIMIT 40`
-    ).all(),
   ]);
 
   const uv = Number(summaryRow?.uv || 0);
@@ -827,7 +897,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
   // Gap-fill trend buckets cleanly
   const rawBuckets = new Map((trendRes?.results || []).map((r) => [String(r.bucket), r]));
   const trend = [];
-  if (rangeKey === "today") {
+  if (hourly) {
     const curH = Number(cst.hour);
     for (let h = 0; h <= Math.max(curH, 23); h++) {
       const keyH = String(h).padStart(2, "0");
@@ -853,26 +923,6 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
     }
   }
 
-  const recentFeed = (feedRes?.results || []).map((r) => {
-    const t = getCstParts(Number(r.ts || nowMs));
-    return {
-      ts: Number(r.ts),
-      day: r.day_cst,
-      time: t.hms,
-      event: r.event_type,
-      target: r.event_type === "search_ticker" ? "" : r.target || "",
-      path: (r.path || "/").split(/[?#]/, 1)[0],
-      vtag: String(r.vtag || "").toUpperCase(),
-      returning: Boolean(r.is_returning),
-      ref: r.utm_source ? `utm:${r.utm_source}` : r.ref_host || "直接访问",
-      country: r.country || "",
-      city: r.city || "",
-      device: r.device || "",
-      os: r.os || "",
-      browser: r.browser || "",
-    };
-  });
-
   return {
     ok: true,
     now_cst: cst.full,
@@ -880,8 +930,8 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
     range: rangeKey,
     start_day_cst: startDay,
     realtime: {
-      online_5m_uv: Number(online5Row?.uv || 0),
-      online_30m_uv: Number(online30Row?.uv || 0),
+      online_5m_uv: live.online_5m_uv,
+      online_30m_uv: live.online_30m_uv,
       active_subscribers: Number(subRow?.cnt || 0),
     },
     summary: {
@@ -922,7 +972,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now()) {
     features: featRes?.results || [],
     top_targets: targetRes?.results || [],
     paths: pathRes?.results || [],
-    recent_feed: recentFeed,
+    recent_feed: live.recent_feed,
   };
 }
 
@@ -1012,6 +1062,8 @@ export async function handleStatsPage(request, env, url) {
   .quota-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; color: var(--tone); }
   .quota-row progress { flex: 1 1 120px; width: 100%; height: 10px; accent-color: var(--tone); }
   .quota-note, .partial-note { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+  .data-times:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 10px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .data-times b { color: var(--brand); margin-right: 5px; }
   .partial { border-left: 4px solid #C87A18; }
   .partial strong { color: var(--tone); font-size: 14px; }
   .comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 9px 0 4px; }
@@ -1097,7 +1149,7 @@ export async function handleStatsPage(request, env, url) {
     <div class="brand">
       <div class="brand-bar"></div>
       <h1>信号早报 · 实时访客雷达</h1>
-      <span class="live-pill"><span class="dot"></span>第一方统计 · <span id="pollLabel">每 60 秒刷新</span></span>
+      <span class="live-pill"><span class="dot"></span>第一方统计 · <span id="pollLabel">正在加载…</span></span>
     </div>
     <div class="controls">
       <div class="seg" id="rangeSeg">
@@ -1124,6 +1176,17 @@ export async function handleStatsPage(request, env, url) {
     </div>
     <div id="quotaNote" class="quota-note"></div>
   </section>
+  <section id="pausedNotice" class="partial" aria-label="报表读取保护" hidden>
+    <strong>已暂停重新计算报表</strong>
+    <div id="pausedSummary" class="partial-note"></div>
+    <div id="pausedLive" class="partial-note"></div>
+  </section>
+  <div id="reportBody">
+  <div class="data-times" id="dataTimes" aria-label="数据截至时间（北京时间）" hidden>
+    <span><b>活跃与最近记录</b><span id="liveTime"></span></span>
+    <span><b>UV / PV、互动、指纹与趋势</b><span id="countsTime"></span></span>
+    <span><b>新老访客、累计与其他分析</b><span id="detailTime"></span></span>
+  </div>
   <section id="partialNotice" class="partial" aria-label="临时统计与完整快照" hidden>
     <strong>临时统计 · 下方报表仅含暂存记录</strong>
     <div class="comparison">
@@ -1138,11 +1201,11 @@ export async function handleStatsPage(request, env, url) {
         <div id="snapshotWhen" class="partial-note"></div>
       </div>
     </div>
-    <div class="partial-note">两组数据可能重叠，请勿相加。主库恢复后将自动合并，所有时间均为北京时间。</div>
+    <div class="partial-note">完整快照只统计到标注时间，之后的访问可能仍在主库中。两组访客可能重叠，请勿相加。主库恢复后将自动合并，所有时间均为北京时间。</div>
   </section>
   <div class="kpis">
     <div class="kpi hl">
-      <div class="kpi-label">此刻活跃 (近 5 分钟)</div>
+      <div class="kpi-label" id="onlineLabel">近 5 分钟活跃</div>
       <div class="kpi-val mono" id="kOnline">-</div>
       <div class="kpi-sub" id="kOnlineSub">近 30 分钟活跃 - 人</div>
     </div>
@@ -1304,7 +1367,7 @@ export async function handleStatsPage(request, env, url) {
   <div class="panel">
     <div class="panel-hd">
       <span class="panel-title">最新访问记录（全站最近 40 条 · 已排除识别到的自动化请求）</span>
-      <span class="panel-sub">按北京时间倒序，秒级落库</span>
+      <span class="panel-sub" id="feedWhen">按北京时间倒序</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -1323,6 +1386,7 @@ export async function handleStatsPage(request, env, url) {
     </div>
   </div>
 
+  </div>
   </div>
 
   <div class="owner-bar">
@@ -1408,7 +1472,7 @@ export async function handleStatsPage(request, env, url) {
     }).join("");
   }
 
-  function renderTrend(trend, range) {
+  function renderTrend(trend, range, asOf) {
     const box = document.getElementById("trendChart");
     if (!trend || !trend.length) {
       box.innerHTML = '<div class="empty">暂无趋势数据</div>';
@@ -1455,7 +1519,8 @@ export async function handleStatsPage(request, env, url) {
 
     box.innerHTML = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + grid + bars + poly + labels + '</svg>';
     document.getElementById("chartTitle").textContent =
-      (range === "today" ? "今日分时独立访客 UV / 浏览 PV（北京时间 GMT+8）" : "近 " + trend.length + " 天每日独立访客 UV / 浏览 PV（北京时间 GMT+8）") +
+      (range === "today" ? (asOf || "今日") + "分时独立访客 UV / 浏览 PV（北京时间 GMT+8）"
+        : (asOf ? "截至 " + asOf + " 的 " : "近 ") + trend.length + " 天每日独立访客 UV / 浏览 PV（北京时间 GMT+8）") +
       (trend.some(d => d.unknown) ? " · 灰色区域待恢复" : "");
   }
 
@@ -1463,14 +1528,15 @@ export async function handleStatsPage(request, env, url) {
     const s = d.summary;
     const r = d.retention;
     const pct = (n, total) => total ? (100 * n / total).toFixed(2) + "%" : "—";
-    const rate = pct(s.github_uv, s.uv);
+    const visitors = d.detail_uv ?? s.uv;
+    const rate = pct(s.github_uv, visitors);
     const metrics = [
       ["分享标记到站", s.share_uv, "复制或下载分享内容 " + s.share_action_uv + " 人"],
       ["前往 GitHub", s.github_uv, "占访客 " + rate],
       ["打开自建模板", s.template_uv, "下载自建配置 " + s.download_uv + " 人"],
       ["次日留存率", r.d1_pct == null ? "—" : r.d1_pct + "%", r.eligible ? r.retained + " / " + r.eligible + " 位新客次日再访" : "暂无完整样本"],
       ["看到 Star 邀请", s.star_seen_uv, "关闭邀请 " + s.star_dismiss_uv + " 人"],
-      ["点击 Star 入口", s.star_uv, "占访客 " + pct(s.star_uv, s.uv)],
+      ["点击 Star 入口", s.star_uv, "占访客 " + pct(s.star_uv, visitors)],
       ["查看项目代码", s.code_uv, "源码、引擎及相应项目入口"],
       ["查看测试", s.tests_uv, "跳转到 GitHub 测试文件"],
     ];
@@ -1531,7 +1597,11 @@ export async function handleStatsPage(request, env, url) {
   function snapshot(data, range) {
     if (!data || data.range !== range || data.partial || data.stale) return null;
     const { now_cst, today_cst, start_day_cst } = data;
-    const { uv, pv, all_time_uv, all_time_pv } = data.summary || data;
+    const source = data.summary || data;
+    // Preserve a consistent point-in-time snapshot even when live counters
+    // have advanced beyond the last attribution and lifetime reports.
+    const { all_time_uv, all_time_pv } = source;
+    const uv = data.detail_uv ?? source.uv, pv = data.detail_pv ?? source.pv;
     const day = value => typeof value === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value);
     if (!count(uv) || !count(pv) || !day(today_cst) || !day(start_day_cst) || start_day_cst > today_cst ||
         typeof now_cst !== "string" || !now_cst.startsWith(today_cst + " ") ||
@@ -1545,14 +1615,17 @@ export async function handleStatsPage(request, env, url) {
     try { return snapshot(JSON.parse(localStorage.getItem(cachePrefix + range)), range); } catch { return null; }
   }
 
+  function latestSnapshot(range, saved, incoming) {
+    return [saved, snapshots.get(range), snapshot(incoming, range)].filter(Boolean)
+      .sort((a, b) => b.now_cst.localeCompare(a.now_cst))[0];
+  }
+
   function renderSnapshot(d) {
     const range = d.range;
     const storageKey = cachePrefix + range;
     const saved = readSummary(range);
-    const incoming = snapshot(d.partial ? d.last_complete : d, range);
-    const latest = [saved, snapshots.get(range), incoming].filter(Boolean)
-      .sort((a, b) => b.now_cst.localeCompare(a.now_cst))[0];
-    if (latest) {
+    const latest = latestSnapshot(range, saved, d.partial ? d.last_complete : d);
+    if (latest && !d.stale) {
       snapshots.set(range, latest);
       if (!saved || latest.now_cst > saved.now_cst) {
         try { localStorage.setItem(storageKey, JSON.stringify(latest)); } catch {}
@@ -1579,12 +1652,13 @@ export async function handleStatsPage(request, env, url) {
     box.hidden = !q || !count(q.reads) || !count(q.limit) || !q.limit;
     if (box.hidden) return;
     const estimated = q.source !== "account" || q.estimated;
-    const exhausted = q.exhausted || q.level === "exhausted" || q.reads >= q.limit;
+    const exhausted = q.confirmed_limit || q.exhausted || q.level === "exhausted" || q.reads >= q.limit;
     const level = exhausted ? "exhausted" : q.level === "critical" ? "critical"
-      : q.reads >= 0.8 * q.limit || q.level === "warning" ? "warning" : "normal";
+      : q.protected || q.reads >= 0.8 * q.limit || q.level === "warning" ? "warning" : "normal";
     const warnings = { normal: "", warning: " · 用量预警", critical: " · 即将用完", exhausted: " · 额度已用完" };
     box.className = "quota " + level;
-    document.getElementById("quotaState").textContent = "D1 每日读取额度" + warnings[level];
+    document.getElementById("quotaState").textContent = "D1 每日读取额度" +
+      (q.protected && !exhausted ? " · 读取保护中" : warnings[level]);
     const meter = document.getElementById("quotaBar");
     meter.max = q.limit;
     meter.value = Math.min(q.reads, q.limit);
@@ -1593,16 +1667,51 @@ export async function handleStatsPage(request, env, url) {
       meter.value = q.limit;
       document.getElementById("quotaValue").textContent = "已达 " + fmt(q.limit) + " 行上限";
       document.getElementById("quotaNote").textContent = "Cloudflare 已返回账户读取超限通知，正在暂存访问。预计 " +
-        q.reset_cst + " 重置（北京时间），约 1 分钟后开始重试。";
+        q.reset_cst + " 重置（北京时间），重置后约 1 分钟开始重试。";
       return;
     }
     document.getElementById("quotaValue").textContent =
       (estimated ? "至少 " : "") + fmt(q.reads) + " / " + fmt(q.limit) + " 行 (" + percent + "%)";
     const source = q.source === "account" ? "账户总用量" : "本站统计 Worker";
+    const policy = count(q.report_cap)
+      ? "达到 " + fmt(q.report_cap) + " 行时暂停重算报表，优先保障访问记录与订阅。"
+      : "达到 80% 自动降频。";
     document.getElementById("quotaNote").textContent = source +
       (q.since_cst ? " 自 " + q.since_cst + " 起" : "") +
-      (estimated ? "的估算下限，账户实际用量可能更高。达到 80% 自动降频" : "的读取行数") +
-      (q.reset_cst ? " · " + q.reset_cst + " 重置（北京时间）" : "");
+      (estimated ? "的估算下限，账户实际用量可能更高。" : "的读取行数。") + policy +
+      (q.reset_cst ? " " + q.reset_cst + " 重置（北京时间）" : "");
+  }
+
+  function renderPaused(d) {
+    const saved = latestSnapshot(d.range, readSummary(d.range), d.last_complete);
+    document.getElementById("pausedSummary").textContent = saved
+      ? "上次完整快照（" + (saved.start_day_cst === saved.today_cst ? "" : saved.start_day_cst + " 至 ") +
+        saved.now_cst + " GMT+8） · " + fmt(saved.uv) + " UV · " + fmt(saved.pv) + " PV"
+      : "所选范围暂无完整快照。额度重置后将自动重试。";
+    document.getElementById("pausedLive").textContent = d.live_cst && count(d.realtime?.online_5m_uv)
+      ? "截至 " + d.live_cst + "（北京时间），近 5 分钟活跃 " + fmt(d.realtime.online_5m_uv) +
+        " 人，近 30 分钟活跃 " + fmt(d.realtime.online_30m_uv) + " 人。" : "";
+    renderQuota(d.quota);
+    document.getElementById("metaBots").textContent = "";
+    document.getElementById("reportBody").hidden = true;
+    document.getElementById("pausedNotice").hidden = false;
+    meta.textContent = "读取保护中 · 保留额度用于记录访问和订阅";
+    report.hidden = false;
+  }
+
+  function renderTimes(d) {
+    const show = d.live_cst || d.counts_cst || d.detail_cst;
+    document.getElementById("dataTimes").hidden = !show;
+    const live = d.live_cst || d.now_cst;
+    document.getElementById("feedWhen").textContent = "按北京时间倒序 · 截至 " + live;
+    document.getElementById("onlineLabel").textContent = d.stale && !d.live_cst
+      ? "快照前 5 分钟活跃" : "近 5 分钟活跃";
+    if (!show) return;
+    const clock = t => t.startsWith(d.today_cst + " ") ? t.slice(11) : t;
+    document.getElementById("liveTime").textContent = clock(live);
+    document.getElementById("countsTime").textContent = clock(d.counts_cst || d.now_cst);
+    document.getElementById("detailTime").textContent = clock(d.detail_cst || d.now_cst) +
+      (d.stale || d.quota?.protected ? " · 暂停重算" : d.range === "today" ? " · 至少间隔 10 分钟" : " · 至少间隔 15 分钟");
   }
 
   // Keep one in-flight request per range, including rapid A → B → A switches.
@@ -1634,6 +1743,13 @@ export async function handleStatsPage(request, env, url) {
       const d = await resp.json();
       if (range !== curRange) return;
       delay = Math.max(interval, Math.min(86400, Number(d?.retry_after_sec) || 0));
+      if (d?.code === "report_paused" && d.range === range) {
+        renderPaused(d);
+        failures = 0;
+        lastTime = "";
+        pollLabel.textContent = delayText(delay) + "后检查";
+        return;
+      }
       if (!resp.ok || !d?.ok || d.range !== range) {
         if (d?.code === "db_quota") problem = "统计数据库额度已用完";
         if (d?.code === "db_unavailable") problem = "统计数据库暂时不可用";
@@ -1643,8 +1759,8 @@ export async function handleStatsPage(request, env, url) {
       document.getElementById("metaBots").textContent =
         "已自动过滤 " + d.summary.bots_filtered + " 次爬虫 / 自动化测试请求";
 
-      document.getElementById("kOnline").textContent = d.realtime.online_5m_uv;
-      document.getElementById("kOnlineSub").textContent = "近 30 分钟活跃 " + d.realtime.online_30m_uv + " 人";
+      document.getElementById("kOnline").textContent = fmt(d.realtime.online_5m_uv);
+      document.getElementById("kOnlineSub").textContent = "近 30 分钟活跃 " + fmt(d.realtime.online_30m_uv) + " 人";
 
       renderGrowth(d);
       document.getElementById("kUv").textContent = d.summary.uv;
@@ -1671,7 +1787,7 @@ export async function handleStatsPage(request, env, url) {
         document.getElementById("kAll").textContent = "—";
         document.getElementById("kAllSub").textContent = "累计访客与订阅暂不可用";
       }
-      renderTrend(d.trend, d.range);
+      renderTrend(d.trend, d.range, d.stale ? d.today_cst : "");
 
       renderBars(
         document.getElementById("refList"),
@@ -1736,17 +1852,22 @@ export async function handleStatsPage(request, env, url) {
       }
       renderQuota(d.quota);
       renderSnapshot(d);
+      renderTimes(d);
       lastTime = d.now_cst;
+      document.getElementById("pausedNotice").hidden = true;
+      document.getElementById("reportBody").hidden = false;
       report.hidden = false;
       failures = 0;
-      meta.textContent = "统计范围 " + d.start_day_cst + " 至 " + d.today_cst + " (GMT+8) · " +
-        (d.stale ? "当前显示缓存数据，最后更新 " : "最后更新 ") + lastTime;
+      const period = d.range === "today" ? d.today_cst : d.start_day_cst + " 至 " + d.today_cst;
+      meta.textContent = "统计范围 " + period + "（北京时间）" +
+        (d.stale ? " · 缓存数据截至 " + lastTime : d.live_cst ? "" : " · 最后更新 " + lastTime);
       if (d.partial) {
         meta.textContent = "临时统计 · 主库暂不可用" +
           (d.buffered_since_cst ? "，自 " + d.buffered_since_cst + " 起暂存" : "") +
-          " · 更新于 " + lastTime + " (GMT+8)";
+          " · 活跃更新于 " + (d.live_cst || lastTime) + " (GMT+8)";
       }
-      pollLabel.textContent = d.stale ? delayText(delay) + "后重试" : "每 " + delayText(delay) + "刷新";
+      pollLabel.textContent = d.stale ? delayText(delay) + "后检查" :
+        "每 " + delayText(delay) + (d.partial ? "刷新" : "更新活跃人数");
     } catch {
       if (range !== curRange) return;
       delay = Math.max(delay, Math.min(1800, interval * 2 ** ++failures));

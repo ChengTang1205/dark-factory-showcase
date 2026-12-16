@@ -536,6 +536,10 @@ export default {
       Promise.all([
         dispatchMorningDigest(env, workerOrigin, { force: false }),
         pruneOldAnalytics(env, 90),
+        // Use the existing daily schedule; no new route on the public Worker.
+        env.RADAR && env.RADAR.get(env.RADAR.idFromName("analytics-v1"))
+          .fetch("https://radar.internal/rollup", { method: "POST" })
+          .catch(() => console.warn("radar_rollup_deferred")),
       ])
     );
   },

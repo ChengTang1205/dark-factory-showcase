@@ -1,10 +1,16 @@
-import { eventFields, eventStatements, getCstParts, queryStats, quotaError } from "./analytics.js";
+import { closeDays, currentWindow, dailyTrend, initCalendar, updateCounts } from "./rollups.js";
+import { eventFields, eventStatements, getCstParts, queryLive, queryStats, quotaError } from "./analytics.js";
 
 const DAY = 86400000;
 const REPLAY = "CREATE TABLE IF NOT EXISTS radar_replay (stream TEXT PRIMARY KEY, last_id INTEGER NOT NULL)";
 const STREAM = "analytics-v1";
 
 const LIMIT = 5000000;
+const REPORT_CAP = 3500000;
+const LIVE_CAP = 4800000;
+async function maxEventId(db) {
+  return (await db.prepare("SELECT MAX(id) AS id FROM site_events").first())?.id || 0;
+}
 const epoch = ms => Math.floor(ms / DAY);
 
 // Read counts are lower bounds. Only D1 knows about other clients and reads
@@ -50,16 +56,22 @@ function localReports(sql) {
 
 // Count actual D1 scans, including temporary query results. Use measured cost
 // to slow down expensive reports instead of repeatedly exhausting the account.
+const REPORT_STOP = Symbol("daily read protection");
 function metered(db) {
+  // D1 returns the cost only after execution. During heavy reports, start
+  // statements one at a time so a single expensive query can stop the rest.
+  let tail = Promise.resolve();
   return {
     reads: 0,
     prepare(text) {
       let stmt = db.prepare(text);
-      const all = async () => {
+      const run = async () => {
+        if (this.protect?.()) throw REPORT_STOP;
         const result = await stmt.all();
         this.reads += rowsRead(result);
         return result;
       };
+      const all = () => this.protect ? (tail = tail.then(run)) : run();
       return {
         bind(...values) { stmt = stmt.bind(...values); return this; },
         all, first: async () => (await all()).results[0] || null,
@@ -74,6 +86,8 @@ export class RadarBuffer {
     this.sql = ctx.storage.sql;
     this.db = env.DB;
     this.pending = new Map();
+    this.reports = Promise.resolve();
+    initCalendar(this.sql);
     this.hot = new Map(); // At most four reports, including oversized KV values.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS site_events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -142,7 +156,7 @@ export class RadarBuffer {
     const { day, started, reads, exhausted } = this.usage;
     const level = exhausted || reads >= LIMIT ? "exhausted" :
       reads >= LIMIT * 0.95 ? "critical" : reads >= LIMIT * 0.8 ? "warning" : "normal";
-    return { limit: LIMIT, reads, source: "worker", estimated: true, level,
+    return { limit: LIMIT, reads, report_cap: REPORT_CAP, protected: reads >= REPORT_CAP, source: "worker", estimated: true, level,
       exhausted: level === "exhausted", confirmed_limit: Boolean(exhausted),
       since_cst: getCstParts(started).full, reset_cst: getCstParts((day + 1) * DAY).full };
   }
@@ -166,12 +180,16 @@ export class RadarBuffer {
         VALUES (${eventFields.map(() => "?").join(",")}, ?)`, ...eventFields.map(k => e[k]), uncertain);
       return new Response(null, { status: 204 });
     }
+    if (url.pathname === "/rollup" && request.method === "POST") {
+      await this.exclusive(() => this.closeCalendar());
+      return new Response(null, { status: 204 });
+    }
     const range = url.searchParams.get("range");
     if (url.pathname !== "/report" || !["today", "7d", "14d", "30d"].includes(range)) {
       return new Response(null, { status: 404 });
     }
     if (!this.pending.has(range)) {
-      this.pending.set(range, this.report(range).finally(() => this.pending.delete(range)));
+      this.pending.set(range, this.exclusive(() => this.report(range)).finally(() => this.pending.delete(range)));
     }
     return Response.json(await this.pending.get(range));
   }
@@ -192,90 +210,163 @@ export class RadarBuffer {
     await this.storage.setAlarm(quota ? (Math.floor(now / DAY) + 1) * DAY + 60000 : now + 60000);
   }
 
+  // Serialize different ranges as well: four simultaneously opened reports
+  // must not all spend the same remaining allowance. Ingestion stays separate.
+  exclusive(fn) {
+    const next = this.reports.then(fn);
+    this.reports = next.catch(() => {});
+    return next;
+  }
+
+  async closeCalendar() {
+    if (this.since || this.quota().protected) return;
+    const counted = metered(this.db);
+    counted.protect = () => this.usage.reads + counted.reads >= REPORT_CAP;
+    try {
+      const through = await maxEventId(counted);
+      if (!this.since && this.usage.reads + counted.reads < REPORT_CAP) {
+        await closeDays(this.sql, counted, Date.now(), through);
+      }
+    } catch (err) {
+      // A derived cache can be rebuilt on demand. Never change replay state.
+      console.warn("radar_calendar_deferred");
+    } finally {
+      this.record(counted.reads);
+    }
+  }
+
+  previous(range) {
+    const row = this.sql.exec("SELECT summary FROM radar_complete WHERE period = ?", range).toArray()[0];
+    return row ? JSON.parse(row.summary) : null;
+  }
+
   async report(range) {
     const key = "snapshot:" + range;
     let cached = this.hot.get(key);
     if (!cached) {
       try { cached = await this.storage.get(key); } catch { console.warn("radar_cache_miss"); }
     }
-    const now = Date.now();
-    const day = getCstParts(now).day;
-    if (cached && cached.version !== 2 && !cached.since && cached.data?.summary) {
+    const now = Date.now(), { day, full } = getCstParts(now);
+    const since = this.since || 0;
+    if (cached && cached.version !== 3 && !cached.since && cached.data?.summary) {
       this.saveComplete(cached.created, cached.data);
     }
-    const reusable = cached?.version === 2 && cached.data.today_cst === day &&
-      cached.since === (this.since || 0) && epoch(cached.checked) === epoch(now);
+    const reusable = cached?.version === 3 && cached.data.today_cst === day &&
+      cached.since === since && epoch(cached.checked) === epoch(now);
     const quota = this.quota();
+    const base = interval(range, quota.level, since);
     if (reusable) {
-      // Re-evaluate the warning on cache hits, including D1 reads since the
-      // last report. Manual refreshes and other tabs share this same gate.
-      const wait = Math.max(cached.delay, interval(range, quota.level, this.since));
-      const left = Math.ceil((cached.checked + wait * 1000 - now) / 1000);
-      if (left > 0) return this.present(cached.data, quota, left, now);
+      const left = Math.ceil((cached.checked + Math.max(cached.delay, base) * 1000 - now) / 1000);
+      if (left > 0) {
+        const data = !since && quota.protected ? { ...cached.data, stale: true } : cached.data;
+        return this.present(data, quota, left, now);
+      }
     }
-    let data, lastId, created = now;
-    const budget = range === "today" ? 2000000 : 700000;
-    const counted = metered(this.db);
-    if (!this.since) {
-      try {
-        lastId = (await counted.prepare("SELECT MAX(id) AS id FROM site_events").first())?.id || 0;
-        if (reusable && lastId === cached.lastId && now - cached.created < 900000) {
-          // No new events. Only the rolling activity counts can change.
-          const live = await counted.prepare(`SELECT
-            COUNT(DISTINCT CASE WHEN ts >= ? THEN coalesce(nullif(client_id,''),visitor_hash) END) AS active5,
-            COUNT(DISTINCT coalesce(nullif(client_id,''),visitor_hash)) AS active30
-            FROM site_events WHERE ts >= ? AND is_bot = 0`).bind(now - 300000, now - 1800000).first();
-          created = cached.created;
-          data = { ...cached.data, realtime: { ...cached.data.realtime } };
-          data.realtime.online_5m_uv = live.active5;
-          data.realtime.online_30m_uv = live.active30;
-          data.now_cst = getCstParts(now).full;
+
+    const db = since ? localReports(this.sql) : metered(this.db);
+    const limited = () => !since && this.usage.reads + db.reads >= REPORT_CAP;
+    const paused = () => {
+      const prior = cached?.data?.ok && !cached.since ? cached.data : null;
+      return prior ? { ...prior, stale: true } : {
+        ok: false, code: "report_paused", range, last_complete: this.previous(range),
+      };
+    };
+    let data, delay = base, lastId, nextDetail, created;
+    try {
+      // At 96% even the rolling queries stop. Snapshot-only reads must never
+      // put the event writer in outage mode or change the replay alarm.
+      if (!since && quota.reads >= LIVE_CAP) {
+        return this.present(paused(), quota, Math.max(600, base), now);
+      }
+
+      // Reuse the same live strip across all four tabs and report ranges.
+      let live = this.live;
+      if (!live && !since && quota.protected) {
+        try { live = await this.storage.get("radar:protectedLive"); } catch {}
+      }
+      const liveWait = interval("today", quota.level, since);
+      if (!live || live.since !== since || live.day !== day || epoch(live.at) !== epoch(now) ||
+          now - live.at >= Math.max(liveWait, live.delay) * 1000) {
+        const id = await maxEventId(db);
+        const unchanged = live?.since === since && live.id === id && live.day === day;
+        const values = await queryLive(db, now, unchanged ? live.values.recent_feed : undefined);
+        live = { at: now, time: full, day, since, id, values, delay: Math.ceil(db.reads * DAY / 1000 / 300000) };
+        this.live = live;
+        if (limited()) {
+          try { await this.storage.put("radar:protectedLive", live); } catch {}
+        }
+      }
+      const { online_5m_uv, online_30m_uv, recent_feed } = live.values;
+      const left = Math.max(liveWait, live.delay) - Math.floor((now - live.at) / 1000);
+      delay = Math.max(delay, left);
+
+      if (!since) db.protect = limited;
+      if (!limited() && range === "today") {
+        this.today = await currentWindow(this.today?.since === since ? this.today : null, db, day, live.id);
+        this.today.since = since;
+      }
+
+      if (limited()) {
+        data = paused();
+        if (!data.ok) delay = Math.max(1, left);
+      } else if (reusable && (live.id === cached.lastId || now < cached.nextDetail)) {
+        // Keep the original attribution denominator and the original clock.
+        ({ data, created, lastId, nextDetail } = cached);
+      } else {
+        const options = { live: live.values };
+        if (range === "today") {
+          options.windowRows = this.today.rows;
+        } else if (!since) {
+          options.dailyTrend = await dailyTrend(this.sql, db, now, live.id, this.today?.since === 0 ? this.today : null);
+        }
+        if (limited()) {
+          data = paused();
         } else {
-          data = await queryStats(counted, range, now);
+          const before = db.reads;
+          data = await queryStats(db, range, now, options);
+          data.detail_cst = full;
+          data.counts_cst = full;
+          lastId = live.id;
+          created = now;
+          const duration = range === "today" ? 600 : 900;
+          const budget = range === "today" ? 900000 : 450000;
+          nextDetail = now + Math.max(duration * 1000, Math.ceil((db.reads - before) * DAY / budget));
+          if (since) {
+            const start = getCstParts(since);
+            data.partial = true;
+            data.buffered_since_cst = start.full;
+            for (const row of data.trend) {
+              if (row.day ? row.day < start.day : day === start.day && row.label.slice(0, 2) < start.hour) {
+                row.unknown = true;
+                row.pv = row.uv = null;
+              }
+            }
+            data.realtime.active_subscribers = null;
+            for (const k of ["new_uv","returning_uv","all_time_uv","all_time_pv","loyal_uv"]) data.summary[k] = null;
+            data.last_complete = this.previous(range);
+          } else {
+            this.saveComplete(now, data);
+          }
         }
-      } catch (error) {
-        await this.pause(error, now);
-      } finally {
-        this.record(counted.reads);
       }
-    }
-    let reads = counted.reads;
-    if (this.since) {
-      const since = this.since;
-      const buffer = localReports(this.sql);
-      data = await queryStats(buffer, range, now);
-      if (this.since !== since) return this.report(range);
-      reads = buffer.reads;
-      data.partial = true;
-      const start = getCstParts(since);
-      data.buffered_since_cst = start.full;
-      // Hours/days before the buffer opened are unknown, not zero traffic.
-      for (const row of data.trend) {
-        if (row.day ? row.day < start.day : day === start.day && row.label.slice(0, 2) < start.hour) {
-          row.unknown = true;
-          row.pv = row.uv = null;
-        }
+      if (!data.stale && data.ok && range === "today") {
+        data = updateCounts(data, this.today, live.at);
       }
-      data.realtime.active_subscribers = null;
-      for (const k of ["new_uv","returning_uv","all_time_uv","all_time_pv","loyal_uv"]) data.summary[k] = null;
-      for (const row of data.recent_feed) row.returning = null;
-      const previous = this.sql.exec("SELECT summary FROM radar_complete WHERE period = ?", range).toArray()[0];
-      data.last_complete = previous ? JSON.parse(previous.summary) : null;
-    } else {
-      this.saveComplete(now, data);
+      data = { ...data, live_cst: live.time, realtime: { ...data.realtime, online_5m_uv, online_30m_uv },
+        recent_feed: since ? recent_feed.map(r => ({ ...r, returning: null })) : recent_feed };
+    } catch (error) {
+      if (since) throw error;
+      if (error === REPORT_STOP) data = paused();
+      else await this.pause(error, now);
+    } finally {
+      if (!since) this.record(db.reads);
     }
+    if ((this.since || 0) !== since) return this.report(range);
     const usage = this.quota();
-    // Spend proportionally to the query cost. Above 80%, reserve half of
-    // what's left for ingestion, recovery and other users of the account.
-    let delay = Math.max(interval(range, usage.level, data.partial), Math.ceil(reads * 86400 / budget));
-    if (!data.partial && usage.level !== "normal") {
-      const secondsLeft = (DAY - now % DAY) / 1000;
-      const available = Math.max(1, (LIMIT - usage.reads) * 0.5 * budget / 4100000);
-      delay = Math.max(delay, Math.ceil(reads * secondsLeft / available));
-    }
-    const snapshot = { version: 2, since: this.since || 0, created, checked: now, lastId, delay, data };
+    if (data.stale || !data.ok) return this.present(data, usage, delay, now);
+    const snapshot = { version: 3, since, created, checked: now, lastId, nextDetail, delay, data };
     this.hot.set(key, snapshot);
-    // Bound private KV values. A cache write must not cause a second DB read.
+    // Never replace the last successful report with a protective placeholder.
     if (new TextEncoder().encode(JSON.stringify(snapshot)).length < 120000) {
       try { await this.storage.put(key, snapshot); } catch { console.warn("radar_snapshot_skipped"); }
     }
@@ -324,12 +415,24 @@ export class RadarBuffer {
         this.sql.exec("DELETE FROM outage");
       });
       this.since = undefined;
+      // A successful replay proves the API accepts reads again, even if the
+      // allowance was restored before the usual reset. Keep counted reads.
+      if (this.usage?.exhausted) {
+        this.usage.exhausted = 0;
+        try { this.sql.exec("UPDATE radar_usage SET exhausted=0 WHERE id=1"); }
+        catch { console.warn("radar_meter_skipped"); }
+      }
       this.hot.clear();
-      await this.storage.delete(["snapshot:today", "snapshot:7d", "snapshot:14d", "snapshot:30d"]);
+      this.live = this.today = null;
+      // A stale partial snapshot is already invalid after clearing 'since'.
+      // Cache failures cannot restart replay or delete the checkpoint.
+      try { await this.storage.delete(["snapshot:today", "snapshot:7d", "snapshot:14d", "snapshot:30d"]); }
+      catch { console.warn("radar_snapshot_cleanup_skipped"); }
     } catch (error) {
       await this.scheduleRetry(error);
     } finally {
       this.record(counted.reads);
     }
+    if (!this.since) await this.exclusive(() => this.closeCalendar());
   }
 }

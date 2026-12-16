@@ -681,6 +681,24 @@ test("dashboard separates complete and partial reports, scopes aggregate storage
     summary: { ...base.summary, uv: 4, pv: 7 }, retry_after_sec: 900,
     quota: { ...base.quota, source: "worker", estimated: true, reads: 1000000, exhausted: true, level: "exhausted" },
   };
+  const layered = await view({
+    ...base, detail_cst: base.now_cst, counts_cst: "2026-12-15 16:02:00",
+    live_cst: "2026-12-15 16:03:00", detail_uv: 4, detail_pv: 12,
+    summary: { ...base.summary, github_uv: 1 },
+  }, "demo-layered-key");
+  assert.equal(layered.liveTime.textContent, "16:03:00");
+  assert.equal(layered.countsTime.textContent, "16:02:00");
+  assert.match(layered.detailTime.textContent, /16:00:00.*10 分钟/);
+  assert.match(layered.conversions.innerHTML, /25\.00%/);
+  const paused = { ok: false, range: "today", code: "report_paused",
+    quota: { ...base.quota, reads: 3500000, protected: true, report_cap: 3500000 }, retry_after_sec: 600 };
+  const empty = await view(paused, "demo-empty-key");
+  assert.equal(empty.reportBody.hidden, true);
+  assert.equal(empty.pausedNotice.hidden, false);
+  assert.match(empty.pausedSummary.textContent, /暂无完整快照/);
+  assert.match(empty.quotaState.textContent, /读取保护中/);
+  const frozen = await view(paused, "demo-layered-key");
+  assert.match(frozen.pausedSummary.textContent, /4 UV.*12 PV/);
   const offline = await view(partial);
   assert.equal(offline.partialNotice.hidden, false);
   assert.equal(offline.kAllPv.textContent, "—");
@@ -863,4 +881,169 @@ test("cache failure cannot force a second D1 scan or duplicate a committed visit
   await dashboard(env, "today");
   assert.equal(state.reads, before);
   assert.equal(db.prepare("SELECT SUM(pv_count) AS n FROM site_visitors").get().n, 1);
+});
+
+// Exercise report pacing with the real SQLite schema and a persistent mock DO.
+function observeReports(t) {
+  const f = radarFixture(t);
+  f.state.blocked = false;
+  let now = Date.parse("2026-01-20T05:30:00Z");
+  t.mock.method(Date, "now", () => now);
+  const statements = [];
+  const prepare = f.env.DB.prepare;
+  f.env.DB.prepare = sql => {
+    const stmt = prepare(sql), all = stmt.all;
+    stmt.all = () => {
+      statements.push(sql);
+      return { ...all(), meta: { rows_read: f.cost?.(sql) || 0 } };
+    };
+    return stmt;
+  };
+  const put = f.db.prepare(`INSERT INTO site_events
+    (ts,day_cst,hour_cst,visitor_hash,client_id,session_id,event_type,target,utm_source,is_bot)
+    VALUES(?,?,?,?,?,'tab',?,?,?,?)`);
+  f.hit = (id, event = "pv", ms = now, bot = 0, target = "", utm = "") => {
+    const iso = new Date(ms + 28800000).toISOString();
+    put.run(ms, iso.slice(0, 10), iso.slice(11, 13), "hash" + id, id, event, target, utm, bot);
+  };
+  f.tick = seconds => { now += seconds * 1000; statements.length = 0; };
+  f.report = (range = "today") => dashboard(f.env, range);
+  f.rollup = () => f.state.object.fetch(new Request("https://radar.internal/rollup", { method: "POST" }));
+  f.queries = statements;
+  return f;
+}
+
+test("minutes update only live data and appended IDs, attribution waits ten minutes", async t => {
+  const { hit, tick, report, queries, restart } = observeReports(t);
+  hit("a", "pv", Date.now(), 0, "", "campaign");
+  hit("a", "star_view", Date.now(), 0, "github_header_star");
+  const initial = await report();
+  assert.equal(initial.summary.pv, 1);
+  assert.ok(!queries.some(s => s.includes("return_days")));
+  tick(61);
+  hit("a", "pv");
+  hit("b", "pv");
+  hit("b", "engage");
+  hit("bot", "pv", Date.now(), 1);
+  const next = await report();
+  assert.equal(next.detail_cst, initial.now_cst);
+  assert.equal(next.detail_uv, 1);
+  assert.deepEqual([next.summary.uv, next.summary.pv, next.summary.engaged_uv], [2, 3, 1]);
+  assert.equal(next.trend[13].uv, 2);
+  assert.equal(next.trend[13].pv, 3);
+  assert.equal(next.recent_feed.length, 5);
+  assert.ok(queries.some(s => s.includes("id > ? AND id <= ?")));
+  assert.ok(!queries.some(s => s.includes("site_visitors")));
+  tick(320);
+  const idle = await report();
+  assert.deepEqual(idle.recent_feed, next.recent_feed);
+  assert.equal(idle.realtime.online_5m_uv, 0);
+  assert.equal(idle.realtime.online_30m_uv, 2);
+  assert.equal(queries.length, 2);
+  restart();
+  tick(1);
+  assert.equal((await report()).summary.pv, 3);
+  assert.equal(queries.length, 0);
+  tick(230);
+  const updated = await report();
+  assert.notEqual(updated.detail_cst, next.detail_cst);
+  assert.equal(updated.summary.bots_filtered, 1);
+  assert.equal(updated.detail_uv, 2);
+  tick(1200);
+  assert.equal((await report()).detail_cst, updated.detail_cst);
+  assert.equal(queries.length, 2);
+});
+
+test("closed days survive restart; replay into yesterday rebuilds that day without summing UV", async t => {
+  const { hit, tick, report, queries, sqlite, restart, rollup } = observeReports(t);
+  const yesterday = Date.now() - 86400000;
+  hit("reader", "pv", yesterday);
+  hit("bot", "pv", yesterday, 1);
+  hit("reader");
+  assert.equal((await rollup()).status, 204);
+  const stored = () => sqlite.prepare("SELECT buckets FROM radar_calendar").get().buckets;
+  assert.deepEqual(JSON.parse(stored()), [{ bucket: "2026-01-19", uv: 1, pv: 1 }]);
+  assert.doesNotMatch(stored(), /reader|hash|bot/);
+  restart();
+  tick(1);
+  const week = await report("7d");
+  assert.equal(week.summary.uv, 1);
+  assert.deepEqual(week.trend.slice(-2).map(b => b.pv), [1,1]);
+  assert.ok(!queries.some(s => s.includes("GROUP BY day_cst")));
+  tick(301);
+  hit("new", "pv", yesterday + 3000);
+  hit("new", "pv", yesterday + 5000);
+  assert.equal((await report("7d")).summary.pv, 2);
+  tick(601);
+  const rebuilt = await report("7d");
+  assert.deepEqual(rebuilt.trend.slice(-2).map(b => [b.uv,b.pv]), [[2,3],[1,1]]);
+  assert.deepEqual([rebuilt.summary.uv,rebuilt.summary.pv], [2,4]);
+  tick(86400);
+  await rollup();
+  assert.deepEqual(JSON.parse(stored()).map(row => row.pv), [3,1]);
+  const tomorrow = await report();
+  assert.equal(tomorrow.summary.pv, 0);
+  assert.equal((await report("30d")).summary.uv, 2);
+});
+
+test("3.5M stops analysis across all ranges but ingestion continues; 4.8M stops polling D1", async t => {
+  const { state, tick, report, post, restart, rollup, queries, storage, sqlite } = observeReports(t);
+  await post();
+  const baseline = await report();
+  state.object.record(3500000);
+  await post();
+  tick(75);
+  const [a, b, c] = await Promise.all([report(), report("7d"), report("30d")]);
+  assert.equal(a.stale, true);
+  assert.equal(a.quota.protected, true);
+  assert.equal(a.quota.exhausted, false);
+  assert.equal(a.summary.pv, baseline.summary.pv);
+  assert.equal(a.recent_feed.length, 2);
+  assert.equal(b.code, "report_paused");
+  assert.equal(c.code, "report_paused");
+  assert.equal(b.last_complete, null);
+  await rollup();
+  assert.equal(queries.length, 3);
+  assert.ok(!queries.some(q => q.includes("site_visitors")));
+  assert.equal(storage.next, undefined);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM outage").get().n, 0);
+  state.object.record(1300000);
+  tick(800);
+  restart();
+  await post();
+  assert.equal((await report()).stale, true);
+  assert.equal((await report("7d")).ok, false);
+  assert.equal(queries.length, 0);
+  tick(86400);
+  const after = await report("7d");
+  assert.equal(after.quota.protected, false);
+  assert.deepEqual([after.summary.uv,after.summary.pv], [1,3]);
+});
+
+test("a statement that crosses the cap stops the remaining heavy SQL without triggering replay", async t => {
+  const f = observeReports(t);
+  f.hit("reader");
+  f.state.object.record(3499999);
+  f.cost = sql => sql.includes("is_bot = 1") ? 5 : 0;
+  const result = await f.report();
+  assert.equal(result.code, "report_paused");
+  assert.equal(result.quota.reads, 3500004);
+  assert.ok(!f.queries.some(q => q.includes("site_visitors")));
+  assert.equal(f.storage.next, undefined);
+  assert.equal(await f.post(), 204);
+  assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM site_events").get().n, 2);
+});
+
+test("today crosses the in-memory window without truncating or sampling events", async t => {
+  const { hit, tick, report, queries } = observeReports(t);
+  for (let i=0; i<1500; i++) hit("r" + (i % 120));
+  assert.equal((await report()).summary.pv, 1500);
+  tick(601);
+  hit("more");
+  const busy = await report();
+  assert.deepEqual([busy.summary.uv,busy.summary.pv], [121,1501]);
+  assert.equal(busy.trend[13].pv, 1501);
+  assert.equal(busy.first_channels[0].pv, 1501);
+  assert.ok(queries.some(q => q.includes("FIRST_VALUE")));
+  assert.ok(!queries.some(q => q.includes("return_days")));
 });

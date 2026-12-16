@@ -5,19 +5,47 @@ Keep DB, RADAR, the SQLite migration and the exported RadarBuffer class together
 Set the API secrets with Wrangler. Never commit an admin URL, API key, subscriber
 list or production database identifier to a public fork.
 
-- The authenticated report shares a private snapshot per range. Hidden tabs stop
-  polling. Active tabs start at 60 seconds for today and 300 seconds for history.
-  Expensive queries extend that interval based on the measured rows read.
-  The Free plan target is 5,000,000 D1 rows per UTC day. At 80% of that
-  budget the dashboard warns and triples polling intervals. At 95% it raises
-  the minimum to 10 times the base. Cost-based backoff can extend this
-  further. Server caching also applies to manual refresh and multiple tabs.
-  The budget resets at 08:00 China time, separately from the local report day.
+### Read budget and freshness
+
+- The dashboard shares a private cache per range. Hidden tabs stop polling.
+  Today polls at 60 seconds, historical views at 300 seconds. All ranges
+  share rolling active counts and the latest 40 events. An unchanged high
+  water mark reuses the sanitized feed. Active counts still expire on time.
+- Today's first 1,500 non-bot events fit in a bounded, in-memory window.
+  A poll reads only later event IDs and updates unique visitors, views,
+  engagement and hourly bins. Eviction rebuilds the window from the database.
+  Above the bound, use complete SQL aggregates at the slower cadence. Never
+  treat the first 1,500 events as a sample of a busier day.
+- Attribution, Star, devices and lifetime counts recompute on new events at
+  most once per 10 minutes (today) or 15 minutes (history). The measured
+  query cost can extend these intervals. Check live_cst, counts_cst and
+  detail_cst separately. Conversion rates use the UV at the detail cutoff.
+- The existing daily cron, successful replay and historical requests can
+  close calendar days. Only the previous 29 daily UV/PV pairs and a high
+  water mark go in the private radar_calendar SQLite table. Late events
+  cause the affected days to be recomputed. A multi-day report still
+  deduplicates across its entire range. Adding daily UV would overcount.
+- At 3,500,000 measured D1 rows per UTC day, stop issuing expensive report
+  queries. Existing snapshots keep their timestamps. Missing snapshots
+  return report_paused with no made-up totals. Lightweight queries back off
+  at 80% and 95%, and stop at 4,800,000. Neither protection mode blocks
+  ingestion or replay. The account resets at 08:00 China time. The local
+  report date changes at midnight. A query already running can cross a
+  threshold before its cost is known. The hard platform limit is 5,000,000.
 - The meter counts returned D1 rows_read metadata for reports, event writes
   and replay. It is a lower bound. Other databases, direct queries, pruning,
   subscription jobs, prior activity and failed calls without metadata are
   outside the meter. A confirmed account read-limit error is shown separately.
   Buffered reports use their own SQLite budget. See [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
+
+### Outage and recovery
+
+No D1 schema or binding changes are required for these optimizations.
+Keep the same Worker name, RADAR object class and analytics-v1 instance,
+including the existing alarm and radar_replay checkpoint. Deploy the
+original configuration with `wrangler deploy --keep-vars`. Do not re-create
+the object or clear its storage during an outage.
+
 - The latest successful summary for each range survives in the private
   object. An authenticated browser also caches date, range and counts only.
   Temporary reports show that timestamped snapshot beside the buffer.
