@@ -1,4 +1,56 @@
 {
+  "stories/2026-12-18/ev_art_b394e1e80c89/": {
+    "zh": "消息称SpaceX正与博通自研AI芯片，以降低对英伟达依赖",
+    "en": "Reports indicate SpaceX is partnering with Broadcom to develop custom AI chips to reduce reliance on NVIDIA.",
+    "count": 5,
+    "links": [
+      "085e24b200715a8e3990a52f",
+      "265ff1cdcc3339bd8e0f8055",
+      "800bcb5c675acab1eebd0844",
+      "e4e2761f4a773f0271f88e4c",
+      "f5db86d80b7201d4953c81cd"
+    ]
+  },
+  "stories/2026-12-18/ev_art_ad2f412e6366/": {
+    "zh": "美股收盘：受科技股乐观情绪提振 纳指大涨逾3%",
+    "en": "Stock Market Today: Nasdaq Jumps More Than 3% on Tech Optimism",
+    "count": 3,
+    "links": [
+      "25f7e8d78ce854f440d0b5f1",
+      "330754c3cd1b996080b9ef1e",
+      "ec5236d105a9c6db4baf5b86"
+    ]
+  },
+  "stories/2026-12-18/ev_art_52b44683c3d4/": {
+    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
+    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
+    "count": 3,
+    "links": [
+      "40dbfac25aab41f7b3a42e2a",
+      "547d28676a280415315bfc28",
+      "cde9f3fa7880cc56bbe30a76"
+    ]
+  },
+  "stories/2026-12-18/ev_art_25c61e689f2f/": {
+    "zh": "Meta的Muse现已支持图文生成，警惕假期AI生成内容泛滥",
+    "en": "Meta’s Muse can now make images and videos, so brace for holiday AI slop",
+    "count": 3,
+    "links": [
+      "3fa767ac9da8d21ee1901b60",
+      "a34afa437a6d9b46b67b3858",
+      "cde4124590239b2ed0556b1d"
+    ]
+  },
+  "stories/2026-12-18/ev_art_3386bb07b02e/": {
+    "zh": "美国四州总检察长起诉OpenAI、Anthropic等AI巨头 称其存在“灾难性”风险",
+    "en": "Four States Sue OpenAI, Anthropic and More Over 'Catastrophic' AI Risks",
+    "count": 3,
+    "links": [
+      "26f5bb6261177691c4996b6e",
+      "7cbe778296143b402597e28a",
+      "bed173bde158850b53e13cc5"
+    ]
+  },
   "stories/2026-12-18/ev_art_d5b7cbe63515/": {
     "zh": "TikTok遭欧盟开出19亿欧元巨额罚单，被勒令停止“成瘾性功能”",
     "en": "TikTok fined €1.9bn and told to stop 'addictive features'",
@@ -31,28 +83,6 @@
       }
     ]
   },
-  "stories/2026-12-18/ev_art_ad2f412e6366/": {
-    "zh": "美股收盘：受科技股乐观情绪提振 纳指大涨逾3%",
-    "en": "Stock Market Today: Nasdaq Jumps More Than 3% on Tech Optimism",
-    "count": 4,
-    "links": [
-      "25f7e8d78ce854f440d0b5f1",
-      "330754c3cd1b996080b9ef1e",
-      "a40ba9fab8da595824feb390",
-      "ec5236d105a9c6db4baf5b86"
-    ]
-  },
-  "stories/2026-12-18/ev_art_b394e1e80c89/": {
-    "zh": "消息称SpaceX正与博通自研AI芯片，以降低对英伟达依赖",
-    "en": "Reports indicate SpaceX is partnering with Broadcom to develop custom AI chips to reduce reliance on NVIDIA.",
-    "count": 4,
-    "links": [
-      "085e24b200715a8e3990a52f",
-      "265ff1cdcc3339bd8e0f8055",
-      "e4e2761f4a773f0271f88e4c",
-      "f5db86d80b7201d4953c81cd"
-    ]
-  },
   "stories/2026-12-18/ev_art_18a2ebc35f06/": {
     "zh": "掘金与快船达成交易：送出阿隆·戈登换来八村垒、小琼斯和邓恩",
     "en": "Nuggets Acquire Rui Hachimura, Derrick Jones Jr., Kris Dunn From Clippers For Aaron Gordon, 2031 FRP",
@@ -62,36 +92,6 @@
       "0d4f8a5a8750af8ef94c659b",
       "0e7becea55c44d9e6623dcbc",
       "99195a81579fce14b414461b"
-    ]
-  },
-  "stories/2026-12-18/ev_art_52b44683c3d4/": {
-    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
-    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
-    "count": 3,
-    "links": [
-      "40dbfac25aab41f7b3a42e2a",
-      "547d28676a280415315bfc28",
-      "cde9f3fa7880cc56bbe30a76"
-    ]
-  },
-  "stories/2026-12-18/ev_art_25c61e689f2f/": {
-    "zh": "Meta的Muse现已支持图文生成，警惕假期AI生成内容泛滥",
-    "en": "Meta’s Muse can now make images and videos, so brace for holiday AI slop",
-    "count": 3,
-    "links": [
-      "3fa767ac9da8d21ee1901b60",
-      "a34afa437a6d9b46b67b3858",
-      "cde4124590239b2ed0556b1d"
-    ]
-  },
-  "stories/2026-12-18/ev_art_3386bb07b02e/": {
-    "zh": "美国四州总检察长起诉OpenAI、Anthropic等AI巨头 称其存在“灾难性”风险",
-    "en": "Four States Sue OpenAI, Anthropic and More Over 'Catastrophic' AI Risks",
-    "count": 3,
-    "links": [
-      "26f5bb6261177691c4996b6e",
-      "7cbe778296143b402597e28a",
-      "bed173bde158850b53e13cc5"
     ]
   },
   "stories/2026-12-18/ev_art_adebca967a66/": {
