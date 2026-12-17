@@ -1,6 +1,6 @@
 {
   "stories/2026-12-18/ev_art_b394e1e80c89/": {
-    "zh": "美国商务部长在激烈听证会上拒绝对英伟达芯片流向中国承担责任",
+    "zh": "美国商务部长在激烈听证会上否认对英伟达芯片流入中国承担责任",
     "en": "US commerce secretary rejects blame for Nvidia chips going to China in fiery hearing",
     "count": 12,
     "links": [
@@ -10,7 +10,7 @@
       "67e19ec4d6aafe2d62bbe0a5",
       "6a56b81226f5c21ab055e034",
       "8b76c9ab02743720f7e0536c",
-      "ae34b824ab3605841fcfe970",
+      "ac52dc058093ca0a7b8e3333",
       "b188a96869ebd8bb0936f77e",
       "b335ccab1f34410b3a50f25a",
       "bfe15dc44ed61adcf513ff45",
@@ -27,16 +27,6 @@
       "5671d88b6e9080643dcbad01",
       "96e93181cf895db75f245353",
       "a34afa437a6d9b46b67b3858"
-    ]
-  },
-  "stories/2026-12-18/ev_art_52b44683c3d4/": {
-    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
-    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
-    "count": 3,
-    "links": [
-      "40dbfac25aab41f7b3a42e2a",
-      "547d28676a280415315bfc28",
-      "cde9f3fa7880cc56bbe30a76"
     ]
   },
   "stories/2026-12-18/ev_art_3386bb07b02e/": {
@@ -62,13 +52,22 @@
   "stories/2026-12-18/ev_art_2e9f418596e8/": {
     "zh": "Claude现支持通过语音触发任务与编写电子邮件",
     "en": "Claude will now let you trigger tasks and write emails by voice",
-    "count": 5,
+    "count": 4,
     "links": [
       "0cdb6ac63772f77f75a71661",
       "26bf876358f1e7adae816e23",
       "699859a80f98f8df18d0871c",
-      "9d8345e5e87e62844f34052f",
-      "b7320ee90d9cd27e73b05687"
+      "fbe359bfb9b2a4a9c60a5df6"
+    ]
+  },
+  "stories/2026-12-18/ev_art_52b44683c3d4/": {
+    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
+    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
+    "count": 3,
+    "links": [
+      "40dbfac25aab41f7b3a42e2a",
+      "547d28676a280415315bfc28",
+      "cde9f3fa7880cc56bbe30a76"
     ]
   },
   "stories/2026-12-18/ev_art_ad2f412e6366/": {
