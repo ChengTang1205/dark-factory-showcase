@@ -12,17 +12,6 @@
       "ea8eb6cc78eee08274dfeaea"
     ]
   },
-  "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
-    "zh": "谷歌推出前沿网络安全模型Gemini Titanium，48小时发现逾百个严重漏洞",
-    "en": "Google launches Titanium, its first dedicated frontier cyber model",
-    "count": 4,
-    "links": [
-      "0f87c8381f2867e3e46c0979",
-      "3c21eefd68205009f49cf14d",
-      "5d8a5c221a6340ac20dac762",
-      "c2b4a23540776c4389eb86fa"
-    ]
-  },
   "stories/2026-12-17/ev_art_a27cfbe18577/": {
     "zh": "苹果与美光达成85亿美元内存芯片采购协议",
     "en": "Apple announces $8.5 billion deal with Micron for memory",
@@ -62,6 +51,17 @@
       "9867332881676d7c4391678b",
       "c21d9eaa914afc066eab01c6",
       "ef5afe903fe3178076330b6d"
+    ]
+  },
+  "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
+    "zh": "谷歌推出前沿网络安全模型Gemini Titanium，48小时发现逾百个严重漏洞",
+    "en": "Google launches Titanium, its first dedicated frontier cyber model",
+    "count": 4,
+    "links": [
+      "0f87c8381f2867e3e46c0979",
+      "3c21eefd68205009f49cf14d",
+      "5d8a5c221a6340ac20dac762",
+      "c2b4a23540776c4389eb86fa"
     ]
   },
   "stories/2026-12-17/ev_art_af740160ddc9/": {
