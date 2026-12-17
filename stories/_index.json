@@ -1,4 +1,17 @@
 {
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
+    "en": "Apple announces $8.5 billion deal with Micron for memory",
+    "count": 6,
+    "links": [
+      "1054334cd31fdd174c9c357c",
+      "1949a47199cc68601228dc2c",
+      "8d89f1c3f8c0801a19d0b5cd",
+      "a560ceb6ac63c25df944248b",
+      "ec02a17614a6b9f05e11b28b",
+      "f80cb515d6b98f3fc7af204b"
+    ]
+  },
   "stories/2026-12-17/ev_art_e58345f50a5b/": {
     "zh": "Rivian 正式推出对标特斯拉 FSD 的辅助驾驶系统",
     "en": "Rivian Officially Starts Rolling Out Its Answer To Tesla's Full Self-Driving",
@@ -15,33 +28,21 @@
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
     "zh": "谷歌与FTC达成10亿美元和解，将允许学校关闭搜索中的AI功能",
     "en": "Google says it will let schools turn off its AI features following a $1B settlement",
-    "count": 5,
+    "count": 4,
     "links": [
       "31444211a1a419f23133d7db",
       "391b910545288542d9cd02a8",
-      "3e41761beee717bc714f2e5c",
       "4f754e2a41a9af21f566e5c4",
       "ea8eb6cc78eee08274dfeaea"
     ]
   },
-  "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
-    "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 4,
-    "links": [
-      "1949a47199cc68601228dc2c",
-      "75da92ac84dc2a6061f28e7b",
-      "a560ceb6ac63c25df944248b",
-      "ec02a17614a6b9f05e11b28b"
-    ]
-  },
   "stories/2026-12-17/ev_art_eefe522f8737/": {
-    "zh": "G20峰会的五大要点：特朗普习近平“形影相伴”",
-    "en": "Five takeaways from the G20 Summit: Trump and Xi Jinping remain inseparable",
+    "zh": "中国模式威胁全球经济？习近平以自由贸易捍卫者自居",
+    "en": "The Chinese model threatens the global economy? Xi lives as a defender of free trade.",
     "count": 2,
     "links": [
-      "199b3868c794f2533bc2d339",
-      "996e5a59295ba643c7e30f93"
+      "089cbdfb81bcf48db2de184b",
+      "b4c4a45346473afff9bdff2a"
     ]
   },
   "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
