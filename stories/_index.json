@@ -1,4 +1,78 @@
 {
+  "stories/2026-12-18/ev_art_d5b7cbe63515/": {
+    "zh": "TikTok遭欧盟开出19亿欧元巨额罚单，被勒令停止“成瘾性功能”",
+    "en": "TikTok fined €1.9bn and told to stop 'addictive features'",
+    "count": 10,
+    "links": [
+      "1cf7b9a7516f7be5ac766cd5",
+      "1f48d1b778860cc75489513c",
+      "49a9b00cfe102630867d1724",
+      "5b529e47eaffd94e9adc6db0",
+      "66f0f646d04b880e098e9368",
+      "a03f4c5cfa77c63929da6a1d",
+      "a3490a1aa7082210d9246282",
+      "bbb252a66645c494c225198e",
+      "dacd627925a21f3d6f0eceb4",
+      "e28e9a0c2a91e08b9ad94711"
+    ],
+    "daily": [
+      {
+        "source": "博客园新闻",
+        "source_en": "CNBlogs News",
+        "url": "https://news.cnblogs.com/n/848027/",
+        "title": "TikTok被欧盟罚款137亿元，回应将上诉",
+        "title_en": "TikTok was fined $13.7 billion by the European Union in response to an appeal."
+      },
+      {
+        "source": "BBC World",
+        "source_en": "BBC World",
+        "url": "https://www.bbc.co.uk/news/articles/cqe8770kw60go?at_medium=RSS&at_campaign=rss",
+        "title": "TikTok fined €1.9bn and told to stop 'addictive features'",
+        "title_zh": "TikTok遭欧盟开出19亿欧元巨额罚单，被勒令停止“成瘾性功能”"
+      }
+    ]
+  },
+  "stories/2026-12-18/ev_art_18a2ebc35f06/": {
+    "zh": "掘金与快船达成交易：送出阿隆·戈登换来八村垒、小琼斯和邓恩",
+    "en": "Nuggets Acquire Rui Hachimura, Derrick Jones Jr., Kris Dunn From Clippers For Aaron Gordon, 2031 FRP",
+    "count": 5,
+    "links": [
+      "04c3ddcb335ecb54f85bb08b",
+      "0d4f8a5a8750af8ef94c659b",
+      "0e7becea55c44d9e6623dcbc",
+      "80e2e35aaf8304a8ae41f914",
+      "99195a81579fce14b414461b"
+    ]
+  },
+  "stories/2026-12-18/ev_art_25c61e689f2f/": {
+    "zh": "Meta的Muse现已支持图文生成，警惕假期AI生成内容泛滥",
+    "en": "Meta’s Muse can now make images and videos, so brace for holiday AI slop",
+    "count": 3,
+    "links": [
+      "3fa767ac9da8d21ee1901b60",
+      "a34afa437a6d9b46b67b3858",
+      "cde4124590239b2ed0556b1d"
+    ]
+  },
+  "stories/2026-12-18/ev_art_3386bb07b02e/": {
+    "zh": "美国四州总检察长起诉OpenAI、Anthropic等AI巨头 称其存在“灾难性”风险",
+    "en": "Four States Sue OpenAI, Anthropic and More Over 'Catastrophic' AI Risks",
+    "count": 3,
+    "links": [
+      "26f5bb6261177691c4996b6e",
+      "7cbe778296143b402597e28a",
+      "bed173bde158850b53e13cc5"
+    ]
+  },
+  "stories/2026-12-18/ev_art_adebca967a66/": {
+    "zh": "Vanguard S&P 500 ETF今日大涨，半导体与AI板块成主要推手",
+    "en": "Why is Vanguard S&P 500 ETF rallying today?",
+    "count": 2,
+    "links": [
+      "ef7f36d45445e57348f8b673",
+      "f929b0e8c151e8229d5ca67c"
+    ]
+  },
   "stories/2026-12-17/ev_art_e58345f50a5b/": {
     "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
     "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
