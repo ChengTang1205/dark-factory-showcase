@@ -12,18 +12,6 @@
       "d1141eb9e46ebb55bbbf6e68"
     ]
   },
-  "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
-    "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 5,
-    "links": [
-      "1949a47199cc68601228dc2c",
-      "75da92ac84dc2a6061f28e7b",
-      "a560ceb6ac63c25df944248b",
-      "defe450c76f5d32b3ec669ef",
-      "ec02a17614a6b9f05e11b28b"
-    ]
-  },
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
     "zh": "谷歌与FTC达成10亿美元和解，将允许学校关闭搜索中的AI功能",
     "en": "Google says it will let schools turn off its AI features following a $1B settlement",
@@ -36,14 +24,15 @@
       "ea8eb6cc78eee08274dfeaea"
     ]
   },
-  "stories/2026-12-17/ev_art_66a053d8e008/": {
-    "zh": "Apple Watch，苹果第一个被抵制的 AI 硬件",
-    "en": "Apple Watch, Apple's first boycotted AI hardware",
-    "count": 3,
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
+    "en": "Apple announces $8.5 billion deal with Micron for memory",
+    "count": 4,
     "links": [
-      "9867332881676d7c4391678b",
-      "c21d9eaa914afc066eab01c6",
-      "ef5afe903fe3178076330b6d"
+      "1949a47199cc68601228dc2c",
+      "75da92ac84dc2a6061f28e7b",
+      "a560ceb6ac63c25df944248b",
+      "ec02a17614a6b9f05e11b28b"
     ]
   },
   "stories/2026-12-17/ev_art_eefe522f8737/": {
@@ -56,14 +45,22 @@
     ]
   },
   "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
-    "zh": "谷歌推出前沿网络安全模型Gemini Titanium，48小时发现逾百个严重漏洞",
+    "zh": "谷歌发布Titanium：首款专为前沿网络安全打造的AI模型",
     "en": "Google launches Titanium, its first dedicated frontier cyber model",
-    "count": 4,
+    "count": 2,
     "links": [
-      "0f87c8381f2867e3e46c0979",
       "3c21eefd68205009f49cf14d",
-      "5d8a5c221a6340ac20dac762",
       "c2b4a23540776c4389eb86fa"
+    ]
+  },
+  "stories/2026-12-17/ev_art_66a053d8e008/": {
+    "zh": "Apple Watch，苹果第一个被抵制的 AI 硬件",
+    "en": "Apple Watch, Apple's first boycotted AI hardware",
+    "count": 3,
+    "links": [
+      "9867332881676d7c4391678b",
+      "c21d9eaa914afc066eab01c6",
+      "ef5afe903fe3178076330b6d"
     ]
   },
   "stories/2026-12-17/ev_art_af740160ddc9/": {
