@@ -63,6 +63,16 @@ def _dedup(root: str, en: bool) -> str:
     tests = REPO + "/blob/main/tests/test_news_dedup_engine.py"
     commands = """<pre><code>python3 signal-brief-dedup.zip --example revenue
 python3 signal-brief-dedup.zip --example merger</code></pre>"""
+    package = f"""<pre><code>python -m pip install {REPO}/releases/download/dedup-v0.1.0/signal_brief_dedup-0.1.0-py3-none-any.whl
+signal-brief-dedup headlines.txt</code></pre>"""
+    check = """<pre><code>from signal_brief_dedup import group_headlines
+
+titles = ["Google launches Pixel 10",
+          "Google unveils Pixel 10",
+          "Google unveils Pixel 11"]
+assert group_headlines(titles) == [titles[:2], titles[2:]]</code></pre>"""
+    verify = REPO + "/blob/dedup-v0.1.0/examples/verify_groups.py"
+    api = REPO + "/blob/dedup-v0.1.0/docs/dedup-python.md"
     custom = "<pre><code>python3 signal-brief-dedup.zip --file headlines.txt</code></pre>"
     if en:
         return f"""
@@ -78,6 +88,14 @@ python3 signal-brief-dedup.zip --example merger</code></pre>"""
 <p>Choose two headlines about one announcement and a third with a similar phrase about a different company. Write down which pair should stay together. Save all three as UTF-8 plain text in <code>headlines.txt</code>, one per line, next to the ZIP.</p>
 {custom}
 <p>If all three merge, compare the issuer names. If every title stands alone, look for abbreviations or translations. Keep the example and your expected grouping as a <a href="{tests}">regression test</a> before adjusting a rule.</p>
+<h2>04 / Test the membership of each group</h2>
+<p>Two groups can still be wrong. Try three headlines about two phone models. A rule that groups by verb would put the two “unveils” headlines together. That would hide a model change. Install the standalone package in a Python 3.10+ environment, then run it on the same file as above.</p>
+{package}
+<p>Run this Python check. The first two lines belong together even though the verbs differ. The third changes just one digit.</p>
+{check}
+<p>For bilingual feeds with existing translations, pass one <code>match_titles</code> entry per original. The <a href="{api}" data-github-target="github_guide_package">Python example</a> shows how to compare a shared language and keep the originals. The package does no translation.</p>
+<h2>05 / Look at a missed match</h2>
+<p>The <a href="{verify}" data-github-target="github_guide_check">replay script</a> checks 41 headlines in four small batches. Try the fifth batch too. Three reports name Minis, but a fourth describes a workplace AI agent without naming the product. The engine leaves that headline on its own. Inspect the original before merging it. A lower similarity threshold can also merge unrelated announcements from the same company.</p>
 <aside>This replay uses titles alone. The live reader can also use snippets and a later cross-language pass. These two samples check specific errors. They cannot establish the accuracy of a whole feed.</aside>
 <a class="action" href="{lab}play/">Try your headlines in the browser →</a>"""
     return f"""
@@ -93,6 +111,14 @@ python3 signal-brief-dedup.zip --example merger</code></pre>"""
 <p>找两条描述同一次公告的标题，再加一条句式相似但公司不同的标题。先记下哪两条应当同组。把标题逐行存入 UTF-8 纯文本文件 <code>headlines.txt</code>，放在 ZIP 旁边。</p>
 {custom}
 <p>三条都合并时，检查公司名是否被忽略。三条都拆开时，检查简称和译名。把出错标题和预期分法写成<a href="{tests}">回归测试</a>，再修改规则，就能及时发现旧问题是否重现。</p>
+<h2>04 / 组数对了，成员也对吗？</h2>
+<p>假设三条标题描述两款手机。后两条用了相同的发布动词，型号只差一位数字。如果按动词分组，仍会得到两组，却把不同型号放在了一起。在 Python 3.10 或更新版本的环境中安装独立包，先试一下刚才保存的文件。</p>
+{package}
+<p>再用下面这段代码检查每组的成员。前两条的动词不同，却都在报道同一个型号。</p>
+{check}
+<p>如果中英文信源已经提供译文，按原顺序传入同一语言的 <code>match_titles</code>，即可用译文匹配并保留原始标题。独立包本身不翻译，详见<a href="{api}" data-github-target="github_guide_package">双语调用示例</a>。</p>
+<h2>05 / 再看一次漏合并</h2>
+<p><a href="{verify}" data-github-target="github_guide_check">复现实验脚本</a>分四批检查 41 条标题。再看第五批里的一个难点。三篇报道都提到 Minis，另一篇只写谷歌的办公助手，省略了产品名，程序将它单独列出。遇到这种情况，先打开原文核实。如果直接调低相似度门槛，很容易把同一公司的不同产品合并。</p>
 <aside>回放只用标题。线上早报还可能用到摘要和后续跨语言匹配。两个样本只能检验这些具体错误，无法推断全部信源的准确率。</aside>
 <a class="action" href="{lab}play/">在浏览器里试试自己的标题 →</a>"""
 

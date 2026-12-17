@@ -841,6 +841,7 @@ def _render_en_hub_page(payload: dict, latest_date: str, site_base: str) -> str:
   </section>
   <section style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
     <a class="pill" href="./stories/">Compare coverage across sources →</a>
+    <a class="pill" href="./stories/daily.xml" type="application/rss+xml">Daily comparison RSS</a>
     <a class="pill" href="https://github.com/ChengTang1205/signal-brief" data-github-target="github_en_hub">Source code on GitHub →</a>
     <a class="pill" href="./daily/">📚 English Daily Archive →</a>
     <a class="pill" href="./asset/">📊 45 Global Asset Pages →</a>
@@ -2226,6 +2227,8 @@ def _render_llms_txt(payload: dict, unique_assets: list[dict], site_base: str) -
 - [Build your own news reader]({site_base}/en/open-source/) · [Chinese]({site_base}/open-source/)
 - [Interactive headline quiz]({site_base}/en/lab/quiz/) · [Chinese]({site_base}/lab/quiz/)
 - [n8n news and paper workflows]({site_base}/en/n8n/) · [Chinese]({site_base}/n8n/)
+- [Daily coverage comparison RSS]({site_base}/en/stories/daily.xml) · [Chinese feed]({site_base}/stories/daily.xml)
+- [Install the Python headline grouper](https://github.com/ChengTang1205/signal-brief/blob/main/docs/dedup-python.md)
 - [Local headline grouping tool]({site_base}/en/lab/play/) · [Chinese]({site_base}/lab/play/)
 - [Guides to Python deduplication, AI research and GitHub Actions]({site_base}/en/guides/) · [Chinese]({site_base}/guides/)
 - [Interactive tour]({site_base}/en/tour/): Compare two archived headline clusters with their Python replays and trace a story through publication.

@@ -116,6 +116,9 @@ class GuideTests(unittest.TestCase):
             dedup = self.source(prefix + "dedup/")
             for arg in ("--example revenue", "--example merger", "--file headlines.txt"):
                 self.assertIn("python3 signal-brief-dedup.zip " + arg, dedup)
+            for term in ("signal-brief-dedup headlines.txt", "/releases/download/dedup-v0.1.0/",
+                         "match_titles", "verify_groups.py", "github_guide_package"):
+                self.assertIn(term, dedup)
             research = self.source(prefix + "research/")
             for term in ("arXiv cs.AI", "HuggingFace Daily Papers", "boost_keywords", "python3 -m json.tool feeds.json"):
                 self.assertIn(term, research)

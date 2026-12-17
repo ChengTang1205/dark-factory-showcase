@@ -124,6 +124,10 @@ if (typeof document !== "undefined") {
   const titles = $("titles");
   const samples = document.querySelectorAll("[data-sample]");
   const pulse = action => window.sbPulse?.("tool_use", action);
+  // Compare locally so reordering or combining archived samples doesn't count
+  // as trying a new headline. Only fixed event names go to analytics.
+  const key = title => title.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+  const sampleTitles = new Set();
   let report;
   // A sample click must not destroy pasted work. Keep at most one draft,
   // in memory for this page only, and drop it on an explicit clear.
@@ -134,30 +138,45 @@ if (typeof document !== "undefined") {
     $("results").hidden = true;
     $("error").textContent = "";
     titles.removeAttribute("aria-invalid");
+    $("own").hidden = !sample || !!draft;
+    $("restore").hidden = !sample || !draft;
+    $("txt").disabled = !titles.value.trim();
     for (const button of samples) button.setAttribute("aria-pressed", String(button === sample));
   }
-  for (const button of samples) button.onclick = () => {
-    titles.value = $("data-" + button.dataset.sample).content.textContent;
-    reset(button);
-    $("restore").hidden = !draft;
-  };
+  for (const button of samples) {
+    const text = $("data-" + button.dataset.sample).content.textContent;
+    for (const title of text.split("\n")) sampleTitles.add(key(title));
+    button.onclick = () => {
+      titles.value = text;
+      reset(button);
+    };
+  }
   titles.oninput = () => {
     draft = titles.value;
-    $("restore").hidden = true;
     reset();
   };
   $("restore").onclick = () => {
     titles.value = draft;
-    $("restore").hidden = true;
     reset();
     titles.focus();
   };
-  $("clear").onclick = () => {
+  $("own").disabled = false;
+  $("own").onclick = $("clear").onclick = () => {
     draft = titles.value = "";
-    $("restore").hidden = true;
     reset();
     titles.focus();
   };
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    $("copy-commands").hidden = false;
+    $("copy-commands").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($("commands").textContent);
+        $("copy-status").textContent = t("已复制", "Copied");
+      } catch {
+        $("copy-status").textContent = t("请手动复制上方命令。", "Select the commands above to copy manually.");
+      }
+    };
+  }
   function save(filename, data, type) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([data], {type}));
@@ -219,6 +238,7 @@ if (typeof document !== "undefined") {
     $("results").hidden = false;
     $("summary").focus({preventScroll:true});
     $("summary").scrollIntoView({block: "start"});
-    pulse("dedup_play_run");
+    const custom = report.groups.some(g => g.members.some(m => !sampleTitles.has(key(m.title))));
+    pulse(custom ? "dedup_play_custom" : "dedup_play_run");
   };
 }

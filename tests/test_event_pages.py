@@ -3,11 +3,13 @@
 import json
 import re
 import unittest
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urljoin
 
-from brief_runner.brief_events import write_event_pages
+from brief_runner.brief_events import STORY_INDEX, read_story_index, write_event_pages
 from brief_runner.site_config import inject_page_services
 
 
@@ -37,6 +39,111 @@ class EventPageTests(unittest.TestCase):
 
     def page(self, path):
         return (self.root / path / "index.html").read_text(encoding="utf-8")
+
+    def feed(self, prefix=""):
+        return ET.parse(self.root / prefix / "stories/daily.xml").find("channel")
+
+    def test_daily_pair_and_feed_are_localized_and_link_to_both_reports(self):
+        event = sample()
+        self.build(event)
+        for prefix, lang, native, translated, hidden in [
+            ("", "zh-CN", "新增线路图", "新版地图发布", "New map released"),
+            ("en/", "en", "New map released", "More routes", "新增线路图"),
+        ]:
+            url = BASE + prefix + "stories/"
+            listing = self.page(prefix + "stories/")
+            feature = listing.split('<section id="daily">')[1].split("</section>")[0]
+            story = prefix + event["event_path"]
+            self.assertIn(f'href="./{DAY}/ev_a/"', feature)
+            self.assertIn('href="./daily.xml"', listing)
+            self.assertIn('href="../lab/play/"', listing)
+            self.assertIn(hidden, feature.split("<details>")[1])
+            for page in (listing, self.page(story)):
+                self.assertIn('rel="alternate" type="application/rss+xml"', page)
+                self.assertIn(f'href="{url}daily.xml"', page)
+            channel = self.feed(prefix)
+            self.assertEqual(channel.findtext("language"), lang)
+            self.assertEqual(channel.findtext("link"), url)
+            self.assertEqual(channel.find("{http://www.w3.org/2005/Atom}link").get("href"), url + "daily.xml")
+            item, = channel.findall("item")
+            self.assertIn(native, item.findtext("title"))
+            self.assertEqual(item.findtext("link"), BASE + story + "?utm_source=daily_comparison_rss")
+            self.assertEqual(parsedate_to_datetime(item.findtext("pubDate")).date().isoformat(), DAY)
+            for content in (feature.split("<details>")[0], item.findtext("description")):
+                self.assertIn(native, content)
+                self.assertIn(translated, content)
+                self.assertIn("Route News" if prefix else "路网", content)
+                self.assertIn("Wire", content)
+                self.assertIn('href="https://wire.test/post?ref=1&amp;s=2"', content)
+                self.assertIn('href="https://route.test/one"', content)
+                self.assertNotIn(hidden, content)
+
+    def test_daily_pair_requires_genuine_originals(self):
+        event = sample()
+        for changes in ({"title": "More routes", "title_zh": "新增线路图"}, {"lang": "ja"},
+                        {"title": "日本の交通管理"}, {"url": "javascript:void(0)"}):
+            event["others"] = [{**sample()["others"][0], **changes}]
+            self.build(event)
+            self.assertNotIn('<section id="daily">', self.page("stories/"))
+            self.assertEqual([], self.feed().findall("item"))
+        write_event_pages(self.root, {"date": DAY, "events": [sample()],
+                                      "feed_status": [{"name": "Wire", "lang": "fr"}]}, BASE)
+        self.assertFalse(self.feed("en/").findall("item"))
+
+    def test_daily_pick_survives_rank_changes_and_rotation_without_phantom_links(self):
+        first, second = sample("first"), sample("second")
+        second["url"] += "&second=1"
+        self.build(first, second)
+        path = first["event_path"]
+        guid = self.feed().findtext("item/guid")
+        self.build(second, first)
+        first["others"][0].update(title="Only English now")
+        self.build(first)
+        self.assertIn("新增线路图", self.page(path))
+        self.build()
+        item, = self.feed().findall("item")
+        self.assertEqual(item.findtext("guid"), guid)
+        self.assertEqual(item.findtext("link"), BASE + path + "?utm_source=daily_comparison_rss")
+        self.build(sample("repeat"), second, day="2026-12-16")
+        self.build(day="2026-12-17")
+        self.assertNotIn('<section id="daily">', self.page("stories/"))
+        latest, old = self.feed().findall("item")
+        self.assertEqual(latest.findtext("link"), BASE + second["event_path"] + "?utm_source=daily_comparison_rss")
+        self.assertEqual(old.findtext("guid"), guid)
+        self.assertNotEqual(latest.findtext("guid"), guid)
+        (self.root / path / "card.png").unlink()
+        self.build(day="2026-12-17")
+        self.assertEqual(len(self.feed().findall("item")), 1)
+
+    def test_daily_rss_does_not_resend_identical_links_on_quiet_days(self):
+        self.build(sample())
+        old = self.feed().findtext("item/guid")
+        same = sample("new-id")
+        same["url"] += "#ref"
+        self.build(same, day="2026-12-16")
+        self.assertEqual([old], [item.findtext("guid") for item in self.feed().findall("item")])
+        self.assertNotIn('<section id="daily">', self.page("en/stories/"))
+        fresh = sample("new-source")
+        fresh["others"][0]["url"] += "/updated"
+        self.build(fresh, day="2026-12-16")
+        self.assertEqual(2, len(self.feed("en/").findall("item")))
+
+    def test_daily_archive_checks_source_fingerprints_and_rejects_duplicate_dates(self):
+        self.build(sample())
+        path, = read_story_index(self.root)
+        manifest = self.root / STORY_INDEX
+        saved = manifest.read_text()
+        for bad in ({"url": "https://elsewhere.test/"}, {"url": "javascript:void(0)"}, {"title": "English only"}):
+            data = json.loads(saved)
+            data[path]["daily"][0].update(bad)
+            manifest.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "daily comparison"):
+                read_story_index(self.root)
+        data = json.loads(saved)
+        data[f"stories/{DAY}/second/"] = data[path]
+        manifest.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "daily comparison"):
+            read_story_index(self.root)
 
     def test_story_is_static_and_shareable_in_both_languages(self):
         event = sample()
@@ -106,10 +213,15 @@ class EventPageTests(unittest.TestCase):
             event["url"] += "&id=" + event["id"]
         self.build(*events[:5])
         self.build(*events[5:10])
+        # A pre-feature archive may already have all ten slots filled.
+        legacy = read_story_index(self.root)
+        legacy[events[0]["event_path"]].pop("daily")
+        (self.root / STORY_INDEX).write_text(json.dumps(legacy))
         events[0]["impact_en"] = "New details"
         paths = self.build(events[10], events[0])
         self.assertEqual(len(paths), 22)
         self.assertNotIn("event_path", events[10])
+        self.assertEqual(self.feed().findtext("item/link"), BASE + events[0]["event_path"] + "?utm_source=daily_comparison_rss")
         self.assertIn("New details", self.page(events[0]["event_path_en"]))
         self.assertEqual(len(list(self.root.rglob("card.png"))), 10)
         self.assertEqual(len(self.build(events[10], day="2026-12-16")), 24)
@@ -129,6 +241,11 @@ class EventPageTests(unittest.TestCase):
         self.assertIn("&lt;/script&gt;", en)
         self.assertNotIn("workers.dev", en)
         self.assertIn('href="https://route.test/one"', en)
+        self.assertIn("Read the original in Chinese", self.page("en/stories/"))
+        self.assertIn("阅读英文原文", self.page("stories/"))
+        description = self.feed("en/").findtext("item/description")
+        self.assertIn("&lt;/script&gt;", description)
+        self.assertNotIn("<script>", description)
 
     def test_new_lead_preserves_url_with_two_shared_articles(self):
         first = sample("original")

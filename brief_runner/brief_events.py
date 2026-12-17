@@ -8,7 +8,9 @@ import json
 import re
 import textwrap
 import unicodedata
+import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
+from email.utils import format_datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -26,6 +28,7 @@ _HAN = re.compile(r"[\u3400-\u9fff\uf900-\ufaff\U00020000-\U000323af]")
 _HKT = timezone(timedelta(hours=8))
 _PER_EDITION = 5
 _PER_DAY = 10
+_FEED_TITLE = ("信号早报 · 每日中英文对读", "Signal Brief · Daily headline comparison")
 esc = html.escape
 
 
@@ -86,6 +89,36 @@ def _reports(event: dict) -> list[dict]:
         seen_links.add(url)
         items.append(report)
     return items
+
+
+def _fingerprint(url: str) -> str:
+    return hashlib.sha256(url.partition("#")[0].encode()).hexdigest()[:24]
+
+
+def _daily_pair(reports: list[dict], languages: dict) -> list[dict]:
+    """Use only original titles from this group. Translations help rank, never qualify."""
+    pair = []
+    for en, lang in [(False, "zh"), (True, "en")]:
+        best = None
+        for report in reports:
+            title = _text(en, report["title"])
+            declared = (report.get("lang"), languages.get(report["source"]))
+            if not title or any(value and str(value).split("-")[0].lower() != lang for value in declared):
+                continue
+            if (re.search(r"[\u3040-\u30ff\uac00-\ud7af]", title)
+                    or not (re.search("[a-zA-Z]{2}", title) if en else len(_HAN.findall(title)) >= 2)):
+                continue
+            translated = _title(report, not en)
+            if best is None or translated:
+                best = {"source": report["source"], "source_en": _name(report, True),
+                        "url": report["url"], "title": title,
+                        "title_zh" if en else "title_en": translated}
+            if translated:
+                break
+        if not best:
+            return []
+        pair.append(best)
+    return pair
 
 
 def _card(file: Path, day: str, title: str, reports: list[dict]) -> None:
@@ -158,6 +191,7 @@ time{font-variant-numeric:tabular-nums}
 .stamp time{font-weight:400}
 .list li a span:last-child{color:var(--ink)}
 .actions{margin-top:22px;font-size:14px}
+summary{cursor:pointer;color:var(--accent);font-size:14px;margin:10px 0}
 button{background:var(--accent);color:var(--paper);font:inherit;font-weight:700;cursor:pointer;min-height:44px;
  border:0;border-radius:8px;padding:8px 16px}
 .note{margin-top:10px}
@@ -212,6 +246,7 @@ def _page(base: str, path: str, en: bool, title: str, desc: str, content: str,
 <link rel="alternate" hreflang="zh-CN" href="{esc(zh_url)}">
 <link rel="alternate" hreflang="en" href="{esc(en_url)}">
 <link rel="alternate" hreflang="x-default" href="{esc(zh_url)}">
+<link rel="alternate" type="application/rss+xml" title="{_FEED_TITLE[en]}" href="{esc(base)}/{'en/' if en else ''}stories/daily.xml">
 <meta property="og:url" content="{esc(canonical)}">
 <meta property="og:type" content="{'article' if day else 'website'}">
 <meta property="og:title" content="{esc(headline)}">
@@ -234,6 +269,7 @@ def _page(base: str, path: str, en: bool, title: str, desc: str, content: str,
 <footer><a href="{home}">{'Live briefing' if en else '实时早报'}</a>
 <a href="{follow}">{'Follow topics' if en else '关注关键词'}</a>
 <a href="{home}#subCard">{'Subscribe' if en else '订阅早报'}</a>
+<a href="{local}stories/daily.xml">{'Daily comparison RSS' if en else '每日对读 RSS'}</a>
 <a href="{root}builder/?lang={locale[:2]}">{'Build your own' if en else '自建早报'}</a>
 <a href="{local}lab/quiz/">{'Which headlines belong together?' if en else '这两条新闻该合并吗？'}</a>
 <a data-github-target="github_story" href="https://github.com/ChengTang1205/signal-brief" rel="noopener">GitHub ↗</a></footer>
@@ -241,7 +277,7 @@ def _page(base: str, path: str, en: bool, title: str, desc: str, content: str,
 
 
 def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
-           title: str, en: bool) -> str:
+           title: str, en: bool, pair: list[dict]) -> str:
     suffix = "en" if en else "zh"
     count = len(reports)
     count_label = f"{count} sources" if en else f"{count} 个来源"
@@ -251,13 +287,20 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
     # Prioritize contrasting original languages, then the edition's source order.
     native = [r for r in reports if _text(en, r["title"])]
     other = [r for r in reports if not _text(en, r["title"]) and _title(r, en)]
-    highlights = (native[:1] + other[:1] + native[1:] + other[1:])[:3]
+    highlights = native[:1] + other[:1] + native[1:] + other[1:]
+    if pair:
+        paired = {r["url"] for r in pair}
+        highlights = [pair[en], pair[not en]] + [r for r in highlights if r["url"] not in paired]
+    highlights = highlights[:3]
     cards = []
     for report in highlights:
-        label = original if report in native else translated
+        heading = _title(report, en)
+        label = original if _text(en, report["title"]) else translated
+        if not heading:
+            label = "Chinese coverage" if en else "英文报道"
         cards.append(f'<a href="{esc(report["url"])}" target="_blank" rel="noopener noreferrer">'
                      f'<small>{esc(_name(report, en))} · {label}</small>'
-                     f'<strong>{esc(_title(report, en))}</strong>'
+                     f'<strong>{esc(heading or fallback)}</strong>'
                      f'<span>{"Read article" if en else "阅读原文"} ↗</span></a>')
 
     impact = _text(en, event.get("impact_" + suffix))
@@ -303,11 +346,70 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
     return _page(base, path, en, title, desc, content, day, tuple(r["url"] for r in reports))
 
 
+def _perspectives(pair: list[dict], en: bool):
+    """Show the reader's language first. Never label a translation as an original."""
+    for native in (en, not en):
+        report = pair[native]
+        title = _title(report, en)
+        if en == native:
+            label = "English original" if en else "中文原题"
+        elif title:
+            label = "Chinese coverage · translated" if en else "英文报道 · 译文"
+        else:
+            label = "Chinese coverage" if en else "英文报道"
+            title = "Read the original in Chinese" if en else "阅读英文原文"
+        yield report["url"], f"{_name(report, en)} · {label}", title
+
+
+def _daily_feature(path: str, pair: list[dict], en: bool) -> str:
+    cards = "".join(
+        f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">'
+        f'<small>{esc(source)} ↗</small><strong>{esc(title)}</strong></a>'
+        for url, source, title in _perspectives(pair, en))
+    other = pair[not en]
+    return f"""<section id="daily">
+<h2>{'Daily comparison' if en else '每日对读'} · <time>{path.split('/')[1]}</time></h2>
+<div class="columns">{cards}</div>
+<details><summary>{'Show the original Chinese headline' if en else '展开英文原题'}</summary>
+<a href="{esc(other['url'])}" lang="{'zh' if en else 'en'}">{esc(other['title'])} ↗</a></details>
+<a href="./{path.removeprefix('stories/')}">{'See all sources and the timeline' if en else '查看全部报道和时间线'} →</a>
+</section>"""
+
+
+def _daily_feed(file: Path, base: str, picks: dict, en: bool) -> None:
+    url = base + ("/en/" if en else "/") + "stories/"
+    rss = ET.Element("rss", version="2.0", attrib={"xmlns:atom": "http://www.w3.org/2005/Atom"})
+    channel = ET.SubElement(rss, "channel")
+    ET.SubElement(channel, "title").text = _FEED_TITLE[en]
+    ET.SubElement(channel, "link").text = url
+    ET.SubElement(channel, "description").text = (
+        "Compare Chinese and English coverage of one story, at most once per day." if en else
+        "每天最多一组，比较同一事件的中英文报道。")
+    ET.SubElement(channel, "language").text = "en" if en else "zh-CN"
+    ET.SubElement(channel, "atom:link", href=url + "daily.xml", rel="self", type="application/rss+xml")
+    for day in sorted(picks, reverse=True)[:30]:
+        path, pair = picks[day]
+        item = ET.SubElement(channel, "item")
+        ET.SubElement(item, "title").text = f"{day} · {pair[en]['title']}"
+        ET.SubElement(item, "link").text = url + path.removeprefix("stories/") + "?utm_source=daily_comparison_rss"
+        ET.SubElement(item, "guid", isPermaLink="false").text = url + "daily.xml#" + day
+        # Use the edition date in Hong Kong, independent of the build time.
+        ET.SubElement(item, "pubDate").text = format_datetime(datetime.fromisoformat(day).replace(tzinfo=_HKT))
+        ET.SubElement(item, "description").text = "".join(
+            f'<p>{esc(source)}<br/><a href="{esc(link)}">{esc(title)}</a></p>'
+            for link, source, title in _perspectives(pair, en))
+    ET.indent(rss)
+    xml = ET.tostring(rss, encoding="unicode", xml_declaration=True)
+    file.write_text(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", "", xml), encoding="utf-8")
+
+
 def _directory(rows: dict, en: bool) -> str:
     links = []
     for path, row in rows.items():
         title = row["en" if en else "zh"]
         count = f'{row["count"]} sources' if en else f'{row["count"]} 个来源'
+        if row.get("daily"):
+            count = ("Daily comparison · " if en else "每日对读 · ") + count
         href = "./" + path.removeprefix("stories/")
         links.append(f'<li><a href="{href}"><small>{path.split("/")[1]} · {count}</small>'
                      f'<strong>{esc(title)}</strong></a></li>')
@@ -321,18 +423,19 @@ def story_assets(path: str) -> tuple[str, str, str]:
 
 
 def read_story_index(root: Path) -> dict[str, dict]:
-    """Only valid bilingual page paths and source fingerprints may enter the archive."""
+    """Accept legacy rows and at most one validated pair of original reports per day."""
     manifest = root / STORY_INDEX
     if not manifest.exists():
         return {}
     records = json.loads(manifest.read_text(encoding="utf-8"))
     if not isinstance(records, dict):
         raise ValueError("Story archive index must be an object")
+    picked = set()
     for path, row in records.items():
         match = _PATH.fullmatch(path)
         if not match or date.fromisoformat(match[1]).isoformat() != match[1]:
             raise ValueError(f"Invalid archive story path: {path!r}")
-        if (not isinstance(row, dict) or row.keys() - {"zh", "en", "count", "links"}
+        if (not isinstance(row, dict) or row.keys() - {"zh", "en", "count", "links", "daily"}
                 or not isinstance(row.get("count"), int) or row["count"] < 2
                 or not isinstance(row.get("en"), str) or not _text(True, row["en"])
                 or not isinstance(row.get("zh"), str) or not _text(False, row["zh"])
@@ -340,6 +443,14 @@ def read_story_index(root: Path) -> dict[str, dict]:
                 or not all(isinstance(link, str) and re.fullmatch("[a-f0-9]{24}", link)
                            for link in row.get("links", []))):
             raise ValueError(f"Invalid story metadata for {path}")
+        if "daily" in row:
+            pair = row["daily"]
+            if (match[1] in picked or not isinstance(pair, list) or len(pair) != 2
+                    or not all(isinstance(r, dict) and all(isinstance(v, str) for v in r.values()) for r in pair)
+                    or _daily_pair(_reports({**pair[0], "others": pair[1:]}), {}) != pair
+                    or any(_fingerprint(r["url"]) not in row.get("links", []) for r in pair)):
+                raise ValueError(f"Invalid daily comparison for {path}")
+            picked.add(match[1])
     return records
 
 
@@ -349,7 +460,7 @@ def _story_path(day: str, event: dict, reports: list[dict], prior: dict) -> tupl
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,96}", key):
         key = "story-" + hashlib.sha256((key or reports[0]["url"]).encode()).hexdigest()[:20]
     path = f"stories/{day}/{key}/"
-    links = sorted(hashlib.sha256(r["url"].partition("#")[0].encode()).hexdigest()[:24] for r in reports)
+    links = sorted(_fingerprint(r["url"]) for r in reports)
     if path not in prior:
         # Two unchanged articles are stronger evidence than a single common roundup.
         matches = [(len(previous.intersection(links)), old) for old, previous in prior.items()]
@@ -390,16 +501,27 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
     current = {}
     prior = {path: set(row.get("links") or ()) for path, row in history.items()
              if path.startswith(f"stories/{day}/")}
+    picked = next((path for path in prior if history[path].get("daily")), None)
+    languages = {feed["name"]: feed.get("lang") for feed in payload.get("feed_status") or []
+                 if isinstance(feed, dict) and isinstance(feed.get("name"), str)}
+    pairs = {}
     remaining = max(0, _PER_DAY - len(prior))
     for _, event, reports, zh, en in sorted(candidates, key=lambda item: not item[0]):
         path, links = _story_path(day, event, reports, prior)
         if path not in prior and remaining == 0:
             continue
         if path not in current and len(current) < _PER_EDITION:
+            pair = _daily_pair(reports, languages)
+            if path == picked and not pair:
+                # The live group lost a language. Keep the published bilingual edition.
+                event.update(event_path=path, event_path_en="en/" + path)
+                continue
+            if pair:
+                pairs[path] = pair
             for english, title, prefix in [(False, zh, ""), (True, en, "en")]:
                 folder = app_dir / prefix / path
                 folder.mkdir(parents=True, exist_ok=True)
-                page = _story(base, path, day, event, reports, title, english)
+                page = _story(base, path, day, event, reports, title, english, pair)
                 (folder / "index.html").write_text(page, encoding="utf-8")
             _card(app_dir / path / "card.png", day, en, reports)
             current[path] = {"zh": zh, "en": en, "count": len(reports), "links": links}
@@ -409,6 +531,18 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
             event.update(event_path=path, event_path_en="en/" + path)
 
     rows = {**current, **{k: v for k, v in history.items() if k not in current}}
+    # Skip repeats on quiet days. Rank new pairs by translation completeness, then edition rank.
+    if not picked and pairs:
+        def identity(pair):
+            return tuple(_fingerprint(report["url"]) for report in pair)
+
+        previous = {identity(row["daily"]) for row in history.values() if "daily" in row}
+        fresh = (path for path, pair in pairs.items() if identity(pair) not in previous)
+        picked = max(fresh, default=None, key=lambda path: (
+            bool(pairs[path][0]["title_en"]) + bool(pairs[path][1]["title_zh"])))
+    if picked in pairs:
+        rows[picked]["daily"] = pairs[picked]
+    picks = {path.split("/")[1]: (path, row["daily"]) for path, row in rows.items() if "daily" in row}
     _overview_card(app_dir / "stories/overview.png")
     urls = []
     for english, prefix in [(False, ""), (True, "en/")]:
@@ -416,11 +550,16 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
         desc = ("Pick a story to compare headlines, see when each source reported it and open the original articles. "
                 "Check the timeline for later updates and look for outlets citing the same report." if english
                 else "选择一件新闻，对照中英文媒体的标题和报道角度。按时间线打开各家原文，分辨后续进展与多家媒体转引的同一篇报道。")
-        content = f'<h1>{title}</h1><p>{desc}</p>{_directory(rows, english)}'
+        feature = _daily_feature(*picks[day], english) if day in picks else ""
+        content = f"""<h1>{title}</h1><p>{desc}</p>{feature}
+<div class="actions"><a href="./daily.xml">{'Subscribe to daily comparisons via RSS' if english else '订阅每日对读 RSS'}</a>
+<a href="../lab/play/">{'Group your own headlines' if english else '试试在线新闻标题去重工具'} →</a></div>
+<h2>{'All stories' if english else '全部专题'}</h2>{_directory(rows, english)}"""
         folder = app_dir / prefix / "stories"
         folder.mkdir(parents=True, exist_ok=True)
         page = _page(base, "stories/", english, title, desc, content)
         (folder / "index.html").write_text(page, encoding="utf-8")
+        _daily_feed(folder / "daily.xml", base, picks, english)
         urls.append(prefix + "stories/")
         urls.extend(prefix + path for path in rows)
     manifest.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

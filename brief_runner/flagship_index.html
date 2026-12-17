@@ -2543,7 +2543,8 @@ function renderNav() {
   const stories = document.createElement("a");
   stories.className = "tool-link";
   stories.href = tx("./stories/", "./en/stories/");
-  stories.textContent = tx("多源对读 ↗", "Stories ↗");
+  stories.textContent = tx("每日对读 ↗", "Daily pick ↗");
+  stories.title = tx("看中英文媒体如何报道同一件事，也可订阅 RSS", "Compare one story across languages or subscribe by RSS");
   nav.children[1].after(tools, stories);
   nav.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     activeCat = b.dataset.cat;

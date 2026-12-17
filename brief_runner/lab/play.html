@@ -39,19 +39,31 @@
   <noscript><p>$disabled</p></noscript>
   <div class="spread">
     <section>
-      <h2><label for="titles">$input_label</label></h2>
-      <div class="examples" role="group" aria-label="$samples">$buttons<button id="restore" hidden>$restore</button></div>
-      <textarea id="titles" rows="8" aria-describedby="hint error" autocomplete="off" autocorrect="off" spellcheck="false" translate="no">$initial</textarea>
+      <div class="editor-heading">
+        <h2><label for="titles">$input_label</label></h2>
+        <button id="own" disabled>$own</button>
+        <button id="restore" hidden>$restore</button>
+      </div>
+      <div class="examples" role="group" aria-label="$samples"><span aria-hidden="true">$samples</span>$buttons</div>
+      <textarea id="titles" rows="8" placeholder="$placeholder" aria-describedby="hint error" autocomplete="off" autocorrect="off" spellcheck="false" translate="no">$initial</textarea>
       <p id="hint">$hint</p>
       <p id="error" role="alert"></p>
       <div class="actions"><button class="primary" id="run" disabled>$run</button><button id="clear">$clear</button></div>
     </section>
-    <aside>
+    <aside id="python" tabindex="-1">
       <h2>$local</h2>
       <p>$python</p>
-      <a href="${root}lab/dedup/signal-brief-dedup.zip" id="zip" class="download" download>$download ↓</a>
-      <button id="txt" disabled>$save ↓</button>
-      <code class="command">python3 signal-brief-dedup.zip --file headlines.txt</code>
+      <button id="txt" class="primary" disabled>$save ↓</button>
+      <code class="command" id="commands" translate="no">python -m pip install $github/releases/download/dedup-v0.1.0/signal_brief_dedup-0.1.0-py3-none-any.whl
+signal-brief-dedup headlines.txt</code>
+      <div class="copy"><button id="copy-commands" hidden>$copy</button><span id="copy-status" role="status"></span></div>
+      <a href="$github/blob/main/docs/dedup-python.md" data-github-target="github_play_package" target="_blank" rel="noopener">$package ↗</a>
+      <details>
+        <summary>$standalone</summary>
+        <p>$zip_help</p>
+        <a href="${root}lab/dedup/signal-brief-dedup.zip" id="zip" class="download" download>$download ↓</a>
+        <code class="command" translate="no">python3 signal-brief-dedup.zip --file headlines.txt</code>
+      </details>
       <div class="sources">
         <a href="$github/blob/main/brief_runner/news_dedup_engine.py" data-github-target="github_play_engine" target="_blank" rel="noopener">$source ↗</a>
         <a href="$github/blob/main/brief_runner/lab/play.js" data-github-target="github_play_code" target="_blank" rel="noopener">$script ↗</a>
@@ -60,9 +72,10 @@
   </div>
   <section id="results" hidden>
     <h2 id="summary" tabindex="-1"></h2>
-    <div class="actions"><button class="primary" id="json">$export ↓</button><a href="#titles">$edit ↑</a></div>
+    <div class="actions"><button class="primary" id="json">$export ↓</button><a href="#python">$compare ↑</a><a href="#titles">$edit ↑</a></div>
     <div id="star">$star_note <a href="$github" data-star-context="play_star" data-github-target="github_play_star" target="_blank" rel="noopener">☆ $star ↗</a></div>
     <div id="groups"></div>
+    <p class="feedback-link"><a href="$github/issues/new?template=dedup.yml" data-github-target="github_play_feedback" target="_blank" rel="noopener noreferrer">$feedback ↗</a></p>
   </section>
   <section class="method">
     <h2>$how</h2>
