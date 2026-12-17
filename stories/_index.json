@@ -2,23 +2,23 @@
   "stories/2026-12-18/ev_art_b394e1e80c89/": {
     "zh": "消息称SpaceX正与博通自研AI芯片，以降低对英伟达依赖",
     "en": "Reports indicate SpaceX is partnering with Broadcom to develop custom AI chips to reduce reliance on NVIDIA.",
-    "count": 5,
+    "count": 4,
     "links": [
       "085e24b200715a8e3990a52f",
       "265ff1cdcc3339bd8e0f8055",
-      "800bcb5c675acab1eebd0844",
       "e4e2761f4a773f0271f88e4c",
       "f5db86d80b7201d4953c81cd"
     ]
   },
-  "stories/2026-12-18/ev_art_ad2f412e6366/": {
-    "zh": "美股收盘：受科技股乐观情绪提振 纳指大涨逾3%",
-    "en": "Stock Market Today: Nasdaq Jumps More Than 3% on Tech Optimism",
-    "count": 3,
+  "stories/2026-12-18/ev_art_25c61e689f2f/": {
+    "zh": "Meta的Muse想成为你的应用的代言人",
+    "en": "Meta’s Muse wants to be the voice of your app",
+    "count": 4,
     "links": [
-      "25f7e8d78ce854f440d0b5f1",
-      "330754c3cd1b996080b9ef1e",
-      "ec5236d105a9c6db4baf5b86"
+      "3fa767ac9da8d21ee1901b60",
+      "5671d88b6e9080643dcbad01",
+      "96e93181cf895db75f245353",
+      "a34afa437a6d9b46b67b3858"
     ]
   },
   "stories/2026-12-18/ev_art_52b44683c3d4/": {
@@ -31,16 +31,6 @@
       "cde9f3fa7880cc56bbe30a76"
     ]
   },
-  "stories/2026-12-18/ev_art_25c61e689f2f/": {
-    "zh": "Meta的Muse现已支持图文生成，警惕假期AI生成内容泛滥",
-    "en": "Meta’s Muse can now make images and videos, so brace for holiday AI slop",
-    "count": 3,
-    "links": [
-      "3fa767ac9da8d21ee1901b60",
-      "a34afa437a6d9b46b67b3858",
-      "cde4124590239b2ed0556b1d"
-    ]
-  },
   "stories/2026-12-18/ev_art_3386bb07b02e/": {
     "zh": "美国四州总检察长起诉OpenAI、Anthropic等AI巨头 称其存在“灾难性”风险",
     "en": "Four States Sue OpenAI, Anthropic and More Over 'Catastrophic' AI Risks",
@@ -49,6 +39,26 @@
       "26f5bb6261177691c4996b6e",
       "7cbe778296143b402597e28a",
       "bed173bde158850b53e13cc5"
+    ]
+  },
+  "stories/2026-12-18/ev_art_6463c3a57cf5/": {
+    "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
+    "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
+    "count": 3,
+    "links": [
+      "2b8eaea745fb1a4278914c4c",
+      "8ec9f7ebf71149c71fc6f85a",
+      "e3660d92afd4002f9973ff09"
+    ]
+  },
+  "stories/2026-12-18/ev_art_ad2f412e6366/": {
+    "zh": "美股收盘：受科技股乐观情绪提振 纳指大涨逾3%",
+    "en": "Stock Market Today: Nasdaq Jumps More Than 3% on Tech Optimism",
+    "count": 3,
+    "links": [
+      "25f7e8d78ce854f440d0b5f1",
+      "330754c3cd1b996080b9ef1e",
+      "ec5236d105a9c6db4baf5b86"
     ]
   },
   "stories/2026-12-18/ev_art_d5b7cbe63515/": {
