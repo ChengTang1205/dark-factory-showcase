@@ -1,7 +1,7 @@
 {
   "stories/2026-12-18/ev_art_b394e1e80c89/": {
-    "zh": "卢特尼克在激烈听证会上拒绝为英伟达芯片流向中国承担责任，面临辞职呼声",
-    "en": "Lutnick faces calls to quit as he rejects blame for Nvidia chips going to China in fiery hearing",
+    "zh": "卢特尼克在听证会上拒绝为英伟达芯片走私承担责任，面临辞职呼声",
+    "en": "Lutnick faces calls to quit as he rejects blame for Nvidia chip smuggling in fiery hearing",
     "count": 11,
     "links": [
       "265ff1cdcc3339bd8e0f8055",
@@ -9,25 +9,12 @@
       "4f1b388cc810230072ce0144",
       "6a56b81226f5c21ab055e034",
       "8b76c9ab02743720f7e0536c",
+      "a020584ead4e48329990a6fc",
       "a1386eaa79e40e97b68b8777",
-      "aa3ea7c82288f40e24433991",
+      "a4b671a4dff51c5c75ce5ac2",
       "ae34b824ab3605841fcfe970",
       "bfe15dc44ed61adcf513ff45",
-      "d17099349f126c1eb6e7d88e",
       "e4e2761f4a773f0271f88e4c"
-    ]
-  },
-  "stories/2026-12-18/ev_art_2e9f418596e8/": {
-    "zh": "Claude现支持通过语音触发任务与编写电子邮件",
-    "en": "Claude will now let you trigger tasks and write emails by voice",
-    "count": 6,
-    "links": [
-      "0cdb6ac63772f77f75a71661",
-      "26bf876358f1e7adae816e23",
-      "699859a80f98f8df18d0871c",
-      "9d8345e5e87e62844f34052f",
-      "b7320ee90d9cd27e73b05687",
-      "fbe359bfb9b2a4a9c60a5df6"
     ]
   },
   "stories/2026-12-18/ev_art_25c61e689f2f/": {
@@ -39,6 +26,18 @@
       "96e93181cf895db75f245353",
       "a34afa437a6d9b46b67b3858",
       "ce5e1c1252574138dc064739"
+    ]
+  },
+  "stories/2026-12-18/ev_art_2e9f418596e8/": {
+    "zh": "Claude现支持通过语音触发任务与编写电子邮件",
+    "en": "Claude will now let you trigger tasks and write emails by voice",
+    "count": 5,
+    "links": [
+      "0cdb6ac63772f77f75a71661",
+      "26bf876358f1e7adae816e23",
+      "699859a80f98f8df18d0871c",
+      "9d8345e5e87e62844f34052f",
+      "b7320ee90d9cd27e73b05687"
     ]
   },
   "stories/2026-12-18/ev_art_52b44683c3d4/": {
