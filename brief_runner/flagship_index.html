@@ -5912,27 +5912,6 @@ document.getElementById("cmpCopyLinkBtn").addEventListener("click", async () => 
 });
 document.getElementById("cmpExportPngBtn").addEventListener("click", exportComparePng);
 
-// Product Hunt launch window, Hong Kong time.
-let launchExpiry;
-function updateLaunchLink() {
-  const url = "https://www.producthunt.com/posts/signal-brief-3";
-  const now = Date.now(), end = Date.parse("2026-12-17T16:00:00+08:00");
-  clearTimeout(launchExpiry);
-  document.getElementById("launchLink")?.remove();
-  if (!officialPodcast || !url.startsWith("https://www.producthunt.com/") ||
-      now < Date.parse("2026-12-16T16:01:00+08:00") || now >= end) return;
-  const link = document.createElement("a");
-  link.id = "launchLink";
-  link.href = url;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.textContent = tx("查看 Product Hunt 首发 ↗", "View our launch on Product Hunt ↗");
-  document.querySelector("#subCard .foot-links")?.prepend(link);
-  launchExpiry = setTimeout(updateLaunchLink, end - now);
-}
-window.addEventListener("pageshow", updateLaunchLink);
-document.addEventListener("visibilitychange", updateLaunchLink);
-
 function applyUiLang(nextLang, persist = true) {
   uiLang = nextLang === "en" ? "en" : "zh";
   document.documentElement.lang = isEn() ? "en" : "zh-CN";
@@ -5955,7 +5934,6 @@ function applyUiLang(nextLang, persist = true) {
   document.getElementById("transSel").style.display = isEn() ? "none" : "";
   document.getElementById("transSeg").closest(".set-row").style.display = isEn() ? "none" : "";
   renderFixedLabels();
-  updateLaunchLink();
   projectLabels();
   renderQuoteRefresh(document.getElementById("mktRefreshBtn"));
   const audioTxt = document.getElementById("audioBtnTxt");
