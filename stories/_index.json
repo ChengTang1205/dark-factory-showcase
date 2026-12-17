@@ -2,14 +2,13 @@
   "stories/2026-12-18/ev_art_d5b7cbe63515/": {
     "zh": "TikTok遭欧盟开出19亿欧元巨额罚单，被勒令停止“成瘾性功能”",
     "en": "TikTok fined €1.9bn and told to stop 'addictive features'",
-    "count": 10,
+    "count": 9,
     "links": [
       "0c2cb65b026cfedc8b640d0e",
       "1cf7b9a7516f7be5ac766cd5",
       "1f48d1b778860cc75489513c",
       "49a9b00cfe102630867d1724",
       "5b529e47eaffd94e9adc6db0",
-      "66f0f646d04b880e098e9368",
       "a03f4c5cfa77c63929da6a1d",
       "bbb252a66645c494c225198e",
       "dacd627925a21f3d6f0eceb4",
@@ -32,19 +31,6 @@
       }
     ]
   },
-  "stories/2026-12-18/ev_art_b394e1e80c89/": {
-    "zh": "消息称SpaceX正与博通自研AI芯片，以降低对英伟达依赖",
-    "en": "Reports indicate SpaceX is partnering with Broadcom to develop custom AI chips to reduce reliance on NVIDIA.",
-    "count": 6,
-    "links": [
-      "085e24b200715a8e3990a52f",
-      "265ff1cdcc3339bd8e0f8055",
-      "a1386eaa79e40e97b68b8777",
-      "e4e2761f4a773f0271f88e4c",
-      "eb2540bfcbe82b707336e3ae",
-      "f5db86d80b7201d4953c81cd"
-    ]
-  },
   "stories/2026-12-18/ev_art_ad2f412e6366/": {
     "zh": "美股收盘：受科技股乐观情绪提振 纳指大涨逾3%",
     "en": "Stock Market Today: Nasdaq Jumps More Than 3% on Tech Optimism",
@@ -52,8 +38,19 @@
     "links": [
       "25f7e8d78ce854f440d0b5f1",
       "330754c3cd1b996080b9ef1e",
-      "57acf347badf9bd80b8e9d0a",
+      "a40ba9fab8da595824feb390",
       "ec5236d105a9c6db4baf5b86"
+    ]
+  },
+  "stories/2026-12-18/ev_art_b394e1e80c89/": {
+    "zh": "消息称SpaceX正与博通自研AI芯片，以降低对英伟达依赖",
+    "en": "Reports indicate SpaceX is partnering with Broadcom to develop custom AI chips to reduce reliance on NVIDIA.",
+    "count": 4,
+    "links": [
+      "085e24b200715a8e3990a52f",
+      "265ff1cdcc3339bd8e0f8055",
+      "e4e2761f4a773f0271f88e4c",
+      "f5db86d80b7201d4953c81cd"
     ]
   },
   "stories/2026-12-18/ev_art_18a2ebc35f06/": {
@@ -65,6 +62,16 @@
       "0d4f8a5a8750af8ef94c659b",
       "0e7becea55c44d9e6623dcbc",
       "99195a81579fce14b414461b"
+    ]
+  },
+  "stories/2026-12-18/ev_art_52b44683c3d4/": {
+    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
+    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
+    "count": 3,
+    "links": [
+      "40dbfac25aab41f7b3a42e2a",
+      "547d28676a280415315bfc28",
+      "cde9f3fa7880cc56bbe30a76"
     ]
   },
   "stories/2026-12-18/ev_art_25c61e689f2f/": {
