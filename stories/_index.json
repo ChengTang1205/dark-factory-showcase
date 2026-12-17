@@ -1,4 +1,29 @@
 {
+  "stories/2026-12-17/ev_art_e58345f50a5b/": {
+    "zh": "Rivian 正式推出对标特斯拉 FSD 的辅助驾驶系统",
+    "en": "Rivian Officially Starts Rolling Out Its Answer To Tesla's Full Self-Driving",
+    "count": 6,
+    "links": [
+      "2b8eaea745fb1a4278914c4c",
+      "57681afdf8a3ae3c4009a30d",
+      "8ec9f7ebf71149c71fc6f85a",
+      "af279e174d14e59c4565223e",
+      "b4def2ee87fc3b4cf49c2fe9",
+      "d1141eb9e46ebb55bbbf6e68"
+    ]
+  },
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
+    "en": "Apple announces $8.5 billion deal with Micron for memory",
+    "count": 5,
+    "links": [
+      "1949a47199cc68601228dc2c",
+      "75da92ac84dc2a6061f28e7b",
+      "a560ceb6ac63c25df944248b",
+      "defe450c76f5d32b3ec669ef",
+      "ec02a17614a6b9f05e11b28b"
+    ]
+  },
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
     "zh": "谷歌与FTC达成10亿美元和解，将允许学校关闭搜索中的AI功能",
     "en": "Google says it will let schools turn off its AI features following a $1B settlement",
@@ -11,38 +36,6 @@
       "ea8eb6cc78eee08274dfeaea"
     ]
   },
-  "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
-    "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 4,
-    "links": [
-      "1949a47199cc68601228dc2c",
-      "a560ceb6ac63c25df944248b",
-      "d968359100bc77a052108455",
-      "defe450c76f5d32b3ec669ef"
-    ]
-  },
-  "stories/2026-12-17/ev_art_e58345f50a5b/": {
-    "zh": "Rivian 正式推出对标特斯拉 FSD 的辅助驾驶系统",
-    "en": "Rivian Officially Starts Rolling Out Its Answer To Tesla's Full Self-Driving",
-    "count": 4,
-    "links": [
-      "2b8eaea745fb1a4278914c4c",
-      "8ec9f7ebf71149c71fc6f85a",
-      "af279e174d14e59c4565223e",
-      "b4def2ee87fc3b4cf49c2fe9"
-    ]
-  },
-  "stories/2026-12-17/ev_art_eefe522f8737/": {
-    "zh": "G20峰会的五大要点：特朗普习近平“形影相伴”",
-    "en": "Five takeaways from the G20 Summit: Trump and Xi Jinping remain inseparable",
-    "count": 3,
-    "links": [
-      "199b3868c794f2533bc2d339",
-      "996e5a59295ba643c7e30f93",
-      "b4c4a45346473afff9bdff2a"
-    ]
-  },
   "stories/2026-12-17/ev_art_66a053d8e008/": {
     "zh": "Apple Watch，苹果第一个被抵制的 AI 硬件",
     "en": "Apple Watch, Apple's first boycotted AI hardware",
@@ -51,6 +44,15 @@
       "9867332881676d7c4391678b",
       "c21d9eaa914afc066eab01c6",
       "ef5afe903fe3178076330b6d"
+    ]
+  },
+  "stories/2026-12-17/ev_art_eefe522f8737/": {
+    "zh": "G20峰会的五大要点：特朗普习近平“形影相伴”",
+    "en": "Five takeaways from the G20 Summit: Trump and Xi Jinping remain inseparable",
+    "count": 2,
+    "links": [
+      "199b3868c794f2533bc2d339",
+      "996e5a59295ba643c7e30f93"
     ]
   },
   "stories/2026-12-17/ev_art_9eb4bb3aab54/": {
