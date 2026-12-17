@@ -9,6 +9,22 @@
       "4f754e2a41a9af21f566e5c4",
       "8b82b3506d10de807b4c2870",
       "ea8eb6cc78eee08274dfeaea"
+    ],
+    "daily": [
+      {
+        "source": "动区动趋 BlockTempo",
+        "source_en": "BlockTempo",
+        "url": "https://www.blocktempo.com/google-ftc-one-billion-settlement-gemini-children-privacy-schools-search/",
+        "title": "Google 付 10 亿美元和解：未获家长同意，开放 Gemini AI 给儿童",
+        "title_en": "Google pays $1 billion settlement: open to children without parental consent"
+      },
+      {
+        "source": "NPR News",
+        "source_en": "NPR News",
+        "url": "https://www.npr.org/2026/12/16/nx-s1-6081681/google-says-it-will-let-schools-turn-off-its-ai-features-following-a-1b-settlement",
+        "title": "Google says it will let schools turn off its AI features following a $1B settlement",
+        "title_zh": "谷歌与FTC达成10亿美元和解，将允许学校关闭搜索中的AI功能"
+      }
     ]
   },
   "stories/2026-12-17/ev_art_a27cfbe18577/": {
