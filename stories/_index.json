@@ -1,12 +1,13 @@
 {
   "stories/2026-12-17/ev_art_11378ed0b95c/": {
-    "zh": "谷歌在达成10亿美元FTC和解协议后，将允许学校关闭搜索中的AI功能",
-    "en": "Google will let schools switch off AI in Search after $1B FTC settlement",
-    "count": 6,
+    "zh": "Google同意记录10亿美元FTC针对Gemini侵犯儿童隐私的和解.",
+    "en": "Google Agrees to Record $1 Billion FTC Settlement Over Gemini's Child Privacy Violations",
+    "count": 7,
     "links": [
-      "31444211a1a419f23133d7db",
       "4f754e2a41a9af21f566e5c4",
       "5aa7580e646e08d91634c0af",
+      "5e7d7df14e097978ae3b2f2c",
+      "66d0a21dd4df8ff15d9de728",
       "7b1f086d624076a17956ae6a",
       "83df18cc6184ba15be323d5a",
       "ea8eb6cc78eee08274dfeaea"
@@ -20,11 +21,11 @@
         "title_en": "Google will allow American schools to exit AI Mode"
       },
       {
-        "source": "TechCrunch AI",
-        "source_en": "TechCrunch AI",
-        "url": "https://techcrunch.com/2026/12/16/google-will-let-schools-switch-off-ai-in-search-after-1b-ftc-settlement/",
-        "title": "Google will let schools switch off AI in Search after $1B FTC settlement",
-        "title_zh": "谷歌在达成10亿美元FTC和解协议后，将允许学校关闭搜索中的AI功能"
+        "source": "The Hacker News Sec",
+        "source_en": "The Hacker News Sec",
+        "url": "https://thehackernews.com/2026/12/google-agrees-to-record-1-billion-ftc.html",
+        "title": "Google Agrees to Record $1 Billion FTC Settlement Over Gemini's Child Privacy Violations",
+        "title_zh": "Google同意记录10亿美元FTC针对Gemini侵犯儿童隐私的和解."
       }
     ]
   },
