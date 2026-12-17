@@ -27,16 +27,6 @@
       }
     ]
   },
-  "stories/2026-12-17/ev_art_a27cfbe18577/": {
-    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
-    "en": "Apple announces $8.5 billion deal with Micron for memory",
-    "count": 3,
-    "links": [
-      "1949a47199cc68601228dc2c",
-      "a560ceb6ac63c25df944248b",
-      "ec02a17614a6b9f05e11b28b"
-    ]
-  },
   "stories/2026-12-17/ev_art_eefe522f8737/": {
     "zh": "中国模式威胁全球经济？习近平以自由贸易捍卫者自居",
     "en": "The Chinese model threatens the global economy? Xi lives as a defender of free trade.",
@@ -62,6 +52,16 @@
     "links": [
       "83b211ce0c278d948bfc8481",
       "a5d669e0250395b67a12c1ce"
+    ]
+  },
+  "stories/2026-12-17/ev_art_a27cfbe18577/": {
+    "zh": "苹果与美光达成85亿美元内存芯片采购协议",
+    "en": "Apple announces $8.5 billion deal with Micron for memory",
+    "count": 3,
+    "links": [
+      "1949a47199cc68601228dc2c",
+      "a560ceb6ac63c25df944248b",
+      "ec02a17614a6b9f05e11b28b"
     ]
   },
   "stories/2026-12-17/ev_art_e58345f50a5b/": {
