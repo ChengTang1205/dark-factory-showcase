@@ -1,4 +1,17 @@
 {
+  "stories/2026-12-18/ev_art_2e9f418596e8/": {
+    "zh": "Claude现支持通过语音触发任务与编写电子邮件",
+    "en": "Claude will now let you trigger tasks and write emails by voice",
+    "count": 6,
+    "links": [
+      "0cdb6ac63772f77f75a71661",
+      "26bf876358f1e7adae816e23",
+      "699859a80f98f8df18d0871c",
+      "9d8345e5e87e62844f34052f",
+      "b7320ee90d9cd27e73b05687",
+      "fbe359bfb9b2a4a9c60a5df6"
+    ]
+  },
   "stories/2026-12-18/ev_art_b394e1e80c89/": {
     "zh": "消息称SpaceX正与博通自研AI芯片，以降低对英伟达依赖",
     "en": "Reports indicate SpaceX is partnering with Broadcom to develop custom AI chips to reduce reliance on NVIDIA.",
@@ -11,14 +24,14 @@
     ]
   },
   "stories/2026-12-18/ev_art_25c61e689f2f/": {
-    "zh": "Meta的Muse想成为你的应用的代言人",
+    "zh": "Meta旗下Muse力求成为你应用的专属语音助手",
     "en": "Meta’s Muse wants to be the voice of your app",
     "count": 4,
     "links": [
       "3fa767ac9da8d21ee1901b60",
-      "5671d88b6e9080643dcbad01",
       "96e93181cf895db75f245353",
-      "a34afa437a6d9b46b67b3858"
+      "a34afa437a6d9b46b67b3858",
+      "ce5e1c1252574138dc064739"
     ]
   },
   "stories/2026-12-18/ev_art_52b44683c3d4/": {
