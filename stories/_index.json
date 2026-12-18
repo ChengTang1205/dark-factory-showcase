@@ -30,16 +30,6 @@
       "a34afa437a6d9b46b67b3858"
     ]
   },
-  "stories/2026-12-18/ev_art_3386bb07b02e/": {
-    "zh": "美国四州总检察长起诉OpenAI、Anthropic等AI巨头 称其存在“灾难性”风险",
-    "en": "Four States Sue OpenAI, Anthropic and More Over 'Catastrophic' AI Risks",
-    "count": 3,
-    "links": [
-      "26f5bb6261177691c4996b6e",
-      "7cbe778296143b402597e28a",
-      "bed173bde158850b53e13cc5"
-    ]
-  },
   "stories/2026-12-18/ev_art_6463c3a57cf5/": {
     "zh": "特斯拉“FSD全自动驾驶辅助”欧盟27国可用！台湾最快明年Q1开放",
     "en": "Tesla Full Self-Driving (FSD) now available across all 27 EU member states! Taiwan rollout expected as early as Q1 next year.",
@@ -53,21 +43,31 @@
   "stories/2026-12-18/ev_art_2e9f418596e8/": {
     "zh": "Claude现支持通过语音触发任务与编写电子邮件",
     "en": "Claude will now let you trigger tasks and write emails by voice",
-    "count": 3,
+    "count": 4,
     "links": [
       "0cdb6ac63772f77f75a71661",
       "26bf876358f1e7adae816e23",
-      "699859a80f98f8df18d0871c"
+      "699859a80f98f8df18d0871c",
+      "fbe359bfb9b2a4a9c60a5df6"
     ]
   },
   "stories/2026-12-18/ev_art_52b44683c3d4/": {
     "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
     "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
-    "count": 3,
+    "count": 2,
     "links": [
       "40dbfac25aab41f7b3a42e2a",
-      "547d28676a280415315bfc28",
-      "cde9f3fa7880cc56bbe30a76"
+      "547d28676a280415315bfc28"
+    ]
+  },
+  "stories/2026-12-18/ev_art_3386bb07b02e/": {
+    "zh": "美国四州总检察长起诉OpenAI、Anthropic等AI巨头 称其存在“灾难性”风险",
+    "en": "Four States Sue OpenAI, Anthropic and More Over 'Catastrophic' AI Risks",
+    "count": 3,
+    "links": [
+      "26f5bb6261177691c4996b6e",
+      "7cbe778296143b402597e28a",
+      "bed173bde158850b53e13cc5"
     ]
   },
   "stories/2026-12-18/ev_art_ad2f412e6366/": {
