@@ -1,12 +1,24 @@
 {
+  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
+    "zh": "语音AI迈向全双工时代！OpenAI推出GPT-Live-1.2，ChatGPT支持实时视频对话",
+    "en": "GPT‑Live‑1.2 with full-duplex video",
+    "count": 6,
+    "links": [
+      "004a416cef08a96dfbb92f80",
+      "056fd70f7de5cbcf6c15b38c",
+      "4da405a510b3e4792923eac1",
+      "54074e258ff9ea75eec31b18",
+      "59a3bc9939b05d6be576fd5b",
+      "89e5ed66400dbe232190aa39"
+    ]
+  },
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
     "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
-    "count": 7,
+    "count": 6,
     "links": [
       "20625b2af9384d75dcce2d92",
       "4afdc78098c6a028f4020348",
-      "5012ffa0032a6ef11893eb04",
       "51250b1f80f08fbdd5631211",
       "7e292f25c8ee689a9d23b929",
       "d23a468edd69fcc9a99bd2ea",
@@ -25,31 +37,8 @@
         "source_en": "STAT News",
         "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
         "title": "STAT+: Claude ‘conjectures’ some very weird biology",
-        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
+        "title_zh": "STAT+:克洛德\"猜想\"一些非常奇怪的生物学"
       }
-    ]
-  },
-  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
-    "zh": "语音AI迈向全双工时代！OpenAI推出GPT-Live-1.2，ChatGPT支持实时视频对话",
-    "en": "GPT‑Live‑1.2 with full-duplex video",
-    "count": 5,
-    "links": [
-      "004a416cef08a96dfbb92f80",
-      "056fd70f7de5cbcf6c15b38c",
-      "4da405a510b3e4792923eac1",
-      "54074e258ff9ea75eec31b18",
-      "59a3bc9939b05d6be576fd5b"
-    ]
-  },
-  "stories/2026-12-19/ev_art_2f891486c260/": {
-    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
-    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
-    "count": 4,
-    "links": [
-      "2b2ace6cca810f96865b5267",
-      "36aa2c0d6a33716c30337c5b",
-      "b6c4a91db1fff0ed328383c9",
-      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_6c9e81901462/": {
@@ -79,6 +68,17 @@
       "385a3e01073c082ec8dbf2a1",
       "7fd63dc3f86970b0793dffe2",
       "81953e9faa0355cb5d25e685"
+    ]
+  },
+  "stories/2026-12-19/ev_art_2f891486c260/": {
+    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
+    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
+    "count": 4,
+    "links": [
+      "2b2ace6cca810f96865b5267",
+      "36aa2c0d6a33716c30337c5b",
+      "b6c4a91db1fff0ed328383c9",
+      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_54ada1deaec6/": {
