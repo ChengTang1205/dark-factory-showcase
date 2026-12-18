@@ -16,21 +16,13 @@
   "stories/2026-12-18/ev_art_b394e1e80c89/": {
     "zh": "“这不太友好”：美国商务部长霍华德·卢特尼克在参议院听证会上辩护的六大要点",
     "en": "'That's not nice': Six takeaways from Howard Lutnick going on defense before Senate panel",
-    "count": 4,
+    "count": 5,
     "links": [
+      "1b3e2029f4429b756d8e8aeb",
       "4a70df600f04035ad9986273",
       "5738a3f07efbdc1ee567c21c",
       "67e19ec4d6aafe2d62bbe0a5",
       "e62a07fa3c0a074aabfda84b"
-    ]
-  },
-  "stories/2026-12-18/ev_art_52b44683c3d4/": {
-    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
-    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
-    "count": 2,
-    "links": [
-      "40dbfac25aab41f7b3a42e2a",
-      "547d28676a280415315bfc28"
     ]
   },
   "stories/2026-12-18/ev_art_25c61e689f2f/": {
@@ -40,6 +32,15 @@
     "links": [
       "96e93181cf895db75f245353",
       "a34afa437a6d9b46b67b3858"
+    ]
+  },
+  "stories/2026-12-18/ev_art_52b44683c3d4/": {
+    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
+    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
+    "count": 2,
+    "links": [
+      "40dbfac25aab41f7b3a42e2a",
+      "547d28676a280415315bfc28"
     ]
   },
   "stories/2026-12-18/ev_art_6463c3a57cf5/": {
