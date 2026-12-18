@@ -15,10 +15,11 @@
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
     "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
-    "count": 6,
+    "count": 7,
     "links": [
       "20625b2af9384d75dcce2d92",
       "4afdc78098c6a028f4020348",
+      "5012ffa0032a6ef11893eb04",
       "51250b1f80f08fbdd5631211",
       "7e292f25c8ee689a9d23b929",
       "d23a468edd69fcc9a99bd2ea",
@@ -37,8 +38,41 @@
         "source_en": "STAT News",
         "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
         "title": "STAT+: Claude ‘conjectures’ some very weird biology",
-        "title_zh": "STAT+:克洛德\"猜想\"一些非常奇怪的生物学"
+        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
       }
+    ]
+  },
+  "stories/2026-12-19/ev_art_2f891486c260/": {
+    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
+    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
+    "count": 4,
+    "links": [
+      "2b2ace6cca810f96865b5267",
+      "36aa2c0d6a33716c30337c5b",
+      "b6c4a91db1fff0ed328383c9",
+      "bbfab1b1dbede1a61ebb274c"
+    ]
+  },
+  "stories/2026-12-19/ev_art_a81c2945f3a7/": {
+    "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
+    "en": "Nintendo to debut first footage of The Legend of Zelda live-action film on December 22, slated for release on April 30, 2027.",
+    "count": 5,
+    "links": [
+      "20ac90e6346540e458611dc7",
+      "385a3e01073c082ec8dbf2a1",
+      "7fd63dc3f86970b0793dffe2",
+      "81953e9faa0355cb5d25e685",
+      "da650a31c15a93194a59a7c4"
+    ]
+  },
+  "stories/2026-12-19/ev_art_6c9e81901462/": {
+    "zh": "美 FTC 就 Gemini 儿童隐私问题寻求与谷歌达成10亿美元和解",
+    "en": "FTC seeks $1 billion Google settlement over children’s Gemini privacy",
+    "count": 3,
+    "links": [
+      "4f754e2a41a9af21f566e5c4",
+      "6ad397083c6426fbd61a8144",
+      "fa2520f70da195395bdbfdbc"
     ]
   },
   "stories/2026-12-19/ev_art_54ada1deaec6/": {
@@ -59,39 +93,6 @@
       "45fe1c412d6498bc100c938c",
       "53ccede5130ce8b5de8ec8dc",
       "a35edafffa3e0963ef5b72b4"
-    ]
-  },
-  "stories/2026-12-19/ev_art_a81c2945f3a7/": {
-    "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
-    "en": "Nintendo to debut first footage of The Legend of Zelda live-action film on December 22, slated for release on April 30, 2027.",
-    "count": 5,
-    "links": [
-      "20ac90e6346540e458611dc7",
-      "385a3e01073c082ec8dbf2a1",
-      "7fd63dc3f86970b0793dffe2",
-      "81953e9faa0355cb5d25e685",
-      "da650a31c15a93194a59a7c4"
-    ]
-  },
-  "stories/2026-12-19/ev_art_2f891486c260/": {
-    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
-    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
-    "count": 4,
-    "links": [
-      "2b2ace6cca810f96865b5267",
-      "36aa2c0d6a33716c30337c5b",
-      "b6c4a91db1fff0ed328383c9",
-      "bbfab1b1dbede1a61ebb274c"
-    ]
-  },
-  "stories/2026-12-19/ev_art_6c9e81901462/": {
-    "zh": "美 FTC 就 Gemini 儿童隐私问题寻求与谷歌达成10亿美元和解",
-    "en": "FTC seeks $1 billion Google settlement over children’s Gemini privacy",
-    "count": 3,
-    "links": [
-      "4f754e2a41a9af21f566e5c4",
-      "6ad397083c6426fbd61a8144",
-      "fa2520f70da195395bdbfdbc"
     ]
   },
   "stories/2026-12-19/ev_art_9fe8989f92c9/": {
