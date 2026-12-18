@@ -1,24 +1,12 @@
 {
-  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
-    "zh": "语音AI迈向全双工时代！OpenAI推出GPT-Live-1.2，ChatGPT支持实时视频对话",
-    "en": "GPT‑Live‑1.2 with full-duplex video",
-    "count": 6,
-    "links": [
-      "004a416cef08a96dfbb92f80",
-      "056fd70f7de5cbcf6c15b38c",
-      "4da405a510b3e4792923eac1",
-      "54074e258ff9ea75eec31b18",
-      "59a3bc9939b05d6be576fd5b",
-      "89e5ed66400dbe232190aa39"
-    ]
-  },
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
     "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
-    "count": 6,
+    "count": 7,
     "links": [
       "20625b2af9384d75dcce2d92",
       "4afdc78098c6a028f4020348",
+      "5012ffa0032a6ef11893eb04",
       "51250b1f80f08fbdd5631211",
       "7e292f25c8ee689a9d23b929",
       "d23a468edd69fcc9a99bd2ea",
@@ -37,17 +25,19 @@
         "source_en": "STAT News",
         "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
         "title": "STAT+: Claude ‘conjectures’ some very weird biology",
-        "title_zh": "STAT+:克洛德\"猜想\"一些非常奇怪的生物学"
+        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
       }
     ]
   },
-  "stories/2026-12-19/ev_art_6c9e81901462/": {
-    "zh": "Google 付 10 亿美元和解儿少隐私案，FTC 点名 Gemini 缺省打开、搜索 AI 关不掉",
-    "en": "FTC seeks $1 billion Google settlement over children’s Gemini privacy",
-    "count": 2,
+  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
+    "zh": "语音AI迈向全双工时代！OpenAI推出GPT-Live-1.2，ChatGPT支持实时视频对话",
+    "en": "Introducing GPT-Live-1.2 with full-duplex video",
+    "count": 4,
     "links": [
-      "6ad397083c6426fbd61a8144",
-      "fa2520f70da195395bdbfdbc"
+      "056fd70f7de5cbcf6c15b38c",
+      "4da405a510b3e4792923eac1",
+      "59a3bc9939b05d6be576fd5b",
+      "89e5ed66400dbe232190aa39"
     ]
   },
   "stories/2026-12-19/ev_art_9ad22c030c9d/": {
@@ -70,6 +60,24 @@
       "81953e9faa0355cb5d25e685"
     ]
   },
+  "stories/2026-12-19/ev_art_54ada1deaec6/": {
+    "zh": "以太坊开发者放弃20项Hegota提案，优先推进后量子安全",
+    "en": "Ethereum developers dump 20 Hegota proposals to prioritize post-quantum security",
+    "count": 2,
+    "links": [
+      "5714ab53042ebd5fdb7c8823",
+      "57d44931d1cb6d596a3b7155"
+    ]
+  },
+  "stories/2026-12-19/ev_art_6c9e81901462/": {
+    "zh": "Google 付 10 亿美元和解儿少隐私案，FTC 点名 Gemini 缺省打开、搜索 AI 关不掉",
+    "en": "FTC seeks $1 billion Google settlement over children’s Gemini privacy",
+    "count": 2,
+    "links": [
+      "6ad397083c6426fbd61a8144",
+      "fa2520f70da195395bdbfdbc"
+    ]
+  },
   "stories/2026-12-19/ev_art_2f891486c260/": {
     "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
     "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
@@ -79,16 +87,6 @@
       "36aa2c0d6a33716c30337c5b",
       "b6c4a91db1fff0ed328383c9",
       "bbfab1b1dbede1a61ebb274c"
-    ]
-  },
-  "stories/2026-12-19/ev_art_54ada1deaec6/": {
-    "zh": "以太坊开发者放弃20项Hegota提案，优先推进后量子安全",
-    "en": "Ethereum developers dump 20 Hegota proposals to prioritize post-quantum security",
-    "count": 3,
-    "links": [
-      "5714ab53042ebd5fdb7c8823",
-      "57d44931d1cb6d596a3b7155",
-      "ca04ca19eb180cfe7bcfbb1c"
     ]
   },
   "stories/2026-12-19/ev_art_9fe8989f92c9/": {
