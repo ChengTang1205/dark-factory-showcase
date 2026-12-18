@@ -2,7 +2,7 @@
   "stories/2026-12-18/ev_art_b394e1e80c89/": {
     "zh": "美国商务部长在激烈听证会上否认对英伟达芯片流入中国承担责任",
     "en": "US commerce secretary rejects blame for Nvidia chips going to China in fiery hearing",
-    "count": 13,
+    "count": 12,
     "links": [
       "265ff1cdcc3339bd8e0f8055",
       "4a70df600f04035ad9986273",
@@ -10,7 +10,6 @@
       "67e19ec4d6aafe2d62bbe0a5",
       "6a56b81226f5c21ab055e034",
       "8b76c9ab02743720f7e0536c",
-      "a0060b119e34476689816fcc",
       "ac52dc058093ca0a7b8e3333",
       "b188a96869ebd8bb0936f77e",
       "b335ccab1f34410b3a50f25a",
@@ -43,11 +42,10 @@
   "stories/2026-12-18/ev_art_2e9f418596e8/": {
     "zh": "Claude现支持通过语音触发任务与编写电子邮件",
     "en": "Claude will now let you trigger tasks and write emails by voice",
-    "count": 4,
+    "count": 3,
     "links": [
       "0cdb6ac63772f77f75a71661",
       "26bf876358f1e7adae816e23",
-      "699859a80f98f8df18d0871c",
       "fbe359bfb9b2a4a9c60a5df6"
     ]
   },
