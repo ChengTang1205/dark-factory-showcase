@@ -25,12 +25,12 @@
         "source_en": "STAT News",
         "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
         "title": "STAT+: Claude ‘conjectures’ some very weird biology",
-        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
+        "title_zh": "STAT+:克洛德\"猜想\"一些非常奇怪的生物学"
       }
     ]
   },
   "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
-    "zh": "语音AI迈向全双工时代！OpenAI推出GPT-Live-1.2，ChatGPT支持实时视频对话",
+    "zh": "语音AI迈向全双工时代！OpenAI推出GPT-Live-1.2，ChatGPT支持实时视频对话、能说普通话",
     "en": "Introducing GPT-Live-1.2 with full-duplex video",
     "count": 4,
     "links": [
@@ -38,6 +38,17 @@
       "4da405a510b3e4792923eac1",
       "59a3bc9939b05d6be576fd5b",
       "89e5ed66400dbe232190aa39"
+    ]
+  },
+  "stories/2026-12-19/ev_art_2f891486c260/": {
+    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
+    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
+    "count": 4,
+    "links": [
+      "2b2ace6cca810f96865b5267",
+      "36aa2c0d6a33716c30337c5b",
+      "b6c4a91db1fff0ed328383c9",
+      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_9ad22c030c9d/": {
@@ -76,17 +87,6 @@
     "links": [
       "6ad397083c6426fbd61a8144",
       "fa2520f70da195395bdbfdbc"
-    ]
-  },
-  "stories/2026-12-19/ev_art_2f891486c260/": {
-    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
-    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
-    "count": 4,
-    "links": [
-      "2b2ace6cca810f96865b5267",
-      "36aa2c0d6a33716c30337c5b",
-      "b6c4a91db1fff0ed328383c9",
-      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_9fe8989f92c9/": {
