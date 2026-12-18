@@ -15,11 +15,10 @@
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
     "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
-    "count": 7,
+    "count": 6,
     "links": [
       "20625b2af9384d75dcce2d92",
       "4afdc78098c6a028f4020348",
-      "5012ffa0032a6ef11893eb04",
       "51250b1f80f08fbdd5631211",
       "7e292f25c8ee689a9d23b929",
       "d23a468edd69fcc9a99bd2ea",
@@ -38,7 +37,7 @@
         "source_en": "STAT News",
         "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
         "title": "STAT+: Claude ‘conjectures’ some very weird biology",
-        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
+        "title_zh": "STAT+:克洛德\"猜想\"一些非常奇怪的生物学"
       }
     ]
   },
@@ -65,7 +64,7 @@
     ]
   },
   "stories/2026-12-19/ev_art_9ad22c030c9d/": {
-    "zh": "Hackers 利用了8个mitel MiCollab 和 MiVoice 的缺陷，包括关键的 RCE 错误",
+    "zh": "黑客正利用Mitel MiCollab与MiVoice的8个漏洞，含高危RCE漏洞",
     "en": "Hackers Exploit Eight Mitel MiCollab and MiVoice Flaws, Including Critical RCE Bugs",
     "count": 2,
     "links": [
