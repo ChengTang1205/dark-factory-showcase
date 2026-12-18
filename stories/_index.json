@@ -15,17 +15,6 @@
       "e62a07fa3c0a074aabfda84b"
     ]
   },
-  "stories/2026-12-18/ev_art_6463c3a57cf5/": {
-    "zh": "Rivian 正式推出对标特斯拉 FSD 的辅助驾驶系统",
-    "en": "Rivian Officially Starts Rolling Out Its Answer To Tesla's Full Self-Driving",
-    "count": 4,
-    "links": [
-      "2b8eaea745fb1a4278914c4c",
-      "4c4adcf5f5349decac8cdfe9",
-      "8ec9f7ebf71149c71fc6f85a",
-      "e3660d92afd4002f9973ff09"
-    ]
-  },
   "stories/2026-12-18/ev_art_2e9f418596e8/": {
     "zh": "Anthropic 推出全新语音功能，对标 OpenAI 的 Skydive",
     "en": "Anthropic announces new voice features, days after OpenAI's buzzy Skydive launch",
@@ -53,6 +42,15 @@
     "links": [
       "40dbfac25aab41f7b3a42e2a",
       "547d28676a280415315bfc28"
+    ]
+  },
+  "stories/2026-12-18/ev_art_6463c3a57cf5/": {
+    "zh": "Rivian 正式推出对标特斯拉 FSD 的辅助驾驶系统",
+    "en": "Rivian Officially Starts Rolling Out Its Answer To Tesla's Full Self-Driving",
+    "count": 2,
+    "links": [
+      "2b8eaea745fb1a4278914c4c",
+      "4c4adcf5f5349decac8cdfe9"
     ]
   },
   "stories/2026-12-18/ev_art_3386bb07b02e/": {
