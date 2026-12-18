@@ -51,15 +51,6 @@
       "bbfab1b1dbede1a61ebb274c"
     ]
   },
-  "stories/2026-12-19/ev_art_9ad22c030c9d/": {
-    "zh": "黑客正利用Mitel MiCollab与MiVoice的8个漏洞，含高危RCE漏洞",
-    "en": "Hackers Exploit Eight Mitel MiCollab and MiVoice Flaws, Including Critical RCE Bugs",
-    "count": 2,
-    "links": [
-      "53ccede5130ce8b5de8ec8dc",
-      "6842dc17ec396b108aed0812"
-    ]
-  },
   "stories/2026-12-19/ev_art_a81c2945f3a7/": {
     "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
     "en": "Nintendo to debut first footage of The Legend of Zelda live-action film on December 22, slated for release on April 30, 2027.",
@@ -69,6 +60,15 @@
       "385a3e01073c082ec8dbf2a1",
       "7fd63dc3f86970b0793dffe2",
       "81953e9faa0355cb5d25e685"
+    ]
+  },
+  "stories/2026-12-19/ev_art_9ad22c030c9d/": {
+    "zh": "黑客正利用Mitel MiCollab与MiVoice的8个漏洞，含高危RCE漏洞",
+    "en": "Hackers Exploit Eight Mitel MiCollab and MiVoice Flaws, Including Critical RCE Bugs",
+    "count": 2,
+    "links": [
+      "53ccede5130ce8b5de8ec8dc",
+      "6842dc17ec396b108aed0812"
     ]
   },
   "stories/2026-12-19/ev_art_54ada1deaec6/": {
