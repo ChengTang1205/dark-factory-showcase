@@ -53,12 +53,11 @@
   "stories/2026-12-18/ev_art_2e9f418596e8/": {
     "zh": "Claude现支持通过语音触发任务与编写电子邮件",
     "en": "Claude will now let you trigger tasks and write emails by voice",
-    "count": 4,
+    "count": 3,
     "links": [
       "0cdb6ac63772f77f75a71661",
       "26bf876358f1e7adae816e23",
-      "699859a80f98f8df18d0871c",
-      "fbe359bfb9b2a4a9c60a5df6"
+      "699859a80f98f8df18d0871c"
     ]
   },
   "stories/2026-12-18/ev_art_52b44683c3d4/": {
