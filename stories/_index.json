@@ -1,11 +1,25 @@
 {
+  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
+    "zh": "OpenAI推出支持全双工视频的GPT-Live-1.2",
+    "en": "Introducing GPT-Live-1.2 with full-duplex video",
+    "count": 6,
+    "links": [
+      "004a416cef08a96dfbb92f80",
+      "056fd70f7de5cbcf6c15b38c",
+      "54074e258ff9ea75eec31b18",
+      "59a3bc9939b05d6be576fd5b",
+      "6ffe9e7b4c2cae3688151b23",
+      "89e5ed66400dbe232190aa39"
+    ]
+  },
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
     "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
-    "count": 6,
+    "count": 7,
     "links": [
       "20625b2af9384d75dcce2d92",
       "4afdc78098c6a028f4020348",
+      "5012ffa0032a6ef11893eb04",
       "51250b1f80f08fbdd5631211",
       "7e292f25c8ee689a9d23b929",
       "d23a468edd69fcc9a99bd2ea",
@@ -26,6 +40,28 @@
         "title": "STAT+: Claude ‘conjectures’ some very weird biology",
         "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
       }
+    ]
+  },
+  "stories/2026-12-19/ev_art_54ada1deaec6/": {
+    "zh": "Ethereum 开发者丢弃 20 Hegota 提案优先量子后安全",
+    "en": "Ethereum developers dump 20 Hegota proposals to prioritize post-quantum security",
+    "count": 4,
+    "links": [
+      "5714ab53042ebd5fdb7c8823",
+      "57d44931d1cb6d596a3b7155",
+      "b3e08a142eb256cdd6901622",
+      "ca04ca19eb180cfe7bcfbb1c"
+    ]
+  },
+  "stories/2026-12-19/ev_art_2f891486c260/": {
+    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
+    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
+    "count": 4,
+    "links": [
+      "2b2ace6cca810f96865b5267",
+      "36aa2c0d6a33716c30337c5b",
+      "b6c4a91db1fff0ed328383c9",
+      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_9ad22c030c9d/": {
@@ -67,17 +103,6 @@
     "links": [
       "a122aabd4d6975038217e532",
       "a4b671a4dff51c5c75ce5ac2"
-    ]
-  },
-  "stories/2026-12-19/ev_art_2f891486c260/": {
-    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
-    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
-    "count": 4,
-    "links": [
-      "2b2ace6cca810f96865b5267",
-      "36aa2c0d6a33716c30337c5b",
-      "b6c4a91db1fff0ed328383c9",
-      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_5abef227819b/": {
