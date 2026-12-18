@@ -2,11 +2,10 @@
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
     "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
-    "count": 7,
+    "count": 6,
     "links": [
       "20625b2af9384d75dcce2d92",
       "4afdc78098c6a028f4020348",
-      "5012ffa0032a6ef11893eb04",
       "51250b1f80f08fbdd5631211",
       "7e292f25c8ee689a9d23b929",
       "d23a468edd69fcc9a99bd2ea",
@@ -29,15 +28,36 @@
       }
     ]
   },
-  "stories/2026-12-19/ev_art_2f891486c260/": {
-    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
-    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
-    "count": 4,
+  "stories/2026-12-19/ev_art_9ad22c030c9d/": {
+    "zh": "Apache Traffic Server修复39个漏洞，包含两个满分10.0的CVSS高危漏洞",
+    "en": "Apache Traffic Server Patches 39 Vulnerabilities, Including Two CVSS 3.1 Flaws Scoring 10.0",
+    "count": 3,
     "links": [
-      "2b2ace6cca810f96865b5267",
-      "36aa2c0d6a33716c30337c5b",
-      "b6c4a91db1fff0ed328383c9",
-      "bbfab1b1dbede1a61ebb274c"
+      "45fe1c412d6498bc100c938c",
+      "53ccede5130ce8b5de8ec8dc",
+      "a35edafffa3e0963ef5b72b4"
+    ]
+  },
+  "stories/2026-12-19/ev_art_a81c2945f3a7/": {
+    "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
+    "en": "Nintendo, 22 December, the first scene of Zelda's real film, was released on 30 April 2027.",
+    "count": 5,
+    "links": [
+      "20ac90e6346540e458611dc7",
+      "385a3e01073c082ec8dbf2a1",
+      "7fd63dc3f86970b0793dffe2",
+      "81953e9faa0355cb5d25e685",
+      "da650a31c15a93194a59a7c4"
+    ]
+  },
+  "stories/2026-12-19/ev_art_9fe8989f92c9/": {
+    "zh": "美商务部长候选人卢特尼克：将要求为出口中国芯片及GPU加入“远程锁死”技术",
+    "en": "Lutnick says he will require tech to ‘brick’ chips and GPUs smuggled into China",
+    "count": 3,
+    "links": [
+      "a122aabd4d6975038217e532",
+      "a4b671a4dff51c5c75ce5ac2",
+      "b188a96869ebd8bb0936f77e"
     ]
   },
   "stories/2026-12-19/ev_art_6c9e81901462/": {
@@ -48,6 +68,17 @@
       "4f754e2a41a9af21f566e5c4",
       "6ad397083c6426fbd61a8144",
       "fa2520f70da195395bdbfdbc"
+    ]
+  },
+  "stories/2026-12-19/ev_art_2f891486c260/": {
+    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
+    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
+    "count": 4,
+    "links": [
+      "2b2ace6cca810f96865b5267",
+      "36aa2c0d6a33716c30337c5b",
+      "b6c4a91db1fff0ed328383c9",
+      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_5abef227819b/": {
