@@ -15,11 +15,10 @@
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
     "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
-    "count": 7,
+    "count": 6,
     "links": [
       "20625b2af9384d75dcce2d92",
       "4afdc78098c6a028f4020348",
-      "5012ffa0032a6ef11893eb04",
       "51250b1f80f08fbdd5631211",
       "7e292f25c8ee689a9d23b929",
       "d23a468edd69fcc9a99bd2ea",
@@ -38,30 +37,18 @@
         "source_en": "STAT News",
         "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
         "title": "STAT+: Claude ‘conjectures’ some very weird biology",
-        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
+        "title_zh": "STAT+:克洛德\"猜想\"一些非常奇怪的生物学"
       }
     ]
   },
   "stories/2026-12-19/ev_art_54ada1deaec6/": {
-    "zh": "Ethereum 开发者丢弃 20 Hegota 提案优先量子后安全",
+    "zh": "以太坊开发者放弃20项Hegota提案，优先推进后量子安全",
     "en": "Ethereum developers dump 20 Hegota proposals to prioritize post-quantum security",
-    "count": 4,
+    "count": 3,
     "links": [
       "5714ab53042ebd5fdb7c8823",
       "57d44931d1cb6d596a3b7155",
-      "b3e08a142eb256cdd6901622",
       "ca04ca19eb180cfe7bcfbb1c"
-    ]
-  },
-  "stories/2026-12-19/ev_art_2f891486c260/": {
-    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
-    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
-    "count": 4,
-    "links": [
-      "2b2ace6cca810f96865b5267",
-      "36aa2c0d6a33716c30337c5b",
-      "b6c4a91db1fff0ed328383c9",
-      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_9ad22c030c9d/": {
@@ -84,6 +71,17 @@
       "7fd63dc3f86970b0793dffe2",
       "81953e9faa0355cb5d25e685",
       "da650a31c15a93194a59a7c4"
+    ]
+  },
+  "stories/2026-12-19/ev_art_2f891486c260/": {
+    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
+    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
+    "count": 4,
+    "links": [
+      "2b2ace6cca810f96865b5267",
+      "36aa2c0d6a33716c30337c5b",
+      "b6c4a91db1fff0ed328383c9",
+      "bbfab1b1dbede1a61ebb274c"
     ]
   },
   "stories/2026-12-19/ev_art_6c9e81901462/": {
