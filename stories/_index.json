@@ -40,7 +40,7 @@
   },
   "stories/2026-12-19/ev_art_a81c2945f3a7/": {
     "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
-    "en": "Nintendo, 22 December, the first scene of Zelda's real film, was released on 30 April 2027.",
+    "en": "Nintendo to debut first footage of The Legend of Zelda live-action film on December 22, slated for release on April 30, 2027.",
     "count": 5,
     "links": [
       "20ac90e6346540e458611dc7",
@@ -48,16 +48,6 @@
       "7fd63dc3f86970b0793dffe2",
       "81953e9faa0355cb5d25e685",
       "da650a31c15a93194a59a7c4"
-    ]
-  },
-  "stories/2026-12-19/ev_art_9fe8989f92c9/": {
-    "zh": "美商务部长候选人卢特尼克：将要求为出口中国芯片及GPU加入“远程锁死”技术",
-    "en": "Lutnick says he will require tech to ‘brick’ chips and GPUs smuggled into China",
-    "count": 3,
-    "links": [
-      "a122aabd4d6975038217e532",
-      "a4b671a4dff51c5c75ce5ac2",
-      "b188a96869ebd8bb0936f77e"
     ]
   },
   "stories/2026-12-19/ev_art_6c9e81901462/": {
@@ -68,6 +58,15 @@
       "4f754e2a41a9af21f566e5c4",
       "6ad397083c6426fbd61a8144",
       "fa2520f70da195395bdbfdbc"
+    ]
+  },
+  "stories/2026-12-19/ev_art_9fe8989f92c9/": {
+    "zh": "卢特尼克在国会接受“拷问”，为芯片被走私至中国辩解",
+    "en": "Lutnick faces grilling in Congress, defending semiconductor smuggling to China.",
+    "count": 2,
+    "links": [
+      "a122aabd4d6975038217e532",
+      "a4b671a4dff51c5c75ce5ac2"
     ]
   },
   "stories/2026-12-19/ev_art_2f891486c260/": {
