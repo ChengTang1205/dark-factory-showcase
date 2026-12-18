@@ -42,17 +42,6 @@
       }
     ]
   },
-  "stories/2026-12-19/ev_art_2f891486c260/": {
-    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
-    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
-    "count": 4,
-    "links": [
-      "2b2ace6cca810f96865b5267",
-      "36aa2c0d6a33716c30337c5b",
-      "b6c4a91db1fff0ed328383c9",
-      "bbfab1b1dbede1a61ebb274c"
-    ]
-  },
   "stories/2026-12-19/ev_art_a81c2945f3a7/": {
     "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
     "en": "Nintendo to debut first footage of The Legend of Zelda live-action film on December 22, slated for release on April 30, 2027.",
@@ -75,6 +64,26 @@
       "fa2520f70da195395bdbfdbc"
     ]
   },
+  "stories/2026-12-19/ev_art_9ad22c030c9d/": {
+    "zh": "Hackers 利用了8个mitel MiCollab 和 MiVoice 的缺陷，包括关键的 RCE 错误",
+    "en": "Hackers Exploit Eight Mitel MiCollab and MiVoice Flaws, Including Critical RCE Bugs",
+    "count": 2,
+    "links": [
+      "53ccede5130ce8b5de8ec8dc",
+      "6842dc17ec396b108aed0812"
+    ]
+  },
+  "stories/2026-12-19/ev_art_2f891486c260/": {
+    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
+    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
+    "count": 4,
+    "links": [
+      "2b2ace6cca810f96865b5267",
+      "36aa2c0d6a33716c30337c5b",
+      "b6c4a91db1fff0ed328383c9",
+      "bbfab1b1dbede1a61ebb274c"
+    ]
+  },
   "stories/2026-12-19/ev_art_54ada1deaec6/": {
     "zh": "以太坊开发者放弃20项Hegota提案，优先推进后量子安全",
     "en": "Ethereum developers dump 20 Hegota proposals to prioritize post-quantum security",
@@ -83,16 +92,6 @@
       "5714ab53042ebd5fdb7c8823",
       "57d44931d1cb6d596a3b7155",
       "ca04ca19eb180cfe7bcfbb1c"
-    ]
-  },
-  "stories/2026-12-19/ev_art_9ad22c030c9d/": {
-    "zh": "Apache Traffic Server修复39个漏洞，包含两个满分10.0的CVSS高危漏洞",
-    "en": "Apache Traffic Server Patches 39 Vulnerabilities, Including Two CVSS 3.1 Flaws Scoring 10.0",
-    "count": 3,
-    "links": [
-      "45fe1c412d6498bc100c938c",
-      "53ccede5130ce8b5de8ec8dc",
-      "a35edafffa3e0963ef5b72b4"
     ]
   },
   "stories/2026-12-19/ev_art_9fe8989f92c9/": {
