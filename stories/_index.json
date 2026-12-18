@@ -1,8 +1,20 @@
 {
+  "stories/2026-12-18/ev_art_b394e1e80c89/": {
+    "zh": "卢特尼克在国会烧烤之后，",
+    "en": "What’s next for Nvidia after Lutnick’s grilling in Congress",
+    "count": 5,
+    "links": [
+      "1b3e2029f4429b756d8e8aeb",
+      "4a70df600f04035ad9986273",
+      "67e19ec4d6aafe2d62bbe0a5",
+      "8349223a8d0e439d47f8f6aa",
+      "a122aabd4d6975038217e532"
+    ]
+  },
   "stories/2026-12-18/ev_art_2e9f418596e8/": {
     "zh": "Anthropic 推出全新语音功能，对标 OpenAI 的 Skydive",
     "en": "Anthropic announces new voice features, days after OpenAI's buzzy Skydive launch",
-    "count": 8,
+    "count": 7,
     "links": [
       "0cdb6ac63772f77f75a71661",
       "26bf876358f1e7adae816e23",
@@ -10,28 +22,7 @@
       "68cfca8af4794a0df4941d9a",
       "d2dd195e5de8b98c9e99f996",
       "dc9ca9e2892dbc61e61ddb72",
-      "e8f1a83a8aec535577c6fbe9",
       "eb2ac5866fce997e9ab009d9"
-    ]
-  },
-  "stories/2026-12-18/ev_art_b394e1e80c89/": {
-    "zh": "“这不太友好”：美国商务部长霍华德·卢特尼克在参议院听证会上辩护的六大要点",
-    "en": "'That's not nice': Six takeaways from Howard Lutnick going on defense before Senate panel",
-    "count": 4,
-    "links": [
-      "1b3e2029f4429b756d8e8aeb",
-      "4a70df600f04035ad9986273",
-      "67e19ec4d6aafe2d62bbe0a5",
-      "e62a07fa3c0a074aabfda84b"
-    ]
-  },
-  "stories/2026-12-18/ev_art_52b44683c3d4/": {
-    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
-    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
-    "count": 2,
-    "links": [
-      "40dbfac25aab41f7b3a42e2a",
-      "547d28676a280415315bfc28"
     ]
   },
   "stories/2026-12-18/ev_art_25c61e689f2f/": {
@@ -41,6 +32,15 @@
     "links": [
       "96e93181cf895db75f245353",
       "a34afa437a6d9b46b67b3858"
+    ]
+  },
+  "stories/2026-12-18/ev_art_52b44683c3d4/": {
+    "zh": "摩根大通的超高净值私人银行家将迎来庞大的AI代理团队",
+    "en": "JPMorgan's bankers for the ultra rich are getting a small army of AI agents",
+    "count": 2,
+    "links": [
+      "40dbfac25aab41f7b3a42e2a",
+      "547d28676a280415315bfc28"
     ]
   },
   "stories/2026-12-18/ev_art_6463c3a57cf5/": {
