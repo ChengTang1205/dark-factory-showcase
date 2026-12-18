@@ -1,14 +1,13 @@
 {
   "stories/2026-12-18/ev_art_2e9f418596e8/": {
-    "zh": "可在几乎任何应用中使用语音输入，Anthropic Claude 桌面端上线 Quick Write 功能",
-    "en": "Anthropic's Claude Gains Quick Write Dictation and Live Translation",
-    "count": 8,
+    "zh": "Anthropic 推出全新语音功能，对标 OpenAI 的 Skydive",
+    "en": "Anthropic announces new voice features, days after OpenAI's buzzy Skydive launch",
+    "count": 7,
     "links": [
       "0cdb6ac63772f77f75a71661",
       "26bf876358f1e7adae816e23",
       "67a281f1ed69cd07ec415e0b",
       "68cfca8af4794a0df4941d9a",
-      "754b1c6c30675cd1941c1ec8",
       "d2dd195e5de8b98c9e99f996",
       "dc9ca9e2892dbc61e61ddb72",
       "eb2ac5866fce997e9ab009d9"
@@ -17,23 +16,13 @@
   "stories/2026-12-18/ev_art_b394e1e80c89/": {
     "zh": "“这不太友好”：美国商务部长霍华德·卢特尼克在参议院听证会上辩护的六大要点",
     "en": "'That's not nice': Six takeaways from Howard Lutnick going on defense before Senate panel",
-    "count": 6,
+    "count": 5,
     "links": [
       "4a70df600f04035ad9986273",
       "5738a3f07efbdc1ee567c21c",
       "67e19ec4d6aafe2d62bbe0a5",
-      "b335ccab1f34410b3a50f25a",
       "bfe15dc44ed61adcf513ff45",
       "e62a07fa3c0a074aabfda84b"
-    ]
-  },
-  "stories/2026-12-18/ev_art_25c61e689f2f/": {
-    "zh": "Meta旗下Muse力求成为你应用的专属语音助手",
-    "en": "Meta’s Muse wants to be the voice of your app",
-    "count": 2,
-    "links": [
-      "96e93181cf895db75f245353",
-      "a34afa437a6d9b46b67b3858"
     ]
   },
   "stories/2026-12-18/ev_art_52b44683c3d4/": {
@@ -43,6 +32,15 @@
     "links": [
       "40dbfac25aab41f7b3a42e2a",
       "547d28676a280415315bfc28"
+    ]
+  },
+  "stories/2026-12-18/ev_art_25c61e689f2f/": {
+    "zh": "Meta旗下Muse力求成为你应用的专属语音助手",
+    "en": "Meta’s Muse wants to be the voice of your app",
+    "count": 2,
+    "links": [
+      "96e93181cf895db75f245353",
+      "a34afa437a6d9b46b67b3858"
     ]
   },
   "stories/2026-12-18/ev_art_6463c3a57cf5/": {
