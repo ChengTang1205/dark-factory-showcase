@@ -29,17 +29,6 @@
       }
     ]
   },
-  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
-    "zh": "语音AI迈向全双工时代！OpenAI推出GPT-Live-1.2，ChatGPT支持实时视频对话、能说普通话",
-    "en": "Introducing GPT-Live-1.2 with full-duplex video",
-    "count": 4,
-    "links": [
-      "056fd70f7de5cbcf6c15b38c",
-      "4da405a510b3e4792923eac1",
-      "59a3bc9939b05d6be576fd5b",
-      "89e5ed66400dbe232190aa39"
-    ]
-  },
   "stories/2026-12-19/ev_art_2f891486c260/": {
     "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
     "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
@@ -51,12 +40,22 @@
       "bbfab1b1dbede1a61ebb274c"
     ]
   },
-  "stories/2026-12-19/ev_art_a81c2945f3a7/": {
-    "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
-    "en": "Nintendo to debut first footage of The Legend of Zelda live-action film on December 22, slated for release on April 30, 2027.",
+  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
+    "zh": "OpenAI推出支持全双工视频的GPT-Live-1.2",
+    "en": "Introducing GPT-Live-1.2 with full-duplex video",
     "count": 4,
     "links": [
-      "20ac90e6346540e458611dc7",
+      "59a3bc9939b05d6be576fd5b",
+      "89e5ed66400dbe232190aa39",
+      "a6e5a764e5dc6f4a235d5d4d",
+      "d134c75cc21d5c1558f3aad8"
+    ]
+  },
+  "stories/2026-12-19/ev_art_a81c2945f3a7/": {
+    "zh": "《萨尔达传说》真人电影 Direct 12/22 晚间播出 将带来首次公开的影像",
+    "en": "The Legend of Zelda live-action movie Direct to air on the evening of December 22, featuring first-look footage",
+    "count": 3,
+    "links": [
       "385a3e01073c082ec8dbf2a1",
       "7fd63dc3f86970b0793dffe2",
       "81953e9faa0355cb5d25e685"
