@@ -1,4 +1,73 @@
 {
+  "stories/2026-12-19/ev_art_e0e556ff778d/": {
+    "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
+    "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
+    "count": 7,
+    "links": [
+      "20625b2af9384d75dcce2d92",
+      "4afdc78098c6a028f4020348",
+      "5012ffa0032a6ef11893eb04",
+      "51250b1f80f08fbdd5631211",
+      "7e292f25c8ee689a9d23b929",
+      "d23a468edd69fcc9a99bd2ea",
+      "f3560bc1abcdc2019bc9d6e4"
+    ],
+    "daily": [
+      {
+        "source": "动区动趋 BlockTempo",
+        "source_en": "BlockTempo",
+        "url": "https://www.blocktempo.com/anthropic-claude-conjectures-biology-catalog-100-million-grants/",
+        "title": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
+        "title_en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation."
+      },
+      {
+        "source": "STAT News",
+        "source_en": "STAT News",
+        "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
+        "title": "STAT+: Claude ‘conjectures’ some very weird biology",
+        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
+      }
+    ]
+  },
+  "stories/2026-12-19/ev_art_2f891486c260/": {
+    "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
+    "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
+    "count": 4,
+    "links": [
+      "2b2ace6cca810f96865b5267",
+      "36aa2c0d6a33716c30337c5b",
+      "b6c4a91db1fff0ed328383c9",
+      "bbfab1b1dbede1a61ebb274c"
+    ]
+  },
+  "stories/2026-12-19/ev_art_6c9e81901462/": {
+    "zh": "美 FTC 就 Gemini 儿童隐私问题寻求与谷歌达成10亿美元和解",
+    "en": "FTC seeks $1 billion Google settlement over children’s Gemini privacy",
+    "count": 3,
+    "links": [
+      "4f754e2a41a9af21f566e5c4",
+      "6ad397083c6426fbd61a8144",
+      "fa2520f70da195395bdbfdbc"
+    ]
+  },
+  "stories/2026-12-19/ev_art_5abef227819b/": {
+    "zh": "川普家族两家比特币上市公司重挫！投资人估亏 29 亿美元，American Bitcoin 年底约 70% 矿机将停机",
+    "en": "Trump family's two listed Bitcoin companies plunge! Investors estimate $2.9 billion in losses, with American Bitcoin to idle roughly 70% of miners by year-end",
+    "count": 2,
+    "links": [
+      "180c7bd7498b26bc4408fcc5",
+      "468ae169a8f10108b5a26506"
+    ]
+  },
+  "stories/2026-12-19/ev_art_1eef437afd19/": {
+    "zh": "OpenAI 向 ChatGPT 添加视频直播",
+    "en": "OpenAI adds live video chat to ChatGPT",
+    "count": 2,
+    "links": [
+      "89e5ed66400dbe232190aa39",
+      "e4b4e8ce984254e0cc56fe29"
+    ]
+  },
   "stories/2026-12-18/ev_art_b394e1e80c89/": {
     "zh": "英伟达在经历国会质询后将走向何方？",
     "en": "What’s next for Nvidia after Lutnick’s grilling in Congress",
