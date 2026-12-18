@@ -1,32 +1,29 @@
 {
-  "stories/2026-12-18/ev_art_b394e1e80c89/": {
-    "zh": "美国商务部长在激烈听证会上否认对英伟达芯片流入中国承担责任",
-    "en": "US commerce secretary rejects blame for Nvidia chips going to China in fiery hearing",
-    "count": 9,
-    "links": [
-      "4a70df600f04035ad9986273",
-      "4ab173b5665e1e27d7e86534",
-      "5738a3f07efbdc1ee567c21c",
-      "67e19ec4d6aafe2d62bbe0a5",
-      "6a56b81226f5c21ab055e034",
-      "8b76c9ab02743720f7e0536c",
-      "b335ccab1f34410b3a50f25a",
-      "bfe15dc44ed61adcf513ff45",
-      "e62a07fa3c0a074aabfda84b"
-    ]
-  },
   "stories/2026-12-18/ev_art_2e9f418596e8/": {
-    "zh": "Anthropic 推出全新语音功能，对标 OpenAI 的 Skydive",
-    "en": "Anthropic announces new voice features, days after OpenAI's buzzy Skydive launch",
+    "zh": "可在几乎任何应用中使用语音输入，Anthropic Claude 桌面端上线 Quick Write 功能",
+    "en": "Enable voice input across nearly any application: Anthropic launches Quick Write for Claude desktop app",
     "count": 7,
     "links": [
-      "0cdb6ac63772f77f75a71661",
-      "26bf876358f1e7adae816e23",
-      "67a281f1ed69cd07ec415e0b",
+      "164f32cc3900c59af23721de",
+      "2a26ba02543d4e693a403e01",
       "68cfca8af4794a0df4941d9a",
+      "754b1c6c30675cd1941c1ec8",
       "d2dd195e5de8b98c9e99f996",
       "dc9ca9e2892dbc61e61ddb72",
       "eb2ac5866fce997e9ab009d9"
+    ]
+  },
+  "stories/2026-12-18/ev_art_b394e1e80c89/": {
+    "zh": "“这不太友好”：美国商务部长霍华德·卢特尼克在参议院听证会上辩护的六大要点",
+    "en": "'That's not nice': Six takeaways from Howard Lutnick going on defense before Senate panel",
+    "count": 6,
+    "links": [
+      "4a70df600f04035ad9986273",
+      "5738a3f07efbdc1ee567c21c",
+      "67e19ec4d6aafe2d62bbe0a5",
+      "b335ccab1f34410b3a50f25a",
+      "bfe15dc44ed61adcf513ff45",
+      "e62a07fa3c0a074aabfda84b"
     ]
   },
   "stories/2026-12-18/ev_art_25c61e689f2f/": {
