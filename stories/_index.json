@@ -1,17 +1,4 @@
 {
-  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
-    "zh": "OpenAI推出支持全双工视频的GPT-Live-1.2",
-    "en": "Introducing GPT-Live-1.2 with full-duplex video",
-    "count": 6,
-    "links": [
-      "004a416cef08a96dfbb92f80",
-      "056fd70f7de5cbcf6c15b38c",
-      "54074e258ff9ea75eec31b18",
-      "59a3bc9939b05d6be576fd5b",
-      "6ffe9e7b4c2cae3688151b23",
-      "89e5ed66400dbe232190aa39"
-    ]
-  },
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
     "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
@@ -37,28 +24,27 @@
         "source_en": "STAT News",
         "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
         "title": "STAT+: Claude ‘conjectures’ some very weird biology",
-        "title_zh": "STAT+:克洛德\"猜想\"一些非常奇怪的生物学"
+        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
       }
     ]
   },
-  "stories/2026-12-19/ev_art_a81c2945f3a7/": {
-    "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
-    "en": "Nintendo to debut first footage of The Legend of Zelda live-action film on December 22, slated for release on April 30, 2027.",
+  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
+    "zh": "语音AI迈向全双工时代！OpenAI推出GPT-Live-1.2，ChatGPT支持实时视频对话",
+    "en": "GPT‑Live‑1.2 with full-duplex video",
     "count": 5,
     "links": [
-      "20ac90e6346540e458611dc7",
-      "385a3e01073c082ec8dbf2a1",
-      "7fd63dc3f86970b0793dffe2",
-      "81953e9faa0355cb5d25e685",
-      "da650a31c15a93194a59a7c4"
+      "004a416cef08a96dfbb92f80",
+      "056fd70f7de5cbcf6c15b38c",
+      "4da405a510b3e4792923eac1",
+      "54074e258ff9ea75eec31b18",
+      "59a3bc9939b05d6be576fd5b"
     ]
   },
   "stories/2026-12-19/ev_art_6c9e81901462/": {
-    "zh": "美 FTC 就 Gemini 儿童隐私问题寻求与谷歌达成10亿美元和解",
+    "zh": "Google 付 10 亿美元和解儿少隐私案，FTC 点名 Gemini 缺省打开、搜索 AI 关不掉",
     "en": "FTC seeks $1 billion Google settlement over children’s Gemini privacy",
-    "count": 3,
+    "count": 2,
     "links": [
-      "4f754e2a41a9af21f566e5c4",
       "6ad397083c6426fbd61a8144",
       "fa2520f70da195395bdbfdbc"
     ]
@@ -70,6 +56,17 @@
     "links": [
       "53ccede5130ce8b5de8ec8dc",
       "6842dc17ec396b108aed0812"
+    ]
+  },
+  "stories/2026-12-19/ev_art_a81c2945f3a7/": {
+    "zh": "任天堂 12 月 22 日首次揭晓《塞尔达传说》真人电影画面，2027 年 4 月 30 日上映",
+    "en": "Nintendo to debut first footage of The Legend of Zelda live-action film on December 22, slated for release on April 30, 2027.",
+    "count": 4,
+    "links": [
+      "20ac90e6346540e458611dc7",
+      "385a3e01073c082ec8dbf2a1",
+      "7fd63dc3f86970b0793dffe2",
+      "81953e9faa0355cb5d25e685"
     ]
   },
   "stories/2026-12-19/ev_art_2f891486c260/": {
