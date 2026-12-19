@@ -1,44 +1,48 @@
 {
-  "stories/2026-12-19/ev_art_e0e556ff778d/": {
-    "zh": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
-    "en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation.",
-    "count": 7,
-    "links": [
-      "20625b2af9384d75dcce2d92",
-      "4afdc78098c6a028f4020348",
-      "5012ffa0032a6ef11893eb04",
-      "51250b1f80f08fbdd5631211",
-      "7e292f25c8ee689a9d23b929",
-      "d23a468edd69fcc9a99bd2ea",
-      "f3560bc1abcdc2019bc9d6e4"
-    ],
-    "daily": [
-      {
-        "source": "动区动趋 BlockTempo",
-        "source_en": "BlockTempo",
-        "url": "https://www.blocktempo.com/anthropic-claude-conjectures-biology-catalog-100-million-grants/",
-        "title": "Anthropic 公开 Claude 生物学猜想目录：出资 1 亿美元请全球实验室验证",
-        "title_en": "Anthropic unveils Claude Conjectures directory: commits $100 million to fund global labs for experimental validation."
-      },
-      {
-        "source": "STAT News",
-        "source_en": "STAT News",
-        "url": "https://www.statnews.com/2026/12/18/biotech-news-claude-conjectures-some-very-weird-biology/?utm_campaign=rss",
-        "title": "STAT+: Claude ‘conjectures’ some very weird biology",
-        "title_zh": "STAT+:克劳德`猜想'一些非常奇怪的生物学"
-      }
-    ]
-  },
   "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
     "zh": "OpenAI推出支持全双工视频的GPT-Live-1.2",
     "en": "Introducing GPT-Live-1.2 with full-duplex video",
-    "count": 5,
+    "count": 7,
     "links": [
       "056fd70f7de5cbcf6c15b38c",
       "59a3bc9939b05d6be576fd5b",
       "89e5ed66400dbe232190aa39",
+      "a6e5a764e5dc6f4a235d5d4d",
       "c33483888e0c3300290878b2",
-      "d134c75cc21d5c1558f3aad8"
+      "d134c75cc21d5c1558f3aad8",
+      "ffc94b9be2e109c8d6ffbe94"
+    ]
+  },
+  "stories/2026-12-19/ev_art_e0e556ff778d/": {
+    "zh": "AI 挑战生物学基本规则！Anthropic 公开数百项“Claude 猜想”，砸最高 1 亿美元邀科学家验证",
+    "en": "Morning Minute: Anthropic Offers $100M to Test Claude’s Biology Ideas",
+    "count": 9,
+    "links": [
+      "20625b2af9384d75dcce2d92",
+      "30178001a4bba0dbe70d1075",
+      "4afdc78098c6a028f4020348",
+      "5012ffa0032a6ef11893eb04",
+      "51250b1f80f08fbdd5631211",
+      "7d4d9ecdf3e686847ec4d8d3",
+      "7e292f25c8ee689a9d23b929",
+      "d23a468edd69fcc9a99bd2ea",
+      "fac4abea06e12d06f2c62063"
+    ],
+    "daily": [
+      {
+        "source": "区块客 Blockcast",
+        "source_en": "Blockcast",
+        "url": "https://blockcast.it/2026/12/18/anthropic-claude-conjectures-100-million-ai-biology-research/",
+        "title": "AI 挑战生物学基本规则！Anthropic 公开数百项“Claude 猜想”，砸最高 1 亿美元邀科学家验证",
+        "title_en": "AI challenges the fundamental rules of biology! Anthropic unveils hundreds of \"Claude Conjectures,\" offering up to $100 million to invite scientists for validation."
+      },
+      {
+        "source": "Ars Technica Science",
+        "source_en": "Ars Technica Science",
+        "url": "https://arstechnica.com/science/2026/12/anthropic-wants-to-solve-biology-it-needs-scientists-help/",
+        "title": "Anthropic wants to solve biology. It needs scientists’ help.",
+        "title_zh": "Anthropic发力生物学研究，公开寻求科学界协助"
+      }
     ]
   },
   "stories/2026-12-19/ev_art_2f891486c260/": {
