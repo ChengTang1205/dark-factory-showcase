@@ -1,4 +1,74 @@
 {
+  "stories/2026-12-20/ev_art_e0e556ff778d/": {
+    "zh": "AI 挑战生物学基本规则！Anthropic 公开数百项“Claude 猜想”，砸最高 1 亿美元邀科学家验证",
+    "en": "Morning Minute: Anthropic Offers $100M to Test Claude’s Biology Ideas",
+    "count": 9,
+    "links": [
+      "20625b2af9384d75dcce2d92",
+      "30178001a4bba0dbe70d1075",
+      "4afdc78098c6a028f4020348",
+      "5012ffa0032a6ef11893eb04",
+      "51250b1f80f08fbdd5631211",
+      "7d4d9ecdf3e686847ec4d8d3",
+      "7e292f25c8ee689a9d23b929",
+      "d23a468edd69fcc9a99bd2ea",
+      "fac4abea06e12d06f2c62063"
+    ]
+  },
+  "stories/2026-12-20/ev_art_6ed9efef6aa7/": {
+    "zh": "比特币“Waystone”量子升级计划放弃Tripwire机制，沉睡超十年钱包转移9200万美元",
+    "en": "Bitcoin’s ‘Waystone’ quantum plan drops Tripwire, old BTC wallets move $92 million, and more",
+    "count": 4,
+    "links": [
+      "1b044c38fe86e8e812a25f55",
+      "2dd3465e4db124d937f074b4",
+      "54d24a2395f620d5b2e15018",
+      "9ed03646e3ca386695f99547"
+    ],
+    "daily": [
+      {
+        "source": "深潮 TechFlow",
+        "source_en": "TechFlow",
+        "url": "https://www.techflowpost.com/newsletter/150524/bitcoin-core-developers-post-quantum-upgrade-secp256k1-migration-options",
+        "title": "比特币内核开发者发文回应争议：后量子升级目标并非淘汰secp256k1，而是提供迁移选项",
+        "title_en": "Bitcoin nuclear developers sent a response to the dispute: the goal of a later quantum upgrade is not to phase out secp256k1, but to provide options for migration"
+      },
+      {
+        "source": "The Block",
+        "source_en": "The Block",
+        "url": "https://www.theblock.co/newsletters/the-daily/2026-12-19-bitcoin-waystone-quantum-plan-drops-tripwireold-btc-wallets-move-92-million-more-crypto-news-456197",
+        "title": "Bitcoin’s ‘Waystone’ quantum plan drops Tripwire, old BTC wallets move $92 million, and more",
+        "title_zh": "比特币“Waystone”量子升级计划放弃Tripwire机制，沉睡超十年钱包转移9200万美元"
+      }
+    ]
+  },
+  "stories/2026-12-20/ev_art_df8c945319c9/": {
+    "zh": "2026年12月20日韩国历史上的今天",
+    "en": "Today in White Sox History: December 19",
+    "count": 2,
+    "links": [
+      "156d7c7c7911620b2f11005d",
+      "b9ba104537c382b7935a9ccb"
+    ]
+  },
+  "stories/2026-12-20/ev_art_205c7843e072/": {
+    "zh": "Botato：将你的AI智能体（如Instinct、Hermes等）带入会议",
+    "en": "Botato: Bring your AI agent (Instinct, Hermes etc) to the meeting",
+    "count": 2,
+    "links": [
+      "a5ed8aafd011e72a53cd893a",
+      "ed92f863a305946aec1ecddd"
+    ]
+  },
+  "stories/2026-12-20/ev_art_698bf5f33191/": {
+    "zh": "币安 12/21 上线 USDC 黄金、白银与美股永续合约",
+    "en": "Binance adds USDC-settled perpetuals for chip stocks, gold and silver",
+    "count": 2,
+    "links": [
+      "0692d212e2e3ad27908096ea",
+      "0d1e4d93ff55beb96b9ff6ac"
+    ]
+  },
   "stories/2026-12-19/ev_art_e0e556ff778d/": {
     "zh": "AI 挑战生物学基本规则！Anthropic 公开数百项“Claude 猜想”，砸最高 1 亿美元邀科学家验证",
     "en": "Morning Minute: Anthropic Offers $100M to Test Claude’s Biology Ideas",
