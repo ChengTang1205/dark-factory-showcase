@@ -43,13 +43,12 @@
     ]
   },
   "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
-    "zh": "OpenAI 推 GPT-Live-1.2，ChatGPT 语音可边说话边看即时影像与分享屏幕",
-    "en": "OpenAI rolls out GPT-Live-1.2, enabling ChatGPT voice to process live video feeds and screen shares concurrently with conversation.",
-    "count": 4,
+    "zh": "ChatGPT 语音功能大升级！OpenAI 推出 GPT-Live-1.2，能同时听、看、说，还能主动给建议",
+    "en": "Major upgrade to ChatGPT voice features! OpenAI rolls out GPT-Live-1.2, capable of simultaneous listening, seeing, and speaking while proactively offering suggestions.",
+    "count": 3,
     "links": [
       "a90710fc9344a764a86c5853",
       "c33483888e0c3300290878b2",
-      "ebfafe76c6a64954795c589c",
       "ffc94b9be2e109c8d6ffbe94"
     ]
   },
