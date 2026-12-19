@@ -1,4 +1,20 @@
 {
+  "stories/2026-12-20/ev_art_e0e556ff778d/": {
+    "zh": "AI 挑战生物学基本规则！Anthropic 公开数百项“Claude 猜想”，砸最高 1 亿美元邀科学家验证",
+    "en": "Morning Minute: Anthropic Offers $100M to Test Claude’s Biology Ideas",
+    "count": 9,
+    "links": [
+      "20625b2af9384d75dcce2d92",
+      "30178001a4bba0dbe70d1075",
+      "4afdc78098c6a028f4020348",
+      "5012ffa0032a6ef11893eb04",
+      "51250b1f80f08fbdd5631211",
+      "7d4d9ecdf3e686847ec4d8d3",
+      "7e292f25c8ee689a9d23b929",
+      "d23a468edd69fcc9a99bd2ea",
+      "fac4abea06e12d06f2c62063"
+    ]
+  },
   "stories/2026-12-20/ev_art_6ed9efef6aa7/": {
     "zh": "比特币“Waystone”量子升级计划放弃Tripwire机制，沉睡超十年钱包转移9200万美元",
     "en": "Bitcoin’s ‘Waystone’ quantum plan drops Tripwire, old BTC wallets move $92 million, and more",
@@ -26,17 +42,14 @@
       }
     ]
   },
-  "stories/2026-12-20/ev_art_e0e556ff778d/": {
-    "zh": "AI 挑战生物学基本规则！Anthropic 公开数百项“Claude 猜想”，砸最高 1 亿美元邀科学家验证",
-    "en": "AI challenges the fundamental rules of biology! Anthropic unveils hundreds of \"Claude Conjectures,\" offering up to $100 million to invite scientists for validation.",
-    "count": 6,
+  "stories/2026-12-20/ev_art_eb0d7f9ed447/": {
+    "zh": "Anthropic限制AI研究是为了安全，还是为了打压竞争对手？",
+    "en": "Is Anthropic restricting AI research for safety — or to ‘kneecap’ its competitors?",
+    "count": 3,
     "links": [
-      "20625b2af9384d75dcce2d92",
-      "4afdc78098c6a028f4020348",
-      "5012ffa0032a6ef11893eb04",
-      "51250b1f80f08fbdd5631211",
-      "7e292f25c8ee689a9d23b929",
-      "d23a468edd69fcc9a99bd2ea"
+      "a88467b4f0b3d695d9467737",
+      "b023b62c00928e7d765411e8",
+      "dee0a60b25195ed253e2c212"
     ]
   },
   "stories/2026-12-20/ev_art_b5ca8a08a18b/": {
@@ -48,15 +61,6 @@
       "e568cd5039d6d5fa2e015077"
     ]
   },
-  "stories/2026-12-20/ev_art_698bf5f33191/": {
-    "zh": "币安 12/21 上线 USDC 黄金、白银与美股永续合约",
-    "en": "Binance adds USDC-settled perpetuals for chip stocks, gold and silver",
-    "count": 2,
-    "links": [
-      "0692d212e2e3ad27908096ea",
-      "0d1e4d93ff55beb96b9ff6ac"
-    ]
-  },
   "stories/2026-12-20/ev_art_e7e2dff1de69/": {
     "zh": "据悉美国将塞尔维亚致命工厂爆炸归咎于俄罗斯间谍",
     "en": "U.S. Is Said to Blame Russian Spies for Deadly Serbian Factory Explosions",
@@ -64,6 +68,15 @@
     "links": [
       "549c63d6508df97e42027bcf",
       "8120808435322dd4be0df4ad"
+    ]
+  },
+  "stories/2026-12-20/ev_art_698bf5f33191/": {
+    "zh": "币安 12/21 上线 USDC 黄金、白银与美股永续合约",
+    "en": "Binance adds USDC-settled perpetuals for chip stocks, gold and silver",
+    "count": 2,
+    "links": [
+      "0692d212e2e3ad27908096ea",
+      "0d1e4d93ff55beb96b9ff6ac"
     ]
   },
   "stories/2026-12-20/ev_art_205c7843e072/": {
