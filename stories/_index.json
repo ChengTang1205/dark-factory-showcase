@@ -29,6 +29,18 @@
       }
     ]
   },
+  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
+    "zh": "OpenAI推出支持全双工视频的GPT-Live-1.2",
+    "en": "Introducing GPT-Live-1.2 with full-duplex video",
+    "count": 5,
+    "links": [
+      "056fd70f7de5cbcf6c15b38c",
+      "59a3bc9939b05d6be576fd5b",
+      "89e5ed66400dbe232190aa39",
+      "c33483888e0c3300290878b2",
+      "d134c75cc21d5c1558f3aad8"
+    ]
+  },
   "stories/2026-12-19/ev_art_2f891486c260/": {
     "zh": "mRNA疫苗在膀胱癌治疗中展现显着潜力",
     "en": "An mRNA Vaccine Shows Promise for Bladder Cancer",
@@ -38,17 +50,6 @@
       "36aa2c0d6a33716c30337c5b",
       "b6c4a91db1fff0ed328383c9",
       "bbfab1b1dbede1a61ebb274c"
-    ]
-  },
-  "stories/2026-12-19/ev_art_eff8b1fc8cff/": {
-    "zh": "OpenAI推出支持全双工视频的GPT-Live-1.2",
-    "en": "Introducing GPT-Live-1.2 with full-duplex video",
-    "count": 4,
-    "links": [
-      "056fd70f7de5cbcf6c15b38c",
-      "59a3bc9939b05d6be576fd5b",
-      "89e5ed66400dbe232190aa39",
-      "d134c75cc21d5c1558f3aad8"
     ]
   },
   "stories/2026-12-19/ev_art_a81c2945f3a7/": {
