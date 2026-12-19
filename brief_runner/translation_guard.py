@@ -1,6 +1,9 @@
-"""Conservative checks for direct comparisons between value and growth stocks."""
+"""Per-source checks for localized headlines, monetary figures and percentages."""
 
 import re
+from html import escape
+import unicodedata
+from decimal import Decimal
 
 # Corrections are keyed by exact source text. A syndicated update with different
 # wording or a different summary must be evaluated on its own merits.
@@ -73,6 +76,7 @@ def guard_translation(article: dict) -> None:
         article["title_zh"] = _CORRECTED_TITLES[title]
     elif article.get("title_zh") and (
         _unsafe_comparison(title, article["title_zh"]) or _unsafe_earnings_beat(title, article["title_zh"])
+        or (not re.search(r"[一-鿿]", title) and not facts_preserved(title, article["title_zh"]))
     ):
         # Existing readers fall back to the original when no translation is supplied.
         article["title_zh"] = ""
@@ -81,3 +85,152 @@ def guard_translation(article: dict) -> None:
     snippet = article.get("snippet")
     if snippet in _CORRECTED_SUMMARIES:
         article["snippet_zh"] = _CORRECTED_SUMMARIES[snippet]
+
+
+# Keep corrections tied to the complete original, allowing typography variants
+# without treating every story on the same subject as an identical headline.
+_TIKTOK_EN = "TikTok says it will appeal an EU fine of 13.7 billion yuan"
+_CLAUDE_EN = ("Anthropic unveils Claude Conjectures, publishing hundreds of AI-generated "
+              "biology hypotheses and offering $100 million for labs to test them")
+_CLAUDE_UP_TO_EN = _CLAUDE_EN.replace("offering $100", "offering up to $100")
+_DESIGN_EN = 'EU imposes hefty fine on TikTok over “addictive design”'
+_CNA_EN = "Anthropic offers $100 million for scientists to test AI-generated biology hypotheses"
+_REVIEWED_EN = {
+    "anthropic提出ai生物学假说砸1亿美元邀科学家验证": _CNA_EN,
+    "anthropic推claudeconjectures公开数百个ai生物学猜想启动最高1亿美元补助实验室验证": _CLAUDE_UP_TO_EN,
+    "成瘾性设计欧盟对tiktok处以天价罚款": _DESIGN_EN,
+    "tiktok被欧盟罚款137亿元回应将上诉": _TIKTOK_EN,
+    "anthropic推出claudeconjectures公开数百个ai生物学猜想设1亿美元巨资邀实验室验证": _CLAUDE_EN,
+}
+_TRADITIONAL = str.maketrans("歐罰億應將訴開個學設鉅資實驗證萬幣圓漲營潤增長啟動補對癮設計處價",
+                             "欧罚亿应将诉开个学设巨资实验证万币圆涨营润增长启动补对瘾设计处价")
+
+
+def reviewed_english(original: str) -> str | None:
+    original = unicodedata.normalize("NFKC", original)
+    key = re.sub(r"""[\s，。！!,:：、“”「」『』"'《》]+""", "", original.translate(_TRADITIONAL).lower())
+    return _REVIEWED_EN.get(key)
+
+
+# Old public HTML carries translated strings but no source payload. Only patch
+# exact, reviewed text, and only in issues containing the affected articles.
+EDITION_ERRATA = {
+    "2026-12-18": {
+        "“Accessive design”: the EU fined TikTok daily.": _DESIGN_EN,
+        "TikTok was fined $13.7 billion by the European Union in response to an appeal.": _TIKTOK_EN,
+    },
+    "2026-12-19": {
+        "Anthropic proposed the AI Biology Hypothesis.": _CNA_EN,
+        'Anthropic pushes "Claude Projects": Opens hundreds of AI bioconceptions and activates up to $100 subsidized lab validation!': _CLAUDE_UP_TO_EN,
+    },
+}
+
+
+def correct_edition_html(page: str, day: str) -> str:
+    for old, corrected in EDITION_ERRATA.get(day, {}).items():
+        page = page.replace(escape(old), escape(corrected)).replace(old, escape(corrected))
+    return page
+
+
+# Match explicit units in each publisher's own text. Do not compare dollar
+# amounts across publications or do implicit currency conversions.
+_NUMBER = r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?"
+_SCALE = r"(?:万亿|亿|万|千|billion|million|trillion|thousand|bn|mn|[kmbt](?![a-z]))"
+_CURRENCIES = {
+    "USD": ("us$", "usd", "$", "美元", "美金", "us dollars", "dollars", "dollar"),
+    "CNY": ("人民币", "元人民币", "元", "cny", "rmb", "yuan", "renminbi"),
+    "HKD": ("港元", "港币", "hk$", "hkd", "hong kong dollars"),
+    "TWD": ("新台币", "新台币元", "nt$", "twd", "taiwan dollars"),
+    "EUR": ("欧元", "€", "eur", "euros", "euro"),
+    "GBP": ("英镑", "£", "gbp", "pounds"),
+    "JPY": ("日元", "日圆", "日币", "jpy", "yen"),
+}
+_CODES = {alias: code for code, aliases in _CURRENCIES.items() for alias in aliases}
+_CURRENCY = "(?:" + "|".join(map(re.escape, sorted(_CODES, key=len, reverse=True))) + ")"
+_MONEY = re.compile(
+    rf"(?<![a-z$0-9])(?P<pre>{_CURRENCY})\s*(?P<num>{_NUMBER})\s*(?P<scale>{_SCALE})?"
+    rf"|(?<![0-9.,])(?P<amount>{_NUMBER})\s*(?P<unit>{_SCALE})?\s*(?P<post>{_CURRENCY})(?!(?<=[a-z])[a-z])"
+)
+_POWERS = {unit: power for power, units in [
+    (3, ("千", "thousand", "k")), (4, ("万",)), (6, ("million", "mn", "m")),
+    (8, ("亿",)), (9, ("billion", "b", "bn")), (12, ("trillion", "t", "万亿"))
+] for unit in units}
+_RATE = re.compile(rf"({_NUMBER})\s*(%|percent(?:age)?\s+points?|per\s*cent\b|个百分点)")
+_UP = re.compile(
+    r"收高|收涨|上涨|涨(?=近|超|逾|\s*\d)|上升|增长|攀升|跃升|大涨|暴涨|涨幅|(?<!\d)\+\d[\d.]*%"
+    r"|\b(?:up(?! to\b)|jumps?|jumped|gains?|gained|rises?|rose|surges?|surged|grew|grows?|increases?|increased)\b"
+)
+_DOWN = re.compile(
+    r"收低|收跌|下跌|跌(?=近|超|逾|\s*\d)|下降|下滑|减少|大跌|暴跌|跌幅|(?<!\d)[−-]\d[\d.]*%"
+    r"|\b(?:down|fell|falls?|drops?|dropped|declined?|declines|plunges?|plunged|decreased?)\b"
+)
+_FINANCIAL = re.compile(r"营收|利润|收入|股价|股市|股指|\b(?:shares?|earnings|revenues?|profits?|stocks?)\b")
+# Check only an explicit substitution of one variant for another, not an
+# abbreviation or omitted product name (and not a story mentioning both).
+_DISTINCT_NAMES = (
+    ("claude conjectures", "claude projects"), ("openai", "openrouter"),
+    ("deepseek", "deepmind"), ("gemini", "gemma"),
+)
+
+
+def _amounts(text: str) -> set:
+    result = set()
+    for match in _MONEY.finditer(text):
+        currency = match["pre"] or match["post"]
+        # '元' alone also occurs in Taiwan quotes, and in non-monetary
+        # expressions like '三维元宇宙'. Only infer yuan with a large unit.
+        scale = match["scale"] or match["unit"]
+        if currency == "元" and (not scale or "台股" in text or text[match.end():].startswith("宇宙")):
+            continue
+        amount = Decimal((match["num"] or match["amount"]).replace(",", ""))
+        factor = 10 ** _POWERS.get(scale, 0)
+        result.add((_CODES[currency], amount * factor))
+        if match["post"]:
+            # An explicit unit at the end can apply to both endpoints.
+            prior = re.search(rf"({_NUMBER})\s*(?:至|到|–|-)\s*$", text[:match.start()])
+            if prior:
+                result.add((_CODES[currency], Decimal(prior[1].replace(",", "")) * factor))
+    return result
+
+
+def _rates(text: str) -> set:
+    return {(Decimal(n.replace(",", "")), u.endswith("点") or "point" in u)
+            for n, u in _RATE.findall(text)}
+
+
+def _direction(text: str) -> int:
+    return int(bool(_UP.search(text))) - int(bool(_DOWN.search(text)))
+
+
+def facts_preserved(source: str, translated: str) -> bool:
+    """Reject explicit conflicts. Avoid guessing the meaning of ambiguous units."""
+    src, dst = (unicodedata.normalize("NFKC", t).lower().translate(_TRADITIONAL)
+                for t in (source, translated))
+    for a, b in _DISTINCT_NAMES:
+        if (int(a in src) - int(b in src)) * (int(a in dst) - int(b in dst)) < 0:
+            return False
+    if "将上诉" in src and re.search(r"in response to an appeal|following an appeal|has appealed", dst):
+        return False
+    amounts = _amounts(src)
+    rates = _rates(src)
+    if amounts and amounts != _amounts(dst):
+        return False
+    if rates and rates != _rates(dst):
+        return False
+    if (rates or amounts or _FINANCIAL.search(src)) and _direction(src) * _direction(dst) < 0:
+        return False
+    return True
+
+
+def guard_report(report: dict) -> None:
+    """Apply to live, cached or externally built reports before publishing."""
+    source = report.get("title") or ""
+    if re.search(r"[一-鿿]", source):
+        approved = reviewed_english(source)
+        if approved:
+            report["title_en"] = approved
+        elif report.get("title_en") and not facts_preserved(source, report["title_en"]):
+            report.pop("title_en", None)
+            report.pop("snippet_en", None)
+    else:
+        guard_translation(report)

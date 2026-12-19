@@ -1,3 +1,25 @@
+// Mirror _financial_subject. Read only dates preceding a financial metric.
+function financialSubject(clean) {
+  const report = clean.slice(0, 100).replace(/\s/g, "").match(
+    /^([a-z0-9\u4e00-\u9fff]{2,20}?)(?:\(\d{4,6}\))?:?(?:预计|公布|发布|披露)?((?:(?:20\d{2}年度?|第?[一二三四1-4]季[度报]|q[1-4]|前三季度|上半年|半年报|全年|年报|(?:1[0-2]|0?[1-9])月):?){1,3})(?:预计|实现|合并|归母|归属母公司)?(?:净利润|营业收入|营收|营业利润|净利|业绩预告|业绩快报)/
+  );
+  if (!report) return {};
+  const [, issuer, period] = report;
+  const subject = { issuer, span: "fy" };
+  const year = period.match(/(20\d{2})年/);
+  if (year) subject.year = year[1];
+  const month = period.match(/(\d{1,2})月/);
+  const quarter = period.match(/(?:第?([一二三四1-4])季[度报]|q([1-4]))/);
+  if (month) subject.span = "m" + Number(month[1]);
+  else if (period.includes("前三季度")) subject.span = "9m";
+  else if (period.includes("半年")) subject.span = "h1";
+  else if (quarter) {
+    const digit = quarter[1] || quarter[2];
+    subject.span = "q" + (Number(digit) || "一二三四".indexOf(digit) + 1);
+  }
+  return subject;
+}
+
 // Local, title-only approximation of news_dedup_engine.py. No translation,
 // article leads, centroid re-clustering or network access is required.
 function groupHeadlines(raw) {
@@ -12,9 +34,7 @@ function groupHeadlines(raw) {
   const df = new Map();
   function describe({ title }) {
     const clean = title.normalize("NFKC").replace(/(\d),(?=\d{3}\b)/g, "$1").toLowerCase();
-    const subject = {};
-    const month = clean.match(/^([a-z0-9\p{Script=Han}]{2,12}?)(?:\(\d{4,6}\))?\s*(1[0-2]|0?[1-9])\s*月(?:合并)?营收/u);
-    if (month) subject.revenue = month[1] + ":" + Number(month[2]);
+    const subject = financialSubject(clean);
     const price = clean.match(/^(?:现货)?(黄金|白银|比特币|以太坊|以太币|[a-z]{2,8})\s*(突破|跌破|站上|跌至|升至)\s*(\d+(?:\.\d+)?)/);
     if (price) {
       const asset = ({ 比特币: "btc", 以太坊: "eth", 以太币: "eth" })[price[1]] || price[1];
@@ -115,7 +135,7 @@ function groupHeadlines(raw) {
     const members = ids.sort((a,b) => a - b).map(i => rows[i]);
     return { members, shared };
   });
-  return { engine: "signal-brief-browser-v1", count: n, groups };
+  return { engine: "signal-brief-browser-v2", count: n, groups };
 }
 
 if (typeof document !== "undefined") {
@@ -124,6 +144,13 @@ if (typeof document !== "undefined") {
   const titles = $("titles");
   const samples = document.querySelectorAll("[data-sample]");
   const pulse = action => window.sbPulse?.("tool_use", action);
+  // First input / validation failure per category per page, never keystrokes.
+  const reported = new Set();
+  function pulseOnce(action) {
+    if (reported.has(action)) return;
+    reported.add(action);
+    pulse(action);
+  }
   // Compare locally so reordering or combining archived samples doesn't count
   // as trying a new headline. Only fixed event names go to analytics.
   const key = title => title.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
@@ -132,9 +159,18 @@ if (typeof document !== "undefined") {
   // A sample click must not destroy pasted work. Keep at most one draft,
   // in memory for this page only, and drop it on an explicit clear.
   let draft = "";
+  const lab = $("replay").href;
+  function caseLinks(sample) {
+    // Only use known sample keys from the static controls. Never propagate
+    // arbitrary query parameters or put pasted headlines into a link.
+    $("language").search = sample ? "?sample=" + sample.dataset.sample : "";
+    $("replay").href = lab + (sample ? sample.dataset.sample + "/" : "");
+  }
   function reset(sample) {
     report = null;
+    caseLinks(sample);
     $("groups").replaceChildren();
+    $("group-lines").textContent = "";
     $("results").hidden = true;
     $("error").textContent = "";
     titles.removeAttribute("aria-invalid");
@@ -151,8 +187,14 @@ if (typeof document !== "undefined") {
       reset(button);
     };
   }
+  const requested = new URLSearchParams(window.location.search).get("sample");
+  const selected = [...samples].find(button => button.dataset.sample === requested);
+  const activeCase = () => [...samples].find(button => button.getAttribute("aria-pressed") === "true");
+  if (selected) selected.onclick();
+  else caseLinks(activeCase());
   titles.oninput = () => {
     draft = titles.value;
+    if (draft.trim()) pulseOnce("dedup_play_input");
     reset();
   };
   $("restore").onclick = () => {
@@ -172,6 +214,7 @@ if (typeof document !== "undefined") {
       try {
         await navigator.clipboard.writeText($("commands").textContent);
         $("copy-status").textContent = t("已复制", "Copied");
+        pulse("dedup_play_copy_command");
       } catch {
         $("copy-status").textContent = t("请手动复制上方命令。", "Select the commands above to copy manually.");
       }
@@ -204,6 +247,7 @@ if (typeof document !== "undefined") {
   $("run").onclick = () => {
     const result = groupHeadlines(titles.value);
     if (result.error) {
+      pulseOnce("dedup_play_invalid_" + result.error);
       const line = result.line;
       $("error").textContent = {
         count: t("请输入 2–100 条标题。", "Enter 2–100 headlines."),
@@ -216,6 +260,11 @@ if (typeof document !== "undefined") {
     }
     report = result;
     const count = report.groups.length;
+    $("group-lines").textContent = JSON.stringify(report.groups.map(g => g.members.map(m => m.line)));
+    const next = $("replace-sample");
+    next.hidden = !activeCase();
+    next.textContent = draft ? $("restore").textContent : $("own").textContent;
+    next.onclick = draft ? $("restore").onclick : $("own").onclick;
     $("summary").textContent = t(report.count + " 条标题，分为 " + count + " 组",
       report.count + " headlines in " + count + (count === 1 ? " group" : " groups"));
     const groups = $("groups");

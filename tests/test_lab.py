@@ -121,6 +121,9 @@ class DedupLabTests(unittest.TestCase):
                     path = f"{hub}{key}/"
                     page = LabPage((self.root / path / "index.html").read_text(encoding="utf-8"))
                     self.assertEqual(page.tags["html"][0]["lang"].split("-")[0], lang.split("-")[0])
+                    play = next(a["href"] for a in page.tags["a"] if a.get("id") == "playCase")
+                    prefix = "en/" if lang == "en" else ""
+                    self.assertEqual(urljoin(BASE + path, play), BASE + prefix + "lab/play/?sample=" + key)
                     self.assertEqual(len(page.tags["article"]), 1)
                     self.assertEqual(len(page.headings), 1)
                     self.assertTrue(page.headings[0].strip())

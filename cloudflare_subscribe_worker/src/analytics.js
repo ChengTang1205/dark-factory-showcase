@@ -33,6 +33,10 @@ const VALID_EVENTS = new Set([
   "star_dismiss",
 ]);
 
+// The newsletter endpoint owns the email address. Analytics receives only
+// these outcomes, never an address, a subscriber identifier or an error.
+const SUBSCRIPTION_TARGETS = new Set(["jump", "submit", "subscribed", "updated", "resubscribed", "failed"]);
+
 // Only links asking for a Star belong here. Names are also the public
 // pulse.js context contract. Keep old explicit invitations in historical data.
 const STAR_LABELS = {
@@ -184,6 +188,7 @@ export async function handlePulse(request, env, cors, allowedOrigins) {
 
   const eventType = String(body.event || body.e || "pv").trim();
   if (!VALID_EVENTS.has(eventType) ||
+      (eventType === "subscribe_open" && body.t && !SUBSCRIPTION_TARGETS.has(body.t)) ||
       (eventType.startsWith("star_") && (typeof body.t !== "string" || !Object.hasOwn(STAR_LABELS, body.t)))) {
     return new Response(null, { status: 400, headers: cors });
   }
@@ -299,9 +304,12 @@ const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activi
   SELECT id, ts, day_cst, ${VISITOR} AS visitor, session_id, visitor_hash, path, target, utm_source,
     CASE
       WHEN event_type = 'article_click' AND target GLOB 'github_*' THEN 'outbound'
+      WHEN ${anyOf("event_type", "watch_updates", "engage")} AND target = 'followup_view' THEN 'followup_impression'
+      WHEN event_type = 'engage' AND ${anyOf("target", "followup_open", "followup_source", "personal_open")} THEN 'watch_updates'
       WHEN event_type = 'brief_share' AND ${anyOf("target", "claude", "cursor", "stdio", "skill", "url")} THEN 'mcp_copy'
       WHEN event_type = 'engage' AND (
-        ${anyOf("target", "compound", "dca", "dca_history", "stock_compare", "sync_export", "calendar_ics")}
+        ${anyOf("target", "compound", "dca", "dca_history", "stock_compare", "sync_export", "calendar_ics",
+          "daily_rss", "podcast_rss", "apple_podcast")}
         OR target GLOB 'builder_*' OR target GLOB 'dedup_*' OR target GLOB 'tour_*'
         OR target GLOB 'compare_*' OR target GLOB 'pwa_*'
       ) AND target != 'compare_png' THEN 'tool_use'
@@ -317,10 +325,10 @@ const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activi
 )`;
 // These are independent visitor counts, not funnel stages. Only constant SQL
 // fragments live here. Never interpolate query parameters or beacon values.
-const ACTIVE = noneOf("kind", "pv", "engage", "star_view", "star_dismiss");
+const ACTIVE = noneOf("kind", "pv", "engage", "star_view", "star_dismiss", "followup_impression");
 const STAR_TARGET = anyOf("target", ...Object.keys(STAR_LABELS));
 const UV_RULES = {
-  engaged_uv: noneOf("kind", "pv", "star_view", "star_dismiss"),
+  engaged_uv: noneOf("kind", "pv", "star_view", "star_dismiss", "followup_impression"),
   github_uv: "kind = 'outbound' AND target GLOB 'github_*'",
   star_uv: "kind = 'outbound' AND " + STAR_TARGET,
   star_seen_uv: "kind = 'star_view'",
@@ -342,7 +350,39 @@ const UV_RULES = {
   install_prompt_uv: `kind = 'tool_use' AND ${anyOf("target", "pwa_install_prompt", "pwa_install_tip")}`,
   installed_uv: "kind = 'tool_use' AND target = 'pwa_installed'",
 };
-const uvColumns = Object.entries(UV_RULES)
+// Keep these in the existing bounded fetch / full-window aggregate, including
+// buffered events. A separate bit mask avoids JS truncation beyond 32 bits.
+const DETAIL_RULES = {
+  subscribe_jump_uv: "kind = 'subscribe_open' AND target = 'jump'",
+  subscribe_new_uv: "kind = 'subscribe_open' AND target = 'subscribed'",
+  subscribe_updated_uv: "kind = 'subscribe_open' AND target = 'updated'",
+  subscribe_resub_uv: "kind = 'subscribe_open' AND target = 'resubscribed'",
+  subscribe_failed_uv: "kind = 'subscribe_open' AND target = 'failed'",
+  subscribe_legacy_uv: "kind = 'subscribe_open' AND target = 'submit'",
+  play_uv: "kind = 'pv' AND (rtrim(path,'/') GLOB '*/lab/play' OR path GLOB '*/lab/play/index.html')",
+  play_example_uv: "kind = 'tool_use' AND target = 'dedup_play_run'",
+  play_input_uv: "kind = 'tool_use' AND target = 'dedup_play_input'",
+  play_custom_uv: "kind = 'tool_use' AND target = 'dedup_play_custom'",
+  play_export_uv: "kind = 'tool_use' AND target = 'dedup_play_export'",
+  play_text_uv: "kind = 'tool_use' AND target = 'dedup_play_text'",
+  play_zip_uv: "kind = 'tool_use' AND target = 'dedup_play_zip'",
+  play_command_uv: "kind = 'tool_use' AND target = 'dedup_play_copy_command'",
+  play_docs_uv: "kind = 'outbound' AND target = 'github_play_package'",
+  play_feedback_uv: "kind = 'outbound' AND target = 'github_play_feedback'",
+  play_invalid_count_uv: "kind = 'tool_use' AND target = 'dedup_play_invalid_count'",
+  play_invalid_length_uv: "kind = 'tool_use' AND target = 'dedup_play_invalid_length'",
+  play_invalid_size_uv: "kind = 'tool_use' AND target = 'dedup_play_invalid_size'",
+  personal_open_uv: "kind = 'watch_updates' AND target = 'personal_open'",
+  followup_view_uv: "kind = 'followup_impression'",
+  followup_open_uv: "kind = 'watch_updates' AND target = 'followup_open'",
+  followup_source_uv: "(kind = 'watch_updates' AND target = 'followup_source') OR (kind = 'article_click' AND target GLOB 'followup_source:*')",
+  daily_rss_uv: "kind = 'tool_use' AND target = 'daily_rss'",
+  podcast_rss_uv: "kind = 'tool_use' AND target = 'podcast_rss'",
+  apple_podcast_uv: "kind = 'tool_use' AND target = 'apple_podcast'",
+  rss_arrival_uv: "kind = 'pv' AND utm_source = 'daily_comparison_rss'",
+};
+const allRules = { ...UV_RULES, ...DETAIL_RULES };
+const uvColumns = Object.entries(allRules)
   .map(([name, rule]) => `COUNT(DISTINCT CASE WHEN ${rule} THEN visitor END) AS ${name}`).join(", ");
 
 // Each audience member belongs to one channel in the selected window. A
@@ -443,13 +483,16 @@ const starSql = activity => `WITH ${visitsSql(activity)},
 const WINDOW_LIMIT = 1500;
 const ruleNames = Object.keys(UV_RULES);
 const flag = Object.fromEntries(ruleNames.map((name, i) => [name, 2 ** i]));
+const detailNames = Object.keys(DETAIL_RULES);
+if (detailNames.length > 31 || ruleNames.length > 31) throw new Error("Split analytics bit mask before adding metrics");
 export const windowLimit = WINDOW_LIMIT;
 export const engagedFlag = flag.engaged_uv;
 const windowSql = (filter, byId = false) => `WITH ${activitySql(
   filter, ", hour_cst, ref_host, country, city, device, os, browser", " LIMIT " + (WINDOW_LIMIT + 1), byId
 )}
   SELECT *, (${ACTIVE}) AS acted,
-    ${ruleNames.map(name => `((${UV_RULES[name]}) * ${flag[name]})`).join(" | ")} AS flags
+    ${ruleNames.map(name => `((${UV_RULES[name]}) * ${flag[name]})`).join(" | ")} AS flags,
+    ${detailNames.map((name, i) => `((${DETAIL_RULES[name]}) * ${2 ** i})`).join(" | ")} AS detail_flags
   FROM activity`;
 
 async function boundedRows(stmt) {
@@ -497,6 +540,11 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
     summary.pv += pv;
     summary.actions += e.acted;
     for (const name of ruleNames) if (flags & flag[name]) distinct(summary, name, visitor);
+    if (e.detail_flags) {
+      for (let i = 0; i < detailNames.length; i++) {
+        if (e.detail_flags & (1 << i)) distinct(summary, detailNames[i], visitor);
+      }
+    }
 
     // First attributable PV supersedes earlier direct traffic and its actions.
     let reader = first.get(visitor);
@@ -941,7 +989,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
       pv_per_uv: uv > 0 ? Number((pv / uv).toFixed(2)) : 0,
       new_uv: Number(retBreakdownRow?.new_uv || 0),
       returning_uv: Number(retBreakdownRow?.returning_uv || 0),
-      ...Object.fromEntries(Object.keys(UV_RULES).map(k => [k, Number(summaryRow?.[k] || 0)])),
+      ...Object.fromEntries(Object.keys(allRules).map(k => [k, Number(summaryRow?.[k] || 0)])),
       engage_rate: uv > 0 ? Number(((engagedUv / uv) * 100).toFixed(1)) : 0,
       actions: Number(summaryRow?.actions || 0),
       bots_filtered: Number(botRow?.cnt || 0),
@@ -1120,6 +1168,7 @@ export async function handleStatsPage(request, env, url) {
   .bar-fill.green { background: var(--up); }
 
   .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .panel h3 { margin: 14px 0 0; font-size: 12.5px; color: var(--ink-2); }
   .chip { border: 1px solid var(--rule); background: var(--subtle); padding: 3px 8px; font-size: 11.5px; color: var(--ink-2); }
   .chip strong { color: var(--ink); }
 
@@ -1227,7 +1276,7 @@ export async function handleStatsPage(request, env, url) {
     <div class="kpi">
       <div class="kpi-label">累计独立访客</div>
       <div class="kpi-val mono" id="kAll">-</div>
-      <div class="kpi-sub" id="kAllSub">跨天回访老客 - · 邮件订阅 -</div>
+      <div class="kpi-sub" id="kAllSub">跨天回访老客 - · 有效邮箱登记 -</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">累计浏览量 (PV)</div>
@@ -1314,11 +1363,30 @@ export async function handleStatsPage(request, env, url) {
 
   <div class="panel">
     <div class="panel-hd">
-      <span class="panel-title">功能使用与再次打开</span>
-      <span class="panel-sub">按操作独立去重 · 提示不等于安装，下载不等于订阅</span>
+      <span class="panel-title">读者追更与再次打开</span>
+      <span class="panel-sub">各项独立去重，人数可能重叠</span>
     </div>
+    <h3>邮箱登记</h3>
+    <div class="chip-grid" id="subscriptionSteps"></div>
+    <p class="note">按浏览器收到的登记结果统计。提交未确认含网络异常。旧版提交未区分新增和更新。登记可进入候补名单，不能据此判断是否已发信或送达。</p>
+    <h3>关注与跟进</h3>
+    <div class="chip-grid" id="followupSteps"></div>
+    <p class="note">跟进曝光不计作互动。日历与每日对读 RSS 到站只统计带相应来源标记的页面，同日访问也会计入。</p>
+    <h3>提醒与安装</h3>
     <div class="chip-grid" id="adoption"></div>
-    <p class="note">金融工具含计算器、标的对比和热力图。安装完成依赖浏览器上报，日历入口只统计携带 calendar_reminder 的访问。</p>
+    <p class="note">日历下载后还需导入。安装完成依赖浏览器上报。新事件从对应网页上线开始记录，旧快照缺少的字段显示为 —。</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hd">
+      <span class="panel-title">自带标题分组实验</span>
+      <span class="panel-sub">仅统计中英文分组页与相关操作 · 不记录输入内容</span>
+    </div>
+    <div class="chip-grid" id="playSteps"></div>
+    <div class="chip-grid" id="playErrors"></div>
+    <p class="note">样例运行仅使用内置标题，自填成功至少包含一条非样例标题。各项独立去重，同一人可尝试多种操作。复制命令不能证明已安装，点击反馈链接也不能证明已提交。</p>
+    <h3>其他功能统计</h3>
+    <div class="chip-grid" id="otherTools"></div>
   </div>
 
   <div class="panel">
@@ -1423,7 +1491,7 @@ export async function handleStatsPage(request, env, url) {
     asset_compare_modal: "多标的对比",
     watch_updates: "查看关注更新",
     tool_use: "工具与设置",
-    subscribe_open: "打开邮件订阅",
+    subscribe_open: "追更入口与邮箱登记",
   };
   const COUNTRY_MAP = {
     CN: "中国内地", HK: "中国香港", TW: "中国台湾", MO: "中国澳门",
@@ -1552,7 +1620,9 @@ export async function handleStatsPage(request, env, url) {
       github_compare: "标的对比", github_tools: "金融工具", github_en_hub: "英文入口",
       github_tour_code: "导览顶部项目链接", github_tour_engine: "导览 · 分组源码",
       github_lab_tests: "去重测试", github_play_engine: "分组工具 · Python 源码",
-      github_play_code: "分组工具 · 网页源码", github_tour_nav: "导览导航", github_lab_nav: "实验导航"
+      github_play_code: "分组工具 · 网页源码", github_tour_nav: "导览导航", github_lab_nav: "实验导航",
+      github_play_package: "分组工具 · Python 文档", github_play_feedback: "分组工具 · 反馈链接",
+      github_story_feedback: "专题 · 反馈归组问题"
     };
     function table(id, rows, keys) {
       document.getElementById(id).innerHTML = rows.map(row =>
@@ -1571,11 +1641,39 @@ export async function handleStatsPage(request, env, url) {
       row => placements[row.target] || row.target, row => row.uv, row => row.uv + " 人 · " + row.cnt + " 次");
     renderBars(document.getElementById("shareSources"), d.share_sources,
       row => shares[row.source] || row.source, row => row.uv, row => row.uv + " 人 · " + row.pv + " PV", true);
-    document.getElementById("adoption").innerHTML = [
-      ["金融工具", s.tool_uv], ["去重实验", s.lab_uv], ["选用自建方案", s.builder_uv],
+    function chips(id, items) {
+      document.getElementById(id).innerHTML = items.map(([label, n]) =>
+        '<span class="chip">' + esc(label) + ' <strong>' + (Number.isFinite(n) ? n : '—') + '</strong> 人</span>').join("");
+    }
+    chips("subscriptionSteps", [
+      ["点击追更入口", s.subscribe_jump_uv], ["新增登记", s.subscribe_new_uv],
+      ["更新登记", s.subscribe_updated_uv], ["重新登记", s.subscribe_resub_uv],
+      ["提交未确认", s.subscribe_failed_uv], ["旧版成功提交", s.subscribe_legacy_uv]
+    ]);
+    chips("followupSteps", [
+      ["打开个性化卡片", s.personal_open_uv], ["看到跟进", s.followup_view_uv],
+      ["打开跟进", s.followup_open_uv], ["点击跟进来源", s.followup_source_uv],
+      ["每日对读 RSS 入口", s.daily_rss_uv], ["每日对读 RSS 到站", s.rss_arrival_uv],
+      ["复制播客 RSS", s.podcast_rss_uv], ["打开 Apple Podcasts", s.apple_podcast_uv]
+    ]);
+    chips("adoption", [
       ["下载日历", s.calendar_uv], ["从日历打开", s.reminder_uv],
       ["查看安装提示", s.install_prompt_uv], ["安装完成", s.installed_uv]
-    ].map(([label, count]) => '<span class="chip">' + esc(label) + ' <strong>' + Number(count) + '</strong> 人</span>').join("");
+    ]);
+    chips("playSteps", [
+      ["分组页到达", s.play_uv], ["样例运行", s.play_example_uv],
+      ["开始自填", s.play_input_uv], ["自填成功", s.play_custom_uv],
+      ["导出结果", s.play_export_uv], ["保存标题", s.play_text_uv],
+      ["复制命令", s.play_command_uv], ["下载 ZIP", s.play_zip_uv],
+      ["打开 Python 文档", s.play_docs_uv], ["点击反馈链接", s.play_feedback_uv]
+    ]);
+    chips("playErrors", [
+      ["条数不符", s.play_invalid_count_uv], ["单条过长", s.play_invalid_length_uv],
+      ["输入总量过大", s.play_invalid_size_uv]
+    ]);
+    chips("otherTools", [
+      ["全部去重操作与导览", s.lab_uv], ["金融工具", s.tool_uv], ["选用自建方案", s.builder_uv]
+    ]);
   }
 
   const report = document.getElementById("report");
@@ -1776,7 +1874,7 @@ export async function handleStatsPage(request, env, url) {
 
       document.getElementById("kAll").textContent = d.summary.all_time_uv;
       document.getElementById("kAllSub").textContent =
-        "跨天回访老客 " + d.summary.loyal_uv + " · 邮件订阅 " + d.realtime.active_subscribers;
+        "跨天回访老客 " + d.summary.loyal_uv + " · 有效邮箱登记 " + d.realtime.active_subscribers;
       const hasTotalPv = !d.partial && count(d.summary.all_time_pv);
       document.getElementById("kAllPv").textContent = hasTotalPv ? fmt(d.summary.all_time_pv) : "—";
       document.getElementById("kAllPvSub").textContent = hasTotalPv
@@ -1835,8 +1933,9 @@ export async function handleStatsPage(request, env, url) {
         tbody.innerHTML = '<tr><td colspan="6" class="empty">当前统计范围内暂未记录到访客</td></tr>';
       } else {
         tbody.innerHTML = d.recent_feed.map((f) => {
-          const evLabel = EVENT_LABELS[f.event] || f.event;
-          const evCls = f.event === "pv" ? "pv" : f.event === "engage" || f.event.startsWith("star_") ? "" : "act";
+          const followupSeen = f.event === "watch_updates" && f.target === "followup_view";
+          const evLabel = followupSeen ? "看到跟进" : EVENT_LABELS[f.event] || f.event;
+          const evCls = f.event === "pv" ? "pv" : followupSeen || f.event === "engage" || f.event.startsWith("star_") ? "" : "act";
           const targetTxt = f.target ? ' · <strong>' + esc(f.target) + '</strong>' : (f.path && f.path !== "/" ? ' · <span>' + esc(f.path) + '</span>' : "");
           const geoTxt = (COUNTRY_MAP[f.country] || f.country || "未知") + (f.city ? " · " + f.city : "");
           const retBadge = d.partial ? "" : f.returning ? '<span class="badge-ret">回访</span>' : '<span class="badge-new">新客</span>';

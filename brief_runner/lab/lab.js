@@ -28,6 +28,8 @@
       else link.removeAttribute("aria-current");
     }
     command.textContent = "python3 signal-brief-dedup.zip --example " + current.id;
+    // Preserve the active case for older hash-based links as well as permalinks.
+    document.getElementById("playCase").search = "?sample=" + current.id;
     language.hash = current.id;
     status.textContent = "";
   }

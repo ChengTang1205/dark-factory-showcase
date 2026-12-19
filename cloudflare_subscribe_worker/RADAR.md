@@ -38,6 +38,30 @@ list or production database identifier to a public fork.
   outside the meter. A confirmed account read-limit error is shown separately.
   Buffered reports use their own SQLite budget. See [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
 
+### Reader and developer metrics
+
+These are independent visitor counts, not ordered funnels. Each metric
+deduplicates within the selected period. A single visitor may appear in
+several metrics. They share the normal detail refresh and database scan.
+
+- `subscribe_open` targets are limited to `jump`, `subscribed`, `updated`,
+  `resubscribed`, `failed`, and legacy `submit`. Do not send addresses,
+  message text or subscriber IDs via analytics. Counts reflect the response
+  observed by the browser. A failed request can have an ambiguous result.
+  Legacy submits are never credited as new signups. Active registrations
+  can include the waitlist and do not prove mail delivery.
+- `followup_view` is exposure only. Count opens and source clicks separately.
+  RSS arrivals use `daily_comparison_rss` and calendar arrivals use
+  `calendar_reminder`. An arrival can occur on the original visit day.
+- `play_uv` counts page views deduplicated across both versions of the
+  headline tool. The older `lab_uv` includes interactions with other demos
+  and the tour. Input checks and successes use fixed action labels only.
+  The feedback metric measures clicks on the issue form link.
+- Snapshot v4 refreshes derived counts without changing event storage,
+  historical submissions or pending replay. A protected old snapshot
+  displays missing fields as unavailable. New actions cannot be inferred
+  before the matching site update.
+
 ### Outage and recovery
 
 No D1 schema or binding changes are required for these optimizations.

@@ -37,6 +37,26 @@ class ArchivedHeadlines(unittest.TestCase):
         issuers = [self.members[day][key] for key in self.ids(day, 3)]
         self.assertEqual(len(set(issuers)), 14)
 
+    def test_financial_headlines(self):
+        pairs = json.loads(FIXTURE.with_name("financial_headlines.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(pairs), 8)
+        for case in pairs:
+            with self.subTest(case=case["name"]):
+                for titles in (case["titles"], case["titles"][::-1]):
+                    items = [NewsItem(str(i), title, title) for i, title in enumerate(titles)]
+                    clusters = NewsDeduplicator().cluster(items)
+                    self.assertCountEqual([i for c in clusters for i in c.member_ids], ["0", "1"])
+                    self.assertEqual(len(clusters), case["expected_groups"])
+
+    def test_financial_period_spelling(self):
+        for first, second, expected in [
+            ("远海科技（1234）2026年第一季度净利润增长20%", "远海科技2026年第1季度净利润增长20%", 1),
+            ("远海科技2026年前三季度营业收入增长20%", "远海科技2026年第三季度营业收入增长20%", 2),
+        ]:
+            with self.subTest(first=first):
+                items = [NewsItem(str(i), title, title) for i, title in enumerate((first, second))]
+                self.assertEqual(len(set(memberships(items).values())), expected)
+
     def test_same_price_crossing_on_different_feeds(self):
         day = "2026-12-09"
         quotes = [self.members[day][key] for key in self.ids(day, 8)]

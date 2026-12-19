@@ -30,7 +30,7 @@
 <body>
 <header>
   <a class="brand" href="$home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>$brand</a>
-  <nav><a href="${root}${prefix}open-source/">$about</a><a href="${root}${alternate}lab/play/">$language</a></nav>
+  <nav><a href="${root}${prefix}open-source/">$about</a><a id="language" href="${root}${alternate}lab/play/">$language</a></nav>
 </header>
 <main>
   <div class="eyebrow"><a href="${root}${prefix}lab/dedup/">$lab</a></div>
@@ -54,7 +54,7 @@
       <h2>$local</h2>
       <p>$python</p>
       <button id="txt" class="primary" disabled>$save ↓</button>
-      <code class="command" id="commands" translate="no">python -m pip install $github/releases/download/dedup-v0.1.0/signal_brief_dedup-0.1.0-py3-none-any.whl
+      <code class="command" id="commands" translate="no">python -m pip install $github/releases/download/dedup-v0.1.1/signal_brief_dedup-0.1.1-py3-none-any.whl
 signal-brief-dedup headlines.txt</code>
       <div class="copy"><button id="copy-commands" hidden>$copy</button><span id="copy-status" role="status"></span></div>
       <a href="$github/blob/main/docs/dedup-python.md" data-github-target="github_play_package" target="_blank" rel="noopener">$package ↗</a>
@@ -72,17 +72,28 @@ signal-brief-dedup headlines.txt</code>
   </div>
   <section id="results" hidden>
     <h2 id="summary" tabindex="-1"></h2>
-    <div class="actions"><button class="primary" id="json">$export ↓</button><a href="#python">$compare ↑</a><a href="#titles">$edit ↑</a></div>
+    <div class="actions">
+      <button class="primary" id="replace-sample" hidden>$own</button>
+      <button class="primary" id="json">$export ↓</button>
+      <a href="#python">$compare ↑</a><a href="#titles">$edit ↑</a>
+    </div>
+    <div class="feedback-link">
+      <a href="$github/issues/new?template=dedup.yml" data-github-target="github_play_feedback" target="_blank" rel="noopener noreferrer">$feedback ↗</a>
+      <details>
+        <summary>$report_help</summary>
+        <p>$report_note</p>
+        <code class="command" id="group-lines" translate="no"></code>
+      </details>
+    </div>
     <div id="star">$star_note <a href="$github" data-star-context="play_star" data-github-target="github_play_star" target="_blank" rel="noopener">☆ $star ↗</a></div>
     <div id="groups"></div>
-    <p class="feedback-link"><a href="$github/issues/new?template=dedup.yml" data-github-target="github_play_feedback" target="_blank" rel="noopener noreferrer">$feedback ↗</a></p>
   </section>
   <section class="method">
     <h2>$how</h2>
     <p>$example</p><p>$method</p><p>$limits</p>
     <a href="${root}${prefix}lab/quiz/">$quiz →</a>
     <a href="${root}${prefix}guides/dedup/">$guide →</a>
-    <a href="${root}${prefix}lab/dedup/">$view →</a>
+    <a id="replay" href="${root}${prefix}lab/dedup/">$view →</a>
   </section>
 </main>
 <footer><a href="$home">$brand</a><a href="${root}${prefix}open-source/">$about →</a></footer>

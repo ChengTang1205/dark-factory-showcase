@@ -20,7 +20,9 @@ button:disabled { opacity: 0.6; cursor: default; }
 aside .download { margin-bottom: 10px; }
 .sources { justify-content: space-between; margin-top: 14px; }
 #results a[href="#python"] { font-weight: 650; }
-.feedback-link { margin: 8px 0 20px; font-size: 14px; }
+.feedback-link { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 20px; font-size: 14px; }
+.feedback-link details { margin: 0; min-width: 0; padding: 0; border-bottom: 0; }
+.feedback-link summary { cursor: pointer; }
 #summary, #titles { scroll-margin-top: 16px; }
 #star { margin: 16px 0; padding: 12px 16px; border-left: 3px solid var(--blue); background: var(--tint); }
 #star a { font-weight: 650; }

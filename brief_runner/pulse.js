@@ -35,9 +35,11 @@
     watch_updates: "engage",
     share_preview: "engage",
   };
+  const subscriptionTargets = new Set(["jump", "submit", "subscribed", "updated", "resubscribed", "failed"]);
   function send(event, target = "") {
     try {
       if (localStorage.getItem("sb_owner_mute") === "1") return;
+      if (event === "subscribe_open" && !subscriptionTargets.has(target)) return;
       const body = JSON.stringify({
         e: legacy[event] || event, event, t: event === "search_ticker" ? "" : String(target).slice(0, 80),
         p: location.pathname,
@@ -131,7 +133,7 @@
       else if (link.closest("footer")) target = "github_footer";
       send("outbound", target);
     } else if (link.closest("article, #feedBody, #heroBlock, #readerSheet, #assetNews")) {
-      send("article_click", host);
+      send("article_click", link.hasAttribute?.("data-added-source") ? "followup_source:" + host : host);
     }
   }, { passive: true, capture: true });
 })();

@@ -4,6 +4,9 @@ import { eventFields, eventStatements, getCstParts, queryLive, queryStats, quota
 const DAY = 86400000;
 const REPLAY = "CREATE TABLE IF NOT EXISTS radar_replay (stream TEXT PRIMARY KEY, last_id INTEGER NOT NULL)";
 const STREAM = "analytics-v1";
+// Rebuild only derived reports after adding reader / lab metrics. A prior
+// snapshot can still be shown as stale during read protection.
+const REPORT_VERSION = 4;
 
 const LIMIT = 5000000;
 const REPORT_CAP = 3500000;
@@ -248,10 +251,10 @@ export class RadarBuffer {
     }
     const now = Date.now(), { day, full } = getCstParts(now);
     const since = this.since || 0;
-    if (cached && cached.version !== 3 && !cached.since && cached.data?.summary) {
+    if (cached && cached.version !== REPORT_VERSION && !cached.since && cached.data?.summary) {
       this.saveComplete(cached.created, cached.data);
     }
-    const reusable = cached?.version === 3 && cached.data.today_cst === day &&
+    const reusable = cached?.version === REPORT_VERSION && cached.data.today_cst === day &&
       cached.since === since && epoch(cached.checked) === epoch(now);
     const quota = this.quota();
     const base = interval(range, quota.level, since);
@@ -364,7 +367,7 @@ export class RadarBuffer {
     if ((this.since || 0) !== since) return this.report(range);
     const usage = this.quota();
     if (data.stale || !data.ok) return this.present(data, usage, delay, now);
-    const snapshot = { version: 3, since, created, checked: now, lastId, nextDetail, delay, data };
+    const snapshot = { version: REPORT_VERSION, since, created, checked: now, lastId, nextDetail, delay, data };
     this.hot.set(key, snapshot);
     // Never replace the last successful report with a protective placeholder.
     if (new TextEncoder().encode(JSON.stringify(snapshot)).length < 120000) {

@@ -503,10 +503,43 @@ def _extract_doc_terms(
 
 # Structured bulletins often use identical wording for different issuers or assets.
 # Only assign a subject when the headline follows a recognizable single-subject form.
-_MONTHLY_REVENUE = re.compile(
-    r"^([A-Za-z0-9\u4e00-\u9fff]{2,12}?)(?:[（(]\d{4,6}[)）])?\s*"
-    r"(1[0-2]|0?[1-9])\s*月(?:合并)?营收"
+_FINANCIAL_HEADLINE = re.compile(
+    r"^([a-z0-9\u4e00-\u9fff]{2,20}?)(?:\(\d{4,6}\))?:?(?:预计|公布|发布|披露)?"
+    r"((?:(?:20\d{2}年度?|第?[一二三四1-4]季[度报]|q[1-4]|前三季度|上半年|半年报|全年|年报|(?:1[0-2]|0?[1-9])月):?){1,3})"
+    r"(?:预计|实现|合并|归母|归属母公司)?(?:净利润|营业收入|营收|营业利润|净利|业绩预告|业绩快报)"
 )
+_QUARTER = re.compile(r"(?:第?([一二三四1-4])季[度报]|q([1-4]))")
+
+
+def _financial_subject(title: str) -> dict[str, str]:
+    # Match only the reporting period ahead of the metric, never a comparison
+    # date in the body. A missing year must not conflict with an explicit year.
+    text = "".join(unicodedata.normalize("NFKC", title[:100]).lower().split())
+    match = _FINANCIAL_HEADLINE.match(text)
+    if not match:
+        return {}
+    issuer, period = match.groups()
+    result = {"issuer": issuer}
+    year = re.search(r"(20\d{2})年", period)
+    if year:
+        result["fiscal_year"] = year[1]
+    month = re.search(r"(\d{1,2})月", period)
+    quarter = _QUARTER.search(period)
+    if month:
+        span = f"m{int(month[1])}"
+    elif "前三季度" in period:
+        span = "9m"
+    elif "半年" in period:
+        span = "h1"
+    elif quarter:
+        digit = quarter[1] or quarter[2]
+        span = "q" + str("一二三四".index(digit) + 1 if digit in "一二三四" else digit)
+    else:
+        span = "fy"
+    result["report_period"] = span
+    return result
+
+
 _STOCK_QUOTE = re.compile(r"^([A-Za-z][A-Za-z0-9.-]*)(?:[（(]([A-Z][A-Z0-9.-]*)[)）])?\s*股票盘中")
 _MARKET_QUOTE = re.compile(
     r"^(?:现货)?(黄金|白银|比特币|以太坊|以太币|[A-Z]{2,8})\s*(?:突破|跌破|站上|跌至|升至)\s*\d"
@@ -562,9 +595,9 @@ def _product_constraints(title: str) -> dict[str, str]:
 
 def _headline_subject(title: str) -> dict[str, str]:
     title = title.strip()
-    revenue = _MONTHLY_REVENUE.match(title)
-    if revenue:
-        return {"monthly_revenue": f"{revenue[1].lower()}:{int(revenue[2])}"}
+    financial = _financial_subject(title)
+    if financial:
+        return financial
     stock = _STOCK_QUOTE.match(title)
     if stock:
         return {"quote": "stock:" + (stock[2] or stock[1]).upper()}

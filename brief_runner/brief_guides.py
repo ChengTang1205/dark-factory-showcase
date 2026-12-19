@@ -63,7 +63,7 @@ def _dedup(root: str, en: bool) -> str:
     tests = REPO + "/blob/main/tests/test_news_dedup_engine.py"
     commands = """<pre><code>python3 signal-brief-dedup.zip --example revenue
 python3 signal-brief-dedup.zip --example merger</code></pre>"""
-    package = f"""<pre><code>python -m pip install {REPO}/releases/download/dedup-v0.1.0/signal_brief_dedup-0.1.0-py3-none-any.whl
+    package = f"""<pre><code>python -m pip install {REPO}/releases/download/dedup-v0.1.1/signal_brief_dedup-0.1.1-py3-none-any.whl
 signal-brief-dedup headlines.txt</code></pre>"""
     check = """<pre><code>from signal_brief_dedup import group_headlines
 
@@ -71,8 +71,8 @@ titles = ["Google launches Pixel 10",
           "Google unveils Pixel 10",
           "Google unveils Pixel 11"]
 assert group_headlines(titles) == [titles[:2], titles[2:]]</code></pre>"""
-    verify = REPO + "/blob/dedup-v0.1.0/examples/verify_groups.py"
-    api = REPO + "/blob/dedup-v0.1.0/docs/dedup-python.md"
+    verify = REPO + "/blob/dedup-v0.1.1/examples/verify_groups.py"
+    api = REPO + "/blob/dedup-v0.1.1/docs/dedup-python.md"
     custom = "<pre><code>python3 signal-brief-dedup.zip --file headlines.txt</code></pre>"
     if en:
         return f"""

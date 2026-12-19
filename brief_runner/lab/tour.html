@@ -130,7 +130,7 @@ footer{border-top:2px solid var(--ink);padding:20px 0 32px;margin-top:42px}
       $examples
     </div>
     <div class="actions">
-      <a href="../lab/play/">Try your own headlines →</a>
+      <a id="playCase" href="../lab/play/?sample=revenue">Try this sample or paste your own headlines →</a>
       <a id="caseLink" href="../lab/dedup/revenue/">Inspect this case</a>
       <a href="../open-source/">Build your own brief</a>
     </div>
@@ -179,6 +179,7 @@ footer{border-top:2px solid var(--ink);padding:20px 0 32px;margin-top:42px}
     document.getElementById('count').textContent = selected === 'revenue' ? '14' : '7';
     document.getElementById('runCase').textContent = 'python3 signal-brief-dedup.zip --example ' + selected;
     document.getElementById('caseLink').href = '../lab/dedup/' + selected + '/';
+    document.getElementById('playCase').search = '?sample=' + selected;
     cases.forEach(b => b.setAttribute('aria-pressed', b.dataset.case === selected));
     modes.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
     all('[data-example]').forEach(panel => panel.hidden = panel.dataset.example !== selected);

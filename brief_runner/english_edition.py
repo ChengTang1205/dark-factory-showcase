@@ -17,8 +17,10 @@ from pathlib import Path
 from zipfile import ZipFile
 
 if __package__:
+    from .translation_guard import facts_preserved, reviewed_english
     from .en_labels import english_source, ENTITIES, SOURCES
 else:
+    from translation_guard import facts_preserved, reviewed_english
     from en_labels import english_source, ENTITIES, SOURCES
 
 
@@ -211,6 +213,10 @@ def _usable(text: str) -> bool:
     return bool(text and re.search(r"[a-zA-Z]", text) and not _CHINESE.search(text))
 
 
+def _usable_translation(original: str, value: str) -> bool:
+    return _usable(value) and facts_preserved(original, value)
+
+
 def _translate_cached(texts: list[str], cache_file: Path, translate) -> tuple[dict, int]:
     # Refresh only affected cached stories when editorial vocabulary changes.
     def cache_key(text):
@@ -226,17 +232,19 @@ def _translate_cached(texts: list[str], cache_file: Path, translate) -> tuple[di
     except (OSError, ValueError):
         cache = {}
     output = {text: cache[key] for text, key in keys.items()
-              if isinstance(cache.get(key), str) and _usable(cache[key])}
+              if isinstance(cache.get(key), str) and _usable_translation(text, cache[key])}
     hits = len(output)
     missing = [text for text in keys if text not in output]
     if missing:
+        for t in missing:
+            cache.pop(keys[t], None)
         try:
             values = translate(missing)
         except Exception as exc:
             print(f"[english] Local translation unavailable ({type(exc).__name__}). Keeping originals and cache.")
             return output, hits
         for text, value in zip(missing, values):
-            if _usable(value):
+            if _usable_translation(text, value):
                 output[text] = value
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
@@ -338,10 +346,12 @@ def _translate_cached_gemini(
     except (OSError, ValueError):
         cache = {}
 
-    output = {t: cache[k] for t, k in keys.items() if isinstance(cache.get(k), str) and _usable(cache[k])}
+    output = {t: cache[k] for t, k in keys.items() if isinstance(cache.get(k), str) and _usable_translation(t, cache[k])}
     hits = len(output)
     missing = [t for t in unique_texts if t not in output]
     if missing:
+        for t in missing:
+            cache.pop(keys[t], None)
         batches = [
             [(str(i), txt) for i, txt in enumerate(missing[start : start + 20])]
             for start in range(0, len(missing), 20)
@@ -355,7 +365,7 @@ def _translate_cached_gemini(
                 res = fut.result()
                 for iid, orig_txt in batch:
                     en = res.get(iid, "")
-                    if _usable(en):
+                    if _usable_translation(orig_txt, en):
                         output[orig_txt] = en
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
@@ -392,9 +402,11 @@ def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
             report["source_en"] = english_source(report.get("source", ""), report.get("url", ""))
             for field in ("title", "snippet"):
                 value = report.get(field, "")
-                if field == "title" and value in _REVIEWED:
-                    report["title_en"] = _REVIEWED[value]
+                approved = (_REVIEWED.get(value) or reviewed_english(value or "")) if field == "title" else None
+                if approved:
+                    report["title_en"] = approved
                 elif _CHINESE.search(value or ""):
+                    report.pop(field + "_en", None)
                     schedule(report, field + "_en", value, priority=(is_top and r_idx == 0))
         for field in ("impact", "angles"):
             schedule(ev, field + "_en", ev.get(field + "_zh"), priority=(idx < 30))

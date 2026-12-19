@@ -12,13 +12,15 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 if __package__:
     from .brief_og import _FastCanvas
+    from .translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, reviewed_english
     from .en_labels import english_source
 else:
     from brief_og import _FastCanvas
+    from translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, reviewed_english
     from en_labels import english_source
 
 
@@ -276,6 +278,18 @@ def _page(base: str, path: str, en: bool, title: str, desc: str, content: str,
 {_SHARE if day else ''}</body></html>"""
 
 
+def _with_feedback(page: str, base: str, path: str, en: bool) -> str:
+    if 'data-github-target="github_story_feedback"' in page:
+        return page
+    canonical = base + ("/en/" if en else "/") + path
+    query = urlencode({"template": "dedup.yml", "version": canonical})
+    prompt = "Report a grouping mistake" if en else "反馈归组问题"
+    link = (f'<p class="note"><a data-github-target="github_story_feedback" '
+            f'href="https://github.com/ChengTang1205/signal-brief/issues/new?{esc(query)}" '
+            f'target="_blank" rel="noopener noreferrer">{prompt} ↗</a></p>')
+    return page.replace("</article>", link + "</article>", 1)
+
+
 def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
            title: str, en: bool, pair: list[dict]) -> str:
     suffix = "en" if en else "zh"
@@ -343,7 +357,8 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
     names = ", ".join(_name(r, en) for r in highlights)
     summary = angles or impact or lead or title
     desc = f"{count_label} · {names} · {summary}"[:200]
-    return _page(base, path, en, title, desc, content, day, tuple(r["url"] for r in reports))
+    return _page(base, path, en, title, desc, _with_feedback(content, base, path, en),
+                 day, tuple(r["url"] for r in reports))
 
 
 def _perspectives(pair: list[dict], en: bool):
@@ -470,6 +485,52 @@ def _story_path(day: str, event: dict, reports: list[dict], prior: dict) -> tupl
     return path, links
 
 
+def _repair_archives(root: Path, history: dict, base: str) -> None:
+    """Migrate the restored public copies. Never rewrite source URLs, dates or RSS IDs."""
+    for path, row in history.items():
+        day = path.split("/")[1]
+        for en in (False, True):
+            file = root / ("en" if en else "") / path / "index.html"
+            old = file.read_text(encoding="utf-8")
+            page = _with_feedback(old, base, path, en)
+            if en:
+                page = correct_edition_html(page, day)
+            if page != old:
+                file.write_text(page, encoding="utf-8")
+        row["en"] = correct_edition_html(row["en"], day)
+        # The full pair is available in the manifest even on a cold restore.
+        for report in row.get("daily", []):
+            guard_report(report)
+            if "title_zh" not in report:
+                report.setdefault("title_en", "")
+
+    for day in EDITION_ERRATA:
+        # The rolling JSON cache is independent of the permanent story archive.
+        archive = root / "data" / "archive" / (day + ".json")
+        if not archive.is_file() or archive.is_symlink():
+            continue
+        try:
+            data = json.loads(archive.read_bytes())
+        except (ValueError, OSError):
+            continue
+        changed = False
+        if not isinstance(data, dict) or not isinstance(data.get("events"), list):
+            continue
+        for event in data["events"]:
+            if not isinstance(event, dict):
+                continue
+            others = event.get("others")
+            for report in [event, *(others if isinstance(others, list) else [])]:
+                if not isinstance(report, dict) or not isinstance(report.get("title"), str):
+                    continue
+                corrected = reviewed_english(report["title"])
+                if corrected and report.get("title_en") != corrected:
+                    report["title_en"] = corrected
+                    changed = True
+        if changed:
+            archive.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
 def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
     """Write up to five bilingual groups, retain prior pages and link the live events."""
     base = _url(base_url.rstrip("/"))
@@ -480,8 +541,12 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
     manifest = app_dir / STORY_INDEX
     history = {path: row for path, row in read_story_index(app_dir).items()
                if all((app_dir / name).is_file() for name in story_assets(path))}
+    _repair_archives(app_dir, history, base)
     candidates = []
     for event in payload.get("events") or []:
+        for report in [event, *(event.get("others") or [])]:
+            if isinstance(report, dict):
+                guard_report(report)
         event.pop("event_path", None)
         event.pop("event_path_en", None)
         if not event.get("others") or not day:

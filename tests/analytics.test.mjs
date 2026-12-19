@@ -173,6 +173,11 @@ test("private dashboard renders escaped channel labels even when GitHub is unava
   assert.match(nodes.starPlacements.innerHTML, /去重案例.*25.00%/);
   assert.doesNotMatch(nodes.starPlacements.innerHTML, /Infinity|NaN/);
   assert.match(nodes.conversions.innerHTML, /暂无完整样本/);
+  assert.match(nodes.subscriptionSteps.innerHTML, /新增登记.*更新登记.*提交未确认.*旧版成功提交/);
+  assert.match(nodes.followupSteps.innerHTML, /看到跟进.*打开跟进.*每日对读 RSS 到站/);
+  assert.match(nodes.playSteps.innerHTML, /分组页到达.*自填成功.*导出结果.*点击反馈链接/);
+  assert.match(nodes.playErrors.innerHTML, /条数不符.*单条过长.*输入总量过大/);
+  assert.match(nodes.kAllSub.textContent, /有效邮箱登记/);
   assert.match(nodes.feedBody.innerHTML, /全球搜股/);
 });
 
@@ -200,6 +205,7 @@ test("pulse protects search terms and records only repository-bound placements",
   assert.equal(data[0].u, "story_share");
   assert.equal(data[0].r, "https://source.test");
   emit("search_ticker", "private");
+  emit("subscribe_open", "private@example.test");
   link("/ChengTang1205/signal-brief", "github_story");
   link("/ChengTang1205/signal-brief/generate", "github_story");
   link("/ChengTang1205/signal-brief", "github_template");
@@ -208,6 +214,11 @@ test("pulse protects search terms and records only repository-bound placements",
   assert.deepEqual(data.slice(2).map(e => e.t), ["github_story", "github_template", "github_source", "github_tests"]);
   assert.ok(data.slice(2).every(e => e.e === "article_click" && e.event === "outbound"));
   assert.doesNotMatch(JSON.stringify(data), /private/);
+  for (const outcome of ["jump", "subscribed", "updated", "resubscribed", "failed", "submit"]) {
+    emit("subscribe_open", outcome);
+    assert.equal(data.at(-1).event, "subscribe_open");
+    assert.equal(data.at(-1).t, outcome);
+  }
   assert.equal(run("/?utm_source=tools", origin).data[0].u, "");
   assert.equal(run("/?owner=1", origin).data.length, 0);
 });
@@ -455,6 +466,77 @@ test("dashboard pauses hidden tabs, serializes each range and clearly identifies
   assert.equal(timers.size, 0);
 });
 
+test("reader and lab adoption distinguishes arrivals, outcomes and exposures in one bounded scan", async t => {
+  const { db, env } = fixture(t);
+  const now = Date.parse("2026-12-19T07:45:00Z");
+  t.mock.method(Date, "now", () => now);
+  async function post(cid, event, target = "", p = "/", u = "", wd = false) {
+    const req = new Request(endpoint, { method: "POST",
+      headers: { Origin: origin, "User-Agent": "Mozilla/5.0" },
+      body: JSON.stringify({ cid, sid: cid, event, t: target, p, u, wd }) });
+    return (await handlePulse(req, env, {}, new Set([origin]))).status;
+  }
+  assert.equal(await post("r", "subscribe_open", "private@example.test"), 400);
+  await post("glance", "pv");
+  await post("glance", "watch_updates", "followup_view");
+  await post("glance", "watch_updates", "followup_view");
+  let d = await dashboard(env, "today");
+  assert.equal(d.summary.followup_view_uv, 1);
+  assert.equal(d.summary.actions, 0);
+  assert.equal(d.summary.engaged_uv, 0);
+  assert.equal(d.first_channels[0].action_uv, 0);
+  assert.deepEqual(d.features, []);
+  await post("old", "subscribe_open", "submit");
+  d = await dashboard(env, "today");
+  assert.equal(d.summary.subscribe_legacy_uv, 1);
+  assert.equal(d.summary.subscribe_new_uv, 0);
+  assert.equal(d.summary.subscribe_updated_uv, 0);
+  for (const t of ["jump", "jump", "subscribed", "updated", "resubscribed", "failed"]) {
+    assert.equal(await post("reader", "subscribe_open", t), 204);
+  }
+  await post("second", "subscribe_open", "jump");
+  await post("robot", "subscribe_open", "subscribed", "/", "", true);
+  await post("reader", "pv", "", "/lab/play/", "daily_comparison_rss");
+  await post("reader", "pv", "", "/en/lab/play/index.html", "calendar_reminder");
+  await post("second", "pv", "", "/en/lab/play");
+  await post("third", "pv", "", "/lab/playback/");
+  for (const target of ["personal_open", "followup_view", "followup_open", "followup_source"]) {
+    await post("reader", "watch_updates", target);
+  }
+  for (const t of ["run", "input", "custom", "text", "export", "zip", "copy_command",
+    "invalid_count", "invalid_size", "invalid_length"]) await post("reader", "tool_use", "dedup_play_" + t);
+  await post("second", "article_click", "followup_source:example.test");
+  await post("second", "engage", "dedup_play_run");
+  await post("second", "article_click", "github_play_package");
+  await post("reader", "outbound", "github_play_feedback");
+  for (const t of ["daily_rss", "podcast_rss", "apple_podcast"]) await post("reader", "tool_use", t);
+  const prepare = env.DB.prepare.bind(env.DB);
+  const queries = [];
+  env.DB.prepare = sql => { queries.push(sql); return prepare(sql); };
+  d = await dashboard(env, "today");
+  assert.equal(queries.filter(sql => sql.includes("WITH activity AS")).length, 1);
+  assert.equal(d.summary.subscribe_jump_uv, 2);
+  assert.equal(d.summary.play_uv, 2);
+  assert.equal(d.summary.play_example_uv, 2);
+  assert.equal(d.summary.followup_view_uv, 2);
+  assert.equal(d.summary.followup_source_uv, 2);
+  for (const key of ["subscribe_new", "subscribe_updated", "subscribe_resub", "subscribe_failed",
+    "subscribe_legacy", "personal_open", "followup_open", "play_input", "play_custom",
+    "play_export", "play_zip", "play_command", "play_docs", "play_text", "play_feedback", "play_invalid_count",
+    "play_invalid_size", "play_invalid_length", "daily_rss", "podcast_rss", "apple_podcast", "rss_arrival", "reminder"]) {
+    assert.equal(d.summary[key + "_uv"], 1, key);
+  }
+  assert.doesNotMatch(JSON.stringify(d), /private@example/);
+  assert.equal(d.realtime.active_subscribers, 0); // No email is submitted or created by a beacon.
+  db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<1501)
+    INSERT INTO site_events(ts, day_cst, hour_cst, visitor_hash, client_id, event_type, target)
+    SELECT ${now},'2026-12-19','15','other','reader','watch_updates','followup_view' FROM n`);
+  queries.length = 0;
+  const busy = await dashboard(env, "today");
+  assert.equal(queries.filter(sql => sql.includes("AS subscribe_new_uv")).length, 1);
+  assert.deepEqual({ ...busy.summary, ip_ua_uv: 0 }, { ...d.summary, ip_ua_uv: 0 });
+});
+
 test("small-window report matches full SQL and never truncates a busy day", async t => {
   const { db, env } = fixture(t);
   const now = Date.now();
@@ -539,6 +621,32 @@ function radarFixture(t) {
   }
   return { db, env, storage, state, post, restart, sqlite };
 }
+
+test("new adoption metrics survive offline buffering, object eviction and replay", async t => {
+  const { env, state, restart } = radarFixture(t);
+  for (const [event, t] of [["pv",""], ["subscribe_open","subscribed"], ["watch_updates","followup_view"],
+    ["watch_updates","followup_open"], ["tool_use","dedup_play_custom"]]) {
+    const req = new Request(endpoint, { method: "POST",
+      headers: { Origin: origin, "User-Agent": "Mozilla/5.0" },
+      body: JSON.stringify({ cid: "reader", event, t, p: "/lab/play/" }) });
+    assert.equal((await handlePulse(req, env, {}, new Set([origin]))).status, 204);
+  }
+  restart();
+  const partial = await dashboard(env, "today");
+  assert.equal(partial.partial, true);
+  assert.equal(partial.realtime.active_subscribers, null);
+  state.blocked = false;
+  await state.object.alarm(); // Commit the batch.
+  await state.object.alarm(); // Confirm the queue is empty before resuming D1.
+  const full = await dashboard(env, "today");
+  assert.ok(!full.partial);
+  for (const report of [partial, full]) {
+    assert.equal(report.summary.actions, 3);
+    for (const key of ["play_uv", "play_custom_uv", "subscribe_new_uv", "followup_view_uv", "followup_open_uv"]) {
+      assert.equal(report.summary[key], 1, key);
+    }
+  }
+});
 
 test("quota outage buffers privately and replays across restarts, batches and lost acknowledgments", async t => {
   const { db, env, storage, state, post, restart, sqlite } = radarFixture(t);
@@ -732,6 +840,8 @@ test("dashboard separates complete and partial reports, scopes aggregate storage
   assert.equal(stale.quota.className, "quota normal");
   assert.equal(stale.kAllPv.textContent, "—");
   assert.deepEqual(JSON.parse(store.get(key)), newer);
+  const oldSnapshot = await view({ ...base, stale: true, summary: { ...base.summary, play_uv: undefined } });
+  assert.match(oldSnapshot.playSteps.innerHTML, /分组页到达 <strong>—<\/strong>/);
 });
 
 test("lifetime counts survive event pruning, quota failure, restarts and replay across days", async t => {
@@ -912,6 +1022,36 @@ function observeReports(t) {
   f.queries = statements;
   return f;
 }
+
+test("previous dashboard snapshots refresh once or remain available during read protection", async t => {
+  const { hit, storage, report, restart, tick, state, queries } = observeReports(t);
+  hit("a", "pv");
+  hit("a", "subscribe_open", Date.now(), 0, "submit");
+  const d = await report();
+  const old = await storage.get("snapshot:today");
+  old.version = 3;
+  delete old.data.summary.subscribe_legacy_uv;
+  await storage.put("snapshot:today", old);
+  restart();
+  tick(1);
+  const fresh = await report();
+  assert.equal(fresh.summary.subscribe_legacy_uv, 1);
+  assert.equal(fresh.summary.subscribe_new_uv, 0);
+  assert.equal(fresh.summary.pv, d.summary.pv);
+  assert.equal((await storage.get("snapshot:today")).version, 4);
+  restart();
+  tick(1);
+  await report();
+  assert.equal(queries.length, 0);
+  state.object.record(4800000);
+  await storage.put("snapshot:today", old);
+  restart();
+  const stale = await report();
+  assert.equal(stale.stale, true);
+  assert.equal(stale.summary.subscribe_legacy_uv, undefined);
+  assert.equal(stale.summary.pv, d.summary.pv);
+  assert.equal(queries.length, 0);
+});
 
 test("minutes update only live data and appended IDs, attribution waits ten minutes", async t => {
   const { hit, tick, report, queries, restart } = observeReports(t);
