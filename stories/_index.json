@@ -15,17 +15,6 @@
       "fac4abea06e12d06f2c62063"
     ]
   },
-  "stories/2026-12-20/ev_art_eb0d7f9ed447/": {
-    "zh": "Anthropic限制AI研究是为了安全，还是为了打压竞争对手？",
-    "en": "Is Anthropic restricting AI research for safety — or to ‘kneecap’ its competitors?",
-    "count": 4,
-    "links": [
-      "6a41145e8c42cf900dcb2e6a",
-      "a88467b4f0b3d695d9467737",
-      "b023b62c00928e7d765411e8",
-      "dee0a60b25195ed253e2c212"
-    ]
-  },
   "stories/2026-12-20/ev_art_b5ca8a08a18b/": {
     "zh": "法国议会通过2027年国家预算案，未纳入此前提出的三项加密相关税收措施",
     "en": "French Parliament passes 2027 budget without stablecoin swap tax",
@@ -42,6 +31,15 @@
     "links": [
       "0692d212e2e3ad27908096ea",
       "0d1e4d93ff55beb96b9ff6ac"
+    ]
+  },
+  "stories/2026-12-20/ev_art_eb0d7f9ed447/": {
+    "zh": "Anthropic限制AI研究是为了安全，还是为了打压竞争对手？",
+    "en": "Is Anthropic restricting AI research for safety — or to ‘kneecap’ its competitors?",
+    "count": 2,
+    "links": [
+      "b023b62c00928e7d765411e8",
+      "dee0a60b25195ed253e2c212"
     ]
   },
   "stories/2026-12-20/ev_art_2340a9a4fece/": {
