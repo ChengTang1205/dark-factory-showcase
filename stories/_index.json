@@ -15,15 +15,6 @@
       "fac4abea06e12d06f2c62063"
     ]
   },
-  "stories/2026-12-20/ev_art_b5ca8a08a18b/": {
-    "zh": "法国议会通过2027年国家预算案，未纳入此前提出的三项加密相关税收措施",
-    "en": "French Parliament passes 2027 budget without stablecoin swap tax",
-    "count": 2,
-    "links": [
-      "2e2d05e97eb4fe7bdb5d6883",
-      "e568cd5039d6d5fa2e015077"
-    ]
-  },
   "stories/2026-12-20/ev_art_698bf5f33191/": {
     "zh": "币安 12/21 上线 USDC 黄金、白银与美股永续合约",
     "en": "Binance adds USDC-settled perpetuals for chip stocks, gold and silver",
@@ -31,6 +22,16 @@
     "links": [
       "0692d212e2e3ad27908096ea",
       "0d1e4d93ff55beb96b9ff6ac"
+    ]
+  },
+  "stories/2026-12-20/ev_art_2340a9a4fece/": {
+    "zh": "参议院听证会后，卢特尼克离任商务部长预测市场赔率下降",
+    "en": "Prediction market odds of Lutnick leaving Commerce fall after Senate hearing",
+    "count": 3,
+    "links": [
+      "1b3e2029f4429b756d8e8aeb",
+      "3aaa7630a023d004d056622a",
+      "a54a419eb1e5cfee1d9b4ca8"
     ]
   },
   "stories/2026-12-20/ev_art_eb0d7f9ed447/": {
@@ -42,14 +43,13 @@
       "dee0a60b25195ed253e2c212"
     ]
   },
-  "stories/2026-12-20/ev_art_2340a9a4fece/": {
-    "zh": "参议院听证会后，卢特尼克离任商务部长预测市场赔率下降",
-    "en": "Prediction market odds of Lutnick leaving Commerce fall after Senate hearing",
-    "count": 3,
+  "stories/2026-12-20/ev_art_b5ca8a08a18b/": {
+    "zh": "法国议会通过2027年国家预算案，未纳入此前提出的三项加密相关税收措施",
+    "en": "French Parliament passes 2027 budget without stablecoin swap tax",
+    "count": 2,
     "links": [
-      "1b3e2029f4429b756d8e8aeb",
-      "3aaa7630a023d004d056622a",
-      "a54a419eb1e5cfee1d9b4ca8"
+      "2e2d05e97eb4fe7bdb5d6883",
+      "e568cd5039d6d5fa2e015077"
     ]
   },
   "stories/2026-12-20/ev_art_6ed9efef6aa7/": {
