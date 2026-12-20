@@ -2,9 +2,8 @@
   "stories/2026-12-21/ev_art_4487b7e82f99/": {
     "zh": "美参议院确认4名SEC及CFTC委员，两机构恢复两党格局",
     "en": "Senate confirms SEC and CFTC commissioners as crypto, prediction markets oversight looms",
-    "count": 4,
+    "count": 3,
     "links": [
-      "2d35b2006b4470d6a305dd3a",
       "477949b083e6b1633c64f481",
       "83c973fd4f1acdea1f46e458",
       "8bd07dc6fcb077690a9b0fd9"
@@ -26,9 +25,46 @@
       }
     ]
   },
+  "stories/2026-12-21/ev_art_e5f8a6e52e59/": {
+    "zh": "Grok Build 现支持在虚拟 Mac 上运行 Xcode",
+    "en": "Grok Build can now run Xcode on a virtual Mac",
+    "count": 2,
+    "links": [
+      "63f562cb8e90e9ed21d50d13",
+      "d3a298f9c4d4139fb8da8e37"
+    ]
+  },
+  "stories/2026-12-21/ev_art_887797cf49e3/": {
+    "zh": "因包含暴力与裸露画面，伊朗宣布禁售《GTA 6》",
+    "en": "Iran bans sale of GTA 6 over violence and nudity",
+    "count": 2,
+    "links": [
+      "31b240a2ce1f206d9ff99429",
+      "abe1efc0d9f714b4ca3b0471"
+    ]
+  },
+  "stories/2026-12-21/ev_art_4fc5804544b0/": {
+    "zh": "美国参议院否决特朗普对联邦贸易委员会委员的提名",
+    "en": "US Senate defeats Mufarrige to serve on Federal Trade Commission",
+    "count": 2,
+    "links": [
+      "2a4c1712d7915af8ad21bd7c",
+      "dbd209c5e27dfb006300ae86"
+    ]
+  },
+  "stories/2026-12-21/ev_art_57d7e0dab37a/": {
+    "zh": "马斯克：Grok Bot\"用你的数据训练\"实为定位并修复错误",
+    "en": "Musk: Grok Bot's \"training on your data\" actually aims to locate and fix bugs",
+    "count": 3,
+    "links": [
+      "2b97f48b9be4f368139f45f3",
+      "6ffc3da5bd8300abcef5633e",
+      "da6058aa669984b1a3d01116"
+    ]
+  },
   "stories/2026-12-21/ev_art_3ac56f6344b9/": {
     "zh": "独立游戏《酒鬼女神的酒诡》销量突破 300 万，开发者称没有发布付费 DLC 的计划",
-    "en": "Indie game \"Touhou Mystia's Izakaya\" surpasses 3 million in sales, developer says no paid DLC planned",
+    "en": "Drunken Goddess Reflux surpasses 3 million copies sold, developer says no paid DLC planned",
     "count": 4,
     "links": [
       "2dc92387a63d8cbacb8db0b9",
@@ -137,7 +173,7 @@
         "source_en": "TechFlow",
         "url": "https://www.techflowpost.com/newsletter/150524/bitcoin-core-developers-post-quantum-upgrade-secp256k1-migration-options",
         "title": "比特币内核开发者发文回应争议：后量子升级目标并非淘汰secp256k1，而是提供迁移选项",
-        "title_en": "Bitcoin nuclear developers sent a response to the dispute: the goal of a later quantum upgrade is not to phase out secp256k1, but to provide options for migration"
+        "title_en": "Bitcoin Core developers respond to criticism and explain that the post-quantum upgrade offers a migration option while retaining secp256k1"
       },
       {
         "source": "The Block",
