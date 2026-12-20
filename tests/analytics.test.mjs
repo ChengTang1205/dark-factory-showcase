@@ -287,7 +287,7 @@ test("Star placements are distinct from repository traffic, visits and active en
   assert.equal(d.session_channels.find(r => r.channel === "utm:github_readme").github_uv, 0);
   assert.equal(d.session_channels.find(r => r.channel === "utm:reddit_python").seen_click_uv, 0);
   assert.deepEqual(d.session_channels.find(r => r.channel === "utm:x_merger_02"), {
-    channel: "utm:x_merger_02", visits: 2, uv: 1, lab_uv: 1,
+    channel: "utm:x_merger_02", visits: 2, uv: 1, lab_uv: 1, play_uv: 0, play_example_uv: 0, play_custom_uv: 0,
     github_uv: 1, template_uv: 1, star_seen_uv: 1, seen_click_uv: 1,
   });
 });
@@ -1029,8 +1029,8 @@ test("previous dashboard snapshots refresh once or remain available during read 
   hit("a", "subscribe_open", Date.now(), 0, "submit");
   const d = await report();
   const old = await storage.get("snapshot:today");
-  old.version = 3;
-  delete old.data.summary.subscribe_legacy_uv;
+  old.version = 4;
+  delete old.data.summary.readme_demo_uv;
   await storage.put("snapshot:today", old);
   restart();
   tick(1);
@@ -1038,7 +1038,8 @@ test("previous dashboard snapshots refresh once or remain available during read 
   assert.equal(fresh.summary.subscribe_legacy_uv, 1);
   assert.equal(fresh.summary.subscribe_new_uv, 0);
   assert.equal(fresh.summary.pv, d.summary.pv);
-  assert.equal((await storage.get("snapshot:today")).version, 4);
+  assert.equal(fresh.summary.readme_demo_uv, 0);
+  assert.equal((await storage.get("snapshot:today")).version, 5);
   restart();
   tick(1);
   await report();
@@ -1048,7 +1049,7 @@ test("previous dashboard snapshots refresh once or remain available during read 
   restart();
   const stale = await report();
   assert.equal(stale.stale, true);
-  assert.equal(stale.summary.subscribe_legacy_uv, undefined);
+  assert.equal(stale.summary.readme_demo_uv, undefined);
   assert.equal(stale.summary.pv, d.summary.pv);
   assert.equal(queries.length, 0);
 });
@@ -1186,4 +1187,37 @@ test("today crosses the in-memory window without truncating or sampling events",
   assert.equal(busy.first_channels[0].pv, 1501);
   assert.ok(queries.some(q => q.includes("FIRST_VALUE")));
   assert.ok(!queries.some(q => q.includes("return_days")));
+});
+
+test("README demo arrivals, runs and custom use stay distinct in both report paths", async t => {
+  const { db, env } = fixture(t);
+  const now = Date.now();
+  const day = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
+  const add = db.prepare(`INSERT INTO site_events
+    (ts, day_cst, hour_cst, visitor_hash, client_id, session_id, event_type, target, utm_source, path)
+    VALUES (?, ?, '10', 'hash', ?, 'tab', ?, ?, ?, ?)`);
+  const log = (user, kind, target = "", source = "", path = "/lab/play/") =>
+    add.run(now, day, user, kind, target, source, path);
+  log("a", "pv", "", "github_readme_demo_zh");
+  log("b", "pv", "", "github_readme_demo_en", "/en/lab/play/");
+  log("b", "tool_use", "dedup_play_run");
+  log("b", "tool_use", "dedup_play_run");
+  log("b", "pv", "", "social");
+  log("b", "tool_use", "dedup_play_custom");
+  log("c", "pv", "", "github_readme", "/");
+  log("c", "tool_use", "welcome_sources");
+  log("c", "tool_use", "comparison_original");
+  const small = await dashboard(env, "today");
+  assert.equal(small.summary.readme_demo_uv, 2);
+  assert.equal(small.summary.compare_open_uv, 1);
+  assert.equal(small.summary.compare_original_uv, 1);
+  const readme = small.session_channels.find(r => r.channel === "utm:github_readme");
+  assert.deepEqual([readme.uv, readme.play_uv, readme.play_example_uv, readme.play_custom_uv], [3,2,1,0]);
+  assert.equal(small.session_channels.find(r => r.channel === "utm:social").play_custom_uv, 1);
+  assert.equal(small.summary.star_uv, 0);
+  assert.equal(small.first_channels.find(r => r.channel === "utm:github_readme").uv, 3);
+  for (let i = 0; i < 1501; i++) log("c", "watch_updates", "followup_view");
+  const large = await dashboard(env, "today");
+  assert.deepEqual(large.session_channels, small.session_channels);
+  assert.equal(large.summary.readme_demo_uv, 2);
 });

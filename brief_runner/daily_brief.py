@@ -20,7 +20,6 @@ import email.utils
 import hashlib
 import html
 import json
-import math
 import re
 import subprocess
 import sys
@@ -61,6 +60,8 @@ from brief_enhancers import (
     write_pwa_app_bundle,
 )
 from brief_ui import render_brief_html
+from publisher_stats import coverage_stats, publisher_key, rank_coverage, story_order
+from brief_events import prepare_comparisons
 from translation_guard import guard_translation
 from english_edition import add_english_edition
 
@@ -944,19 +945,17 @@ def run_brief(
         members = [by_id[mid] for mid in cl.member_ids]
         rep = pick_best_representative(members, by_id[cl.representative_id])
         others = [m for m in members if m["id"] != rep["id"]]
-        unique_sources = sorted({m["source"] for m in members})
 
         # Signal score components: multi-source resonance + feed authority + keyword boost + freshness
         combined_titles = " ".join(m["title"] for m in members)
         kw_hits = sum(1 for pat in boost_patterns if pat.search(combined_titles))
-        avg_weight = sum(m["feed_weight"] for m in members) / len(members)
+        # Each outlet contributes once to feed authority, irrespective of syndication volume.
+        weights = {}
+        for m in members:
+            brand = publisher_key(m["source"])
+            weights[brand] = max(weights.get(brand, 0), m["feed_weight"])
+        avg_weight = sum(weights.values()) / len(weights)
         newest_ts = max((m["published_ts"] for m in members), default=0.0)
-        age_h = max(0.0, (now - newest_ts) / 3600.0) if newest_ts > 0 else 12.0
-        recency = 1.0 / (1.0 + age_h / 24.0)
-        resonance = 1.0 + 1.15 * math.log2(len(members)) + 0.55 * max(0, len(unique_sources) - 1)
-        base_kw_factor = 1.0 + min(0.6, kw_hits * 0.12)
-        sig = resonance * avg_weight * base_kw_factor * (0.65 + 0.35 * recency)
-
         # Cross-topic semantic tags based on representative headline (avoids tangential noise in large clusters)
         rep_title = rep["title"]
         matched_topics = {rep["category"]}
@@ -966,8 +965,6 @@ def run_brief(
 
         fp = _event_fingerprint(rep["title"])
         seen_before = fp in seen_map
-        if seen_before and len(members) < 3:
-            sig *= 0.45
 
         others.sort(key=lambda o: (-o["published_ts"], o["source"]))
 
@@ -994,20 +991,16 @@ def run_brief(
                 "url": rep["url"],
                 "image_url": best_img,
                 "published_ts": round(newest_ts, 1),
-                "count": len(members),
-                "unique_sources": len(unique_sources),
-                "sources": unique_sources,
-                "resonance": round(resonance, 3),
                 "avg_weight": round(avg_weight, 3),
                 "base_kw_hits": kw_hits,
-                "signal_score": round(sig, 2),
+                "_weights": weights,
                 "seen_before": seen_before,
                 "others": [
                     {
                         "title": o["title"],
                         "title_zh": "",
-                        **({"snippet": _trim_snippet_clean(o.get("snippet", ""), o["title"], max_len=230)}
-                           if ev_lang == "zh" and not _is_mostly_chinese(o["title"]) else {}),
+                        "lang": "zh" if _is_mostly_chinese(o["title"]) else "en",
+                        "snippet": _trim_snippet_clean(o.get("snippet", ""), o["title"], max_len=230),
                         "source": o["source"],
                         "url": o["url"],
                         "published_ts": round(o["published_ts"], 1),
@@ -1018,7 +1011,9 @@ def run_brief(
             }
         )
 
-    events.sort(key=lambda e: (-e["signal_score"], -e["count"], -e["published_ts"], e["title"]))
+        rank_coverage(events[-1], now)
+
+    events.sort(key=story_order)
     top_n = int(cfg.get("top_events_default", 40))
 
     if use_seen:
@@ -1047,7 +1042,8 @@ def run_brief(
         if ev["id"] not in reserved_ids:
             final_events.append(ev)
             reserved_ids.add(ev["id"])
-    final_events.sort(key=lambda e: (-e["signal_score"], -e["count"], -e["published_ts"], e["title"]))
+    final_events.sort(key=story_order)
+    selected = len(final_events)
 
     # Incremental DeepSeek LLM translation + 1-line impact (with persistent cache & local CTranslate2 fallback)
     translate_ms = 0.0
@@ -1108,6 +1104,7 @@ def run_brief(
     hot_entities = enrich_entities_sentiment_and_radar(final_events)
     for ev in final_events:
         ev.pop("feed_style", None)
+        ev.pop("_weights", None)
     today_date = datetime.now().strftime("%Y-%m-%d")
     raw_cal = daily_digest.pop("calendar", None) or build_rule_calendar(final_events, chinese_only=translate)
     upcoming_calendar = merge_structured_calendar(today_date, raw_cal)
@@ -1116,8 +1113,8 @@ def run_brief(
     market_pulse = compute_market_pulse(market_ticker)
 
     raw_total = len(raw_articles)
-    dups_collapsed = max(0, len(clean_articles) - len(final_events))
-    reduction_pct = (1.0 - (len(final_events) / max(1, raw_total))) * 100.0
+    stats = coverage_stats(final_events, raw=raw_total, clean=len(clean_articles), candidates=len(events),
+                           selected=selected, ads=ads_filtered, stale=stale_filtered)
     payload = {
         "title": cfg.get("title", "信号早报 · 全球多主题实时中文智能早报"),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -1140,21 +1137,13 @@ def run_brief(
         "daily_digest": daily_digest,
         "upcoming_calendar": upcoming_calendar,
         "risk_pulse": risk_pulse,
-        "stats": {
-            "raw_fetched": raw_total,
-            "ads_filtered": ads_filtered,
-            "stale_filtered": stale_filtered,
-            "clean_articles": len(clean_articles),
-            "unique_events": len(final_events),
-            "duplicates_collapsed": dups_collapsed,
-            "multi_source_events": sum(1 for e in final_events if e["count"] >= 2),
-            "reduction_pct": round(reduction_pct, 1),
-        },
+        "stats": stats,
         "events": final_events,
     }
 
     if translate:
         add_english_edition(payload, c_path.parent)
+    prepare_comparisons(payload)
 
     if app_dir is not None:
         arch_dir = app_dir / "data" / "archive"
@@ -1173,11 +1162,11 @@ def run_brief(
         md_lines = [
             f"# {payload['title']} ({payload['generated_at']})",
             "",
-            f"> 抓取 `{raw_total}` 篇 → 过滤噪音 `{ads_filtered}` 篇 → 折叠重复 `{dups_collapsed}` 篇 → **`{len(final_events)}` 个独立事件（压缩 -{reduction_pct:.1f}%，纯本地耗时 `{dedup_ms:.1f} ms`）**",
+            f"> 抓取 `{raw_total}` 篇 → 筛选后 `{len(clean_articles)}` 篇 → 刊出 `{stats['published_reports']}` 篇，合并展示 `{stats['duplicates_collapsed']}` 篇 → **`{len(final_events)}` 个事件（合并占刊出量 {stats['reduction_pct']:.1f}%，纯本地耗时 `{dedup_ms:.1f} ms`）**",
             "",
         ]
         for idx, ev in enumerate(final_events[:20], 1):
-            hot = f" 🔥×{ev['count']}" if ev["count"] >= 2 else ""
+            hot = f" 🔥 {ev['unique_sources']} 家媒体" if ev["unique_sources"] >= 2 else ""
             ts_str = (
                 f" ({datetime.fromtimestamp(ev['published_ts']).strftime('%m-%d %H:%M')})"
                 if ev["published_ts"] > 0
@@ -1228,7 +1217,7 @@ def main() -> int:
     st = payload["stats"]
     print(
         f"[Daily Signal Brief] {payload['feeds_ok']}/{payload['feeds_total']} feeds | "
-        f"{st['raw_fetched']} raw -> {st['unique_events']} unique events "
+        f"{st['raw_fetched']} raw -> {st['published_reports']} published -> {st['unique_events']} events "
         f"(-{st['reduction_pct']:.1f}%, {st['multi_source_events']} multi-source hot stories, "
         f"ads={st['ads_filtered']}, dedup={payload['dedup_ms']:.1f} ms, "
         f"translated={payload['translated_count']} (cache={payload['cache_hits']}, llm={payload['llm_translated']}) "

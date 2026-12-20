@@ -57,7 +57,12 @@ several metrics. They share the normal detail refresh and database scan.
   headline tool. The older `lab_uv` includes interactions with other demos
   and the tour. Input checks and successes use fixed action labels only.
   The feedback metric measures clicks on the issue form link.
-- Snapshot v4 refreshes derived counts without changing event storage,
+- The session table splits lab arrivals, successful sample runs and successful
+  custom runs by channel. README demo links fold into the README channel,
+  while raw page sources keep the language suffix. Repeated runs by one
+  reader count once per column and channel. No headline text is collected.
+  Opening a comparison and revealing an original title are separate actions.
+- Snapshot v5 refreshes derived counts without changing event storage,
   historical submissions or pending replay. A protected old snapshot
   displays missing fields as unavailable. New actions cannot be inferred
   before the matching site update.

@@ -44,8 +44,8 @@ class GroupingPlayground(unittest.TestCase):
 
     def test_results_lead_to_installable_python_and_zip_fallback(self):
         github = "https://github.com/ChengTang1205/signal-brief"
-        command = (f"python -m pip install {github}/releases/download/dedup-v0.1.1/"
-                   "signal_brief_dedup-0.1.1-py3-none-any.whl\nsignal-brief-dedup headlines.txt")
+        command = (f"python -m pip install {github}/releases/download/v1.5.0/"
+                   "signal_brief_dedup-0.1.2-py3-none-any.whl\nsignal-brief-dedup headlines.txt")
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             write_play(root, "https://example.test/")

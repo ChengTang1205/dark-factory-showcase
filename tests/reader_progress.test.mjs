@@ -19,7 +19,7 @@ function reader() {
   });
   vm.runInContext([
     section("function getSourceSplit(", "function renderGnBar("),
-    section("function readHistory()", "let followupObserved"),
+    section("function readHistory(", "let followupObserved"),
     section("function storySearchText(", "function watchTermLabel("),
     section("function matchesAsset(", "let personalVoice"),
   ].join("\n"),ctx);
@@ -85,4 +85,52 @@ test("Local picks respect whole tickers, exclusions, read state and the five-ite
   assert.deepEqual(Array.from(picks,p=>p.ev.id),[8,9,7,6,5]);
   c.readSet.add(8);
   assert.equal(c.personalPicks(events)[0].ev.id,9);
+});
+
+test("A replacement lead keeps read progress and paused coverage through reloads", () => {
+  for (const mute of [false, true]) {
+    const c = reader();
+    c.readSet.add("old");
+    c.rememberReports(story("old", "a", "b"), mute);
+    const next = story("new", "b?utm_source=app", "a", "c");
+    c.D._partial = true;
+    c.reconcileReports([next]);
+    assert.equal(c.readSet.has("new"), false);
+    c.D._partial = false;
+    c.reconcileReports([next]);
+    assert.deepEqual(Array.from(c.readSet), ["new"]);
+    assert.deepEqual(JSON.parse(c.localStorage.getItem("daily_brief_read_v1")), ["new"]);
+    assert.equal(c.readHistory().get("new") === null, mute);
+    assert.equal(c.followups([next]).length, mute ? 0 : 1);
+    vm.runInContext("pausedReports = new Map(); seenReports = readHistory(pausedReports);", c);
+    c.reconcileReports([story("latest", "b", "f")]);
+    assert.deepEqual(Array.from(c.readSet), ["latest"]);
+    assert.equal(c.readHistory().get("latest") === null, mute);
+  }
+});
+
+test("A legacy pause migrates only after seeing that ID, and never follows ambiguous splits", () => {
+  const c = reader();
+  c.readSet.add("old");
+  c.localStorage.setItem("sb_coverage_v1", JSON.stringify([["old", null]]));
+  vm.runInContext("seenReports = readHistory(pausedReports);", c);
+  c.reconcileReports([story("other", "a")]);
+  assert.equal(c.readHistory().has("other"), false);
+  c.reconcileReports([story("old", "a", "b")]);
+  c.reconcileReports([story("x", "a"), story("y", "b")]);
+  assert.deepEqual(Array.from(c.readSet), ["old"]);
+  c.reconcileReports([story("both", "a", "b")]);
+  assert.equal(c.readHistory().get("both"), null);
+  assert.deepEqual(Array.from(c.readSet), ["both"]);
+  c.rememberReports(story("both", "a", "b"));
+  assert.equal(c.additions(story("both", "a", "c")).length, 1);
+});
+
+test("Current publisher mapping overrides legacy channel heuristics", () => {
+  const c = reader();
+  const ev = story("x", "Daily Tech", "Daily Markets", "中文媒体");
+  ev.sources = ["Daily Tech", "Daily Markets", "中文媒体"];
+  ev.publishers = ["Daily Tech", "中文媒体"];
+  assert.equal(c.getSourceSplit(ev).total, 2);
+  assert.equal(c.getSourceSplit(ev).isCross, true);
 });

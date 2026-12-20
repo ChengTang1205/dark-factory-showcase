@@ -159,7 +159,14 @@ class EventPageTests(unittest.TestCase):
         self.assertIn("不代表独立核实", zh)
         self.assertNotIn("New map released", zh)
         self.assertIn("New map released", en)
-        self.assertIn("Release and routing coverage.", en)
+        self.assertNotIn("Release and routing coverage.", en)
+        self.assertNotIn("一篇谈发布，另一篇谈路线。", zh)
+        self.assertIn("Available offline", en)
+        self.assertIn("More routes", en)
+        self.assertEqual(
+            [("Wire", "New map released"), ("Route News", "More routes")],
+            [(r["source"], r["title"]) for r in event["comparison_en"]["reports"]],
+        )
         self.assertNotIn("新增线路图", en)
         self.assertIn("Route News", en)
         for path, page in [(zh_path, zh), (en_path, en)]:

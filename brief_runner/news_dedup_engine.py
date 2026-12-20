@@ -503,37 +503,56 @@ def _extract_doc_terms(
 
 # Structured bulletins often use identical wording for different issuers or assets.
 # Only assign a subject when the headline follows a recognizable single-subject form.
+# Standalone wheel and browser replay cannot depend on the publishing pipeline's
+# locale converter. Fold the common financial forms for matching, never display.
+_FINANCE_FOLD = str.maketrans("營業淨潤報績併實現歸屬預計發證臺積電雲騰訊國際華銀團聯創達資訊龍號萬",
+                              "营业净润报绩并实现归属预计发证台积电云腾讯国际华银团联创达资讯龙号万")
 _FINANCIAL_HEADLINE = re.compile(
-    r"^([a-z0-9\u4e00-\u9fff]{2,20}?)(?:\(\d{4,6}\))?:?(?:预计|公布|发布|披露)?"
-    r"((?:(?:20\d{2}年度?|第?[一二三四1-4]季[度报]|q[1-4]|前三季度|上半年|半年报|全年|年报|(?:1[0-2]|0?[1-9])月):?){1,3})"
-    r"(?:预计|实现|合并|归母|归属母公司)?(?:净利润|营业收入|营收|营业利润|净利|业绩预告|业绩快报)"
+    r"^([a-z0-9\u4e00-\u9fff]{2,24}?)(?:\((?:hk:|tw:)?([a-z0-9.\-]{2,12})\))?:?(?:预计|公布|发布|披露)?"
+    r"((?:(?:20\d{2}年度?|第?[一二三四1-4]季[度报]?|q[1-4]|前三季度?|[上下]半年|半年报|全年|年报|(?:1[0-2]|0?[1-9])月):?){1,3})"
+    r"(?:预计|实现|合并|归母|归属母公司)?(?:净利润|营业收入|营收|营业利润|净利|业绩预告|业绩快报|财报|盈余)"
 )
-_QUARTER = re.compile(r"(?:第?([一二三四1-4])季[度报]|q([1-4]))")
+_QUARTER = re.compile(r"(?:第?([一二三四1-4])季|q([1-4]))")
+_EN_QUARTERS = ("first", "second", "third", "fourth")
+_EN_FINANCIAL = re.compile(
+    r"^([a-z][a-z0-9&. -]{0,55}?)(?:['’]s)?(?:\s*\((?:(?:nasdaq|nyse|hk):\s*)?([a-z0-9.-]{1,12})\))?"
+    r"(?:[: ,]+(?:reports?|posts?|announces?|releases?|sees|reported|posted))?[: ,]+"
+    r"((?:(?:q[1-4]|[1-4]q|(?:first|second|third|fourth)[ -]quarter|(?:fy\s*|fiscal )?20\d{2}|h[12])[: ,]+){1,3})"
+    r"(?:net |operating |quarterly )?(?:profits?|incomes?|earnings|revenues?|sales|results|eps)\b"
+)
 
 
 def _financial_subject(title: str) -> dict[str, str]:
-    # Match only the reporting period ahead of the metric, never a comparison
-    # date in the body. A missing year must not conflict with an explicit year.
-    text = "".join(unicodedata.normalize("NFKC", title[:100]).lower().split())
-    match = _FINANCIAL_HEADLINE.match(text)
+    # Match only periods ahead of the metric, never a comparison year in the
+    # body. Keep English names separate from their Chinese transliterations.
+    text = unicodedata.normalize("NFKC", title[:150]).lower().translate(_FINANCE_FOLD)
+    match = _FINANCIAL_HEADLINE.match("".join(text.split())) or _EN_FINANCIAL.match(text)
     if not match:
         return {}
-    issuer, period = match.groups()
-    result = {"issuer": issuer}
-    year = re.search(r"(20\d{2})年", period)
+    issuer, ticker, period = match.groups()
+    issuer_key = "issuer_zh" if match.re is _FINANCIAL_HEADLINE else "issuer_en"
+    result = {issuer_key: "".join(issuer.split())}
+    if ticker:
+        result["ticker"] = ticker
+    year = re.search(r"20\d{2}", period)
     if year:
-        result["fiscal_year"] = year[1]
+        result["fiscal_year"] = year[0]
     month = re.search(r"(\d{1,2})月", period)
     quarter = _QUARTER.search(period)
+    ordinal = re.search(r"(first|second|third|fourth)[ -]quarter", period)
     if month:
         span = f"m{int(month[1])}"
-    elif "前三季度" in period:
+    elif "前三季" in period:
         span = "9m"
-    elif "半年" in period:
-        span = "h1"
+    elif "半年" in period or "h1" in period or "h2" in period:
+        span = "h2" if "下半年" in period or "h2" in period else "h1"
+    elif ordinal:
+        span = f"q{_EN_QUARTERS.index(ordinal[1]) + 1}"
     elif quarter:
         digit = quarter[1] or quarter[2]
         span = "q" + str("一二三四".index(digit) + 1 if digit in "一二三四" else digit)
+    elif reverse := re.search(r"([1-4])q", period):
+        span = "q" + reverse[1]
     else:
         span = "fy"
     result["report_period"] = span
@@ -542,7 +561,7 @@ def _financial_subject(title: str) -> dict[str, str]:
 
 _STOCK_QUOTE = re.compile(r"^([A-Za-z][A-Za-z0-9.-]*)(?:[（(]([A-Z][A-Z0-9.-]*)[)）])?\s*股票盘中")
 _MARKET_QUOTE = re.compile(
-    r"^(?:现货)?(黄金|白银|比特币|以太坊|以太币|[A-Z]{2,8})\s*(?:突破|跌破|站上|跌至|升至)\s*\d"
+    r"^(?:现货)?(黄金|白银|比特币|以太坊|以太币|[A-Z]{2,8})\s*(突破|跌破|站上|跌至|升至)\s*([0-9,]+(?:\.\d+)?)"
 )
 _ASSET_SYMBOLS = {"黄金": "GOLD", "白银": "SILVER", "比特币": "BTC", "以太坊": "ETH", "以太币": "ETH"}
 _IMAGE_TOOL = re.compile(r"image (?:model|generat|edit)|图像(?:生成|模型)|[修改]图|拆图层", re.I)
@@ -566,7 +585,7 @@ _GOOGLE_BRAND = re.compile(r"(?<![a-z0-9])(?:google|gemini)(?![a-z0-9])|谷歌",
 _PRODUCT_ANCHOR = re.compile(
     r"(?<![a-z0-9])(?P<name>nano\s+banana|medgemma|gemini\s+transcribe|gemini\s+live|"
     r"pixel(?:\s+watch)?|apple\s+(?:watch|pay|pencil|tv|music|vision)|app\s+store|"
-    r"airpods(?:\s+pro)?|iphone|ipad(?:os)?|macbook|ios|chatgpt|gpt|dall-e|"
+    r"muse\s+(?:realtime\s+voice|glimmer)|gta|airpods(?:\s+pro)?|iphone|ipad(?:os)?|macbook|ios|chatgpt|gpt|dall-e|"
     r"claude\s+(?:code|opus|sonnet|haiku)|galaxy\s+[sz]|surface\s+(?:pro|laptop))"
     r"(?:[\s\-‑–]*(?:series\s+)?(?P<version>\d+(?:\.\d+)*))?(?![a-z0-9])",
     re.I,
@@ -594,7 +613,7 @@ def _product_constraints(title: str) -> dict[str, str]:
 
 
 def _headline_subject(title: str) -> dict[str, str]:
-    title = title.strip()
+    title = title.strip().translate(_FINANCE_FOLD)
     financial = _financial_subject(title)
     if financial:
         return financial
@@ -603,7 +622,28 @@ def _headline_subject(title: str) -> dict[str, str]:
         return {"quote": "stock:" + (stock[2] or stock[1]).upper()}
     quote = _MARKET_QUOTE.match(title)
     if quote:
-        return {"quote": _ASSET_SYMBOLS.get(quote[1], quote[1])}
+        return {"quote": _ASSET_SYMBOLS.get(quote[1], quote[1]),
+                "crossing": quote[2] + quote[3].replace(",", "")}
+    # Recurring columns, fund distributions and insider trades have almost
+    # identical headlines, but the edition, fund or insider can change.
+    issue = re.search(r"第\s*(\d+)\s*期|\badvent day (\d+)\b", title, re.I)
+    if issue:
+        return {"edition": issue[1] or issue[2]}
+    fund = re.match(r"^(.{2,100}? ETF) declares\b", title, re.I)
+    if fund:
+        return {"fund": fund[1].lower()}
+    trade = re.match(r"^(.{2,60}?)(?:出售|斥资|减持|增持).{0,40}?公司股票", title)
+    if trade:
+        return {"insider": trade[1].lower()}
+    # Currency units and asset names alone would make differently sized
+    # transfers almost identical. Use only unambiguous transaction amounts.
+    amounts = re.findall(r"\$\s*(\d+(?:\.\d+)?)\s*(million|billion|[mb])\b", title, re.I)
+    if len(amounts) == 1 and re.search(r"\b(?:mov(?:es?|ed)|transfers?|transferred|sent)\b", title, re.I):
+        value, unit = amounts[0]
+        return {"transfer": value + unit[0].lower()}
+    # A role or venue is shared context, not evidence that two headlines
+    # describe the same action. Veto only when *both* actions are explicit.
+    action = [kind for kind, pattern in _DISTINCT_ACTIONS if pattern.search(title)]
     image = bool(_IMAGE_TOOL.search(title))
     agent = bool(_WORK_AGENT.search(title))
     subject = _product_constraints(title)
@@ -620,11 +660,93 @@ def _headline_subject(title: str) -> dict[str, str]:
             subject["product_story"] = "review"
         elif _PRODUCT_LAUNCH.search(title):
             subject["product_story"] = "launch"
+    if not subject.get("product_family"):
+        # Unknown names in parallel launch templates. Do not infer a product
+        # from the vendor or a generic word such as "new".
+        launch = re.search(r"(?:推出|发布|开放|launch(?:es)? |unveils? |introduces? )\s*[“‘\"]?([A-Z][a-zA-Z0-9-]{2,})", title)
+        if launch and launch[1].lower() not in {"the", "new", "its", "api", "app", "pro"}:
+            subject["launch_name"] = launch[1].lower()
+    # Product directories often reuse identical descriptions after the
+    # project name, and TV feeds reuse season and release boilerplate.
+    project = re.match(r"^([A-Za-z][\w./-]{1,42})[:：]", title)
+    if project and re.search(r"open.source|agents?\b|developer tools?|智能体|开源", title, re.I):
+        subject["project"] = project[1].lower()
+    work = re.findall(r"《([^《》]{2,60})》", title)
+    if len(work) == 1 and re.search(r"动画|电影|开播|上映|剧场版", title):
+        # A translated subtitle can differ. Prefer the Chinese work name.
+        name = re.search(r"[\u4e00-\u9fff]{2,}", work[0])
+        if name:
+            subject["work"] = name[0].removesuffix("剧场版")
+    if len(action) == 1:
+        subject["action"] = action[0]
     return subject
+
+
+_DISTINCT_ACTIONS = (
+    ("departure", re.compile(r"\b(?:parting ways|step(?:s|ping)? down|resigns?|quits?)\b|离职|离任", re.I)),
+    ("penalty", re.compile(r"\b(?:fined?|punish(?:es|ed)?|found guilty|penalt(?:y|ies))\b|罚款|处罚", re.I)),
+    ("prediction", re.compile(r"\b(?:prediction market (?:bets?|odds)|odds of)\b|赔率", re.I)),
+    ("open-source", re.compile(r"\bopen[ -]sources?\b|开源", re.I)),
+    ("defect", re.compile(r"\b(?:bugs?|flaws?|vulnerabilit(?:y|ies))\b|漏洞|缺陷", re.I)),
+    ("sanctions", re.compile(r"\bblacklist|\bsanctions?\b|黑名单|制裁", re.I)),
+    ("comedy", re.compile(r"\bSNL\b|\bparody\b|周六夜现场|恶搞", re.I)),
+    ("approved", re.compile(r"\b(?:confirms?|approves?)\b|批准|确认提名|确认.{0,10}委员", re.I)),
+    ("rejected", re.compile(r"\b(?:rejects?|blocks?|vetoes?)\b|否决|驳回", re.I)),
+)
 
 
 def _conflicting_subjects(left: dict[str, str], right: dict[str, str]) -> bool:
     return any(key in right and right[key] != value for key, value in left.items())
+
+
+# Require evidence in the titles *as well as* in the weighted vectors. This
+# stops shared feed introductions, tags and column names from becoming news.
+_TOPIC_PHRASES = re.compile(
+    r"\b(?:wall street|today in history|ai agents?|senate hearing|google deepmind|"
+    r"google research|claude code|openai codex|artificial intelligence|nba|wants? to)\b|"
+    r"华尔街|历史上的今天|人工智能|智能体|大模型|独立游戏|开发者|公司股票", re.I | re.ASCII
+)
+
+
+def _event_terms(title: str) -> set[str]:
+    words = set()
+    for token in _SCAN_RE.findall(_TOPIC_PHRASES.sub(" ", _clean_text(title).lower())):
+        if _CJK.match(token):
+            words.update(token[k:k+2] for k in range(len(token)-1) if token[k:k+2] not in _ZH_STOPWORDS)
+        elif token[0].isalpha():
+            for part in token.split("-"):
+                if len(part) > 1 and part not in _EN_STOPWORDS and part not in ("ai", "agent", "agents", "jr", "sr", "million", "billion"):
+                    if len(part) >= 6 and part.endswith("ian"):
+                        part = part[:-1]  # Serbia and Serbian
+                    words.add(_stem_en(part))
+    return words
+
+
+def _title_support(left: set[str], right: set[str], english: bool) -> bool:
+    common = left & right
+    if len(common) < 2:
+        return bool(left and left == right)
+    if english:
+        # Two words can describe just a place or a person. Longer stories
+        # need an additional event term. A short headline naming both sides
+        # of a merger can omit the word "merger" (e.g. a follow-up).
+        smaller = min(len(left), len(right))
+        if smaller <= 3 and len(common) == smaller:
+            return True
+        if "merg" in left or "merg" in right:
+            if "merg" not in common and smaller <= 4 and len(common) >= 2:
+                return True
+            if "merg" in common and len(common) >= 3:
+                return True
+        if len(common) < 3:
+            return False
+        if len(common) == 3:
+            return len(common) / smaller >= .42 and len(common) / max(len(left), len(right)) >= .27
+        return len(common) / smaller >= .35
+    if len(common) == 2 and all(_CJK.match(w) for w in common):
+        # Two overlapping bigrams often represent just one person's name.
+        return min(len(left), len(right)) <= 5
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -827,8 +949,10 @@ class NewsDeduplicator:
         lead_tfs: list[dict[str, float]] = []
         ent_tfs: list[dict[str, float]] = []
         bi_tfs: list[dict[str, float]] = []
-        for it in items:
-            u_tf, l_tf, e_tf, b_tf = _extract_doc_terms(it.title, it.text)
+        titles = [it.title.strip().translate(_FINANCE_FOLD) for it in items]
+        terms = [_event_terms(t) for t in titles]
+        for it, title in zip(items, titles):
+            u_tf, l_tf, e_tf, b_tf = _extract_doc_terms(title, it.text.translate(_FINANCE_FOLD))
             uni_tfs.append(u_tf)
             lead_tfs.append(l_tf)
             ent_tfs.append(e_tf)
@@ -839,7 +963,7 @@ class NewsDeduplicator:
         ent_vecs, df_ent = _build_tfidf_vectors(ent_tfs, n, max_df_ratio=1.0)
         bi_vecs, _ = _build_tfidf_vectors(bi_tfs, n, max_df_ratio=1.0)
 
-        subjects = [_headline_subject(it.title) for it in items]
+        subjects = [_headline_subject(title) for title in titles]
         cjk_titles = [bool(_CJK.search(it.title)) for it in items]
         max_cand_df = n
         inv_uni = _build_inv_index(uni_vecs, df_uni, max_cand_df)
@@ -871,6 +995,11 @@ class NewsDeduplicator:
                     and subjects[idx].get("product_story") != "review"
                     and subjects[j].get("product_story") != "review"
                 )
+                if not named_product_match and titles[idx] and titles[j] and titles[idx] != titles[j]:
+                    same_quote = "crossing" in subjects[idx] and "crossing" in subjects[j]
+                    english = not (cjk_titles[idx] or cjk_titles[j])
+                    if not same_quote and not _title_support(terms[idx], terms[j], english):
+                        continue
                 if c_uni < 0.05 and c_ent < 0.14 and not named_product_match:
                     continue
                 lvj = lead_vecs[j]

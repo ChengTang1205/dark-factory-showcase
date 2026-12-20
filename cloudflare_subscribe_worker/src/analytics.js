@@ -317,6 +317,7 @@ const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activi
       ELSE event_type
     END AS kind,
     CASE
+      WHEN ${anyOf("utm_source", "github_readme_demo_zh", "github_readme_demo_en")} THEN 'utm:github_readme'
       WHEN ${noneOf("utm_source", "", "tools", "tools_compare", "compare_news", "brief")} AND utm_source NOT GLOB 'internal_*'
         THEN 'utm:' || utm_source
       WHEN ref_host != '' THEN ref_host
@@ -379,6 +380,9 @@ const DETAIL_RULES = {
   daily_rss_uv: "kind = 'tool_use' AND target = 'daily_rss'",
   podcast_rss_uv: "kind = 'tool_use' AND target = 'podcast_rss'",
   apple_podcast_uv: "kind = 'tool_use' AND target = 'apple_podcast'",
+  compare_open_uv: "kind = 'tool_use' AND target = 'welcome_sources'",
+  compare_original_uv: "kind = 'tool_use' AND target = 'comparison_original'",
+  readme_demo_uv: `kind = 'pv' AND ${anyOf("utm_source", "github_readme_demo_zh", "github_readme_demo_en")} AND (rtrim(path,'/') GLOB '*/lab/play' OR path GLOB '*/lab/play/index.html')`,
   rss_arrival_uv: "kind = 'pv' AND utm_source = 'daily_comparison_rss'",
 };
 const allRules = { ...UV_RULES, ...DETAIL_RULES };
@@ -443,6 +447,9 @@ const sessionSql = activity => `WITH ${visitsSql(activity)},
   visits AS (
     SELECT visitor, MAX(CASE WHEN kind = 'pv' THEN source END) AS channel,
       MAX(${UV_RULES.lab_uv}) AS lab,
+      MAX(${DETAIL_RULES.play_uv}) AS arrived,
+      MAX(${DETAIL_RULES.play_example_uv}) AS example,
+      MAX(${DETAIL_RULES.play_custom_uv}) AS custom,
       MAX(${UV_RULES.star_seen_uv}) AS exposed,
       MAX(seen AND ${UV_RULES.star_uv}) AS clicked,
       MAX(${UV_RULES.github_uv}) AS github,
@@ -453,6 +460,9 @@ const sessionSql = activity => `WITH ${visitsSql(activity)},
   SELECT COALESCE(channel, '直接访问 / 未知') AS channel, COUNT(*) AS visits,
     COUNT(DISTINCT visitor) AS uv,
     COUNT(DISTINCT CASE WHEN lab THEN visitor END) AS lab_uv,
+    COUNT(DISTINCT CASE WHEN arrived THEN visitor END) AS play_uv,
+    COUNT(DISTINCT CASE WHEN example THEN visitor END) AS play_example_uv,
+    COUNT(DISTINCT CASE WHEN custom THEN visitor END) AS play_custom_uv,
     COUNT(DISTINCT CASE WHEN exposed THEN visitor END) AS star_seen_uv,
     COUNT(DISTINCT CASE WHEN clicked THEN visitor END) AS seen_click_uv,
     COUNT(DISTINCT CASE WHEN github THEN visitor END) AS github_uv,
@@ -484,6 +494,8 @@ const WINDOW_LIMIT = 1500;
 const ruleNames = Object.keys(UV_RULES);
 const flag = Object.fromEntries(ruleNames.map((name, i) => [name, 2 ** i]));
 const detailNames = Object.keys(DETAIL_RULES);
+const visitDetails = ["play_uv", "play_example_uv", "play_custom_uv"].map(name =>
+  [name, 2 ** detailNames.indexOf(name)]);
 if (detailNames.length > 31 || ruleNames.length > 31) throw new Error("Split analytics bit mask before adding metrics");
 export const windowLimit = WINDOW_LIMIT;
 export const engagedFlag = flag.engaged_uv;
@@ -570,6 +582,7 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
       }
       visit.pv ||= pv;
       visit.flags |= flags;
+      visit.details = (visit.details || 0) | e.detail_flags;
       if (kind === "star_view") visit.seen.add(target);
     }
     if (Object.hasOwn(STAR_LABELS, target) && (kind === "star_view" || kind === "star_dismiss" || kind === "outbound")) {
@@ -622,6 +635,9 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
     for (const k of ["lab_uv", "star_seen_uv", "github_uv", "template_uv"]) {
       if (v.flags & flag[k]) distinct(row, k, v.visitor);
     }
+    for (const [key, mask] of visitDetails) {
+      if (v.details & mask) distinct(row, key, v.visitor);
+    }
     if (v.clicked) distinct(row, "seen_click_uv", v.visitor);
   }
 
@@ -641,7 +657,7 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
     summary: counts(summary),
     channels: list(channels, (a, b) => byViews(a, b) || cmp(a.channel, b.channel), 20),
     sessions: list(sessions, (a, b) => b.uv - a.uv || b.visits - a.visits || cmp(a.channel, b.channel), 30,
-      { lab_uv: 0, star_seen_uv: 0, seen_click_uv: 0, github_uv: 0, template_uv: 0 }),
+      { lab_uv: 0, play_uv: 0, play_example_uv: 0, play_custom_uv: 0, star_seen_uv: 0, seen_click_uv: 0, github_uv: 0, template_uv: 0 }),
     stars: list(stars, (a, b) => b.seen_uv - a.seen_uv || b.click_uv - a.click_uv || cmp(a.target, b.target), undefined,
       { seen_uv: 0, dismiss_uv: 0, click_uv: 0, seen_click_uv: 0 }),
     github: list(github, (a, b) => b.uv - a.uv || b.cnt - a.cnt || cmp(a.target, b.target), 24),
@@ -1319,12 +1335,12 @@ export async function handleStatsPage(request, env, url) {
     <div class="table-wrap">
       <table class="rates" aria-label="按本次访问渠道统计体验和跳转人数">
         <thead><tr>
-          <th>渠道</th><th>访问次数</th><th>访客</th><th>去重体验</th><th>看到 Star</th><th>看到后点击</th><th>GitHub</th><th>打开模板</th>
+          <th>渠道</th><th>访问次数</th><th>访客</th><th>去重体验</th><th>分组页到达</th><th>运行样例</th><th>自填成功</th><th>看到 Star</th><th>看到后点击</th><th>GitHub</th><th>打开模板</th>
         </tr></thead>
         <tbody id="sessionChannels"></tbody>
       </table>
     </div>
-    <p class="note">同一标签页内的站内跳转沿用进入时的渠道，再次从外部进入时重新计算。只计有会话标识和浏览记录的访问。来自 GitHub README 的回流单列在 utm:github_readme。同一人可来自多个渠道，人数不可相加。去重体验含导览与实验操作，各列独立统计。</p>
+    <p class="note">同一标签页内的站内跳转沿用进入时的渠道，再次从外部进入时重新计算。只计有会话标识和浏览记录的访问。README 中英文演示链接均归入 utm:github_readme，原始来源仍可分语言查看。打开演示不算运行，自填成功仅计使用自填标题完成分组的访客。同一人可来自多个渠道，人数不可相加。去重体验含导览与实验操作，各列独立统计。</p>
   </div>
 
   <div class="panel">
@@ -1630,7 +1646,7 @@ export async function handleStatsPage(request, env, url) {
       ).join("") || '<tr><td colspan="' + keys.length + '" class="empty">暂无记录</td></tr>';
     }
     table("channels", d.first_channels, ["channel","uv","pv","action_uv","download_uv","github_uv","star_uv","template_uv","repeat_uv"]);
-    table("sessionChannels", d.session_channels, ["channel","visits","uv","lab_uv","star_seen_uv","seen_click_uv","github_uv","template_uv"]);
+    table("sessionChannels", d.session_channels, ["channel","visits","uv","lab_uv",r => r.play_uv ?? "—", r => r.play_example_uv ?? "—", r => r.play_custom_uv ?? "—","star_seen_uv","seen_click_uv","github_uv","template_uv"]);
     table("starPlacements", [d.star_total, ...d.star_placements], [row => row.target ? placements[row.target] || row.target : "所有位置（去重）",
       "seen_uv","click_uv","seen_click_uv",row => pct(row.seen_click_uv, row.seen_uv),"dismiss_uv"]);
     const shares = {
@@ -1661,6 +1677,8 @@ export async function handleStatsPage(request, env, url) {
       ["查看安装提示", s.install_prompt_uv], ["安装完成", s.installed_uv]
     ]);
     chips("playSteps", [
+      ["首页打开对读", s.compare_open_uv], ["对读查看原标题", s.compare_original_uv],
+      ["README 演示到达", s.readme_demo_uv],
       ["分组页到达", s.play_uv], ["样例运行", s.play_example_uv],
       ["开始自填", s.play_input_uv], ["自填成功", s.play_custom_uv],
       ["导出结果", s.play_export_uv], ["保存标题", s.play_text_uv],

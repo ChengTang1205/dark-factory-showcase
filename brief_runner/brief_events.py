@@ -15,12 +15,14 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 if __package__:
+    from .publisher_stats import publisher_key
     from .brief_og import _FastCanvas
-    from .translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, reviewed_english
+    from .translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, shared_figures
     from .en_labels import english_source
 else:
+    from publisher_stats import publisher_key
     from brief_og import _FastCanvas
-    from translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, reviewed_english
+    from translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, shared_figures
     from en_labels import english_source
 
 
@@ -74,8 +76,8 @@ def _time(report: dict) -> datetime | None:
         return None
 
 
-def _reports(event: dict) -> list[dict]:
-    """One clickable article per feed label. Do not rely on an aggregate 'count'."""
+def _reports(event: dict, *, legacy: bool = False) -> list[dict]:
+    """One clickable article per publisher (raw labels for old manifest validation). Do not rely on an aggregate 'count'."""
     seen_sources, seen_links = set(), set()
     items = []
     for report in [event, *(event.get("others") or [])]:
@@ -84,6 +86,8 @@ def _reports(event: dict) -> list[dict]:
         if not isinstance(report.get("source"), str) or not isinstance(report["title"], str):
             continue
         label = report["source"].strip().casefold()
+        if label and not legacy:
+            label = publisher_key(report["source"]).casefold()
         url = report["url"].partition("#")[0]
         if not label or label in seen_sources or url in seen_links:
             continue
@@ -121,6 +125,160 @@ def _daily_pair(reports: list[dict], languages: dict) -> list[dict]:
             return []
         pair.append(best)
     return pair
+
+
+# Only name upstream outlets in explicit attributions in *original* text.
+# Unknown names, links and shared wording are not evidence of syndication.
+_OUTLETS = {
+    "路透社": "Reuters", "路透": "Reuters", "彭博社": "Bloomberg", "彭博": "Bloomberg",
+    "美联社": "Associated Press", "新华社": "Xinhua", "法新社": "AFP",
+    "纽约时报": "The New York Times", "英国金融时报": "Financial Times",
+    "华尔街日报": "The Wall Street Journal", "中央社": "CNA",
+}
+_ALIASES = {s.lower(): s for s in [
+    *_OUTLETS, *_OUTLETS.values(), "CNBC", "BBC", "CNN", "TechCrunch", "Cointelegraph",
+    "The Block", "Decrypt", "CoinDesk", "PANews", "TechFlow", "The Verge", "Nikkei", "Axios",
+]}
+_OUTLET_RX = "(?:" + "|".join(map(re.escape, sorted(_ALIASES, key=len, reverse=True))) + ")"
+_CITATION = re.compile(
+    rf"(?:据|據|援引|引述)\s*《?({_OUTLET_RX})》?\s*(?:报道|報導|報道|消息|快讯|報訊|称|稱)"
+    rf"|\b(?:according to|as reported by|citing a report (?:from|by))\s+({_OUTLET_RX})\b",
+    re.I,
+)
+
+
+def _upstream(report: dict, en: bool) -> str:
+    snippet = str(report.get("snippet") or "")
+    match = _CITATION.search(report["title"] + "\n" + snippet)
+    if not match or re.search(r"(?:并非|不是|并未|没有|未|not\s+|never\s+)$",
+                              match.string[:match.start()], re.I):
+        return ""
+    name = _ALIASES[(match[1] or match[2]).lower()]
+    english = _OUTLETS.get(name, name)
+    if any(publisher_key(label).casefold() == publisher_key(english).casefold() for label in
+           (report["source"], _name(report, True))):
+        return ""
+    return english if en else name
+
+
+# Use noun phrases for shared mentions. A shared amount or name does not
+# imply agreement on direction, causation, timing or independent confirmation.
+_TOPICS = (
+    ("法国议会", "French Parliament", r"法[国國][议議][会會]|\bFrench Parliament\b"),
+    ("预算案", "budget", r"[预預]算案|\bbudget\b"),
+    ("比特币", "Bitcoin", r"比特[币幣]|\b(?:bitcoin|btc)\b"),
+    ("量子", "quantum", r"量子|\bquantum\b"),
+    ("稳定币", "stablecoin", r"[稳穩]定[币幣]|\bstablecoins?\b"),
+    ("币安", "Binance", r"[币幣]安|\bbinance\b"),
+    ("永续合约", "perpetuals", r"永[续續]合[约約]|\bperpetuals?\b"),
+    ("黄金", "gold", r"[黄黃]金|\bgold\b"),
+    ("白银", "silver", r"白[银銀]|\bsilver\b"),
+    ("日本", "Japan", r"日本|\bJapan\b"),
+    ("利率", "interest rates", r"利率|升息|加息|降息|\binterest rates?\b"),
+    ("人工智能", "AI", r"人工智能|人工智慧|(?<![a-z0-9])ai(?![a-z0-9])|\bartificial intelligence\b"),
+    ("英伟达", "NVIDIA", r"英[伟偉][达達]|[辉輝][达達]|\bnvidia\b"),
+    ("美联储", "Federal Reserve", r"美[联聯][储儲]|\b(?:the Fed|Federal Reserve)\b"),
+    ("营收", "revenue", r"[营營]收|\brevenues?\b"),
+)
+_TOPIC_RX = [(zh, en, re.compile(pattern, re.I)) for zh, en, pattern in _TOPICS]
+_NAME_RX = re.compile(r"(?<![A-Za-z0-9])(?:[A-Z][A-Z0-9]{2,9}|[A-Z][A-Za-z0-9]{3,24})(?![A-Za-z0-9])")
+_SKIP_NAMES = {"this", "what", "when", "that", "with", "after", "into", "will", "from",
+               "amid", "week", "could", "more", "they", "here", "over", "report", "just",
+               "today", "says", "first", "next", "some", "year", "under", "which", "have",
+               "wall", "street", "than", "your", "about", "here", "these", "their", "where"}
+
+
+_BUDGET = re.compile(
+    r"^法[国國][议議][会會]\s*通[过過]\s*(20\d\d)\s*年(?:[国國]家)?[预預]算案"
+    r"|^(?:The )?French Parliament pass(?:es|ed) (20\d\d) (?:national )?budget\b", re.I)
+
+
+def _common(reports: list[dict], en: bool) -> str:
+    """Summarize what the first two original headlines explicitly mention."""
+    a, b = (r["title"] for r in reports[:2])
+    # A factual clause requires matching subject, action, object and year
+    # in both originals. Otherwise show only mentions, without inferring agreement.
+    matches = [_BUDGET.match(title) for title in (a, b)]
+    if all(matches) and not re.search(r"[?？]", a + b):
+        years = {m[1] or m[2] for m in matches}
+        if len(years) == 1:
+            year = years.pop()
+            return (f"Both headlines report that the French Parliament passed the {year} budget."
+                    if en else f"两篇标题都提到法国议会通过了 {year} 年预算案。")
+    labels = [(eng if en else zh) for zh, eng, rx in _TOPIC_RX if rx.search(a) and rx.search(b)]
+    names = set(_NAME_RX.findall(b))
+    for name in _NAME_RX.findall(a):
+        if name in names and name.lower() not in _SKIP_NAMES and name not in labels:
+            # Skip loose title-case words unless one input is Chinese or the
+            # shared orthography is a brand/acronym rather than sentence case.
+            if _HAN.search(a + b) or name.isupper() or not name.istitle():
+                labels.append(name)
+    labels = list(dict.fromkeys(labels))[:4]
+    if not labels:
+        return ""
+    labels.extend(shared_figures(a, b, en)[:2])
+    return ("Both headlines mention " + ", ".join(labels) + "." if en else
+            "两篇标题都提到" + "、".join(labels) + "。")
+
+
+def _headline_details(first: str, second: str, en: bool) -> str:
+    """Highlight terms in this title, without inferring omissions in the article."""
+    terms = [(eng if en else zh) for zh, eng, rx in _TOPIC_RX if rx.search(first) and not rx.search(second)]
+    return (", " if en else "、").join(terms[:3])
+
+
+def _comparison(reports: list[dict], pair: list[dict], en: bool) -> dict:
+    # The daily pair stores titles only. Resolve back to the original links
+    # before checking the feed excerpts for explicit credit.
+    by_url = {r["url"]: r for r in reports if _title(r, en)}
+    bilingual = bool(pair) and all(r["url"] in by_url for r in pair)
+    selected = []
+    if bilingual:
+        selected = [by_url.pop(pair[index]["url"]) for index in (en, not en)]
+    selected.extend(by_url.values())
+    if len(selected) < 2:
+        return {}
+    return {
+        "bilingual": bilingual,
+        "common": _common(selected, en),
+        "reports": [
+            {"source": _name(r, en), "url": r["url"], "title": _title(r, en),
+             "translated": not _text(en, r["title"]), "cites": _upstream(r, en),
+             "detail": _headline_details(r["title"], selected[1-i]["title"], en) if i < 2 else ""}
+            for i, r in enumerate(selected[:3])
+        ],
+    }
+
+
+def prepare_comparisons(payload: dict) -> None:
+    """Build both versions only after all merges, using the current source links."""
+    languages = {f["name"]: f.get("lang") for f in payload.get("feed_status") or []
+                 if isinstance(f, dict) and isinstance(f.get("name"), str)}
+    for event in payload.get("events") or []:
+        if not isinstance(event, dict):
+            continue
+        for report in [event, *(event.get("others") or [])]:
+            if isinstance(report, dict) and isinstance(report.get("title"), str):
+                guard_report(report)
+        reports = _reports(event) if event.get("others") else []
+        pair = _daily_pair(reports, languages) if len(reports) >= 2 else []
+        for en, lang in [(False, "zh"), (True, "en")]:
+            event.pop("angles_" + lang, None)
+            event.pop("comparison_" + lang, None)
+            if len(reports) < 2:
+                continue
+            view = _comparison(reports, pair, en)
+            if not view:
+                continue
+            event["comparison_" + lang] = view
+            # Plain-text readers, RSS and the audio briefing get the same two
+            # linked headlines, never a claim inferred from another article.
+            lines = []
+            for r in view["reports"][:2]:
+                note = (" (translated)" if en else "（译文）") if r["translated"] else ""
+                lines.append(f'{r["source"]}{note} “{r["title"]}”' if en else
+                             f'{r["source"]}{note}《{r["title"]}》')
+            event["angles_" + lang] = (" · " if en else "，").join(lines)
 
 
 def _card(file: Path, day: str, title: str, reports: list[dict]) -> None:
@@ -305,6 +463,13 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
     if pair:
         paired = {r["url"] for r in pair}
         highlights = [pair[en], pair[not en]] + [r for r in highlights if r["url"] not in paired]
+    view = event.get("comparison_" + suffix) or {}
+    common = view.get("common", "")
+    links = {r["url"]: r for r in view.get("reports", [])}
+    if view and (not pair or not view["bilingual"]):
+        # Keep the first two cards aligned with the comparison in either language.
+        order = {url: idx for idx, url in enumerate(links)}
+        highlights.sort(key=lambda r: order.get(r["url"], 99))
     highlights = highlights[:3]
     cards = []
     for report in highlights:
@@ -312,31 +477,39 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
         label = original if _text(en, report["title"]) else translated
         if not heading:
             label = "Chinese coverage" if en else "英文报道"
+        detail = links.get(report["url"], {}).get("detail", "")
+        detail_tag = (f'<small>{"Also mentions" if en else "标题另提"} · {esc(detail)}</small>'
+                      if detail else "")
         cards.append(f'<a href="{esc(report["url"])}" target="_blank" rel="noopener noreferrer">'
                      f'<small>{esc(_name(report, en))} · {label}</small>'
-                     f'<strong>{esc(heading or fallback)}</strong>'
+                     f'<strong>{esc(heading or fallback)}</strong>{detail_tag}'
                      f'<span>{"Read article" if en else "阅读原文"} ↗</span></a>')
 
     impact = _text(en, event.get("impact_" + suffix))
-    angles = _text(en, event.get("angles_" + suffix))
     lead = _text(en, event.get("snippet_" + suffix), event.get("snippet"))
-    intro = ""
-    if impact or angles:
-        notes = [(impact, "Why it matters" if en else "核心影响"),
-                 (angles, "Different angles" if en else "报道角度")]
-        intro = '<div class="editor">' + "".join(
-            f'<p><strong>{label}</strong>{esc(value)}</p>' for value, label in notes if value) + "</div>"
+    notes = []
+    if common:
+        notes.append(("First two headlines" if en else "前两篇的共同点", common))
+    if impact:
+        notes.append(("Analysis" if en else "影响分析", impact))
     elif lead and lead != title:
-        intro = f'<p>{esc(lead[:320])}</p>'
+        notes.append((_name(event, en), lead[:320]))
+    intro = ('<div class="editor">' + "".join(
+        f'<p><strong>{esc(label)}</strong>{esc(value)}</p>' for label, value in notes) + "</div>"
+        if notes else "")
 
     # The representative event timestamp can be the newest update in its cluster.
     timeline = []
+    credits = []
     for r in sorted(reports, key=lambda item: _time(item) or datetime.max.replace(tzinfo=_HKT)):
         moment = _time(r)
         stamp = moment.strftime("%m-%d %H:%M") if moment else ""
         if r is event and stamp:
             stamp += " · " + ("Group update" if en else "本组更新")
         source = _name(r, en)
+        if upstream := _upstream(r, en):
+            credit = (f"{source} cites {upstream}" if en else f"{source} 引用 {upstream}")
+            credits.append(f'<a href="{esc(r["url"])}" target="_blank" rel="noopener noreferrer">{esc(credit)} ↗</a>')
         language = ("Chinese" if en else "中文") if _HAN.search(r["title"]) else ("English" if en else "英文")
         timeline.append(f'<li><a href="{esc(r["url"])}" target="_blank" rel="noopener noreferrer">'
                         f'<span class="stamp">{esc(source)} ↗ <small>{language}</small><time>{stamp}</time></span>'
@@ -344,18 +517,20 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
     warning = ("Headlines are grouped automatically and may be translated. Several outlets can cite "
                "one report. A source count alone cannot establish independent verification." if en else
                "系统自动聚合相关报道，部分标题经过翻译。多家媒体可能转引同一报道，来源数量不代表独立核实。")
+    credit_line = (f'<p class="note">{"Source credits" if en else "原文标明的来源"} · '
+                   + " · ".join(credits) + "</p>") if credits else ""
     content = f"""<article>
 <p class="kicker">{day}　·　{count_label}</p><h1>{esc(title)}</h1>
 {intro}
 <div class="actions"><button id="share" type="button" data-done="{'Link copied' if en else '已复制链接'}">
 {'Copy story link' if en else '复制专题链接'}</button>
 <a href="#timeline">{'All sources' if en else '查看全部来源'} ↓</a></div>
-<h2>{'Compare headlines' if en else '各家如何报道'}</h2>
-<div class="columns">{''.join(cards)}</div><p class="note">{warning}</p>
+<h2>{'Compare headlines' if en else '同一事件，不同报道'}</h2>
+<div class="columns">{''.join(cards)}</div>{credit_line}<p class="note">{warning}</p>
 <h2 id="timeline">{'Source timeline' if en else '来源时间线'} <small>UTC+8</small></h2>
 <ol class="list">{''.join(timeline)}</ol></article>"""
     names = ", ".join(_name(r, en) for r in highlights)
-    summary = angles or impact or lead or title
+    summary = common or impact or lead or title
     desc = f"{count_label} · {names} · {summary}"[:200]
     return _page(base, path, en, title, desc, _with_feedback(content, base, path, en),
                  day, tuple(r["url"] for r in reports))
@@ -462,7 +637,7 @@ def read_story_index(root: Path) -> dict[str, dict]:
             pair = row["daily"]
             if (match[1] in picked or not isinstance(pair, list) or len(pair) != 2
                     or not all(isinstance(r, dict) and all(isinstance(v, str) for v in r.values()) for r in pair)
-                    or _daily_pair(_reports({**pair[0], "others": pair[1:]}), {}) != pair
+                    or _daily_pair(_reports({**pair[0], "others": pair[1:]}, legacy=True), {}) != pair
                     or any(_fingerprint(r["url"]) not in row.get("links", []) for r in pair)):
                 raise ValueError(f"Invalid daily comparison for {path}")
             picked.add(match[1])
@@ -485,16 +660,86 @@ def _story_path(day: str, event: dict, reports: list[dict], prior: dict) -> tupl
     return path, links
 
 
+# Bilingual corrections for editions published before the stronger grouping
+# checks. Keep the original headlines, permalinks and citation lists intact.
+_UNRELATED = {
+    "stories/2026-12-20/ev_art_df8c945319c9/",
+    "stories/2026-12-20/ev_art_205c7843e072/",
+    "stories/2026-12-20/ev_art_2340a9a4fece/",
+    "stories/2026-12-21/ev_art_3ac56f6344b9/",
+}
+_NOTES = {
+    "stories/2026-12-21/ev_art_4487b7e82f99/": (
+        "PANews 导语引用 The Block，两家都报道了 SEC 和 CFTC 委员任命。"
+        "Investing.com 的标题则聚焦另一项 CFPB 人事任命。",
+        "PANews cites The Block. Both headlines cover SEC and CFTC appointments. "
+        "The Investing.com headline leads with a separate CFPB nomination.",
+    ),
+    "stories/2026-12-21/ev_art_3237c519d5cd/": (
+        "9to5Mac 与蓝点网报道的是 Grok Build。原分组还收进了另一款产品 Perch 的介绍。",
+        "9to5Mac and Landian News cover Grok Build. The original group also included Perch, a separate product.",
+    ),
+    "stories/2026-12-21/ev_art_68b65da09396/": (
+        "博客园和电脑王阿达报道 Rattle 开源，Lobsters 链接讨论的是解析器的三个缺陷。",
+        "CNBlogs and KOCPC cover the open-source release of Rattle. The Lobsters link discusses three parser bugs.",
+    ),
+    "stories/2026-12-20/ev_art_b5ca8a08a18b/": (
+        "两篇都报道法国议会通过 2027 年预算案。PANews 的导语明确引用 Cointelegraph。"
+        "PANews 标题提到三项未纳入的措施，Cointelegraph 标题聚焦稳定币兑换税。",
+        "Both reports cover the passage of the 2027 French budget. PANews cites Cointelegraph. "
+        "The PANews headline mentions three omitted measures. Cointelegraph names the stablecoin swap tax.",
+    ),
+    "stories/2026-12-20/ev_art_6ed9efef6aa7/": (
+        "更正：The Block 的标题另提旧钱包转移 9,200 万美元。此前把该角度归给 Decrypt 有误。",
+        "Correction: The Block’s headline also mentions a $92 million transfer from old wallets. "
+        "We previously attributed this detail to Decrypt in error.",
+    ),
+}
+
+
+def _repair_story_html(page: str, path: str, en: bool) -> str:
+    # Old pre-merge comparisons also appear in clipped search / sharing previews.
+    # Drop only the old unsupported perspective paragraph and reset its summaries.
+    cleaned = re.sub(r"<p><strong>(?:Different angles|报道角度)</strong>[^<]*</p>", "", page)
+    cleaned = cleaned.replace('<div class="editor"></div>', "")
+    note = _NOTES.get(path, ("", ""))[en]
+    if path in _UNRELATED:
+        note = ("Correction: These are separate stories. This archived page retains the original links."
+                if en else "更正：这些报道涉及不同事件，旧版误将其合在一起。此处保留各篇原文链接。")
+        cleaned = cleaned.replace("<h2>各家如何报道</h2>", "<h2>不同事件的原始报道</h2>")
+        cleaned = cleaned.replace("<h2>Compare headlines</h2>", "<h2>Separate reports</h2>")
+    if note and 'data-archive-note' not in cleaned:
+        cleaned = cleaned.replace("</h1>", f'</h1><div class="editor" data-archive-note>{esc(note)}</div>', 1)
+    if cleaned != page:
+        headline = re.search(r"<h1>([^<]*)</h1>", cleaned)
+        desc = note or (html.unescape(headline[1]) if headline else "")
+        if desc:
+            cleaned = re.sub(r'(<meta (?:name|property)="(?:og:|twitter:)?description" content=")[^"]*"',
+                             lambda m: m[1] + esc(desc) + '"', cleaned)
+            def update_ld(match):
+                data = json.loads(match[2])
+                data["description"] = desc
+                return match[1] + json.dumps(data, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
+            cleaned = re.sub(r'(<script type="application/ld\+json">)(\{[^\n]*\})</script>', update_ld, cleaned)
+    return cleaned
+
+
 def _repair_archives(root: Path, history: dict, base: str) -> None:
     """Migrate the restored public copies. Never rewrite source URLs, dates or RSS IDs."""
     for path, row in history.items():
         day = path.split("/")[1]
+        if path == "stories/2026-12-21/ev_art_3ac56f6344b9/" and "Touhou Mystia" in row["en"]:
+            # The English title is also baked into the preview image.
+            labels = ["IT Home", "4Gamers", "IGN", "PC Gamer"]
+            _card(root / path / "card.png", day, correct_edition_html(row["en"], day),
+                  [dict(source_en=label) for label in labels])
         for en in (False, True):
             file = root / ("en" if en else "") / path / "index.html"
             old = file.read_text(encoding="utf-8")
             page = _with_feedback(old, base, path, en)
             if en:
                 page = correct_edition_html(page, day)
+            page = _repair_story_html(page, path, en)
             if page != old:
                 file.write_text(page, encoding="utf-8")
         row["en"] = correct_edition_html(row["en"], day)
@@ -513,22 +758,19 @@ def _repair_archives(root: Path, history: dict, base: str) -> None:
             data = json.loads(archive.read_bytes())
         except (ValueError, OSError):
             continue
-        changed = False
         if not isinstance(data, dict) or not isinstance(data.get("events"), list):
             continue
+        old_data = json.dumps(data, ensure_ascii=False)
+        prepare_comparisons(data)
         for event in data["events"]:
             if not isinstance(event, dict):
                 continue
-            others = event.get("others")
-            for report in [event, *(others if isinstance(others, list) else [])]:
-                if not isinstance(report, dict) or not isinstance(report.get("title"), str):
-                    continue
-                corrected = reviewed_english(report["title"])
-                if corrected and report.get("title_en") != corrected:
-                    report["title_en"] = corrected
-                    changed = True
-        if changed:
-            archive.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            if f"stories/{day}/{event.get('id')}/" in _UNRELATED:
+                for key in ("angles_en", "angles_zh", "comparison_zh", "comparison_en"):
+                    event.pop(key, None)
+        serialized = json.dumps(data, ensure_ascii=False)
+        if old_data != serialized:
+            archive.write_text(serialized, encoding="utf-8")
 
 
 def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
@@ -542,11 +784,9 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
     history = {path: row for path, row in read_story_index(app_dir).items()
                if all((app_dir / name).is_file() for name in story_assets(path))}
     _repair_archives(app_dir, history, base)
+    prepare_comparisons(payload)
     candidates = []
     for event in payload.get("events") or []:
-        for report in [event, *(event.get("others") or [])]:
-            if isinstance(report, dict):
-                guard_report(report)
         event.pop("event_path", None)
         event.pop("event_path_en", None)
         if not event.get("others") or not day:

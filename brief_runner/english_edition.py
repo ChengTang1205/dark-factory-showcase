@@ -41,6 +41,7 @@ _NAMES = {
     "豆包手机": "Doubao phone", "豆包": "Doubao", "智能体": "AI agent", "夜盘": "overnight trading",
     "限售股": "restricted shares", "解禁": "lock-up expiry", "宁德时代": "CATL", "贵州茅台": "Kweichow Moutai",
     "拼多多": "PDD Holdings", "阿里巴巴": "Alibaba", "腾讯": "Tencent", "中芯国际": "SMIC", "美团": "Meituan",
+    "比特币内核": "Bitcoin Core", "比特幣內核": "Bitcoin Core", "后量子": "post-quantum",
     "算力": "AI compute", "大模型": "foundation model", "喊卡": "halted", "智驾": "autonomous driving",
 }
 _NAME_PATTERN = re.compile("|".join(map(re.escape, sorted(_NAMES, key=len, reverse=True))))
@@ -400,7 +401,8 @@ def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
         is_top = idx < 45 or ev.get("count", 1) >= 3
         for r_idx, report in enumerate([ev, *(ev.get("others") or [])]):
             report["source_en"] = english_source(report.get("source", ""), report.get("url", ""))
-            for field in ("title", "snippet"):
+            # Secondary snippets are citation evidence, never a new translation job.
+            for field in (("title", "snippet") if r_idx == 0 else ("title",)):
                 value = report.get(field, "")
                 approved = (_REVIEWED.get(value) or reviewed_english(value or "")) if field == "title" else None
                 if approved:
@@ -408,8 +410,10 @@ def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
                 elif _CHINESE.search(value or ""):
                     report.pop(field + "_en", None)
                     schedule(report, field + "_en", value, priority=(is_top and r_idx == 0))
-        for field in ("impact", "angles"):
-            schedule(ev, field + "_en", ev.get(field + "_zh"), priority=(idx < 30))
+        ev.pop("angles_en", None)
+        ev.pop("angles_zh", None)
+        ev.pop("impact_en", None)
+        schedule(ev, "impact_en", ev.get("impact_zh"), priority=(idx < 30))
         if ev.get("bullets_zh"):
             ev["bullets_en"] = [""] * len(ev["bullets_zh"])
             for i, bullet in enumerate(ev["bullets_zh"]):

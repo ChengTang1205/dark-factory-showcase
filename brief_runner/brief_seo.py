@@ -411,7 +411,7 @@ def _render_event_articles_en(events: list[dict], limit: int = 20) -> str:
         ts_str = _fmt_ts(ev.get("published_ts", 0))
         cnt = int(ev.get("count", 1) or 1)
         uniq = int(ev.get("unique_sources", 1) or 1)
-        hot_html = f'<span class="hot">{cnt} articles · {uniq} sources</span>' if cnt >= 2 else ""
+        hot_html = f'<span class="hot">{cnt} articles · {uniq} publisher{"s" if uniq != 1 else ""}</span>' if cnt >= 2 else ""
         snip = _english_value(report.get("snippet_en"), report.get("snippet"))
 
         parts = [
@@ -606,7 +606,7 @@ def _render_event_articles(events: list[dict], limit: int = 35) -> str:
         ts_str = _fmt_ts(ev.get("published_ts", 0))
         cnt = int(ev.get("count", 1) or 1)
         uniq = int(ev.get("unique_sources", 1) or 1)
-        hot_html = f'<span class="hot">🔥 {cnt}篇 · {uniq}源共振</span>' if cnt >= 2 else ""
+        hot_html = f'<span class="hot">{cnt} 篇 · {uniq} 家媒体</span>' if cnt >= 2 else ""
         imp = (ev.get("impact_zh") or "").strip()
         ang = (ev.get("angles_zh") or "").strip()
         bullets = [b for b in (ev.get("bullets_zh") or []) if str(b).strip()][:3]
@@ -1183,7 +1183,7 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
 
     ranked = sorted(
         by_key.values(),
-        key=lambda e: (-(len(e["_days"]) * 3.0 + e["_peak_score"]), -int(e.get("count", 1) or 1)),
+        key=lambda e: (-(len(e["_days"]) * 3.0 + e["_peak_score"]), -int(e.get("unique_sources", 1) or 1)),
     )
     top_weekly = ranked[:15]
     top_ents = sorted(ent_totals.items(), key=lambda kv: -kv[1])[:12]

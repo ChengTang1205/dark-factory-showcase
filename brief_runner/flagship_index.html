@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="application-version" content="1.5.0" />
 <title>信号早报 · 全球 120 源实时中文智能早报</title>
 <meta name="description" content="每 30 分钟自动聚合全球 120 个中英文信源，跨语种多源对读、Semafor 影响拆解、实时行情分时与 4 分钟双人早报播客。" />
 <meta name="theme-color" content="#0F4C81" />
 <link rel="canonical" href="__SITE_BASE_URL__/" />
 <link rel="alternate" hreflang="zh-CN" href="__SITE_BASE_URL__/" />
 <link rel="alternate" hreflang="en" href="__SITE_BASE_URL__/en/live/" />
-<meta name="application-version" content="1.4.1" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Signal Brief · 信号早报" />
 <meta property="og:description" content="Compare Chinese and English coverage of the same story. 全球热点，中英对读。" />
@@ -359,18 +359,40 @@
   .spark { width: 28px; height: 14px; display: block; }
 
   /* Inline first visit shortcuts and contextual open-source link. */
-  .welcome-row, .project-note {
+  .project-note {
     display: flex; align-items: center; gap: 14px; padding: 7px 10px 7px 14px;
     background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
     color: var(--ink-2); font-size: 13px;
   }
-  .welcome-title { display: flex; align-items: center; gap: 9px; margin-right: auto; color: var(--ink); min-width: 0; }
-  .welcome-title svg { color: var(--brand); flex: none; }
-  #welcomeQuestion { white-space: nowrap; }
-  #welcomeHeadline { min-width: 0; font-weight: 500; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #welcomeHeadline:not(:empty) { border-left: 1px solid var(--rule); padding-left: 10px; }
+  .front-page { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; }
+  #frontPage[hidden], #mustWrap[hidden] { display: none !important; }
+  #welcomeGuide { border-top: 3px solid var(--brand); }
+  #welcomeGuide[hidden] + #deskCard { grid-column: 1 / -1; }
+  #welcomeGuide .card-hd { padding: 6px 10px 6px 15px; border: 0; }
+  #welcomeGuide .card-title { color: var(--brand); }
+  #welcomeGuide .card-title::before { display: none; }
+  .welcome-body { padding: 0 16px 14px; overflow-wrap: anywhere; }
+  #welcomeHeadline { font-size: 17px; font-weight: 750; line-height: 1.45; margin: 0 0 12px; }
+  #welcomeHeadline:empty, .coverage-pair:empty { display: none; }
+  .coverage-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); margin-bottom: 14px; }
+  .coverage-pair article { padding-right: 16px; min-width: 0; }
+  .coverage-pair article + article { border-left: 1px solid var(--rule); padding: 0 0 0 16px; }
+  .coverage-brand { display: flex; gap: 4px 10px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+  .coverage-brand b { color: var(--ink-2); }
+  .coverage-title { display: block; margin-top: 6px; color: var(--ink); font-size: 16px; font-weight: 680; line-height: 1.48; }
+  .coverage-title:hover, .coverage-original:hover, .market-tools:hover { color: var(--brand); text-decoration: underline; }
+  .coverage-title::after { content: ' ↗'; font-size: 12px; color: var(--brand); }
+  .coverage-original { padding: 0; border: none; background: none; color: var(--brand); cursor: pointer; font-size: 12px; }
+  .coverage-cites { margin: 7px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .market-tools { color: var(--brand); font-size: 12px; font-weight: 650; }
+  #mktCard summary { cursor: pointer; list-style: none; }
+  #mktCard summary::-webkit-details-marker { display:none; }
+  #mktCard:not([open]) summary { border-bottom: 0; }
+  .market-caret { width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #mktCard[open] .market-caret { transform: rotate(225deg); }
+  #mobileMarkets > details { margin-bottom: 12px; }
   .welcome-links { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; }
-  @media (min-width: 781px) { .welcome-links { flex: none; } }
+  .welcome-links { font-size: 12.5px; }
   .welcome-links a { color: var(--brand); font-weight: 600; }
   .welcome-links a:hover { text-decoration: underline; }
   .quiet-close {
@@ -379,17 +401,23 @@
   }
   .quiet-close:hover { background: var(--surface-tint); color: var(--ink); }
   .project-note { flex: none; border-width: 1px 0 0; border-radius: 0; background: var(--surface-subtle); gap: 8px; }
-  .project-note[hidden], #welcomeRead[hidden] { display: none; }
+  .project-note[hidden], .welcome-links [hidden], #welcomeRead[hidden] { display: none; }
   .project-note strong { margin-right: auto; font-size: 12px; line-height: 1.5; min-width: 0; }
   .project-note .btn { flex: none; }
   .project-note .learn { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
   .project-note a { color: var(--brand); }
   @media (max-width: 780px) {
-    .welcome-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 4px; padding: 4px 8px 8px 10px; }
-    .welcome-links { grid-row: 2; grid-column: 1/-1; gap: 4px 12px; font-size: 12px; }
+    .front-page { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .welcome-body { padding: 0 14px 12px; }
+    .welcome-links { gap: 4px 12px; font-size: 12px; }
     .welcome-links .btn { font-size: 12px; padding: 0 8px; }
     .welcome-links a { display: inline-flex; align-items: center; min-height: 32px; }
-    .welcome-title { width: 100%; margin-right: 0; font-size: 12.5px; gap: 6px; }
+    .coverage-pair { grid-template-columns: minmax(0,1fr); margin-bottom: 12px; }
+    .coverage-pair article { padding-right: 0; }
+    .coverage-pair article + article { margin-top: 10px; border: 0; border-top: 1px solid var(--rule); padding: 10px 0 0; }
+    .coverage-title { margin-top: 3px; font-size: 15px; }
+    .coverage-original { min-height: 26px; }
+    #welcomeHeadline { font-size: 15px; margin-bottom: 8px; }
     .project-note { padding: 8px 6px 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
     .project-note .btn { padding: 0 6px; font-size: 12px; }
   }
@@ -1211,6 +1239,9 @@
     border-top: 1px solid var(--rule); font-size: 12px; color: var(--muted);
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }
+  .coverage-method { flex-basis:100%; line-height:1.7; color:var(--muted); }
+  .coverage-method summary { cursor:pointer; color:var(--ink); font-weight:600; width:fit-content; }
+  .coverage-method p { max-width:75ch; margin:4px 0; }
   .site-footer-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .site-footer-links a:hover { color: var(--brand); text-decoration: underline; }
 
@@ -1253,6 +1284,12 @@
     .yf-nav button, .yf-nav a { padding: 7px 8px; font-size: 12.5px; }
     .tape-inner { padding: 6px 12px; }
     .must-strip-wrap { padding: 0 12px; margin-top: 10px; }
+    .must-strip { display: block; }
+    .must-label { position: static; flex-direction: row; justify-content: space-between; align-items: center; border: none; padding: 8px 14px; }
+    .must-item { width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--rule); gap: 12px; }
+    .must-t { display: block; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    .must-num { line-height: 1.6; }
+    .desk-p { margin-bottom: 0; font-size: 14px; }
     .shell { padding: 0 12px; margin-top: 10px; }
     .hero-copy { padding: 14px 14px; }
     .hero-h2 { font-size: 19px; }
@@ -1395,30 +1432,47 @@
   </div>
 </header>
 
-<div class="tape-strip" id="tapeStrip" style="display:none;">
-  <div class="scroll-wrap">
-    <button type="button" class="scroll-arrow left" id="tapePrev" aria-label="向左滚动行情">‹</button>
-    <div class="tape-inner" id="tapeInner"></div>
-    <button type="button" class="scroll-arrow right" id="tapeNext" aria-label="向右滚动行情">›</button>
-  </div>
-</div>
-
-<aside class="must-strip-wrap" id="welcomeGuide" aria-labelledby="welcomeTitle" hidden>
-  <div class="welcome-row">
-    <strong class="welcome-title" id="welcomeTitle">
-      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <path d="M2 3.5h6l2 1.5 2-1.5h6v13h-6L10 18l-2-1.5H2zM10 5v13M4 8h4m4 0h4M4 11h4m4 0h4"/>
-      </svg>
-      <span id="welcomeQuestion"></span><span id="welcomeHeadline"></span>
-    </strong>
-    <div class="welcome-links">
-      <button type="button" id="welcomeRead" class="btn primary" aria-controls="readerSheet" aria-describedby="welcomeHeadline"></button>
-      <a id="welcomeLab"></a>
-      <a id="welcomeTools"></a>
+<div class="front-page must-strip-wrap" id="frontPage">
+  <aside class="card" id="welcomeGuide" aria-labelledby="welcomeTitle" hidden>
+    <div class="card-hd">
+      <h2 class="card-title" id="welcomeTitle"><span id="welcomeQuestion"></span></h2>
+      <button type="button" class="quiet-close" id="dismissGuide">×</button>
     </div>
-    <button type="button" class="quiet-close" id="dismissGuide">×</button>
-  </div>
-</aside>
+    <div class="welcome-body">
+      <p id="welcomeHeadline"></p>
+      <div id="welcomePair" class="coverage-pair"></div>
+      <div class="welcome-links">
+        <button type="button" id="welcomeRead" class="btn primary" aria-controls="readerSheet" aria-describedby="welcomeHeadline"></button>
+        <a id="welcomeLab"></a>
+        <a id="welcomeTools"></a>
+      </div>
+    </div>
+  </aside>
+    <!-- Editor’s desk -->
+    <section class="card" id="deskCard">
+      <div class="card-hd">
+        <h2 class="card-title">主编 60 秒总览</h2>
+        <button type="button" class="btn" id="toggleChatBtn" style="height:26px;padding:0 9px;font-size:11.5px;">向总编提问</button>
+      </div>
+      <div class="desk-body">
+        <h3 class="desk-hl" id="deskHl">—</h3>
+        <p class="desk-p" id="deskSum"></p>
+        <div class="chat-box" id="briefChatBox">
+          <div class="chips" id="briefChips">
+            <button type="button" class="chip" data-bq="请提炼今天这批新闻背后最核心的 3 条主线和联动影响。">三条主线</button>
+            <button type="button" class="chip" data-bq="综合今天的消息，偏利好与偏风险的资产或行业分别有哪些？">多空分化</button>
+            <button type="button" class="chip" data-bq="给忙碌的决策者用 5 句话总结今天最不能错过的拐点。">五句决策版</button>
+          </div>
+          <div class="ai-row">
+            <input type="text" class="ai-inp" id="briefInp" placeholder="追问今日全盘脉络..." />
+            <button type="button" class="btn primary" id="briefSend">提问</button>
+            <button type="button" class="btn" id="briefStop" style="display:none;">停止</button>
+          </div>
+          <div class="ai-out" id="briefOut"></div>
+        </div>
+      </div>
+    </section>
+</div>
 
 <!-- Axios-Style Top 5 Must-Read Progress Bar -->
 <div class="must-strip-wrap" id="mustWrap" style="display:none;">
@@ -1432,6 +1486,7 @@
     <button id="partialRetry" type="button" class="btn" hidden>目前仅显示部分新闻，点击重新加载</button>
     <aside id="returnBrief" class="return-brief" hidden></aside>
     <aside id="personalBrief" class="return-brief" hidden></aside>
+    <div id="mobileMarkets"></div>
     <section class="card hero-block" id="heroBlock" style="display:none;"></section>
 
     <!-- Main Tabbed Stream -->
@@ -1490,9 +1545,20 @@
   <!-- RIGHT STICKY COMMAND SIDEBAR -->
   <aside class="sidebar" id="rightSidebar">
     <!-- 1. Tabbed Global Market Watchlist (45 Assets x 6 Tabs + Macro Pulse) -->
-    <section class="card" id="mktCard" style="display:none;">
+    <details class="card" id="mktCard" style="display:none;">
+      <summary class="card-hd">
+        <span class="card-title">市场行情与工具</span>
+        <span class="market-caret" aria-hidden="true"></span>
+      </summary>
+      <div class="tape-strip" id="tapeStrip" style="display:none;">
+        <div class="scroll-wrap">
+          <button type="button" class="scroll-arrow left" id="tapePrev" aria-label="向左滚动行情">‹</button>
+          <div class="tape-inner" id="tapeInner"></div>
+          <button type="button" class="scroll-arrow right" id="tapeNext" aria-label="向右滚动行情">›</button>
+        </div>
+      </div>
       <div class="card-hd">
-        <h2 class="card-title" style="white-space:nowrap;">全球市场行情</h2>
+        <a class="market-tools" id="marketTools" href="./tools/">金融工具 ↗</a>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <span class="mono" style="font-size:11px;color:var(--muted);white-space:nowrap;" id="mktTime">LIVE</span>
           <button type="button" class="mkt-refresh-btn" id="mktRefreshBtn" title="刷新实时行情" style="display:none;">刷新</button>
@@ -1534,7 +1600,7 @@
         <span id="mktCountLbl" class="mono">45 标的</span>
         <span>点击标的看走势、技术面与新闻</span>
       </div>
-    </section>
+    </details>
 
     <!-- 2. Risk Temperature & Trending Tickers/Entities -->
     <section class="card" id="trendCard" style="display:none;">
@@ -1544,31 +1610,6 @@
       </div>
       <div class="risk-wrap" id="riskWrap"></div>
       <div class="trend-list" id="trendList"></div>
-    </section>
-
-    <!-- 3. Editorial Desk (60s Summary + Chief Editor Streaming AI Chat) -->
-    <section class="card" id="deskCard">
-      <div class="card-hd">
-        <h2 class="card-title">主编 60 秒总览</h2>
-        <button type="button" class="btn" id="toggleChatBtn" style="height:26px;padding:0 9px;font-size:11.5px;">向总编提问</button>
-      </div>
-      <div class="desk-body">
-        <h3 class="desk-hl" id="deskHl">—</h3>
-        <p class="desk-p" id="deskSum"></p>
-        <div class="chat-box" id="briefChatBox">
-          <div class="chips" id="briefChips">
-            <button type="button" class="chip" data-bq="请提炼今天这批新闻背后最核心的 3 条主线和联动影响。">三条主线</button>
-            <button type="button" class="chip" data-bq="综合今天的消息，偏利好与偏风险的资产或行业分别有哪些？">多空分化</button>
-            <button type="button" class="chip" data-bq="给忙碌的决策者用 5 句话总结今天最不能错过的拐点。">五句决策版</button>
-          </div>
-          <div class="ai-row">
-            <input type="text" class="ai-inp" id="briefInp" placeholder="追问今日全盘脉络..." />
-            <button type="button" class="btn primary" id="briefSend">提问</button>
-            <button type="button" class="btn" id="briefStop" style="display:none;">停止</button>
-          </div>
-          <div class="ai-out" id="briefOut"></div>
-        </div>
-      </div>
     </section>
 
     <!-- 4. Upcoming Catalysts -->
@@ -1608,6 +1649,9 @@
 </div>
 
 <footer class="site-footer">
+  <details id="coverageMethod" class="coverage-method" hidden>
+    <summary></summary><p></p>
+  </details>
   <div><strong style="color:var(--ink);">信号早报 · Signal Brief</strong> · 全球 120 个中英文信源 · 每 30 分钟自动编校</div>
   <div class="site-footer-links">
     <a data-rel="daily/" href="./daily/" target="_blank" rel="noopener">每日归档</a>
@@ -2017,7 +2061,10 @@ const sparkSvg = (pct, spark) => {
   return `<svg class="spark" style="width:36px;height:16px;" viewBox="0 0 36 16" fill="none"><polyline points="${pts}" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 };
 const storyImpact = ev => isEn() ? englishText(ev.impact_en) : chineseText(ev.impact_zh);
-const storyAngles = ev => isEn() ? englishText(ev.angles_en) : chineseText(ev.angles_zh);
+// Legacy angle text could predate a regrouping. Only show the edition
+// whose quoted titles are bound to current source links.
+const storyAngles = ev => comparisonView(ev) ?
+  (isEn() ? englishText(ev.angles_en) : chineseText(ev.angles_zh)) : "";
 const dispEv = (ev, original = false) => {
   if (typeof D !== "undefined" && D?.originals_only) return {title:ev.title, sub:"", snip:ev.snippet || ""};
   if (isEn()) {
@@ -2183,7 +2230,9 @@ function getSourceSplit(ev) {
     const key = label.match(/^(CNBC|The Verge|Ars Technica|BBC|NYT|ScienceDaily|Yahoo Sports|中央社|科技新报|ETtoday|FT中文网)/)?.[0] || label;
     if (!outlets.has(key)) outlets.set(key,label);
   }
-  const names = [...outlets.values()];
+  // Current editions provide one channel label per publisher. The local
+  // mapping above only reconstructs legacy archives and saved stories.
+  const names = ev.publishers?.length ? ev.publishers : [...outlets.values()];
   const reports = [ev, ...(ev.others || [])];
   const zh = names.filter(name => {
     const report = reports.find(r => r.source === name);
@@ -2220,7 +2269,7 @@ function renderGnBar(ev, compact = false) {
     <div class="gn-top">
       <div class="gn-stat mono">
         <span>${headLbl}</span>
-        ${sp.en ? `<span><i class="gn-dot g"></i>${tx("外媒", "EN")} ${sp.en}</span>` : ""}
+        ${sp.en ? `<span><i class="gn-dot g"></i>${tx("英文", "EN")} ${sp.en}</span>` : ""}
         ${sp.zh ? `<span><i class="gn-dot c"></i>${tx("中文", "ZH")} ${sp.zh}</span>` : ""}
       </div>
       <span class="gn-outlets">${esc(sp.preview)}</span>
@@ -2243,7 +2292,7 @@ function renderSemaforSplit(ev) {
       <p class="semafor-text">${esc(hasImp)}</p>
     </div>` : ""}
     ${hasAng ? `<div class="semafor-col">
-      <div class="semafor-kicker ang">${tx("多源视角", "VIEWPOINTS")}</div>
+      <div class="semafor-kicker ang">${tx("报道标题对读", "HEADLINES")}</div>
       <p class="semafor-text">${esc(hasAng)}</p>
     </div>` : ""}
   </div>`;
@@ -2295,8 +2344,90 @@ function coverageExample(events) {
   return cross || fallback;
 }
 
-let guideEligible = false;
-try { guideEligible = firstHomeVisit(new URLSearchParams(location.search), location.hash, localStorage); } catch {}
+function comparisonView(story) {
+  const view = isEn() ? story.comparison_en : story.comparison_zh;
+  if (!Array.isArray(view?.reports) || view.reports.length < 2 || getSourceSplit(story).total < 2) return null;
+  const byUrl = new Map([story, ...(story.others || [])].map(r => [r.url, r]));
+  const reports = view.reports.slice(0,2).map(r => ({...r, original:byUrl.get(r.url)}));
+  if (reports[0].url === reports[1].url || reports[0].source === reports[1].source) return null;
+  if (!reports.every(r => r.original?.title && r.source && /^https?:\/\//i.test(r.url) &&
+      (isEn() ? englishText(r.title) : chineseText(r.title)))) return null;
+  return { common:view.common, reports, bilingual:view.bilingual };
+}
+function frontComparison(events) {
+  // Prefer an actual cross-language pair. Among comparable candidates,
+  // show explicit citations and shared terms before falling back to rank.
+  let pick = null, best = -1;
+  for (const story of events) {
+    const view = comparisonView(story);
+    if (!view || view.reports[0].title === view.reports[1].title) continue;
+    const score = (view.bilingual ? 4 : 0) + (view.reports.some(r => r.cites) ? 2 : 0) + Number(!!view.common);
+    if (score > best) {
+      best = score;
+      pick = { story, ...view };
+      if (score === 7) break;
+    }
+  }
+  return pick;
+}
+function renderHeadlines(pair, reports) {
+  pair.replaceChildren();
+  for (const report of reports) {
+    const row = document.createElement("article");
+    const line = document.createElement("div");
+    line.className = "coverage-brand";
+    const label = document.createElement("b");
+    label.textContent = report.source;
+    const lang = document.createElement("span");
+    const zh = report.original.lang ? report.original.lang === "zh" : /\p{Script=Han}/u.test(report.original.title);
+    lang.textContent = zh ? tx("中文原文", "Chinese source") : tx("英文原文", "English source");
+    line.append(label, lang);
+    const link = document.createElement("a");
+    link.className = "coverage-title";
+    link.href = report.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = report.title;
+    if (report.translated && report.original.title !== report.title) {
+      const original = document.createElement("button");
+      original.type = "button";
+      original.className = "coverage-original";
+      const show = useOriginal => {
+        link.textContent = useOriginal ? report.original.title : report.title;
+        link.lang = useOriginal ? (zh ? "zh" : "en") : (isEn() ? "en" : "zh");
+        original.textContent = useOriginal ? tx("看中文译题", "Show translation") : tx("译题 · 看原题", "Translated · See original");
+      };
+      show(!isEn() && transMode === "orig");
+      original.onclick = () => {
+        const reveal = link.textContent === report.title;
+        if (reveal) sbPulse("tool_use", "comparison_original");
+        show(reveal);
+      };
+      line.append(original);
+    }
+    row.append(line,link);
+    if (report.detail) {
+      const detail = document.createElement("p");
+      detail.className = "coverage-cites";
+      detail.textContent = tx("仅此标题提到 ", "Only this headline mentions ") + report.detail;
+      row.append(detail);
+    }
+    if (report.cites) {
+      const note = document.createElement("p");
+      note.className = "coverage-cites";
+      note.textContent = tx("该报道引述了 ", "This report cites ") + report.cites;
+      row.append(note);
+    }
+    pair.append(row);
+  }
+}
+let guideEligible = false, dismissedDay = "";
+const directVisit = !!location.hash ||
+  ["event", "edition", "ticker", "compare"].some(k => new URLSearchParams(location.search).has(k));
+try {
+  guideEligible = firstHomeVisit(new URLSearchParams(location.search), location.hash, localStorage);
+  dismissedDay = localStorage.getItem("sb_compare_hidden_day") || "";
+} catch {}
 const welcome = document.getElementById("welcomeGuide");
 const welcomeRead = document.getElementById("welcomeRead");
 const welcomeLab = document.getElementById("welcomeLab");
@@ -2304,34 +2435,55 @@ const welcomeTools = document.getElementById("welcomeTools");
 const dismissGuide = document.getElementById("dismissGuide");
 function renderWelcome() {
   const firstRender = welcome.hidden;
-  welcome.hidden = !guideEligible || !D?.events?.length || activeCat !== "all" ||
-    !!searchRaw.trim() || !!activeEntity || multiOnly || deepOnly || viewMode !== "stream";
+  // Search results, saved items and custom feeds should start at the
+  // requested content. Section summaries stay available on category pages.
+  const focused = !!searchRaw.trim() || !!activeEntity || multiOnly || deepOnly ||
+    viewMode !== "stream" || ["saved","following"].includes(activeCat);
+  document.getElementById("frontPage").hidden = focused;
+  document.getElementById("mustWrap").hidden = focused || activeCat !== "all";
+  welcome.hidden = !D?.events?.length || activeCat !== "all" || directVisit || focused;
   if (welcome.hidden) return;
-  const story = coverageExample(D.events);
-  const cross = story && getSourceSplit(story).isCross;
-  document.getElementById("welcomeQuestion").textContent = !story ? tx("试试信号早报的工具", "Explore Signal Brief")
-    : cross ? tx("中英对读", "English & Chinese") : tx("多源对读", "Compare coverage");
-  document.getElementById("welcomeHeadline").textContent = story ? dispEv(story).title : "";
+  const pick = frontComparison(D.events);
+  // A daily editorial feature is useful on return visits too. Older editions
+  // without linked comparisons retain the first-visit-only shortcut.
+  welcome.hidden = pick ? !!dismissedDay && dismissedDay === D.date : !guideEligible;
+  if (welcome.hidden) return;
+  const story = pick?.story || coverageExample(D.events);
+  const cross = pick ? pick.bilingual : story && getSourceSplit(story).isCross;
+  document.getElementById("welcomeQuestion").textContent = pick
+    ? (cross ? tx("今日对读 · 中英文报道", "Today’s comparison · Chinese and English") : tx("今日对读 · 两家媒体", "Today’s comparison · Two publishers"))
+    : !story ? tx("试试信号早报的工具", "Explore Signal Brief") : cross ? tx("中英对读", "English & Chinese") : tx("多源对读", "Compare coverage");
+  document.getElementById("welcomeHeadline").textContent = pick ? pick.common || "" : story ? dispEv(story).title : "";
+  const pair = document.getElementById("welcomePair");
+  if (pick) renderHeadlines(pair, pick.reports);
+  else pair.textContent = "";
   welcomeRead.hidden = !story;
   if (story) {
     const count = getSourceSplit(story).total;
-    welcomeRead.textContent = tx("对读 " + count + " 家媒体", "Compare " + count + " sources");
+    welcomeRead.textContent = pick ? tx("核对报道时间线", "View timeline") : tx("对读 " + count + " 家媒体", "Compare " + count + " sources");
     welcomeRead.onclick = () => {
       sbPulse("tool_use", "welcome_sources");
       openSheet(story.id, "sources");
       document.getElementById("sheetSrcTab").focus({preventScroll: true});
     };
   }
-  welcomeLab.href = DATA_BASE + tx("/lab/dedup/models/", "/en/lab/dedup/models/");
-  welcomeLab.textContent = tx("跨语种去重 →", "Dedup lab");
+  welcomeLab.href = DATA_BASE + (pick ? tx("/lab/play/?sample=revenue", "/en/lab/play/?sample=merger")
+    : tx("/lab/dedup/models/", "/en/lab/dedup/models/"));
+  welcomeLab.textContent = pick ? tx("试试标题去重 →", "Group headlines →") : tx("跨语种去重 →", "Dedup lab");
+  welcomeTools.hidden = !!pick;
   welcomeTools.href = DATA_BASE + tx("/tools/", "/tools/?lang=en");
   welcomeTools.textContent = tx("金融工具 →", "Finance tools");
-  dismissGuide.setAttribute("aria-label", tx("关闭新手引导", "Dismiss quick start"));
+  dismissGuide.setAttribute("aria-label", pick ? tx("今天隐藏对读", "Hide today’s comparison") : tx("关闭新手引导", "Dismiss quick start"));
   if (firstRender) {
     try { localStorage.setItem("sb_guide_seen", "1"); } catch {}
   }
 }
-dismissGuide.onclick = () => { guideEligible = false; welcome.hidden = true; };
+dismissGuide.onclick = () => {
+  guideEligible = false;
+  welcome.hidden = true;
+  dismissedDay = D?.date || "";
+  try { localStorage.setItem("sb_compare_hidden_day", dismissedDay); } catch {}
+};
 welcomeLab.onclick = () => sbPulse("tool_use", "welcome_lab");
 welcomeTools.onclick = () => sbPulse("tool_use", "welcome_tools");
 
@@ -2401,14 +2553,24 @@ function rememberEdition() {
 
 // Keep only public article URLs for the last 160 opened stories, locally.
 // Edition counts are for unread items. Only reading a story advances its own cursor.
-function readHistory() {
+// Paused entries keep the old null sentinel plus a third field containing
+// public links. Older clients can still read the pause without a schema reset.
+function readHistory(paused = new Map()) {
   try {
     const entries = JSON.parse(localStorage.getItem("sb_coverage_v1") || "[]");
-    return new Map(entries.filter(row => Array.isArray(row) && typeof row[0] === "string" &&
-      (row[1] === null || Array.isArray(row[1]))).slice(-160));
+    const valid = entries.filter(row => Array.isArray(row) && typeof row[0] === "string" &&
+      (row[1] === null || Array.isArray(row[1]))).slice(-160);
+    for (const [id, cursor, links] of valid) {
+      if (cursor === null && Array.isArray(links)) paused.set(id, links);
+    }
+    return new Map(valid);
   } catch { return new Map(); }
 }
-let seenReports = readHistory();
+let pausedReports = new Map();
+let seenReports = readHistory(pausedReports);
+function saveReadIds() {
+  try { localStorage.setItem("daily_brief_read_v1", JSON.stringify([...readSet].slice(-400))); } catch {}
+}
 function reportKey(r) {
   const link = String(r.url || "").split("#")[0];
   try {
@@ -2428,32 +2590,62 @@ function reportsOf(ev) {
   return [...unique.values()];
 }
 function saveReports() {
-  while (seenReports.size > 160) seenReports.delete(seenReports.keys().next().value);
-  try { localStorage.setItem("sb_coverage_v1", JSON.stringify([...seenReports])); } catch {}
+  while (seenReports.size > 160) {
+    const oldest = seenReports.keys().next().value;
+    seenReports.delete(oldest);
+    pausedReports.delete(oldest);
+  }
+  const rows = [...seenReports].map(([id, cursor]) => cursor === null ?
+    [id, null, pausedReports.get(id) || []] : [id, cursor]);
+  try { localStorage.setItem("sb_coverage_v1", JSON.stringify(rows)); } catch {}
 }
 function reconcileReports(events) {
+  if (D?._partial) return;
   const active = new Set(events.map(ev => ev.id));
   const prior = new Map();
-  for (const [id, links] of seenReports) {
-    if (!links || active.has(id)) continue;
-    for (const link of links) prior.set(link, prior.has(link) ? null : id);
-  }
-  // Re-key only on an unambiguous match to the same report, never on title similarity.
-  const moves = new Map();
-  if (prior.size) for (const ev of events) {
-    if (seenReports.has(ev.id)) continue;
-    const ids = new Set(reportsOf(ev).map(r => prior.get(reportKey(r))).filter(id => id !== undefined));
-    for (const id of ids) {
-      if (id) moves.set(id, ids.size === 1 && !moves.has(id) ? ev.id : null);
+  let dirty = false, readChanged = false;
+  for (const [id, cursor] of seenReports) {
+    for (const link of cursor || pausedReports.get(id) || []) {
+      if (!prior.has(link)) prior.set(link, new Set());
+      prior.get(link).add(id);
     }
   }
-  let dirty = false;
+  // Require one-to-one overlap in both directions, including current IDs.
+  // A split, merge or reused link must never mark another story read or paused.
+  const moves = new Map();
+  for (const ev of events) {
+    const links = reportsOf(ev).map(reportKey);
+    if (seenReports.get(ev.id) === null) {
+      // Legacy paused entries have no URLs. Seed only on the exact ID.
+      if (JSON.stringify(pausedReports.get(ev.id)) !== JSON.stringify(links)) {
+        pausedReports.set(ev.id, links);
+        dirty = true;
+      }
+    }
+    const ids = new Set();
+    for (const link of links) for (const id of prior.get(link) || []) ids.add(id);
+    for (const id of ids) {
+      if (active.has(id)) continue;
+      const unique = ids.size === 1 && !seenReports.has(ev.id) && !moves.has(id);
+      moves.set(id, unique ? ev : null);
+    }
+  }
   for (const [old, next] of moves) {
     if (!next) continue;
-    seenReports.set(next, seenReports.get(old));
+    const cursor = seenReports.get(old);
+    seenReports.set(next.id, cursor);
     seenReports.delete(old);
+    if (cursor === null) {
+      pausedReports.delete(old);
+      pausedReports.set(next.id, reportsOf(next).map(reportKey));
+    }
+    if (readSet.delete(old)) {
+      readSet.add(next.id);
+      readChanged = true;
+    }
     dirty = true;
   }
+  if (readChanged) saveReadIds();
   // Older installs only knew the story ID. Establish a baseline without guessing old links.
   if (!localStorageSafeCoverage() && !seenReports.size && readSet.size) {
     for (const ev of events.filter(ev => readSet.has(ev.id)).slice(0,160)) {
@@ -2468,10 +2660,16 @@ function localStorageSafeCoverage() {
 }
 function rememberReports(ev, mute = false) {
   if (D?._partial && !mute && Array.isArray(seenReports.get(ev.id))) return;
-  const current = readHistory();
-  if (current.size) seenReports = current;
+  const paused = new Map(), current = readHistory(paused);
+  if (current.size) {
+    seenReports = current;
+    pausedReports = paused;
+  }
+  const links = reportsOf(ev).map(reportKey);
+  if (mute) pausedReports.set(ev.id, links);
+  else pausedReports.delete(ev.id);
   seenReports.delete(ev.id);
-  seenReports.set(ev.id, mute ? null : reportsOf(ev).map(reportKey));
+  seenReports.set(ev.id, mute ? null : links);
   saveReports();
 }
 function additions(ev) {
@@ -2509,7 +2707,8 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("storage", e => {
   if (e.key === "sb_coverage_v1") {
-    seenReports = readHistory();
+    pausedReports = new Map();
+    seenReports = readHistory(pausedReports);
     renderReturnBrief();
   }
 });
@@ -2824,14 +3023,15 @@ function renderNav() {
   `).join("");
   const tools = document.createElement("a");
   tools.className = "tool-link";
-  tools.href = tx("./tools/", "./tools/?lang=en");
+  tools.href = DATA_BASE + tx("/tools/", "/tools/?lang=en");
+  document.getElementById("marketTools").href = tools.href;
   tools.textContent = tx("金融工具 ↗", "Tools ↗");
   const stories = document.createElement("a");
   stories.className = "tool-link";
-  stories.href = tx("./stories/", "./en/stories/");
+  stories.href = DATA_BASE + tx("/stories/", "/en/stories/");
   stories.textContent = tx("每日对读 ↗", "Daily pick ↗");
   stories.title = tx("看中英文媒体如何报道同一件事，也可订阅 RSS", "Compare one story across languages or subscribe by RSS");
-  nav.children[1].after(tools, stories);
+  nav.children[1].after(stories, tools);
   nav.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     activeCat = b.dataset.cat;
     const current = new URL(location.href);
@@ -3359,7 +3559,7 @@ function renderHeroAndFeed() {
       const d = dispEv(ev);
       const isSaved = !!savedMap[ev.id];
       const isRead = readSet.has(ev.id);
-      const allowThumb = !!ev.image_url && (idx < 24 || (ev.unique_sources || ev.count || 1) >= 2);
+      const allowThumb = !!ev.image_url && (idx < 24 || getSourceSplit(ev).total >= 2);
       const semafor = renderSemaforSplit(ev);
       return `<article class="story-row ${isRead ? "read" : ""}">
         <div class="story-grid ${allowThumb ? "" : "no-thumb"}">
@@ -3435,7 +3635,7 @@ function toggleSave(id) {
 function markRead(id) {
   if (!readSet.has(id)) {
     readSet.add(id);
-    try { localStorage.setItem("daily_brief_read_v1", JSON.stringify([...readSet].slice(-400))); } catch {}
+    saveReadIds();
     renderMustRead();
     renderSidebar();
   }
@@ -3525,6 +3725,8 @@ function openSheet(id, initialTab = "brief") {
   const d = dispEv(ev);
   const isSaved = !!savedMap[id];
   const sp = getSourceSplit(ev);
+  const view = comparisonView(ev);
+  const citations = new Map((view?.reports || []).map(r => [r.url, r.cites]));
   const allSrc = reportsOf(ev).sort((a, b) =>
     Number(fresh.has(reportKey(b))) - Number(fresh.has(reportKey(a))) || (a.published_ts || 0) - (b.published_ts || 0));
   const bullets = isEn()
@@ -3578,10 +3780,12 @@ function openSheet(id, initialTab = "brief") {
         <div style="margin-top:8px;font-size:12px;color:var(--muted);">${esc(sp.srcs.join(" · "))}</div>
       </div>
       <p class="follow-note">${tx("按媒体归并同一机构的频道。多篇报道可能转载同一原文，篇数不代表独立核实。", "Channels from known publishers are grouped. Reports can share an original source.")}</p>
+      ${view?.common ? `<p class="follow-note">${esc(view.common)} · ${view.reports.map(r => esc(r.source)).join(" / ")}</p>` : ""}
       ${allSrc.map(s => `<div style="padding:10px 0;border-bottom:1px solid var(--rule);font-size:13.5px;">
         <div style="font-size:11.5px;color:var(--muted);margin-bottom:3px;">
           <span class="mono" style="margin-right:8px;">${fmtHHMM(s.published_ts)}</span>
           <strong style="color:var(--ink);">${esc(sourceName(s, true))}</strong>
+          ${citations.get(s.url) ? esc(tx(" · 引述 ", " · Cites ") + citations.get(s.url)) : ""}
           ${fresh.has(reportKey(s)) ? '<span class="coverage-new">'+tx("新增报道","New coverage")+'</span>' : ""}
         </div>
         <a href="${esc(s.url)}" ${fresh.has(reportKey(s)) ? "data-added-source" : ""} target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">${esc(dispEv(s, true).title)} ↗</a>
@@ -3651,7 +3855,7 @@ function openSheet(id, initialTab = "brief") {
       `# ${d.title}`,
       `${tx("来源：", "Source · ")}${sourceName(ev)} (${activeReport(ev).url})\n${tx("直达：", "Brief · ")}${permalink}`,
       storyImpact(ev) && `## ${tx("核心影响", "Why it matters")}\n${storyImpact(ev)}`,
-      storyAngles(ev) && `## ${tx("多源视角对比", "Viewpoints")}\n${storyAngles(ev)}`,
+      storyAngles(ev) && `## ${tx("报道标题对读", "Headlines")}\n${storyAngles(ev)}`,
       aiTxt && `## ${tx("深度追问结论", "AI analysis")}\n${aiTxt}`,
     ].filter(Boolean).join("\n\n") + "\n";
     try { navigator.clipboard.writeText(md); } catch {}
@@ -5066,7 +5270,7 @@ function openShareCard(ev, d, sp, permalink) {
   };
 
   drawBlock(tx("核心影响", summary ? "SUMMARY" : "WHY IT MATTERS"), impLines, pal.brand);
-  drawBlock(tx("多源视角", "VIEWPOINTS"), angLines, pal.muted);
+  drawBlock(tx("报道标题对读", "HEADLINES"), angLines, pal.muted);
   drawBlock(tx("核心事实", "KEY FACTS"), bulLines, pal.brand);
 
   // Footer
@@ -5253,7 +5457,21 @@ function closeShareCard() {
   document.getElementById("shareMask").classList.remove("open");
 }
 
+function renderEditionCounts() {
+  const panel = document.getElementById("coverageMethod");
+  const s = D?.stats;
+  panel.hidden = !Number.isInteger(s?.published_reports);
+  if (panel.hidden) return; // Legacy editions included unpublished reports in their reduction figure.
+  panel.querySelector("summary").textContent = tx(
+    `${s.published_reports} 篇报道 · ${s.unique_events} 个事件 · 查看统计口径`,
+    `${s.published_reports} reports · ${s.unique_events} stories · How we count`);
+  panel.querySelector("p").textContent = tx(
+    `本期收取 ${s.raw_fetched} 条，排除 ${s.repeated_urls} 条重复链接、${s.ads_filtered} 条推广等内容和 ${s.stale_filtered} 条过期报道。另有 ${s.unpublished_reports} 篇未入选。刊出的报道中，有 ${s.duplicates_collapsed} 篇合并展示，占 ${s.reduction_pct}%。${s.multi_report_events} 个事件有多篇报道，其中 ${s.multi_source_events} 个有多家媒体报道。同一媒体的已知频道只计一次，多家媒体也可能引用同一来源。`,
+    `Of ${s.raw_fetched} feed items, we removed ${s.repeated_urls} repeated links, ${s.ads_filtered} filtered items and ${s.stale_filtered} older reports. Another ${s.unpublished_reports} reports missed the selection cutoff. We grouped ${s.duplicates_collapsed} additional reports (${s.reduction_pct}% of published coverage) under their lead stories. Of ${s.multi_report_events} stories with multiple reports, ${s.multi_source_events} have multiple publishers. Known channels from one publisher count once. Different outlets may cite the same source.`);
+}
+
 function renderAll() {
+  renderEditionCounts();
   renderNav();
   renderWatchPanel();
   renderMustRead();
@@ -5514,6 +5732,18 @@ document.addEventListener("keydown", e => {
 // Wire arrows for horizontal nav & market tape
 wireScrollArrows("catNav", "navPrev", "navNext");
 wireScrollArrows("tapeInner", "tapePrev", "tapeNext");
+// One live watchlist, reachable above the stream on narrow screens.
+const marketPanel = document.getElementById("mktCard");
+const narrowRail = matchMedia("(max-width: 1080px)");
+function placeMarkets() {
+  document.getElementById(narrowRail.matches ? "mobileMarkets" : "rightSidebar").prepend(marketPanel);
+  marketPanel.open = !narrowRail.matches;
+}
+narrowRail.addEventListener("change", placeMarkets);
+marketPanel.addEventListener("toggle", () => {
+  if (marketPanel.open) document.getElementById("tapeInner")._syncArrows?.();
+});
+placeMarkets();
 
 document.querySelectorAll("#sheetTabs button").forEach(b => b.addEventListener("click", () => setSheetTab(b.dataset.tab)));
 document.getElementById("sheetMask").addEventListener("click", closeAllSheets);
@@ -6308,6 +6538,7 @@ const renderFixedLabels = (() => {
     "添加关注词或 !屏蔽词（如：英伟达、降息、!NBA）": "Follow or exclude terms, e.g. NVIDIA, !NBA",
     "添加": "Add", "+ 加入我的关注": "+ Follow", "回溯近 7 天脉络": "Past 7 days", "退出追踪": "Clear filter",
     "正在同步全球 120 个一手信源...": "Loading today’s briefing…",
+    "市场行情与工具": "Markets & tools", "金融工具 ↗": "Finance tools ↗",
     "全球市场行情": "Global Markets", "刷新实时行情": "Refresh live quotes",
     "多股归一化收益对比（可分享 /?compare= 链接与导图）": "Compare returns and share a chart or link",
     "多股收益对比": "Compare assets", "打开 45 资产全市场热力图与涨跌榜": "Open market heatmap and rankings",

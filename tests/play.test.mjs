@@ -189,3 +189,27 @@ test("rendering and exports handle untrusted titles with no network calls or con
   nodes.restore.onclick();
   assert.equal(nodes.titles.value, "");
 });
+
+test("README opens the requested challenge or a blank editor without running it", () => {
+  const demo = playground({}, "?sample=merger&utm_source=github_readme_demo_en");
+  assert.match(demo.nodes.challenge.textContent, /deals/);
+  assert.equal(demo.nodes.results.hidden, true);
+  assert.deepEqual(demo.events, []);
+  const own = playground({}, "?mode=own&utm_source=github_readme");
+  assert.equal(own.nodes.titles.value, "");
+  assert.equal(own.nodes.language.search, "?mode=own");
+  assert.equal(own.nodes.challenge.hidden, true);
+  assert.equal(own.nodes.txt.disabled, true);
+  assert.deepEqual(own.events, []);
+});
+
+test("offline and browser guards share the same finance, product and topic boundaries", () => {
+  const cases = JSON.parse(readFileSync(new URL("./fixtures/event_boundaries.json", import.meta.url), "utf8"));
+  for (const { name, titles, groups } of cases) {
+    for (const order of [titles, [...titles].reverse()]) {
+      const result = group(order.join("\n"));
+      assert.equal(result.groups.length, groups, name);
+      assert.deepEqual(Array.from(result.groups).flatMap(g => Array.from(g.members, m => m.title)), order);
+    }
+  }
+});

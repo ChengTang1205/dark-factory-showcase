@@ -1,5 +1,6 @@
 """Per-source checks for localized headlines, monetary figures and percentages."""
 
+import json
 import re
 from html import escape
 import unicodedata
@@ -85,6 +86,8 @@ def guard_translation(article: dict) -> None:
     snippet = article.get("snippet")
     if snippet in _CORRECTED_SUMMARIES:
         article["snippet_zh"] = _CORRECTED_SUMMARIES[snippet]
+    elif snippet and article.get("snippet_zh") and not facts_preserved(snippet, article["snippet_zh"]):
+        article["snippet_zh"] = ""
 
 
 # Keep corrections tied to the complete original, allowing typography variants
@@ -95,7 +98,23 @@ _CLAUDE_EN = ("Anthropic unveils Claude Conjectures, publishing hundreds of AI-g
 _CLAUDE_UP_TO_EN = _CLAUDE_EN.replace("offering $100", "offering up to $100")
 _DESIGN_EN = 'EU imposes hefty fine on TikTok over “addictive design”'
 _CNA_EN = "Anthropic offers $100 million for scientists to test AI-generated biology hypotheses"
+_CORE_EN = ("Bitcoin Core developers respond to criticism and explain that the post-quantum "
+            "upgrade offers a migration option while retaining secp256k1")
+_RATES_EN = ("Europe and Japan raise rates, Japan’s rate hits a 31-year high, "
+             "the Nasdaq surges over 4% and Bitcoin drops below $45,000 again")
+_GAME_EN = ("Drunken Goddess Reflux surpasses 3 million copies sold, "
+            "developer says no paid DLC planned")
+_STEAM_EN = ("Drunken Goddess Reflux tops 3 million sales on Steam, "
+             "developer WHO YOU leaves open the possibility of free updates")
+_GROK_EN = "Grok Build adds virtual Macs for cloud agents and Android emulators on Linux"
+_RATTLE_EN = "Ten times faster than Rust! Anthropic open-sources its compiled language Rattle"
 _REVIEWED_EN = {
+    "独立游戏酒鬼女神的酒诡销量突破300万开发者称没有发布付费dlc的计划": _GAME_EN,
+    "酒鬼女神的酒诡steam全球销量突破300万开发者whoyou不排除免费更新方向": _STEAM_EN,
+    "助力开发者grokbuild云端智能体添加macos虚拟机linux则支持安卓模拟器": _GROK_EN,
+    "比rust快十倍anthropic开源自家编译编程语言rattle": _RATTLE_EN,
+    "比特币内核开发者发文回应争议后量子升级目标并非淘汰secp256k1而是提供迁移选项": _CORE_EN,
+    "欧日接力升息日本利率创31年新高那指狂飙逾4%比特币再失守4.5万美元": _RATES_EN,
     "anthropic提出ai生物学假说砸1亿美元邀科学家验证": _CNA_EN,
     "anthropic推claudeconjectures公开数百个ai生物学猜想启动最高1亿美元补助实验室验证": _CLAUDE_UP_TO_EN,
     "成瘾性设计欧盟对tiktok处以天价罚款": _DESIGN_EN,
@@ -115,6 +134,22 @@ def reviewed_english(original: str) -> str | None:
 # Old public HTML carries translated strings but no source payload. Only patch
 # exact, reviewed text, and only in issues containing the affected articles.
 EDITION_ERRATA = {
+    "2026-12-21": {
+        ('Indie game "Touhou Mystia\'s Izakaya" surpasses 3 million in sales, '
+         'developer says no paid DLC planned'): _GAME_EN,
+        ('Steam\'s global sales out of 3 million, and the developer WHO YOU doesn\'t rule out '
+         '"free renewal"'): _STEAM_EN,
+        ('Indie hit "Touhou Mystia\'s Izakaya" crosses 3 million global sales with no paid DLC plans, '
+         'highlighting the strong market appeal of complete narrative content.'): _GAME_EN,
+        "Helper developer: Grok Build Cloudside AI add macOS virtual machine Linux supports Android emulator": _GROK_EN,
+        "Ten times faster than Rust! Anthropic from a home-produced programming language, Rattle": _RATTLE_EN,
+    },
+    "2026-12-20": {
+        ("Bitcoin nuclear developers sent a response to the dispute: the goal of a later quantum "
+         "upgrade is not to phase out secp256k1, but to provide options for migration"): _CORE_EN,
+        ("The O-I-I-I-I-I-I-I-I-I-I-I... Japan's interest rate is high at 31, "
+         "and that means 4%. Bitcoin lost $45,000."): _RATES_EN,
+    },
     "2026-12-18": {
         "“Accessive design”: the EU fined TikTok daily.": _DESIGN_EN,
         "TikTok was fined $13.7 billion by the European Union in response to an appeal.": _TIKTOK_EN,
@@ -128,6 +163,9 @@ EDITION_ERRATA = {
 
 def correct_edition_html(page: str, day: str) -> str:
     for old, corrected in EDITION_ERRATA.get(day, {}).items():
+        # Titles containing quotes are JSON-escaped inside structured metadata.
+        page = page.replace(json.dumps(old, ensure_ascii=False),
+                            json.dumps(corrected, ensure_ascii=False).replace("<", "\\u003c"))
         page = page.replace(escape(old), escape(corrected)).replace(old, escape(corrected))
     return page
 
@@ -198,14 +236,46 @@ def _rates(text: str) -> set:
             for n, u in _RATE.findall(text)}
 
 
+def shared_figures(first: str, second: str, en: bool) -> list[str]:
+    """Exact values only, preserving both the currency and the type of rate."""
+    a, b = (unicodedata.normalize("NFKC", t).lower().translate(_TRADITIONAL) for t in (first, second))
+    values = [f"{code} {value.normalize():,f}" for code, value in sorted(_amounts(a) & _amounts(b))]
+    for value, points in sorted(_rates(a) & _rates(b)):
+        unit = (" percentage points" if en else " 个百分点") if points else "%"
+        values.append(format(value.normalize(), "f") + unit)
+    return values
+
+
 def _direction(text: str) -> int:
     return int(bool(_UP.search(text))) - int(bool(_DOWN.search(text)))
+
+
+# Degenerate decoder loops can preserve every digit in an otherwise broken
+# translation. Reject the output, not the source headline or its URL.
+_LOOP = re.compile(
+    r"([a-z]{1,20})(?:[ \-.,/—]+\1){4,}(?![a-z])"
+    r"|([一-鿿]{1,12})\2{4,}|([a-z]{2,14})\3{4,}|\ufffd|<unk>"
+)
+_QUARTER = re.compile(r"(?<![a-z])q([1-4])(?!\d)|第?([一二三四1-4])季(?:度)?")
+
+
+def _quarters(text: str) -> set[str]:
+    return {(en or zh).translate(str.maketrans("一二三四", "1234")) for en, zh in _QUARTER.findall(text)}
 
 
 def facts_preserved(source: str, translated: str) -> bool:
     """Reject explicit conflicts. Avoid guessing the meaning of ambiguous units."""
     src, dst = (unicodedata.normalize("NFKC", t).lower().translate(_TRADITIONAL)
                 for t in (source, translated))
+    if not dst.strip() or _LOOP.search(dst):
+        return False
+    if _QUARTER.search(src) and _QUARTER.search(dst) and _quarters(src) != _quarters(dst):
+        return False
+    if re.search(r"(?:bitcoin|比特币)\s*(?:core|[内內]核)", src) and re.search(
+            r"(?:bitcoin|比特币)\s*(?:nuclear|核能|核武|核开发)", dst):
+        return False
+    if "酒鬼女神的酒诡" in src and "touhou mystia" in dst:
+        return False
     for a, b in _DISTINCT_NAMES:
         if (int(a in src) - int(b in src)) * (int(a in dst) - int(b in dst)) < 0:
             return False
@@ -225,7 +295,16 @@ def facts_preserved(source: str, translated: str) -> bool:
 def guard_report(report: dict) -> None:
     """Apply to live, cached or externally built reports before publishing."""
     source = report.get("title") or ""
+    for field in ("snippet", "impact"):
+        raw = report.get("snippet" if field == "snippet" else "impact_zh")
+        localized = report.get(field + "_en")
+        if raw and localized and not facts_preserved(raw, localized):
+            report.pop(field + "_en", None)
     if re.search(r"[一-鿿]", source):
+        # A Chinese source with Latin words can have a stale machine rewrite
+        # from an earlier edition. Preserve the publisher's native title.
+        if report.get("lang") == "zh" and "title_zh" in report:
+            report["title_zh"] = ""
         approved = reviewed_english(source)
         if approved:
             report["title_en"] = approved

@@ -95,7 +95,7 @@ def build_digest_lines(payload: dict, top_n: int = 8) -> tuple[str, list[str]]:
     for idx, ev in enumerate(payload.get("events", [])[:top_n], 1):
         title = ev.get("title_zh") or ev.get("title", "")
         src = ev.get("source", "")
-        hot = f" 🔥{ev['count']}篇" if ev.get("count", 1) >= 2 else ""
+        hot = f" 🔥{ev['count']}篇" if ev.get("unique_sources", 1) >= 2 else ""
         imp = ev.get("impact_zh") or ""
         lines.append(f"{idx}. [{title}]({ev.get('url', site)})（{src}{hot}）")
         if imp:
@@ -155,7 +155,7 @@ def build_telegram_morning_html(payload: dict, top_n: int = 8) -> tuple[str, dic
     for idx, ev in enumerate((payload.get("events") or [])[:top_n], 1):
         title = (ev.get("title_zh") or ev.get("title") or "").strip()
         src = ev.get("source", "")
-        hot = f" 🔥{ev['count']}篇" if int(ev.get("count", 1) or 1) >= 2 else ""
+        hot = f" 🔥{ev['count']}篇" if int(ev.get("unique_sources", 1) or 1) >= 2 else ""
         url = ev.get("url") or site
         line = f'{idx}. <a href="{_esc(url)}">{_esc(title)}</a> <i>（{_esc(src)}{_esc(hot)}）</i>'
         imp = (ev.get("impact_zh") or "").strip()
@@ -195,9 +195,9 @@ def build_telegram_breaking_html(ev: dict) -> tuple[str, dict]:
     url = ev.get("url") or site
 
     parts = [
-        f"🚨 <b>突发多源共振 · 🔥 {cnt} 篇 / {uniq} 源交叉验证</b>",
+        f"🚨 <b>突发多源共振 · 🔥 {cnt} 篇 / {uniq} 家媒体</b>",
         f'<b><a href="{_esc(url)}">{_esc(title)}</a></b>',
-        f"<i>首发/代表源：{_esc(src)} · 推荐分 {float(ev.get('signal_score', 0)):.1f}</i>",
+        f"<i>代表来源：{_esc(src)} · 推荐分 {float(ev.get('signal_score', 0)):.1f}</i>",
     ]
     if imp:
         parts.append(f"\n💡 <b>核心影响：</b>{_esc(imp)}")

@@ -16,13 +16,16 @@ const same = {...story, id:"local", sources:["Wire","Daily"], others:[{...wire, 
 
 function reader(url = "?lang=zh", values = {}) {
   const elements = {}, pulses = [], opened = [];
-  const get = id => elements[id] ||= {
-    hidden: true, dataset: {}, focus() {}, setAttribute(k,v) { this[k] = v; },
-    addEventListener(k,fn) { this[k] = fn; }, append(el) { el.parentElement = this; },
-  };
+  const element = () => ({
+    hidden: true, dataset: {}, children: [], focus() {}, setAttribute(k,v) { this[k] = v; },
+    addEventListener(k,fn) { this[k] = fn; },
+    append(...nodes) { for (const el of nodes) { el.parentElement = this; this.children.push(el); } },
+    replaceChildren() { this.children = []; },
+  });
+  const get = id => elements[id] ||= element();
   const ctx = {
     URLSearchParams, location: new URL(url, "https://example.test/app/"), DATA_BASE:".",
-    document: {getElementById: get, querySelectorAll: () => []},
+    document: {getElementById: get, createElement: element, querySelectorAll: () => []},
     localStorage: {getItem: k => values[k], setItem: (k,v) => { values[k] = v; }},
     transMode:"zh",activeCat:"all", searchRaw:"", activeEntity:"", viewMode:"stream", multiOnly:false, deepOnly:false,
     D: {events:[same,story]}, en:false, isEn: () => ctx.en, tx:(zh,en) => ctx.en ? en : zh,
@@ -123,4 +126,77 @@ test("invitations preserve the relevant destination and measured placement in bo
     assert.equal(get("projectLearn").href, scene === "save" ? "./builder/?lang=en" : "./en/" + route);
     assert.doesNotMatch(get("projectReason").textContent, /\p{Script=Han}/u);
   }
+});
+
+function linkedPair() {
+  const zh = { source:"甲报", title:"某公司发布新芯片", url:"https://first.test/1", lang:"zh" };
+  const en = { source:"Wire", title:"Chip arrives", url:"https://second.test/2", lang:"en" };
+  return {id:"new", ...zh, sources:[zh.source, en.source], others:[en],
+    comparison_zh: {bilingual:true,common:"两篇标题都提到芯片。", reports:[
+      {...zh, cites:"Wire"}, {...en, title:"芯片面世", translated:true},
+    ]},
+    comparison_en: {bilingual:true,common:"Both headlines mention chips.", reports:[
+      en, {...zh, title:"Maker launches chip", source:"First", cites:"Wire", translated:true},
+    ]},
+  };
+}
+test("Linked headlines on repeat visits stay localized, credited and dismissible for one edition day", () => {
+  const {ctx,get,pulses,opened}=reader("",{sb_last_edition:"{}"});
+  const pair=linkedPair();
+  ctx.D={events:[pair],date:"2026-12-20"};
+  ctx.renderWelcome();
+  assert.equal(get("welcomeGuide").hidden,false);
+  assert.equal(get("welcomePair").children.length,2);
+  const [zh,en]=get("welcomePair").children;
+  assert.equal(zh.children[1].href,pair.url);
+  assert.match(zh.children[2].textContent,/引述了 Wire/);
+  assert.equal(en.children[1].textContent,"芯片面世");
+  assert.equal(en.children[1].href,pair.others[0].url);
+  assert.deepEqual(pulses,[]);
+  const toggle=en.children[0].children[2];
+  toggle.onclick();
+  assert.equal(en.children[1].textContent,"Chip arrives");
+  toggle.onclick();
+  assert.equal(en.children[1].textContent,"芯片面世");
+  assert.deepEqual(pulses,[["tool_use","comparison_original"]]);
+  ctx.en=true;
+  ctx.renderWelcome();
+  assert.equal(get("welcomeHeadline").textContent,"Both headlines mention chips.");
+  assert.equal(get("welcomePair").children[1].children[1].textContent,"Maker launches chip");
+  assert.equal(get("welcomeLab").href,"./en/lab/play/?sample=merger");
+  get("welcomeRead").onclick();
+  assert.deepEqual(opened,[["new","sources"]]);
+  get("dismissGuide").onclick();
+  ctx.renderWelcome();
+  assert.equal(get("welcomeGuide").hidden,true);
+  ctx.D.date="2026-12-21";
+  ctx.renderWelcome();
+  assert.equal(get("welcomeGuide").hidden,false);
+});
+
+test("A broken link or a single publisher cannot be featured as two outlets", () => {
+  const {ctx} = reader();
+  const pair = linkedPair();
+  assert.equal(ctx.frontComparison([{...pair,publishers:["Wire"]}]),null);
+  assert.equal(ctx.frontComparison([{...pair,others:[]}]),null);
+  assert.equal(ctx.frontComparison([{...pair,url:"https://stale.test/1"}]),null);
+  pair.url=pair.comparison_zh.reports[0].url="javascript:alert(1)";
+  assert.equal(ctx.frontComparison([pair]),null);
+});
+test("Personal feeds and search results start with the requested items", () => {
+  const {ctx,get}=reader();
+  ctx.activeCat="following";
+  ctx.renderWelcome();
+  assert.ok(get("frontPage").hidden && get("mustWrap").hidden);
+  ctx.activeCat="world";
+  ctx.renderWelcome();
+  assert.equal(get("frontPage").hidden,false);
+  assert.equal(get("mustWrap").hidden,true);
+  ctx.activeCat="all";
+  ctx.searchRaw="keyword";
+  ctx.renderWelcome();
+  assert.ok(get("frontPage").hidden && get("mustWrap").hidden);
+  ctx.searchRaw="";
+  ctx.renderWelcome();
+  assert.ok(!get("frontPage").hidden && !get("mustWrap").hidden);
 });

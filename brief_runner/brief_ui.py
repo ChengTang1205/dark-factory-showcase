@@ -1744,7 +1744,7 @@ function computeSignal(ev, customKws) {
     for (const kw of customKws) if (matchExpandedTerm(hay, kw)) matchedKws.push(kw);
   }
   const userKwFactor = 1.0 + Math.min(2.0, matchedKws.length * 0.80);
-  const seenFactor = (ev.seen_before && (ev.count || 1) < 3) ? 0.45 : 1.0;
+  const seenFactor = (ev.seen_before && (ev.unique_sources || 1) < 3) ? 0.45 : 1.0;
   const score = resonance * avgWeight * baseKwFactor * topicFactor * userKwFactor * freshFactor * seenFactor;
   const parts = [`共振 ${resonance.toFixed(2)}`, `权威 ${avgWeight.toFixed(2)}`, `词权 ${baseKwFactor.toFixed(2)}`];
   if (prefs.favTopics.length > 0) parts.push(`主题 ${topicFactor.toFixed(2)}`);
@@ -1965,8 +1965,8 @@ function renderHeader() {
   const st = D.stats || {};
   document.getElementById("kpiGrid").innerHTML = `
     <div class="kpi"><div class="kpi-lbl">原始抓取 Raw</div><div class="kpi-val mono">${st.raw_fetched || 0}</div><div class="kpi-sub">跨 ${D.feeds_ok} 个中英文实时源</div></div>
-    <div class="kpi"><div class="kpi-lbl">剔除噪音 Filtered</div><div class="kpi-val mono" style="color:var(--amber);">${(st.ads_filtered || 0) + (st.duplicates_collapsed || 0)}</div><div class="kpi-sub">广告 ${st.ads_filtered || 0} · 折叠重复 ${st.duplicates_collapsed || 0}</div></div>
-    <div class="kpi"><div class="kpi-lbl">独立事件 Unique</div><div class="kpi-val mono" style="color:var(--green);">${st.unique_events || 0}</div><div class="kpi-sub">压缩 -${(st.reduction_pct || 0).toFixed(1)}% · 去重 ${(D.dedup_ms || 0).toFixed(0)}ms</div></div>
+    <div class="kpi"><div class="kpi-lbl">刊出报道 Published</div><div class="kpi-val mono" style="color:var(--amber);">${st.published_reports ?? "—"}</div><div class="kpi-sub">未入选 ${st.unpublished_reports ?? "—"} · 合并展示 ${st.duplicates_collapsed || 0}</div></div>
+    <div class="kpi"><div class="kpi-lbl">独立事件 Unique</div><div class="kpi-val mono" style="color:var(--green);">${st.unique_events || 0}</div><div class="kpi-sub">多家媒体 ${st.multi_source_events || 0} 组 · 去重 ${(D.dedup_ms || 0).toFixed(0)}ms</div></div>
     <div class="kpi"><div class="kpi-lbl">智能编译缓存效率</div><div class="kpi-val mono" style="color:var(--accent);">${D.cache_hits || 0} / ${(D.cache_hits || 0) + (D.llm_translated || 0)}</div><div class="kpi-sub">本轮仅新译 ${D.llm_translated || 0} 条</div></div>
   `;
 
@@ -2194,7 +2194,7 @@ function renderTop5() {
         <span class="top5-num mono">${isDone ? "✓" : (idx + 1)}</span>
         <div style="min-width:0;flex:1;">
           <a class="top5-a" data-open-id="${esc(ev.id)}">${esc(disp.primaryTitle)}</a>
-          <div class="top5-sub">${meta.short} · ${esc(ev.source)} · ${fmtRelTime(ev.published_ts)}${(ev.count || 1) >= 2 ? ` · 🔥${ev.count}篇` : ""}</div>
+          <div class="top5-sub">${meta.short} · ${esc(ev.source)} · ${fmtRelTime(ev.published_ts)}${(ev.unique_sources || 1) >= 2 ? ` · 🔥${ev.count}篇` : ""}</div>
         </div>
       </li>
     `;
@@ -2443,7 +2443,7 @@ function renderList(resetPage = false) {
                         <span class="sdot ${ev.sentiment || "neutral"}"></span>
                         <span>${esc(ev.source)}</span>
                         <span>· ${fmtRelTime(ev.published_ts)}</span>
-                        ${(ev.count || 1) >= 2 ? `<span style="color:var(--amber);font-weight:800;">🔥${ev.count}</span>` : ""}
+                        ${(ev.unique_sources || 1) >= 2 ? `<span style="color:var(--amber);font-weight:800;">🔥${ev.count}</span>` : ""}
                         ${trendBadge(ev)}
                       </div>
                     </div>
@@ -2483,7 +2483,7 @@ function renderList(resetPage = false) {
           </div>
           <div class="wire-right">
             <span>${esc(ev.source)}</span>
-            ${(ev.count || 1) >= 2 ? `<span style="color:var(--amber);font-weight:800;">🔥${ev.count}</span>` : ""}
+            ${(ev.unique_sources || 1) >= 2 ? `<span style="color:var(--amber);font-weight:800;">🔥${ev.count}</span>` : ""}
             <span class="mono">${sig.score.toFixed(1)}</span>
           </div>
         </div>
@@ -2495,7 +2495,7 @@ function renderList(resetPage = false) {
     listEl.innerHTML = shown.map(({ ev, sig }, idx) => {
       const isHero = showHero && idx === 0;
       const disp = getEventDisplay(ev);
-      const isHot = (ev.count || 1) >= 2;
+      const isHot = (ev.unique_sources || 1) >= 2;
       const isRead = readIds.has(ev.id);
       const isSaved = !!savedMap[ev.id];
       const isNew = activeCat !== "saved" && isEventNew(ev);
@@ -3211,7 +3211,7 @@ function renderSingleCardPosterPng(ev) {
   ctx.fillText(`⚡ 信号早报  ·  ${meta.label}${sentTxt}`, pad + 40, y);
   y += 38;
   ctx.fillStyle = C.muted; ctx.font = `600 20px ${fb}`;
-  ctx.fillText(`${ev.source}  ·  ${fmtExactTime(ev.published_ts) || D.generated_at} (GMT+8)${(ev.count || 1) >= 2 ? `  ·  🔥 ${ev.count} 篇跨源交叉验证` : ""}`, pad + 40, y);
+  ctx.fillText(`${ev.source}  ·  ${fmtExactTime(ev.published_ts) || D.generated_at} (GMT+8)${(ev.unique_sources || 1) >= 2 ? `  ·  🔥 ${ev.count} 篇跨源交叉验证` : ""}`, pad + 40, y);
 
   y += 56;
   // Bold headline (up to 3 lines)
@@ -3410,7 +3410,7 @@ function renderStatsCardPosterPng() {
   ctx.fillStyle = C.card2; ctx.strokeStyle = C.border; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(pad + 36, y, innerW - 72, 104, 16); ctx.fill(); ctx.stroke();
   ctx.fillStyle = C.text; ctx.font = `600 22px ${fb}`;
-  const quote = `“本轮已从 ${D.feeds_ok || 102} 个全球信源中压缩 ${(st.reduction_pct || 0).toFixed(1)}% 噪音 · 收藏夹已沉淀 ${savedCnt} 条高价值情报。”`;
+  const quote = `“本轮已从 ${D.feeds_ok || 102} 个全球信源中汇集 ${st.unique_events || 0} 个事件 · 收藏夹已沉淀 ${savedCnt} 条高价值情报。”`;
   const qLines = wrapCanvasText(ctx, quote, innerW - 124, 2);
   qLines.forEach((ln, k) => ctx.fillText(ln, pad + 60, y + 42 + k * 34));
 
@@ -3533,7 +3533,7 @@ function buildWechatShareText(items, heading) {
   items.forEach(({ ev }, i) => {
     const meta = CAT_META[ev.category] || { short: ev.category };
     const t = (ev.lang === "en" && ev.title_zh) ? ev.title_zh : ev.title;
-    lines.push(`${i + 1}. 【${meta.short}】${t}${(ev.count || 1) >= 2 ? ` 🔥${ev.count}篇` : ""}`);
+    lines.push(`${i + 1}. 【${meta.short}】${t}${(ev.unique_sources || 1) >= 2 ? ` 🔥${ev.count}篇` : ""}`);
     if (ev.impact_zh) lines.push(`   💡 ${ev.impact_zh}`);
     lines.push(`   来源：${ev.source} | ${ev.url}`);
   });

@@ -34,6 +34,8 @@ from brief_seo import get_site_base_url, write_seo_static_bundle
 from brief_project import english_reader
 from brief_events import write_event_pages
 from brief_tools import COMPARE
+from publisher_stats import rank_coverage, story_order
+from news_dedup_engine import _conflicting_subjects, _headline_subject, _TOPIC_PHRASES
 from site_config import inject_page_services, service_urls
 from translation_guard import guard_translation
 
@@ -648,7 +650,7 @@ def build_rule_calendar(events: list[dict], *, chinese_only: bool = False) -> li
                 "tag": cat_tag.get(ev.get("category", ""), "焦点"),
                 "title": t[:36] + ("…" if len(t) > 36 else ""),
                 "impact": (impact or f"来源：{ev.get('source', '')}")[:42],
-                "importance": "high" if ev.get("category") in ("finance", "world", "ai_tech") or ev.get("count", 1) >= 2 else "med",
+                "importance": "high" if ev.get("category") in ("finance", "world", "ai_tech") or ev.get("unique_sources", 1) >= 2 else "med",
                 "event_id": ev.get("id", ""),
             }
         )
@@ -782,71 +784,15 @@ def _enrich_angles_and_calendar(
     model: str,
     provider: str = "deepseek",
 ) -> list[dict]:
-    """Generate (1) ⚖️ multi-source perspective contrast (angles_zh) and (2) 📅 upcoming 7-day calendar."""
+    """Build the calendar. Compare final report membership locally after merging."""
     now = time.time()
     today_str = datetime.now().strftime("%Y-%m-%d")
+    # Prior release cached opinions by lead + source count, which cannot bind
+    # a claim to a particular article. Never use these in subsequent editions.
+    for key in list(cache):
+        if key.startswith("angle_"):
+            del cache[key]
 
-    # 1. Multi-source perspective contrast for Top 30 multi-source clusters (prioritizing ALL cross-lingual EN+CN events!)
-    def _is_cross_lingual_ev(ev: dict) -> bool:
-        srcs = ev.get("sources") or [ev.get("source", "")]
-        zh_n = sum(1 for s in srcs if re.search(r"[\u4e00-\u9fff]", str(s)))
-        return 0 < zh_n < len(srcs)
-
-    ms_pool = [ev for ev in events if ev.get("unique_sources", 1) >= 2 and ev.get("others")]
-    ms_pool.sort(key=lambda e: (not _is_cross_lingual_ev(e), -float(e.get("signal_score", 0))))
-    ms_candidates = ms_pool[:30]
-    ms_misses: list[dict] = []
-    for ev in ms_candidates:
-        ck = "angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2)))
-        hit = cache.get(ck)
-        if hit and hit.get("a") is not None:
-            ev["angles_zh"] = trad_to_simp(hit["a"])
-            hit["ts"] = now
-        elif api_key:
-            samples = [f"[{ev.get('source', '')}] {ev.get('title_zh') or ev.get('title', '')}"]
-            seen_s = {ev.get("source", "")}
-            for o in ev.get("others", []):
-                osrc = o.get("source", "")
-                if osrc and osrc not in seen_s:
-                    seen_s.add(osrc)
-                    samples.append(f"[{osrc}] {o.get('title_zh') or o.get('title', '')}")
-                if len(samples) >= 4:
-                    break
-            if len(samples) >= 2:
-                ms_misses.append({"id": ck, "headlines": " | ".join(samples)[:360]})
-
-    if api_key and ms_misses:
-        sys_a = (
-            "你是资深国际新闻主编。下面每组都是多家媒体对同一事件的不同报道标题。\n"
-            "请为每组写1句不超过56字的简体中文「视角对比」(a)，点出不同媒体/中外视角或看多看空的关注侧重点差异；"
-            '若报道角度几乎完全一致无明显差异则输出空字符串。只返回JSON：{"items":[{"id":"...","a":"..."}]}。'
-        )
-        for start in range(0, len(ms_misses), 15):
-            chunk = ms_misses[start : start + 15]
-            parsed = _llm_chat_json(
-                base_url,
-                api_key,
-                model,
-                [
-                    {"role": "system", "content": sys_a},
-                    {"role": "user", "content": json.dumps({"items": chunk}, ensure_ascii=False)},
-                ],
-                temperature=0.25,
-                timeout=30,
-                stage="angles",
-                provider=provider,
-            )
-            for it in parsed.get("items", []):
-                ck = str(it.get("id", ""))
-                ang = trad_to_simp(str(it.get("a", "")).strip())
-                if ck:
-                    cache[ck] = {"a": ang, "ts": now}
-        for ev in ms_candidates:
-            hit = cache.get("angle_" + _cache_key(ev["title"], str(ev.get("unique_sources", 2))))
-            if hit and hit.get("a"):
-                ev["angles_zh"] = hit["a"]
-
-    # 2. Upcoming 7-Day Finance/Tech Catalyst Calendar (cached per day + forward-event fp)
     fwd_pool = [
         ev for ev in events[:140]
         if _CAL_TRIGGER_RE.search(f"{ev.get('title_zh') or ev.get('title', '')} {ev.get('title', '')}")
@@ -936,11 +882,11 @@ def translate_events_incremental_deepseek(
             en_rank += 1
             snip = ev["snippet"] if (ev.get("snippet") and ev["snippet"] != ev["title"]) else ""
             ck = _cache_key(ev["title"], snip)
-            need_impact = rank < 45 or ev.get("count", 1) >= 2
+            need_impact = rank < 45 or ev.get("unique_sources", 1) >= 2
             need_bullets = en_rank <= 30 and bool(snip)
             hit = cache.get(ck)
             has_needed_bullets = (not need_bullets) or ("b" in (hit or {}))
-            within_tier = (max_llm_en == 0) or (en_rank <= max_llm_en) or (ev.get("count", 1) >= 2)
+            within_tier = (max_llm_en == 0) or (en_rank <= max_llm_en) or (ev.get("unique_sources", 1) >= 2)
             if hit and hit.get("t") and (not need_impact or hit.get("i") is not None) and has_needed_bullets:
                 ev["title_zh"] = hit["t"]
                 if hit.get("s"):
@@ -969,7 +915,8 @@ def translate_events_incremental_deepseek(
                     )
                 )
         for o in ev.get("others", []):
-            if not o.get("title_zh") and any("a" <= c.lower() <= "z" for c in o.get("title", "")):
+            if (o.get("lang") != "zh" and not o.get("title_zh")
+                    and any("a" <= c.lower() <= "z" for c in o.get("title", ""))):
                 ock = _cache_key(o["title"], "")
                 ohit = cache.get(ock)
                 if ohit and ohit.get("t"):
@@ -1024,7 +971,7 @@ def translate_events_incremental_deepseek(
                     if hit.get("m"):
                         ev["sentiment"] = hit["m"]
             for o in ev.get("others", []):
-                if not o.get("title_zh"):
+                if o.get("lang") != "zh" and not o.get("title_zh"):
                     ohit = cache.get(_cache_key(o["title"], ""))
                     if ohit and ohit.get("t"):
                         o["title_zh"] = ohit["t"]
@@ -1038,7 +985,8 @@ def translate_events_incremental_deepseek(
             if before == (article.get("title_zh"), article.get("snippet_zh")):
                 continue
             source = article["title"]
-            snippet = article.get("snippet") or ""
+            # Non-lead translations were requested with the title-only key.
+            snippet = (article.get("snippet") or "") if article is ev else ""
             ck = _cache_key(source, snippet if snippet != source else "")
             if not article.get("title_zh"):
                 cache.pop(ck, None)
@@ -1054,126 +1002,121 @@ def translate_events_incremental_deepseek(
     return cache_hits, 0, ("cache-only" if cache_hits else "none"), daily_digest
 
 
-_ENTITY_RE = re.compile(r"[A-Za-z][A-Za-z0-9&+-]{1,18}|\d+(?:\.\d+)?%?")
 _CJK_ONLY_RE = re.compile(r"[\u4e00-\u9fff]+")
-_CN_STOP = set("的是在了和与为对将把被让从到在上有中以等就也都不人这那大中小新称据称报道消息显示")
+_CROSS_NAMES = re.compile(r"[A-Za-z][A-Za-z0-9&+-]{1,24}")
+_CROSS_STOP = frozenset("的是在了和与为对将把被让从到以就也")
+_VENDOR_NAMES = {"google", "apple", "gemini", "openai", "meta", "microsoft", "anthropic"}
+_GENERIC_NAMES = {"ai", "app", "agent", "agents", "api", "pro", "max", "the", "new", "and", "for", "web"}
 
 
 def _zh_bigrams(text: str) -> set[str]:
-    grams: set[str] = set()
-    for chunk in _CJK_ONLY_RE.findall(text):
-        cleaned = "".join(c for c in chunk if c not in _CN_STOP)
-        for i in range(len(cleaned) - 1):
-            grams.add(cleaned[i : i + 2])
-    return grams
+    # Do not create spurious adjacent pairs by first deleting stop characters.
+    return {chunk[i:i + 2] for chunk in _CJK_ONLY_RE.findall(_TOPIC_PHRASES.sub(" ", text))
+            for i in range(len(chunk) - 1)
+            if chunk[i] not in _CROSS_STOP and chunk[i+1] not in _CROSS_STOP}
 
 
-_GENERIC_ENT_STOP = {
-    "ai", "us", "uk", "eu", "cn", "ceo", "cfo", "cto", "new", "top", "big", "pro", "max",
-    "app", "web", "api", "2024", "2025", "2026", "2027", "10", "11", "12", "20", "30", "50", "100",
-    "the", "for", "and", "with", "from", "into", "over", "after", "more", "first", "next", "year",
-}
-_HIGH_SIGNAL_SHORT_ENTS = {"btc", "eth", "fsd", "cve", "fed", "fomc", "cpi", "gdp", "ipo", "etf", "byd", "fda", "nba", "f1", "ios", "ps5"}
+def _group_constraints(event: dict) -> dict[str, str] | None:
+    """Carry vetoes from every original and translation across the second pass."""
+    result = {}
+    for report in [event, *event.get("others", [])]:
+        for title in (report.get("title"), report.get("title_zh")):
+            if not title:
+                continue
+            subject = _headline_subject(title)
+            if _conflicting_subjects(subject, result):
+                return None
+            result.update(subject)
+    return result
 
 
-def _entities(text: str) -> set[str]:
-    return {m.lower() for m in _ENTITY_RE.findall(text) if len(m) >= 2}
-
-
-def _anchor_entities(text: str) -> set[str]:
-    anchors = {
-        e for e in _entities(text)
-        if e not in _GENERIC_ENT_STOP
-        and (len(e) >= 4 or any(c.isdigit() for c in e) or e in _HIGH_SIGNAL_SHORT_ENTS)
-    }
-    for label, pat in _ENTITY_RULES:
-        if pat.search(text):
-            anchors.add(f"ent:{label}")
-    return anchors
+def _translated_match(a: set[str], b: set[str], names_a: set[str], names_b: set[str]) -> bool:
+    # Entity tags represent broad topics. Neither a tag, number nor a repeated
+    # name counts as a second independent reason to join two stories.
+    n = len(a & b)
+    if n < 3:
+        return False
+    overlap = n / min(len(a), len(b))
+    shared = names_a & names_b
+    if names_a - shared and names_b - shared and shared <= _VENDOR_NAMES:
+        return False
+    return ((n >= 5 and overlap >= 0.48)
+            or (n >= 3 and overlap >= 0.70)
+            or (bool(shared) and overlap >= 0.38)
+            or (len(shared) >= 2 and overlap >= 0.28))
 
 
 def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
-    """Secondary pass: merge native CN events with translated EN events covering the same story."""
+    """Combine translated coverage, keeping conflicting and uncertain groups apart."""
     if len(events) < 2:
         return events
 
-    zh_texts = [(ev.get("title_zh") or ev.get("title", "")) for ev in events]
-    bg_list = [_zh_bigrams(t) for t in zh_texts]
-    ent_list = [_entities(f"{ev.get('title','')} {ev.get('title_zh','')}") for ev in events]
-    anchor_list = [_anchor_entities(f"{ev.get('title','')} {ev.get('title_zh','')}") for ev in events]
+    # Compare in a single language. An English report without a verified
+    # translation cannot be joined using its Chinese tags or snippet.
+    texts = [(ev.get("title_zh") if ev.get("lang") == "en" else ev.get("title")) or "" for ev in events]
+    texts = [t.translate(_T2S_TABLE) for t in texts]
+    bigrams = [_zh_bigrams(t) for t in texts]
+    names = [{w.lower() for w in _CROSS_NAMES.findall(_TOPIC_PHRASES.sub(" ", t))} - _GENERIC_NAMES for t in texts]
+    constraints = [_group_constraints(ev) for ev in events]
+    times = [[row["published_ts"] for row in [ev, *ev.get("others", [])]
+              if (row.get("published_ts") or 0) > 0] for ev in events]
 
-    merged_into: dict[int, int] = {}
-    for i in range(len(events)):
-        if i in merged_into:
-            continue
-        ei = events[i]
-        bgi = bg_list[i]
-        enti = ent_list[i]
-        anci = anchor_list[i]
-        if len(bgi) < 4:
+    merged_into: set[int] = set()
+    for i, ei in enumerate(events):
+        left = constraints[i]
+        if i in merged_into or left is None or len(bigrams[i]) < 3:
             continue
         for j in range(i + 1, len(events)):
             if j in merged_into:
                 continue
             ej = events[j]
-            # Only cross-merge CN <-> EN pairs within 24h of each other
-            if ei.get("lang") == ej.get("lang"):
+            if ei.get("lang") == ej.get("lang") or len(bigrams[j]) < 3:
                 continue
-            ti, tj = ei.get("published_ts", 0), ej.get("published_ts", 0)
-            if ti > 0 and tj > 0 and abs(ti - tj) > 86400:
+            if not _translated_match(bigrams[i], bigrams[j], names[i], names[j]):
                 continue
-            bgj = bg_list[j]
-            if len(bgj) < 4:
+            right = constraints[j]
+            if right is None or _conflicting_subjects(left, right):
                 continue
-            inter = len(bgi & bgj)
-            if inter < 2:
+            if "report_period" in left or "report_period" in right:
+                # A translated formula such as "net profit grew" is not an
+                # issuer. Require a matching name or ticker in both groups.
+                if not any(k in left and k in right for k in ("issuer_zh", "issuer_en", "ticker")):
+                    continue
+            timestamps = times[i] + times[j]
+            if timestamps and max(timestamps) - min(timestamps) > 86400:
                 continue
-            overlap = inter / min(len(bgi), len(bgj))
-            ent_inter = len(enti & ent_list[j])
-            anc_inter = len(anci & anchor_list[j])
-            should_merge = (
-                (inter >= 3 and overlap >= 0.54)
-                or (inter >= 3 and overlap >= 0.38 and ent_inter >= 2)
-                or (inter >= 2 and overlap >= 0.24 and anc_inter >= 2)
-            )
-            if should_merge:
-                # Merge j into i (prefer keeping higher-signal event as primary)
-                merged_into[j] = i
-                ei["others"].append(
-                    {
-                        "title": ej["title"],
-                        "title_zh": ej.get("title_zh", ""),
-                        **({"snippet": ej.get("snippet", "")} if ej.get("lang") == "en" else {}),
-                        "source": ej["source"],
-                        "url": ej["url"],
-                        "published_ts": ej.get("published_ts", 0),
-                    }
-                )
-                ei["others"].extend(ej.get("others", []))
-                ei["count"] += ej["count"]
-                srcs = sorted(set(ei["sources"]) | set(ej["sources"]))
-                ei["sources"] = srcs
-                ei["unique_sources"] = len(srcs)
-                ei["topics"] = sorted(set(ei.get("topics", [])) | set(ej.get("topics", [])))
-                ei["published_ts"] = max(ei.get("published_ts", 0), ej.get("published_ts", 0))
-                if not ei.get("impact_zh") and ej.get("impact_zh"):
-                    ei["impact_zh"] = ej["impact_zh"]
-                if not ei.get("bullets_zh") and ej.get("bullets_zh"):
-                    ei["bullets_zh"] = ej["bullets_zh"]
-                if not ei.get("image_url") and ej.get("image_url"):
-                    ei["image_url"] = ej["image_url"]
-                # Recompute resonance & baseline signal_score cleanly
-                ei["resonance"] = round(
-                    1.0 + 1.15 * math.log2(ei["count"]) + 0.55 * max(0, ei["unique_sources"] - 1), 3
-                )
-                age_h = max(0.0, (now_ts - ei["published_ts"]) / 3600.0) if ei["published_ts"] > 0 else 12.0
-                rec = 1.0 / (1.0 + age_h / 24.0)
-                base_kw = 1.0 + min(0.6, ei.get("base_kw_hits", 0) * 0.12)
-                ei["signal_score"] = round(ei["resonance"] * ei["avg_weight"] * base_kw * (0.65 + 0.35 * rec), 2)
-                ei["others"].sort(key=lambda o: (-o.get("published_ts", 0), o.get("source", "")))
+            times[i] = timestamps
+            left.update(right)
+            merged_into.add(j)
+            seen = {report.get("url") for report in [ei, *ei["others"]]}
+            secondary = {key: ej[key] for key in (
+                "title", "title_zh", "title_en", "snippet", "snippet_zh", "snippet_en",
+                "source", "lang", "url", "published_ts", "image_url"
+            ) if key in ej}
+            for report in [secondary, *ej.get("others", [])]:
+                url = report.get("url")
+                if url and url in seen:
+                    continue
+                seen.add(url)
+                ei["others"].append(report)
+            ei["topics"] = sorted(set(ei.get("topics", [])) | set(ej.get("topics", [])))
+            ei["published_ts"] = max(ei.get("published_ts", 0), ej.get("published_ts", 0))
+            if not ei.get("impact_zh") and ej.get("impact_zh"):
+                ei["impact_zh"] = ej["impact_zh"]
+            if not ei.get("bullets_zh") and ej.get("bullets_zh"):
+                ei["bullets_zh"] = ej["bullets_zh"]
+            if not ei.get("image_url") and ej.get("image_url"):
+                ei["image_url"] = ej["image_url"]
+            if "_weights" in ei and "_weights" in ej:
+                for key, weight in ej["_weights"].items():
+                    ei["_weights"][key] = max(ei["_weights"].get(key, 0), weight)
+                ei["avg_weight"] = round(sum(ei["_weights"].values()) / len(ei["_weights"]), 3)
+            ei["base_kw_hits"] = max(ei.get("base_kw_hits", 0), ej.get("base_kw_hits", 0))
+            rank_coverage(ei, now_ts)
+            ei["others"].sort(key=lambda o: (-o.get("published_ts", 0), o.get("source", "")))
 
     out = [ev for idx, ev in enumerate(events) if idx not in merged_into]
-    out.sort(key=lambda e: (-e["signal_score"], -e["count"], -e["published_ts"], e["title"]))
+    out.sort(key=story_order)
     return out
 
 
@@ -1193,7 +1136,7 @@ _PWA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
 _PWA_MANIFEST = {
     "name": "信号早报 · 全球多主题实时中文智能早报",
     "short_name": "信号早报",
-    "description": "每 30 分钟自动聚合 120 个全球 13 大领域中英文实时信源，跨语种多源交叉验证、双语精译与双人早报播客。",
+    "description": "每 30 分钟聚合 13 个领域的 120 路中英文信源，提供多源对读、双语早报与双人播客。",
     "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#FFFFFF",
@@ -1266,7 +1209,7 @@ def write_rss_xml(
     if category:
         evs = [e for e in evs if e.get("category") == category]
     if featured_only:
-        evs = [e for e in evs if int(e.get("count", 1) or 1) >= 2 or float(e.get("signal_score", 0) or 0) >= 4.5]
+        evs = [e for e in evs if int(e.get("unique_sources", 1) or 1) >= 2 or float(e.get("signal_score", 0) or 0) >= 4.5]
     items_xml = []
     for ev in evs[: (18 if featured_only else 25)]:
         title = ev.get("title_zh") or ev.get("title", "")
@@ -1294,7 +1237,7 @@ def write_rss_xml(
     if featured_only:
         ch_title = "信号早报 · 精选高信号 (Featured)"
         ch_link = site_url or "https://signal-brief-e8i.pages.dev/"
-        ch_desc = "仅推送经多源交叉验证或推荐分 ≥4.5 的每日极简高信号精华（零噪音低频版）"
+        ch_desc = "来自至少两家媒体或推荐分达到 4.5 的精选报道。"
     else:
         ch_title = f"信号早报 · {channel_label}" if channel_label else payload.get("title", "信号早报")
         ch_link = f"{site_url.rstrip('/')}/?cat={category}" if (site_url and category) else (site_url or "https://signal-brief-e8i.pages.dev/")
@@ -1420,8 +1363,8 @@ def _build_dual_host_turns(payload: dict) -> list[tuple[str, str]]:
     for idx, ev in enumerate(evs[:5]):
         t = (ev.get("title_zh") or ev.get("title", "")).strip()
         src = (ev.get("source") or "").strip()
-        cnt = int(ev.get("count", 1) or 1)
-        hot_note = f"，目前已经引发全球 {cnt} 篇跨源报道共振" if cnt >= 2 else ""
+        cnt = int(ev.get("unique_sources", 1) or 1)
+        hot_note = f"，本组共有 {cnt} 家媒体报道" if cnt >= 2 else ""
         turns.append(("A", f"{intros_a[idx]}，来自{src}的消息：{t}{hot_note}。林远，这条你怎么看？"))
 
         imp = (ev.get("impact_zh") or "").strip()
@@ -2169,7 +2112,7 @@ def compute_risk_pulse_and_trends(
             if isinstance(raw, dict):
                 prev_ts = float(raw.get("ts") or 0.0)
                 if now - prev_ts <= 36 * 3600:
-                    prev_events = {str(k): int(v) for k, v in (raw.get("events") or {}).items()}
+                    prev_events = {str(k): int(v) for k, v in (raw.get("publisher_counts") or {}).items()}
                     prev_entities = {str(k): int(v) for k, v in (raw.get("entities") or {}).items()}
         except Exception:
             pass
@@ -2177,7 +2120,6 @@ def compute_risk_pulse_and_trends(
     has_prev = bool(prev_events)
     for ev in events:
         eid = str(ev.get("id") or "")
-        cnt = int(ev.get("count", 1) or 1)
         uniq = int(ev.get("unique_sources", 1) or 1)
         pub_ts = float(ev.get("published_ts") or 0.0)
         age_sec = (now - pub_ts) if pub_ts > 0 else 99999.0
@@ -2186,16 +2128,16 @@ def compute_risk_pulse_and_trends(
         delta = 0
         if has_prev and eid in prev_events:
             prev_c = prev_events[eid]
-            if cnt > prev_c:
+            if uniq > prev_c:
                 tag = "rising"
-                delta = cnt - prev_c
-            elif cnt >= 4:
+                delta = uniq - prev_c
+            elif uniq >= 4:
                 tag = "sustained"
         else:
-            if (age_sec <= 5400 and (cnt >= 2 or float(ev.get("signal_score", 0)) >= 3.0)) or (uniq >= 3 and age_sec <= 14400):
+            if (age_sec <= 5400 and (uniq >= 2 or float(ev.get("signal_score", 0)) >= 3.0)) or (uniq >= 3 and age_sec <= 14400):
                 tag = "burst"
-                delta = cnt
-            elif cnt >= 5:
+                delta = uniq
+            elif uniq >= 5:
                 tag = "sustained"
         ev["trend_tag"] = tag
         ev["trend_delta"] = delta
@@ -2214,7 +2156,7 @@ def compute_risk_pulse_and_trends(
             snap_path.parent.mkdir(parents=True, exist_ok=True)
             snap_payload = {
                 "ts": round(now, 1),
-                "events": {str(e["id"]): int(e.get("count", 1) or 1) for e in events[:320]},
+                "publisher_counts": {str(e["id"]): int(e.get("unique_sources", 1) or 1) for e in events[:320]},
                 "entities": {str(r["name"]): int(r.get("count", 0) or 0) for r in hot_entities},
             }
             snap_path.write_text(json.dumps(snap_payload, ensure_ascii=False), encoding="utf-8")
@@ -2507,24 +2449,35 @@ def _make_podcast_cover_png(path: Path, width: int = 1400, height: int = 1400, f
 def build_bootstrap_payload(payload: dict, top_n: int = 36, per_cat: int = 3) -> dict:
     """Create a lightweight initial payload (~10-15% of full latest.json) for instant first paint."""
     events = payload.get("events") or []
-    selected: list[dict] = []
     seen_idx: set[int] = set()
     cat_counts: dict[str, int] = {}
 
     for idx, ev in enumerate(events):
         cat = str(ev.get("category") or "")
         if idx < top_n:
-            selected.append(ev)
             seen_idx.add(idx)
             if cat:
                 cat_counts[cat] = cat_counts.get(cat, 0) + 1
         elif cat and cat_counts.get(cat, 0) < per_cat:
-            selected.append(ev)
             seen_idx.add(idx)
             cat_counts[cat] = cat_counts.get(cat, 0) + 1
 
+    # A late bilingual pair should be present on first paint too, without
+    # moving it out of rank order or expanding the bootstrap by more than two.
+    for lang in ("zh", "en"):
+        def quality(event):
+            view = event.get("comparison_" + lang) or {}
+            rows = view.get("reports") or []
+            if len(rows) < 2 or rows[0]["title"] == rows[1]["title"]:
+                return -1
+            return 4 * bool(view.get("bilingual")) + 2 * any(r.get("cites") for r in rows[:2]) + bool(view.get("common"))
+
+        if events:
+            pos = max(range(len(events)), key=lambda i: quality(events[i]))
+            if pos not in seen_idx and quality(events[pos]) >= 0:
+                seen_idx.add(pos)
     lite = dict(payload)
-    lite["events"] = selected
+    lite["events"] = [events[i] for i in sorted(seen_idx)]
     lite["feed_status"] = []
     lite["_partial"] = True
     return lite

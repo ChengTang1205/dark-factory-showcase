@@ -45,6 +45,7 @@
         <button id="restore" hidden>$restore</button>
       </div>
       <div class="examples" role="group" aria-label="$samples"><span aria-hidden="true">$samples</span>$buttons</div>
+      <p id="challenge" aria-live="polite" hidden></p>
       <textarea id="titles" rows="8" placeholder="$placeholder" aria-describedby="hint error" autocomplete="off" autocorrect="off" spellcheck="false" translate="no">$initial</textarea>
       <p id="hint">$hint</p>
       <p id="error" role="alert"></p>
@@ -54,7 +55,7 @@
       <h2>$local</h2>
       <p>$python</p>
       <button id="txt" class="primary" disabled>$save ↓</button>
-      <code class="command" id="commands" translate="no">python -m pip install $github/releases/download/dedup-v0.1.1/signal_brief_dedup-0.1.1-py3-none-any.whl
+      <code class="command" id="commands" translate="no">python -m pip install $github/releases/download/v1.5.0/signal_brief_dedup-0.1.2-py3-none-any.whl
 signal-brief-dedup headlines.txt</code>
       <div class="copy"><button id="copy-commands" hidden>$copy</button><span id="copy-status" role="status"></span></div>
       <a href="$github/blob/main/docs/dedup-python.md" data-github-target="github_play_package" target="_blank" rel="noopener">$package ↗</a>

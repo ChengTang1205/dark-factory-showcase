@@ -42,3 +42,10 @@ aside .download { margin-bottom: 10px; }
   .intro { margin-bottom: 14px; }
   .spread { padding-top: 14px; }
 }
+
+#challenge { color: var(--ink); margin: 10px 0 6px; font-size: 15px; line-height: 1.55; }
+#challenge:not([hidden]) + textarea { margin-top: 6px; }
+@media (max-width: 610px) {
+  #challenge:not([hidden]) + textarea { height: 9.5em; min-height: 120px; }
+  .editor-heading { align-items: baseline; }
+}
