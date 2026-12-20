@@ -1,16 +1,4 @@
 {
-  "stories/2026-12-20/ev_art_e0e556ff778d/": {
-    "zh": "Anthropic发力生物学研究，公开寻求科学界协助",
-    "en": "Anthropic wants to solve biology. It needs scientists’ help.",
-    "count": 5,
-    "links": [
-      "20625b2af9384d75dcce2d92",
-      "30178001a4bba0dbe70d1075",
-      "4afdc78098c6a028f4020348",
-      "7d4d9ecdf3e686847ec4d8d3",
-      "fac4abea06e12d06f2c62063"
-    ]
-  },
   "stories/2026-12-20/ev_art_2340a9a4fece/": {
     "zh": "参议院听证会后，卢特尼克离任商务部长预测市场赔率下降",
     "en": "Prediction market odds of Lutnick leaving Commerce fall after Senate hearing",
@@ -20,6 +8,16 @@
       "1b3e2029f4429b756d8e8aeb",
       "3aaa7630a023d004d056622a",
       "a54a419eb1e5cfee1d9b4ca8"
+    ]
+  },
+  "stories/2026-12-20/ev_art_e0e556ff778d/": {
+    "zh": "Anthropic发力生物学研究，公开寻求科学界协助",
+    "en": "Anthropic wants to solve biology. It needs scientists’ help.",
+    "count": 3,
+    "links": [
+      "30178001a4bba0dbe70d1075",
+      "7d4d9ecdf3e686847ec4d8d3",
+      "fac4abea06e12d06f2c62063"
     ]
   },
   "stories/2026-12-20/ev_art_e7e2dff1de69/": {
