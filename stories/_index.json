@@ -1,4 +1,71 @@
 {
+  "stories/2026-12-21/ev_art_4487b7e82f99/": {
+    "zh": "美参议院确认4名SEC及CFTC委员，两机构恢复两党格局",
+    "en": "Senate confirms SEC and CFTC commissioners as crypto, prediction markets oversight looms",
+    "count": 4,
+    "links": [
+      "2d35b2006b4470d6a305dd3a",
+      "477949b083e6b1633c64f481",
+      "83c973fd4f1acdea1f46e458",
+      "8bd07dc6fcb077690a9b0fd9"
+    ],
+    "daily": [
+      {
+        "source": "PANews 中文",
+        "source_en": "PANews",
+        "url": "https://www.panewslab.com/zh/articles/01a2940e-8268-76ea-8276-a04760fc1f5f",
+        "title": "美参议院确认4名SEC及CFTC委员，两机构恢复两党格局",
+        "title_en": "US Senate confirms four SEC and CFTC commissioners, restoring bipartisan balance to both agencies"
+      },
+      {
+        "source": "The Block",
+        "source_en": "The Block",
+        "url": "https://www.theblock.co/news/regulation/2026-12-20-senate-confirms-sec-cftc-commissioners-crypto-prediction-markets-oversight-looms-451179",
+        "title": "Senate confirms SEC and CFTC commissioners as crypto, prediction markets oversight looms",
+        "title_zh": "美国参议院确认美SEC和CFTC新任委员，加密货币与预测市场监管面临新变局"
+      }
+    ]
+  },
+  "stories/2026-12-21/ev_art_3ac56f6344b9/": {
+    "zh": "独立游戏《酒鬼女神的酒诡》销量突破 300 万，开发者称没有发布付费 DLC 的计划",
+    "en": "Indie game \"Touhou Mystia's Izakaya\" surpasses 3 million in sales, developer says no paid DLC planned",
+    "count": 4,
+    "links": [
+      "2dc92387a63d8cbacb8db0b9",
+      "32d2c739e9848861d3a1b573",
+      "68b395adef2e518e22bd2ab0",
+      "ea78ebea537c93804b8dd74a"
+    ]
+  },
+  "stories/2026-12-21/ev_art_68b65da09396/": {
+    "zh": "为AI Coding而生：Anthropic开源类Rust语言Rattle",
+    "en": "Three bugs in Anthropic's verified Rattle parser",
+    "count": 3,
+    "links": [
+      "07c0e478add2681d02d1c105",
+      "7222c74e91426f3f16f3cdba",
+      "b57b68ee5697aa9b19bb75e9"
+    ]
+  },
+  "stories/2026-12-21/ev_art_3237c519d5cd/": {
+    "zh": "Grok Build 现支持在虚拟 Mac 上运行 Xcode",
+    "en": "Grok Build can now run Xcode on a virtual Mac",
+    "count": 3,
+    "links": [
+      "4d8b0ebe52d4e3ff29c47a4c",
+      "63f562cb8e90e9ed21d50d13",
+      "a1c2bb04b674e6a9a213ab80"
+    ]
+  },
+  "stories/2026-12-21/ev_art_897f7cce85d0/": {
+    "zh": "谷歌发布Gemini Helium AI模型，旨在削减编程成本",
+    "en": "Google launches Gemini Helium AI model that can cut coding costs",
+    "count": 2,
+    "links": [
+      "76dc10d40f2dbc21002c18d7",
+      "ce06094062895c588ad3aed0"
+    ]
+  },
   "stories/2026-12-20/ev_art_2340a9a4fece/": {
     "zh": "参议院听证会后，卢特尼克离任商务部长预测市场赔率下降",
     "en": "Prediction market odds of Lutnick leaving Commerce fall after Senate hearing",
