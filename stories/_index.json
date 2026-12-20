@@ -9,16 +9,6 @@
       "a54a419eb1e5cfee1d9b4ca8"
     ]
   },
-  "stories/2026-12-20/ev_art_e0e556ff778d/": {
-    "zh": "Anthropic发力生物学研究，公开寻求科学界协助",
-    "en": "Anthropic wants to solve biology. It needs scientists’ help.",
-    "count": 3,
-    "links": [
-      "30178001a4bba0dbe70d1075",
-      "7d4d9ecdf3e686847ec4d8d3",
-      "fac4abea06e12d06f2c62063"
-    ]
-  },
   "stories/2026-12-20/ev_art_e7e2dff1de69/": {
     "zh": "塞尔维亚寻求国际协助调查工厂爆炸事故",
     "en": "Serbia seeks international help to investigate factory explosion",
@@ -26,6 +16,15 @@
     "links": [
       "549c63d6508df97e42027bcf",
       "7a999d1910d1afa212ddf2ea"
+    ]
+  },
+  "stories/2026-12-20/ev_art_e0e556ff778d/": {
+    "zh": "Anthropic发力生物学研究，公开寻求科学界协助",
+    "en": "Anthropic wants to solve biology. It needs scientists’ help.",
+    "count": 2,
+    "links": [
+      "30178001a4bba0dbe70d1075",
+      "fac4abea06e12d06f2c62063"
     ]
   },
   "stories/2026-12-20/ev_art_eb0d7f9ed447/": {
