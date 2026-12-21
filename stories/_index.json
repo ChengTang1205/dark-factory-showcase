@@ -2,11 +2,10 @@
   "stories/2026-12-21/ev_art_e5f8a6e52e59/": {
     "zh": "Grok Build 现支持在虚拟 Mac 上运行 Xcode",
     "en": "Grok Build can now run Xcode on a virtual Mac",
-    "count": 3,
+    "count": 2,
     "links": [
       "5929292ae930e44236ff0274",
-      "63f562cb8e90e9ed21d50d13",
-      "d3a298f9c4d4139fb8da8e37"
+      "63f562cb8e90e9ed21d50d13"
     ]
   },
   "stories/2026-12-21/ev_art_3ac56f6344b9/": {
