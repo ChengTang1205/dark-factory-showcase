@@ -1,4 +1,15 @@
 {
+  "stories/2026-12-22/ev_art_c6a9a71bca82/": {
+    "zh": "OpenAI推出Voyager，向精选企业开放先进模型与能力",
+    "en": "OpenAI launches Voyager, bringing advanced models and capabilities to select companies",
+    "count": 4,
+    "links": [
+      "586fb8572110c0cf5e3ee95e",
+      "9935b53850acd7226995d226",
+      "9d622e3c86ee6c4fec19225b",
+      "b285b7b2d59b1061f852f6d6"
+    ]
+  },
   "stories/2026-12-22/ev_art_923beda3ce39/": {
     "zh": "比特币开发者围绕Hashstone量子升级方案产生分歧，联合作者警告存在“系统性风险”",
     "en": "Bitcoin developers clash over Hashstone quantum upgrade as Waystone co-author warns of ‘systemic risk’",
@@ -22,15 +33,6 @@
         "title": "Bitcoin developers clash over Hashstone quantum upgrade as Waystone co-author warns of ‘systemic risk’",
         "title_zh": "比特币开发者围绕Hashstone量子升级方案产生分歧，联合作者警告存在“系统性风险”"
       }
-    ]
-  },
-  "stories/2026-12-22/ev_art_c6a9a71bca82/": {
-    "zh": "OpenAI 向部分企业开放先进模型使用权限",
-    "en": "OpenAI launches Voyager, bringing advanced models and capabilities to select companies",
-    "count": 2,
-    "links": [
-      "586fb8572110c0cf5e3ee95e",
-      "9d622e3c86ee6c4fec19225b"
     ]
   },
   "stories/2026-12-22/ev_art_ad6e2afc2c36/": {
