@@ -1,15 +1,4 @@
 {
-  "stories/2026-12-22/ev_art_16d8aa3c7ebc/": {
-    "zh": "公开发布踩刹车，私下天价卖“特权”？OpenAI推Voyager计划开放GPT-Ada，联手Anthropic开启AI“守门人”时代",
-    "en": "OpenAI launches Voyager, bringing advanced models and capabilities to select companies",
-    "count": 4,
-    "links": [
-      "8d200adb381e2799423f24dd",
-      "9d622e3c86ee6c4fec19225b",
-      "c43da061984a9d0836d82db9",
-      "f3a6b265f18173dc147b9e91"
-    ]
-  },
   "stories/2026-12-22/ev_art_4a7224dc6fae/": {
     "zh": "Google 开放免费用户使用 Antigravity 远端代理，关机后云端仍可持续写程式",
     "en": "Google Antigravity on Android and iOS",
@@ -18,6 +7,16 @@
       "156816bc484408ae024e4d9a",
       "3fc99634c5c67d06b0521e58",
       "e204c8bafb461daf1684394f"
+    ]
+  },
+  "stories/2026-12-22/ev_art_16d8aa3c7ebc/": {
+    "zh": "OpenAI推出Voyager，向精选企业开放先进模型与能力",
+    "en": "OpenAI launches Voyager, bringing advanced models and capabilities to select companies",
+    "count": 3,
+    "links": [
+      "8d200adb381e2799423f24dd",
+      "9d622e3c86ee6c4fec19225b",
+      "f3a6b265f18173dc147b9e91"
     ]
   },
   "stories/2026-12-22/ev_art_7a049ad465b7/": {
