@@ -110,3 +110,17 @@ test("manual quote refresh follows language changes both during and after a requ
   assert.equal(label("en"), "Refresh");
   assert.equal(label("zh"), "刷新");
 });
+
+test("saved and archived Chinese prose is repaired without changing identity or real 幺", () => {
+  const old = {id: "ev_art_7c2aa4c8b8a4", title: "要幺收入增长，要幺出售算力", snippet: "这幺做是为什幺？",
+    url: "/什幺", others: [{title_zh: "怎幺办", title: "想要幺妹，不要幺蛾子"}],
+    bullets_zh: ["那幺好", "幺幺零、幺鸡、那幺妹", "想要幺妹，想要幺弟"]};
+  const story = vm.runInNewContext(reader + "\nrestoreSavedChinese(old)", {old});
+  assert.equal(story.id, "ev_art_7c2aa4c8b8a4");
+  assert.equal(story.url, "/什幺");
+  assert.equal(render(story, "zh", "orig").title, "要么收入增长，要么出售算力");
+  assert.equal(render(story, "zh", "zh").snip, "这么做是为什么？");
+  assert.equal(render(story.others[0], "zh", "zh").title, "怎么办");
+  assert.equal(story.others[0].title, "想要幺妹，不要幺蛾子");
+  assert.deepEqual([...story.bullets_zh], ["那么好", "幺幺零、幺鸡、那幺妹", "想要幺妹，想要幺弟"]);
+});

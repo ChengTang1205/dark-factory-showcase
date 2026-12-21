@@ -1949,6 +1949,21 @@ const englishText = (text, fallback = "") => {
   const value = String(text || "").trim();
   return value && !/\p{Script=Han}/u.test(value) ? value : fallback;
 };
+// Old bookmarks and archives may contain pre-fix tw2sp output. Only touch
+// display fields in memory. Keep IDs, URLs and the stored snapshots intact.
+const restoreSavedChinese = event => {
+  const repair = value => typeof value !== "string" || !value.includes("幺") ? value : value
+    .replace(/要幺(?![幺妹弟儿兒鸡雞蛾女叔字])([^，,。！？\n]{1,60}[，,]\s*)要幺(?![幺妹弟儿兒鸡雞蛾女叔字])/g, "要么$1要么")
+    .replace(/([什甚怎这這那多])幺(?![幺妹弟儿兒鸡雞蛾女叔字])/g, "$1么");
+  for (const row of [event, ...(Array.isArray(event?.others) ? event.others : [])]) {
+    if (!row || typeof row !== "object") continue;
+    for (const key of ["title", "title_zh", "snippet", "snippet_zh", "impact_zh", "angles_zh", "comparison_zh"]) {
+      if (typeof row[key] === "string") row[key] = repair(row[key]);
+    }
+    if (Array.isArray(row.bullets_zh)) row.bullets_zh = row.bullets_zh.map(repair);
+  }
+  return event;
+};
 const chineseText = (text, fallback = "") => {
   const value = String(text || "").trim();
   if (!/\p{Script=Han}/u.test(value)) return fallback;
@@ -2007,6 +2022,7 @@ const QUICK_CUSTOM_PICKS = [
 ];
 let readSet = new Set(JSON.parse(localStorage.getItem("daily_brief_read_v1") || "[]"));
 let savedMap = JSON.parse(localStorage.getItem("daily_brief_saved_v1") || "{}");
+Object.values(savedMap || {}).forEach(restoreSavedChinese);
 let watchTerms = JSON.parse(localStorage.getItem("signal_brief_watchlist_v1") || "[]");
 if (!Array.isArray(watchTerms)) watchTerms = [];
 let lastShareCard = { type: "card", dataUrl: "", text: "", url: "", filename: "signal-brief-card.png" };
@@ -4943,7 +4959,7 @@ function openAssetSheet(m, direct = false) {
     const dates = [...new Set(D.archive_dates || [curDt])].slice(0, 7);
     await Promise.allSettled(dates.filter(dt => dt !== curDt && !archiveCache[dt]).map(async dt => {
       const r = await fetch(`${DATA_BASE}/data/archive/${dt}.json`);
-      if (r.ok) archiveCache[dt] = (await r.json()).events || [];
+      if (r.ok) archiveCache[dt] = ((await r.json()).events || []).map(restoreSavedChinese);
     }));
     const blocks = dates.sort().reverse().map(dt => {
       const res = getAssetNews(m, archiveCache[dt] || []);
@@ -5930,7 +5946,7 @@ document.getElementById("arcBtn").addEventListener("click", async () => {
   const dates = [...new Set(D.archive_dates || [curDt])].slice(0, 7);
   await Promise.allSettled(dates.filter(dt => dt !== curDt && !archiveCache[dt]).map(async dt => {
     const r = await fetch(`${DATA_BASE}/data/archive/${dt}.json`);
-    if (r.ok) archiveCache[dt] = (await r.json()).events || [];
+    if (r.ok) archiveCache[dt] = ((await r.json()).events || []).map(restoreSavedChinese);
   }));
   const blocks = dates.sort().map(dt => {
     const hits = (archiveCache[dt] || []).filter(e => (e.entities || []).includes(activeEntity)).slice(0, 5);
@@ -6901,7 +6917,7 @@ _loadInitialEdition()
           try {
             const ar = await fetch(`${DATA_BASE}/data/archive/${dt}.json`);
             if (ar.ok) {
-              archiveCache[dt] = (await ar.json()).events || [];
+              archiveCache[dt] = ((await ar.json()).events || []).map(restoreSavedChinese);
               if (findEv(evParam)) { openSheet(evParam, "brief"); return; }
             }
           } catch {}

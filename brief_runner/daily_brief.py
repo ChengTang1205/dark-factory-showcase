@@ -46,6 +46,7 @@ from brief_enhancers import (
     compute_market_pulse,
     compute_risk_pulse_and_trends,
     enrich_entities_sentiment_and_radar,
+    feed_title_and_identity,
     fetch_market_ticker,
     finalize_chinese_digest,
     generate_daily_audio_mp3,
@@ -758,13 +759,14 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
             tagline = _trim_snippet_clean(desc, title, max_len=68)
             if tagline and tagline.lower() != title.lower():
                 title = f"{title}: {tagline}"
+        identity_title = title
         if _is_mostly_chinese(title):
-            title = trad_to_simp(title)
+            title, identity_title = feed_title_and_identity(title)
             if desc:
                 desc = trad_to_simp(desc)
         snippet = desc if desc else ""
         combined = f"{title}. {snippet}" if snippet else title
-        uid = hashlib.sha256(f"{name}|{link}|{title}".encode("utf-8")).hexdigest()[:12]
+        uid = hashlib.sha256(f"{name}|{link}|{identity_title}".encode("utf-8")).hexdigest()[:12]
         out.append(
             {
                 "id": f"art_{uid}",

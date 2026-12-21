@@ -20,6 +20,7 @@ import re
 import shutil
 import struct
 import subprocess
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -113,11 +114,48 @@ _T2S_TABLE = str.maketrans(
 )
 
 
+# Migrate pre-fix prose on read. Leave keys, links, IDs and timestamps intact.
+_ME_FIXED = "__preserve_me_v1__"
+_ME_PAIR = re.compile(r"要幺(?![幺妹弟儿兒鸡雞蛾女叔字])([^，,。！？\n]{1,60}[，,]\s*)要幺(?![幺妹弟儿兒鸡雞蛾女叔字])")
+
+
+def _repair_legacy_text(text):
+    if not isinstance(text, str) or "幺" not in text:
+        return text
+    # A single 要幺 can be genuine (想要幺妹帮忙). Require a paired choice.
+    text = _ME_PAIR.sub(r"要么\1要么", text)
+    return re.sub(r"([什甚怎这這那多])幺(?![幺妹弟儿兒鸡雞蛾女叔字])", r"\1么", text)
+
+
+def _load_chinese_cache(cache_path: Path) -> dict:
+    raw = cache_path.read_text(encoding="utf-8")
+    data = json.loads(raw)
+    if data.pop(_ME_FIXED, False):
+        return data
+    for entry in data.values():
+        if not isinstance(entry, dict):
+            continue
+        items = entry.get("items")
+        rows = [entry, *items] if isinstance(items, list) else [entry]
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            for key in ("title", "text", "snippet", "impact", "t", "s", "i", "headline", "summary"):
+                if key in row:
+                    row[key] = _repair_legacy_text(row[key])
+            for key in ("b", "themes"):
+                if isinstance(row.get(key), list):
+                    row[key] = [_repair_legacy_text(v) for v in row[key]]
+            if isinstance(row.get("channels"), dict):
+                row["channels"] = {k: _repair_legacy_text(v) for k, v in row["channels"].items()}
+    return data
+
+
 def load_feed_cache(cache_path: Path, ttl_hours: int = 24) -> dict[str, dict]:
     if not cache_path.exists():
         return {}
     try:
-        data = json.loads(cache_path.read_text(encoding="utf-8"))
+        data = _load_chinese_cache(cache_path)
         cutoff = time.time() - ttl_hours * 3600
         return {k: v for k, v in data.items() if isinstance(v, dict) and float(v.get("ts", 0)) >= cutoff}
     except Exception:
@@ -127,28 +165,46 @@ def load_feed_cache(cache_path: Path, ttl_hours: int = 24) -> dict[str, dict]:
 def save_feed_cache(cache_path: Path, cache: dict[str, dict]) -> None:
     try:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
-        cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        cache_path.write_text(json.dumps({**cache, _ME_FIXED: True}, ensure_ascii=False), encoding="utf-8")
     except Exception:
         pass
 
 
 _OPENCC_CONVERTER = None
 _OPENCC_INIT = False
+_OPENCC_LOCK = threading.Lock()
 
 
 def trad_to_simp(text: str) -> str:
+    # Taiwan's TWVariantsRev maps 么 to 幺 before 麼 becomes 么. Keep existing
+    # simplified 么 intact, including when reprocessing mixed or cached text.
+    if not text or "么" not in text:
+        return _tw2sp(text)
+    return "么".join(_tw2sp(part) for part in text.split("么"))
+
+
+def feed_title_and_identity(title: str) -> tuple[str, str]:
+    """Use the pre-fix spelling only for the existing article ID hash."""
+    display = trad_to_simp(title)
+    return display, _tw2sp(title) if "么" in title else display
+
+
+def _tw2sp(text: str) -> str:
     """Convert Traditional Chinese to Mainland Simplified Chinese (OpenCC tw2sp primary, built-in fallback)."""
     global _OPENCC_CONVERTER, _OPENCC_INIT
     if not text:
         return text
+    # Parallel feeds must use the same converter for the title and its ID.
     if not _OPENCC_INIT:
-        _OPENCC_INIT = True
-        try:
-            from opencc import OpenCC  # type: ignore
+        with _OPENCC_LOCK:
+            if not _OPENCC_INIT:
+                try:
+                    from opencc import OpenCC  # type: ignore
 
-            _OPENCC_CONVERTER = OpenCC("tw2sp")
-        except Exception:
-            _OPENCC_CONVERTER = None
+                    _OPENCC_CONVERTER = OpenCC("tw2sp")
+                except Exception:
+                    _OPENCC_CONVERTER = None
+                _OPENCC_INIT = True
     if _OPENCC_CONVERTER is not None:
         try:
             return (
@@ -344,7 +400,7 @@ def load_trans_cache(cache_path: Path, ttl_days: int = 7) -> dict[str, dict]:
     if not cache_path.exists():
         return {}
     try:
-        data = json.loads(cache_path.read_text(encoding="utf-8"))
+        data = _load_chinese_cache(cache_path)
         cutoff = time.time() - ttl_days * 86400
         return {k: v for k, v in data.items() if isinstance(v, dict) and float(v.get("ts", 0)) >= cutoff}
     except Exception:
@@ -357,7 +413,7 @@ def save_trans_cache(cache_path: Path, cache: dict[str, dict], max_entries: int 
         if len(cache) > max_entries:
             items = sorted(cache.items(), key=lambda kv: float(kv[1].get("ts", 0)), reverse=True)[:max_entries]
             cache = dict(items)
-        cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        cache_path.write_text(json.dumps({**cache, _ME_FIXED: True}, ensure_ascii=False), encoding="utf-8")
     except Exception:
         pass
 
