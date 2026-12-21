@@ -1,14 +1,4 @@
 {
-  "stories/2026-12-22/ev_art_4a7224dc6fae/": {
-    "zh": "Google 开放免费用户使用 Antigravity 远端代理，关机后云端仍可持续写程式",
-    "en": "Google Antigravity on Android and iOS",
-    "count": 3,
-    "links": [
-      "156816bc484408ae024e4d9a",
-      "3fc99634c5c67d06b0521e58",
-      "e204c8bafb461daf1684394f"
-    ]
-  },
   "stories/2026-12-22/ev_art_16d8aa3c7ebc/": {
     "zh": "OpenAI推出Voyager，向精选企业开放先进模型与能力",
     "en": "OpenAI launches Voyager, bringing advanced models and capabilities to select companies",
@@ -26,6 +16,25 @@
     "links": [
       "be1754c6a632fc28b318ae44",
       "f7472ed0bbce5bba217f3f2f"
+    ]
+  },
+  "stories/2026-12-22/ev_art_63260d507bc6/": {
+    "zh": "Anthropic纳入那指100首日 早盘股价大跌11%",
+    "en": "Anthropic Plunges 11% in Early Trading on Nasdaq 100 Debut",
+    "count": 3,
+    "links": [
+      "43ee5e9efa8b03988026fe9d",
+      "bce0d22182012845acb26d39",
+      "c1ac3dd656243a541f7a2177"
+    ]
+  },
+  "stories/2026-12-22/ev_art_4a7224dc6fae/": {
+    "zh": "Google 开放免费用户使用 Antigravity 远端代理，关机后云端仍可持续写程式",
+    "en": "Google grants free users access to Antigravity remote agents, enabling continuous cloud-based coding even after shutdown.",
+    "count": 2,
+    "links": [
+      "156816bc484408ae024e4d9a",
+      "e204c8bafb461daf1684394f"
     ]
   },
   "stories/2026-12-22/ev_art_923beda3ce39/": {
@@ -97,17 +106,6 @@
     "links": [
       "50c6f91fefcae6848623e4c8",
       "6a768b5ba1644b0308a22e8b"
-    ]
-  },
-  "stories/2026-12-22/ev_art_63260d507bc6/": {
-    "zh": "Anthropic(ANT.O) 跌超 9%，现报 140.9 美元",
-    "en": "Anthropic (ANT.O) fell by 9 per cent, now reported US$ 140.9",
-    "count": 4,
-    "links": [
-      "43ee5e9efa8b03988026fe9d",
-      "4fcb414c1450ca4a533f4584",
-      "bce0d22182012845acb26d39",
-      "e4f508fc535d345656da2191"
     ]
   },
   "stories/2026-12-21/ev_art_e5f8a6e52e59/": {
