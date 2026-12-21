@@ -72,7 +72,7 @@ _T2S_TABLE = str.maketrans(
 
 
 # Keep the earlier fallback for IDs on installations without OpenCC.
-_DISPLAY_FALLBACK = {**_T2S_TABLE, **str.maketrans("隨擬個擔較樣寧僅", "随拟个担较样宁仅")}
+_DISPLAY_FALLBACK = {**_T2S_TABLE, **str.maketrans("隨擬個擔較樣寧僅辦歸屬", "随拟个担较样宁仅办归属")}
 
 # Match original spellings before script conversion. Never run the general
 # Taiwanese computing glossary on prose: e.g. 規模 + 擬 is not a simulation.
@@ -95,8 +95,9 @@ _TOKENS = re.compile(
 )
 # Only grammatical particles. Leave 著作、著名、显著、原著 etc. intact.
 _PARTICLE = re.compile(
-    r"(意味|象徵|代表|伴隨|隨|跟|帶|接|面對|繞|影響|有|憑藉|沿|順|靠|趁|看|望|說|朝|試|懷|笑|急|擺|拿|藏|躺|穿|住|照|悶)"
-    r"著(?![作名書书述錄录稱称者有])"
+    r"([睡看聽听找摸猜用等夠够犯買买抓吃輪轮][得不]|意味|象徵|代表|伴隨|面對|影響|憑藉|"
+    r"[隨跟帶接繞有沿順靠趁看望說朝試懷笑急擺拿藏躺穿住照悶睡想等站走抱握坐盯聽守執])"
+    r"著(?![作名書书述錄录稱称者])"
 )
 
 _CONVERTERS = {}
@@ -136,7 +137,8 @@ def trad_to_simp(text: str) -> str:
     """Convert Chinese script without reinterpreting simplified words."""
     if not text or text.isascii():
         return text
-    def convert_span(span):
+
+    def convert_span(span: str) -> str:
         return _convert(_PARTICLE.sub(r"\1着", span), "t2s")
 
     result = []

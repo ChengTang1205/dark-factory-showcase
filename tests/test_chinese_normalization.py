@@ -121,6 +121,18 @@ class RealChineseTextTests(unittest.TestCase):
                 self.assertEqual(zh.trad_to_simp(original), expected)
                 self.assertEqual(zh.trad_to_simp(expected), expected)
 
+    def test_zhe_particle_and_authorship(self):
+        for original, expected in [
+            ("失眠怎麼辦？睡不著先起床。", "失眠怎么办？睡不着先起床。"),
+            ("睡著了，用不著，看得著，聽不著", "睡着了，用不着，看得着，听不着"),
+            ("隨著有關消息公布，影響顯著", "随着有关消息公布，影响显著"),
+            ("著名作者著有原著，著作權歸屬", "著名作者著有原著，著作权归属"),
+            ("卓著、显著、土著、合著、译著、编著、著书、著称", "卓著、显著、土著、合著、译著、编著、著书、著称"),
+        ]:
+            with self.subTest(original=original):
+                self.assertEqual(zh.trad_to_simp(original), expected)
+                self.assertEqual(zh.trad_to_simp(expected), expected)
+
     def test_opencc_integration_when_installed(self):
         try:
             from opencc import OpenCC
