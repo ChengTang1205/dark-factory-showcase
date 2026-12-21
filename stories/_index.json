@@ -9,15 +9,6 @@
       "d3a298f9c4d4139fb8da8e37"
     ]
   },
-  "stories/2026-12-21/ev_art_68b65da09396/": {
-    "zh": "比 Rust 快十倍！Anthropic 开源自家编译编程语言 Rattle",
-    "en": "Anthropic designed Rattle to prevent ML research",
-    "count": 2,
-    "links": [
-      "064df1c6b74dc3cca22967b7",
-      "7222c74e91426f3f16f3cdba"
-    ]
-  },
   "stories/2026-12-21/ev_art_3ac56f6344b9/": {
     "zh": "《酒鬼女神的酒诡》Steam全球销量突破300万 开发者WHO YOU不排除“免费更新”方向",
     "en": "Drunken Goddess Reflux tops 3 million sales on Steam, developer WHO YOU leaves open the possibility of free updates",
@@ -25,6 +16,15 @@
     "links": [
       "65bfb192cac1e82baa3d48fb",
       "ea78ebea537c93804b8dd74a"
+    ]
+  },
+  "stories/2026-12-21/ev_art_68b65da09396/": {
+    "zh": "比 Rust 快十倍！Anthropic 开源自家编译编程语言 Rattle",
+    "en": "Anthropic designed Rattle to prevent ML research",
+    "count": 2,
+    "links": [
+      "064df1c6b74dc3cca22967b7",
+      "7222c74e91426f3f16f3cdba"
     ]
   },
   "stories/2026-12-21/ev_art_00f1bbf557f2/": {
