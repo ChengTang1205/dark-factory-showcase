@@ -1,4 +1,49 @@
 {
+  "stories/2026-12-21/ev_art_e5f8a6e52e59/": {
+    "zh": "Grok Build 现支持在虚拟 Mac 上运行 Xcode",
+    "en": "Grok Build can now run Xcode on a virtual Mac",
+    "count": 2,
+    "links": [
+      "63f562cb8e90e9ed21d50d13",
+      "d3a298f9c4d4139fb8da8e37"
+    ]
+  },
+  "stories/2026-12-21/ev_art_887797cf49e3/": {
+    "zh": "因包含暴力与裸露画面，伊朗宣布禁售《GTA 6》",
+    "en": "Iran bans sale of GTA 6 over violence and nudity",
+    "count": 2,
+    "links": [
+      "31b240a2ce1f206d9ff99429",
+      "abe1efc0d9f714b4ca3b0471"
+    ]
+  },
+  "stories/2026-12-21/ev_art_68b65da09396/": {
+    "zh": "为AI Coding而生：Anthropic开源类Rust语言Rattle",
+    "en": "Built for AI Coding: Anthropic Open-Sources Rust-Inspired Language Rattle",
+    "count": 2,
+    "links": [
+      "07c0e478add2681d02d1c105",
+      "7222c74e91426f3f16f3cdba"
+    ]
+  },
+  "stories/2026-12-21/ev_art_00f1bbf557f2/": {
+    "zh": "NBA就薪资规避处罚密尔沃基雄鹿、小加里·特伦特及Klutch Sports",
+    "en": "NBA Punishes Bucks, Gary Trent Jr, Lucas Newton, Klutch Sports For Cap Circumvention",
+    "count": 2,
+    "links": [
+      "593444b2a0f24afbb802606b",
+      "7de60c0007cf7b9d2d008160"
+    ]
+  },
+  "stories/2026-12-21/ev_art_57d7e0dab37a/": {
+    "zh": "马斯克谈 Grok Bot 降额度争议：要嘛不亏钱，要嘛用户授权对话数据训练",
+    "en": "Musk addresses Grok Bot usage limit controversy: either break even or users authorize conversational data for training.",
+    "count": 2,
+    "links": [
+      "2b97f48b9be4f368139f45f3",
+      "6e834d7062c547a934248a77"
+    ]
+  },
   "stories/2026-12-21/ev_art_4487b7e82f99/": {
     "zh": "美参议院确认4名SEC及CFTC委员，两机构恢复两党格局",
     "en": "Senate confirms SEC and CFTC commissioners as crypto, prediction markets oversight looms",
@@ -25,15 +70,6 @@
       }
     ]
   },
-  "stories/2026-12-21/ev_art_e5f8a6e52e59/": {
-    "zh": "Grok Build 现支持在虚拟 Mac 上运行 Xcode",
-    "en": "Grok Build can now run Xcode on a virtual Mac",
-    "count": 2,
-    "links": [
-      "63f562cb8e90e9ed21d50d13",
-      "d3a298f9c4d4139fb8da8e37"
-    ]
-  },
   "stories/2026-12-21/ev_art_4fc5804544b0/": {
     "zh": "美国参议院否决特朗普对联邦贸易委员会委员的提名",
     "en": "US Senate rejects Trump’s FTC pick as departing Republicans join Democrats",
@@ -41,36 +77,6 @@
     "links": [
       "2a4c1712d7915af8ad21bd7c",
       "dbd209c5e27dfb006300ae86"
-    ]
-  },
-  "stories/2026-12-21/ev_art_887797cf49e3/": {
-    "zh": "因包含暴力与裸露画面，伊朗宣布禁售《GTA 6》",
-    "en": "Iran bans sale of GTA 6 over violence and nudity",
-    "count": 2,
-    "links": [
-      "31b240a2ce1f206d9ff99429",
-      "abe1efc0d9f714b4ca3b0471"
-    ]
-  },
-  "stories/2026-12-21/ev_art_57d7e0dab37a/": {
-    "zh": "马斯克：Grok Bot\"用你的数据训练\"实为定位并修复错误",
-    "en": "Musk: Grok Bot's \"training on your data\" actually aims to locate and fix bugs",
-    "count": 4,
-    "links": [
-      "2b97f48b9be4f368139f45f3",
-      "6e834d7062c547a934248a77",
-      "6ffc3da5bd8300abcef5633e",
-      "da6058aa669984b1a3d01116"
-    ]
-  },
-  "stories/2026-12-21/ev_art_00f1bbf557f2/": {
-    "zh": "NBA就薪资规避处罚密尔沃基雄鹿、小加里·特伦特及Klutch Sports",
-    "en": "NBA Punishes Bucks, Gary Trent Jr, Lucas Newton, Klutch Sports For Cap Circumvention",
-    "count": 3,
-    "links": [
-      "12fc2867b84fdb6966ac86db",
-      "593444b2a0f24afbb802606b",
-      "7de60c0007cf7b9d2d008160"
     ]
   },
   "stories/2026-12-21/ev_art_3ac56f6344b9/": {
@@ -82,16 +88,6 @@
       "32d2c739e9848861d3a1b573",
       "68b395adef2e518e22bd2ab0",
       "ea78ebea537c93804b8dd74a"
-    ]
-  },
-  "stories/2026-12-21/ev_art_68b65da09396/": {
-    "zh": "为AI Coding而生：Anthropic开源类Rust语言Rattle",
-    "en": "Three bugs in Anthropic's verified Rattle parser",
-    "count": 3,
-    "links": [
-      "07c0e478add2681d02d1c105",
-      "7222c74e91426f3f16f3cdba",
-      "b57b68ee5697aa9b19bb75e9"
     ]
   },
   "stories/2026-12-21/ev_art_3237c519d5cd/": {
