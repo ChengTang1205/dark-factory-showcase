@@ -53,6 +53,16 @@
       }
     ]
   },
+  "stories/2026-12-22/ev_art_be7139c2ccd2/": {
+    "zh": "中国誓言对美限制AI芯片出口的法律采取反制措施",
+    "en": "China vows measures against US laws to restrict AI chip exports",
+    "count": 3,
+    "links": [
+      "4792c1bb8f4a321ab4a2cad7",
+      "6055157d4cefa543bd6b4f30",
+      "d986da4552406a29f91c92ad"
+    ]
+  },
   "stories/2026-12-22/ev_art_58ba9a974f1f/": {
     "zh": "Proton 推出 AI 翻译服务，支持 75 种语言",
     "en": "Proton takes on Google Translate with a privacy-focused translation service",
@@ -98,16 +108,6 @@
       "4fcb414c1450ca4a533f4584",
       "bce0d22182012845acb26d39",
       "e4f508fc535d345656da2191"
-    ]
-  },
-  "stories/2026-12-22/ev_art_be7139c2ccd2/": {
-    "zh": "美国参议院通过新芯片出口管制法案",
-    "en": "US Senate passes new chip export controls",
-    "count": 3,
-    "links": [
-      "4792c1bb8f4a321ab4a2cad7",
-      "9ffed2451df94f534754f936",
-      "fd2ca7ce52bc3e74283d9d29"
     ]
   },
   "stories/2026-12-21/ev_art_e5f8a6e52e59/": {
