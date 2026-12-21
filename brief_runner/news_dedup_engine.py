@@ -612,6 +612,52 @@ def _product_constraints(title: str) -> dict[str, str]:
     return constraints
 
 
+# Repeated feed templates can share almost the entire lead. Extract only
+# explicit slots, used as vetoes at both clustering stages and after translation.
+_FIXTURE = re.compile(
+    r"(?:^|[【\[:])\s*([\u4e00-\u9fff]{2,12})\s*(?:vs\.?|对阵|對陣)\s*"
+    r"([\u4e00-\u9fff]{2,12})(?=[】\]\s,:。]|$)"
+)
+_TEAM_ALIAS = {"公鹿": "雄鹿", "溜马": "步行者", "暴龙": "猛龙", "灰狼": "森林狼",
+               "快艇": "快船", "独行侠": "小牛", "塞尔提克": "凯尔特人"}
+_SYMPTOM_GUIDE = re.compile(
+    r"^([\u4e00-\u9fff]{2,16}?)的?(?:早期|初期|晚期|常见|常見|典型)?的?症[状狀](?:有哪|是什|[?:])"
+)
+_MAKES = {
+    "本田": "honda", "马自达": "mazda", "馬自達": "mazda", "极氪": "zeekr", "極氪": "zeekr",
+    "蔚来": "nio", "蔚來": "nio", "比亚迪": "byd", "比亞迪": "byd", "小鹏": "xpeng",
+    "特斯拉": "tesla", "丰田": "toyota", "宝马": "bmw", "奥迪": "audi", "日产": "nissan",
+}
+_VEHICLE = re.compile(
+    r'^[“"「【]?(?:(?:20\d\d|all-new|new|全新|新款|改款)\s*){0,2}('
+    + "|".join(sorted(set(_MAKES) | set(_MAKES.values()))) + r")(?![a-z])"
+    r"(?:\s*(model\s*[3sxy]|[a-z]{1,4}-?\d{1,3}[a-z]?|[a-z]{1,3}-[a-z]|\d{3})(?![a-z0-9]))?"
+)
+_VEHICLE_CONTEXT = re.compile(r"休旅|开卖|開賣|上市|预售|預售|新车|新車|车款|車款|launch|presales?|pre-sales?|unveil")
+
+
+def _template_subject(title: str) -> dict[str, str]:
+    text = unicodedata.normalize("NFKC", title[:200]).lower()
+    if re.search(r"nba|直播|常规赛|篮球|足球|联赛|锦标赛", text) and (match := _FIXTURE.search(text)):
+        teams = sorted(_TEAM_ALIAS.get(team, team) for team in match.groups())
+        return {"matchup": "/".join(teams)}
+    if guide := _SYMPTOM_GUIDE.match(text):
+        return {"condition": guide[1]}
+    if market := re.match(r"^([a-z ]{2,30}) box office:", text):
+        return {"box_office_market": market[1]}
+    if payout := re.search(r"\bdeclares (?:a )?\$(\d+(?:\.\d+)?) (?:quarterly )?dividend\b", text):
+        amount = payout[1]
+        return {"dividend_usd": amount.rstrip("0").rstrip(".") if "." in amount else amount}
+    # A competitor in the second half of a headline is not its subject.
+    if _VEHICLE_CONTEXT.search(text) and (vehicle := _VEHICLE.match(text)):
+        make = vehicle[1]
+        result = {"vehicle_make": _MAKES.get(make, make)}
+        if vehicle[2]:
+            result["vehicle_model"] = re.sub(r"[-\s]", "", vehicle[2])
+        return result
+    return {}
+
+
 def _headline_subject(title: str) -> dict[str, str]:
     title = title.strip().translate(_FINANCE_FOLD)
     financial = _financial_subject(title)
@@ -677,6 +723,7 @@ def _headline_subject(title: str) -> dict[str, str]:
         name = re.search(r"[\u4e00-\u9fff]{2,}", work[0])
         if name:
             subject["work"] = name[0].removesuffix("剧场版")
+    subject.update(_template_subject(title))
     if len(action) == 1:
         subject["action"] = action[0]
     return subject
@@ -709,6 +756,10 @@ _TOPIC_PHRASES = re.compile(
 
 
 def _event_terms(title: str) -> set[str]:
+    # A stream directory can repeat the same viewing instructions for
+    # unrelated teams. Do not count these or its publisher as title evidence.
+    if "直播" in title and "nba" in title.lower():
+        title = re.sub(r"直播网?|(?:免费)?(?:在线|线上)(?:观看|转播|看)?| - [^ -]+$", " ", title)
     words = set()
     for token in _SCAN_RE.findall(_TOPIC_PHRASES.sub(" ", _clean_text(title).lower())):
         if _CJK.match(token):

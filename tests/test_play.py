@@ -1,11 +1,13 @@
 """Build both language routes for the browser-only grouping tool."""
 
 import unittest
+from html import unescape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urljoin
 
 from brief_runner.brief_play import write_play
+from brief_runner.news_dedup_engine import NewsDeduplicator, NewsItem
 
 
 class GroupingPlayground(unittest.TestCase):
@@ -32,7 +34,7 @@ class GroupingPlayground(unittest.TestCase):
                 self.assertIn('id="results" hidden', page)
                 self.assertIn('spellcheck="false"', page)
                 self.assertNotIn("<form", page)
-                self.assertEqual(page.count("data-sample="), 4)
+                self.assertEqual(page.count("data-sample="), 5)
                 for ref in ("lab/play/play.js", "lab/play/play.css", "lab/dedup/signal-brief-dedup.zip",
                             prefix + "open-source/", prefix + "lab/dedup/"):
                     link = ("../../../" if prefix else "../../") + ref
@@ -41,6 +43,27 @@ class GroupingPlayground(unittest.TestCase):
                 sample = page.split("<textarea", 1)[1].split(">", 1)[1].split("</textarea>", 1)[0]
                 self.assertIn("Tesla" if prefix else "黄金", sample)
                 self.assertIn("Group headlines" if prefix else "开始分组", page)
+
+    def test_quick_preview_uses_real_archived_inputs_and_matches_python(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_play(root, "https://example.test/")
+            for prefix in ("", "en/"):
+                page = (root / prefix / "lab/play/index.html").read_text(encoding="utf-8")
+                self.assertIn('data-sample="quick"', page)
+                self.assertIn('id="quick-edit"', page)
+
+                def sample(name):
+                    text = page.split(f'<template id="data-{name}">')[1].split('</template>')[0]
+                    return unescape(text).splitlines()
+
+                quick = sample("quick")
+                models = sample("models")
+                self.assertEqual(quick, [models[n-1] for n in (2, 6, 1, 7, 4, 8)])
+                items = [NewsItem(str(i), title, title) for i, title in enumerate(quick, 1)]
+                groups = NewsDeduplicator().cluster(items)
+                self.assertCountEqual([sorted(c.member_ids) for c in groups],
+                                      [["1", "3", "5"], ["2", "4", "6"]])
 
     def test_results_lead_to_installable_python_and_zip_fallback(self):
         github = "https://github.com/ChengTang1205/signal-brief"

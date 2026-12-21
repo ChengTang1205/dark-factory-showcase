@@ -49,3 +49,17 @@ aside .download { margin-bottom: 10px; }
   #challenge:not([hidden]) + textarea { height: 9.5em; min-height: 120px; }
   .editor-heading { align-items: baseline; }
 }
+
+#groups { margin: 12px 0 22px; }
+#quick-note { max-width: 68ch; }
+#quick-edit { font-weight: 650; }
+.quick #groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.quick .cluster { border: 1px solid var(--line); border-top: 3px solid var(--blue); padding: 16px; }
+.quick .cluster:nth-child(even) { border-top-color: #26826f; }
+.quick h3 { font-size: 19px; margin-bottom: 10px; }
+.quick li { gap: 10px; font-size: 15px; line-height: 1.5; }
+.quick li span { flex-basis: 2ch; white-space: nowrap; }
+@media (max-width: 760px) {
+  .quick #groups { grid-template-columns: minmax(0, 1fr); }
+  .quick .cluster { padding: 12px; }
+}

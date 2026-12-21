@@ -6,7 +6,7 @@ const REPLAY = "CREATE TABLE IF NOT EXISTS radar_replay (stream TEXT PRIMARY KEY
 const STREAM = "analytics-v1";
 // Rebuild only derived reports after adding reader / lab metrics. A prior
 // snapshot can still be shown as stale during read protection.
-const REPORT_VERSION = 5;
+const REPORT_VERSION = 6;
 
 const LIMIT = 5000000;
 const REPORT_CAP = 3500000;

@@ -9,12 +9,28 @@ from decimal import Decimal
 # Corrections are keyed by exact source text. A syndicated update with different
 # wording or a different summary must be evaluated on its own merits.
 _CORRECTED_TITLES = {
+    "Nestlé data breach exposed information of 1 million accounts":
+        "雀巢发生数据泄露，100 万个账户的信息曝光",
+    "Million pound monster: Cat’s new 2,682 hp mining machine can move mountains":
+        "重达百万磅的“巨兽”——卡特彼勒新款矿用机械拥有 2,682 马力",
+    "2027 Zeekr 001 to launch on January 8 to oppose the next-gen Nio ET5 Touring":
+        "2027 款极氪 001 将于 1 月 8 日上市，迎战新一代蔚来 ET5 旅行版",
+    "All-new Nio ET5 Touring started presales at 25,470 USD with BaaS":
+        "全新蔚来 ET5 旅行版开启预售，采用 BaaS 方案的预售价为 25,470 美元",
     "Value Stocks Are Outperforming High-Growth Firms by Widest Margin Since 2000":
         "价值股跑赢高成长股，领先幅度创 2000 年以来之最",
     "Value stocks outperform growth by widest margin since 2000 - WSJ":
         "《华尔街日报》称，价值股跑赢成长股，领先幅度创 2000 年以来之最",
 }
 _CORRECTED_SUMMARIES = {
+    ("Breach notification service Have I Been Pwned (HIBP) says attackers who breached the systems of "
+     "Swiss food and beverage giant Nestlé stole the email addresses and other personal information "
+     "of more than 1 million accounts."):
+        "数据泄露通报服务 Have I Been Pwned（HIBP）称，攻击者入侵瑞士食品饮料巨头雀巢的系统，"
+        "窃取了超过 100 万个账户的电子邮件地址等个人信息。",
+    ("The 2027 model year Zeekr 001 will launch in China on January 8 to fight for market share "
+     "with the second-generation Nio ET5 Touring."):
+        "2027 款极氪 001 将于 1 月 8 日在中国上市，与第二代蔚来 ET5 旅行版争夺市场份额。",
     "As the artificial-intelligence trade unravels, investors are piling into old-economy stalwarts.":
         "随着 AI 交易退潮，投资者正涌向传统经济领域的龙头股。",
 }
@@ -71,23 +87,94 @@ def _unsafe_earnings_beat(title: str, translated: str) -> bool:
     return bool(_EARNINGS_INVERTED_ZH.search(re.sub(r"\s+", "", translated)))
 
 
+# Only fix a false friend if the publisher's own text identifies its sense.
+# A summary can clarify the headline. It is never borrowed from another outlet.
+_NESTLE = re.compile(r"\b(?:Nestle|NESTLE|(?i:nestlé))\b")
+_NIO_MODEL = re.compile(r"\bnio\s+e[ctsl]\d", re.I)
+_CAR = re.compile(
+    r"\b(?:zeekr|nio|byd|chery|xpeng|tesla|honda|mazda|evs?|suvs?|sedans?|electric (?:cars?|scooters?))\b", re.I
+)
+_SOFTWARE = re.compile(r"\b(?:AI models?|smartphones?|apps?|iPhones?|mainnet|software)\b", re.I)
+_LAUNCH = re.compile(r"\blaunch(?:es|ed|ing)?\b", re.I)
+_LITERAL_LAUNCH = re.compile(
+    r"\b(?:rockets?|missiles?|satellites?|drones?|spacecraft|spacex|nasa|orbit|payloads?|launch control)\b", re.I
+)
+_POUND = re.compile(r"\b(?:pounds?|lbs?)\b", re.I)
+_WEIGHT = re.compile(
+    r"\b(?:lbs?|weigh(?:s|ed|ing|t)?|payload|pounds? of (?:force|thrust|cargo|food)|"
+    r"pound (?:machine|truck|excavator|battery|baby|fish))\b", re.I
+)
+_STERLING = re.compile(
+    r"£|\b(?:gbp|sterling|currency|exchange rate|costs?|prices?|fines?|funding|bids?|loans?|"
+    r"contracts?|revenue|profit|deals?|investments?|raises?|raised|sells?|sold)\b", re.I
+)
+
+
+def _mass_context(source: str, excerpt: str = "") -> bool:
+    if _STERLING.search(source):
+        return False
+    return bool(_WEIGHT.search(source) or (_WEIGHT.search(excerpt) and not _STERLING.search(excerpt)))
+
+
+def _localize_terms(source: str, translated: str, excerpt: str = "") -> str:
+    if _NESTLE.search(source) and "巢穴" in translated and not re.search(r"\bnests?\b", source, re.I):
+        if translated.count("巢穴") != 1 or "雀巢" in translated:
+            return ""
+        translated = translated.replace("巢穴", "雀巢")
+    if _NIO_MODEL.search(source):
+        translated = re.sub(r"(?:尼欧|牛|(?<![a-z])NIO)\s*(?=E[CTSL]\d)", "蔚来 ", translated, flags=re.I)
+        if re.search(r"\bET5 Touring\b", source, re.I):
+            translated = re.sub(r"ET5\s*巡回赛", "ET5 旅行版", translated, flags=re.I)
+    if re.search(r"\bZeekr\b", source, re.I):
+        translated = re.sub(r"(?<![a-z])zeekr(?![a-z])", "极氪", translated, flags=re.I)
+    if ("发射" in translated and _LAUNCH.search(source) and not _LITERAL_LAUNCH.search(source)
+            and (_CAR.search(source) or _SOFTWARE.search(source))):
+        if translated.count("发射") != 1 or re.search("发射[器台架装]|信号|火箭|卫星|导弹", translated):
+            return ""
+        verb = "发布"
+        if _CAR.search(source):
+            intransitive = re.search(r"发射(?:$|[，。！、,.!?]|前|后|在|于|并)", translated)
+            verb = "上市" if intransitive else "推出"
+        translated = translated.replace("发射", verb)
+    if _POUND.search(source) and "英镑" in translated:
+        # Never infer mass from the subject alone. A truck can cost £1m too.
+        if _mass_context(source, excerpt):
+            if translated.count("英镑") != 1 or len(_POUND.findall(source)) != 1:
+                return ""
+            translated = translated.replace("英镑", "磅")
+        elif not _STERLING.search(source + " " + excerpt) and re.search(
+                r"\b(?:million|billion)[ -]pound\b", source, re.I):
+            return ""  # Ambiguous headline without a price or weight clue.
+    return translated
+
+
 def guard_translation(article: dict) -> None:
-    title = article.get("title", "")
-    if title in _CORRECTED_TITLES:
+    title = article.get("title") or ""
+    snippet = article.get("snippet") or ""
+    candidate = article.get("title_zh") or ""
+    if candidate and title in _CORRECTED_TITLES:
         article["title_zh"] = _CORRECTED_TITLES[title]
-    elif article.get("title_zh") and (
-        _unsafe_comparison(title, article["title_zh"]) or _unsafe_earnings_beat(title, article["title_zh"])
-        or (not re.search(r"[一-鿿]", title) and not facts_preserved(title, article["title_zh"]))
-    ):
-        # Existing readers fall back to the original when no translation is supplied.
-        article["title_zh"] = ""
-        if "snippet_zh" in article:
-            article["snippet_zh"] = ""
-    snippet = article.get("snippet")
-    if snippet in _CORRECTED_SUMMARIES:
+    elif candidate:
+        translated = _localize_terms(title, candidate, snippet)
+        unsafe = (not translated or _unsafe_comparison(title, translated)
+                  or _unsafe_earnings_beat(title, translated)
+                  or (not re.search(r"[一-鿿]", title) and not facts_preserved(title, translated, excerpt=snippet)))
+        article["title_zh"] = "" if unsafe else translated
+        if unsafe:
+            # Translated fields may be retried by the local fallback. Leave the
+            # flag in place across repeat validation until a title passes.
+            if article.get("lang") == "en" or not translated:
+                article["translation_review"] = True
+            if "snippet_zh" in article:
+                article["snippet_zh"] = ""
+            return
+    if article.get("title_zh"):
+        article.pop("translation_review", None)
+    if (article.get("title_zh") or article.get("snippet_zh")) and snippet in _CORRECTED_SUMMARIES:
         article["snippet_zh"] = _CORRECTED_SUMMARIES[snippet]
-    elif snippet and article.get("snippet_zh") and not facts_preserved(snippet, article["snippet_zh"]):
-        article["snippet_zh"] = ""
+    elif snippet and article.get("snippet_zh"):
+        translated = _localize_terms(snippet, article["snippet_zh"])
+        article["snippet_zh"] = translated if facts_preserved(snippet, translated) else ""
 
 
 # Keep corrections tied to the complete original, allowing typography variants
@@ -211,10 +298,23 @@ _DISTINCT_NAMES = (
 )
 
 
-def _amounts(text: str) -> set:
+_POUND_VALUE = re.compile(
+    rf"(?<![0-9.,])({_NUMBER})\s*({_SCALE})?[ -]*(lbs?\b|pounds?\b|磅)"
+)
+
+
+def _weights(text: str, excerpt: str = "") -> set[Decimal]:
+    return {Decimal(value.replace(",", "")) * 10 ** _POWERS.get(scale, 0)
+            for value, scale, unit in _POUND_VALUE.findall(text)
+            if not unit.startswith("pound") or _mass_context(text, excerpt)}
+
+
+def _amounts(text: str, excerpt: str = "") -> set:
     result = set()
     for match in _MONEY.finditer(text):
         currency = match["pre"] or match["post"]
+        if currency == "pounds" and _mass_context(text, excerpt):
+            continue
         # '元' alone also occurs in Taiwan quotes, and in non-monetary
         # expressions like '三维元宇宙'. Only infer yuan with a large unit.
         scale = match["scale"] or match["unit"]
@@ -263,7 +363,7 @@ def _quarters(text: str) -> set[str]:
     return {(en or zh).translate(str.maketrans("一二三四", "1234")) for en, zh in _QUARTER.findall(text)}
 
 
-def facts_preserved(source: str, translated: str) -> bool:
+def facts_preserved(source: str, translated: str, *, excerpt: str = "") -> bool:
     """Reject explicit conflicts. Avoid guessing the meaning of ambiguous units."""
     src, dst = (unicodedata.normalize("NFKC", t).lower().translate(_TRADITIONAL)
                 for t in (source, translated))
@@ -281,7 +381,14 @@ def facts_preserved(source: str, translated: str) -> bool:
             return False
     if "将上诉" in src and re.search(r"in response to an appeal|following an appeal|has appealed", dst):
         return False
-    amounts = _amounts(src)
+    weights = _weights(src, excerpt)
+    if weights:
+        other = _weights(dst)
+        # Numbers written in words may appear as additional digits in Chinese
+        # (e.g. "half a million pounds" → "50 万磅"). Compare known values only.
+        if (other and not weights.issubset(other)) or (not other and re.search("英镑|英鎊|£|gbp", dst)):
+            return False
+    amounts = _amounts(src, excerpt)
     rates = _rates(src)
     if amounts and amounts != _amounts(dst):
         return False

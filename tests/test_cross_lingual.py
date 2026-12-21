@@ -36,6 +36,24 @@ class EventBoundaryTests(unittest.TestCase):
                     items = [NewsItem(str(i), t, t) for i, t in enumerate(titles)]
                     self.assertEqual(len(NewsDeduplicator().cluster(items)), case["groups"])
 
+    def test_same_feed_template_cannot_override_the_subject(self):
+        common = "今日重点报道 本期完整新闻与最新发布资料 " * 6
+        for titles in [
+            ["类风湿性关节炎初期症状有哪些？晨僵超过多久要检查", "青光眼症状有哪些？眼痛虹视快急诊，谁该定期检查"],
+            ["“HONDA新8人座休旅”开卖！台湾有望以美制进口导入、空间比CR-V更大",
+             "Mazda主力休旅北美新年式开卖“新台币90万有找”！台湾也想要涡轮"],
+        ]:
+            with self.subTest(titles=titles):
+                items = [NewsItem(str(i), title, common, source="daily") for i, title in enumerate(titles)]
+                self.assertEqual(len(NewsDeduplicator().cluster(items)), 2)
+
+    def test_vehicle_conflict_survives_identical_translation(self):
+        zh = "蔚来 ET5 新车上市，开放预售"
+        for en, expected in [("Nio ET5 starts presales", 1), ("Zeekr 001 starts presales", 2),
+                             ("Nio ET7 starts presales", 2)]:
+            with self.subTest(title=en):
+                self.assertEqual(len(merge_cross_lingual(pair(zh, en, zh), 200)), expected)
+
     def test_shared_intro_never_suffices(self):
         intro = "Read all the latest updates in our daily edition " * 5
         items = [NewsItem(str(i), title, intro) for i, title in enumerate([

@@ -108,3 +108,15 @@ Run the analytics suite from the repository root with Node 22.13+ using
 `wrangler deploy --dry-run` from this directory. Initial SQLite object creation
 requires a migration-aware deployment. For a hotfix keep the class exported
 and deploy a forward fix so queued records remain accessible.
+
+### Preview and intentional use
+
+The six-headline demo records a visible automatic preview as `dedup_play_preview`.
+This adds to `play_preview_uv` only among the lab interaction metrics. It does not
+count as an action, engagement, or a successful run. `play_run_uv` counts distinct
+visitors running an example or successfully grouping their own headlines. Do not
+sum the two subgroups. Per-channel export counts cover JSON downloads. Visitors
+can use several channels, and an export need not follow a manual run. These
+metrics reuse the existing event window and work during buffered operation.
+The reader also counts enabling the bilingual filter and opening a related
+story. No headline text is needed for these events.

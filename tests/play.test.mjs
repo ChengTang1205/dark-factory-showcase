@@ -43,13 +43,14 @@ test("title-only grouping rejects conflicting announcements, including indirect 
   assert.deepEqual(ids("比特币突破100,000美元\n比特币突破110,000美元"), [[1],[2]]);
 });
 
-function playground(navigator = {}, search = "") {
+function playground(navigator = {}, search = "", options = {}) {
   const nodes = {}, events = [], downloads = [];
   const element = () => ({
     children: [], append(child) { this.children.push(child); },
     replaceChildren() { this.children.length = 0; },
     setAttribute(name, value) { this[name] = value; }, getAttribute(name) { return this[name]; },
     removeAttribute(name) { delete this[name]; }, focus() {}, scrollIntoView() {}, click() {},
+    before(child) { this.above = child; }, after(child) { this.below = child; },
     set innerHTML(_) { throw Error("unsafe rendering"); }
   });
   const samples = ["merger", "markets"].map((sample, i) => {
@@ -57,10 +58,21 @@ function playground(navigator = {}, search = "") {
     nodes["data-" + sample] = { content: { textContent } };
     return { ...element(), dataset: { sample }, "aria-pressed": String(!i) };
   });
+  if (options.quick) {
+    const models = ["6","7","110","240"].flatMap(r => archive["2026-12-09"].ranks[r].titles);
+    nodes["data-quick"] = {content:{textContent:[2,6,1,7,4,8].map(n => models[n-1]).join("\n")}};
+    samples.push({...element(), dataset:{sample:"quick"}, "aria-pressed":"false"});
+  }
   nodes.replay = { href: "https://example.test/en/lab/dedup/" };
   nodes.titles = { ...element(), value: nodes["data-merger"].content.textContent };
+  if (options.draft) {
+    nodes.titles.defaultValue = nodes.titles.value;
+    nodes.titles.value = options.draft;
+  }
+  const listeners = {};
   const document = {
-    documentElement: { lang: "en" }, getElementById: id => nodes[id] ??= element(),
+    readyState: options.readyState, visibilityState: options.visibilityState, addEventListener(key, fn) { listeners[key] = fn; },
+    documentElement: { lang: options.lang || "en" }, getElementById: id => nodes[id] ??= element(),
     querySelectorAll: () => samples, createElement: element
   };
   runInNewContext(script, {
@@ -68,7 +80,7 @@ function playground(navigator = {}, search = "") {
     Blob: class { constructor(data) { downloads.push(data[0]); } },
     URL: { createObjectURL() { return "blob:fake"; } }, setTimeout() {}
   });
-  return { nodes, samples, events, downloads };
+  return { nodes, samples, events, downloads, document, listeners };
 }
 
 test("case links use an allowlisted sample and keep the draft local", () => {
@@ -211,5 +223,51 @@ test("offline and browser guards share the same finance, product and topic bound
       assert.equal(result.groups.length, groups, name);
       assert.deepEqual(Array.from(result.groups).flatMap(g => Array.from(g.members, m => m.title)), order);
     }
+  }
+});
+
+test("the six real titles preview both clusters without recording a run in either language", () => {
+  for (const lang of ["en", "zh-CN"]) {
+    const { nodes, samples, events } = playground({}, "?sample=quick&other=private", {quick:true, lang});
+    assert.equal(nodes["group-lines"].textContent, "[[1,3,5],[2,4,6]]");
+    assert.equal(nodes.summary.textContent, lang === "en" ? "6 headlines in 2 groups" : "6 条标题，分为 2 组");
+    assert.deepEqual(nodes.groups.children.map(g=>g.children[0].textContent), ["Nano Banana 3", "Gemini Minis"]);
+    assert.equal(nodes.editor.above, nodes.results);
+    assert.equal(nodes["quick-note"].hidden, false);
+    assert.equal(nodes.language.search, "?sample=quick");
+    assert.equal(nodes.replay.href, "https://example.test/en/lab/dedup/models/");
+    assert.equal(nodes.results.hidden, false);
+    samples.at(-1).onclick();
+    assert.deepEqual(events, [["tool_use","dedup_play_preview"]]);
+    nodes.run.onclick();
+    assert.equal(nodes.editor.below, nodes.results);
+    assert.equal(nodes["quick-note"].hidden, true);
+    assert.deepEqual(events[1], ["tool_use","dedup_play_run"]);
+    nodes["replace-sample"].onclick();
+    assert.equal(nodes.titles.value, "");
+    nodes.titles.value = "private\nsecond";
+    nodes.titles.oninput();
+    samples.at(-1).onclick();
+    nodes["replace-sample"].onclick();
+    assert.equal(nodes.titles.value, "private\nsecond");
+    nodes.run.onclick();
+    assert.deepEqual(events.slice(2), [["tool_use","dedup_play_input"], ["tool_use","dedup_play_custom"]]);
+  }
+});
+
+test("deferred preview waits for a visible page, preserves drafts and skips abandoned previews", () => {
+  const draft = "private\nsecond";
+  const restored = playground({}, "?sample=quick", {quick:true,draft});
+  assert.equal(restored.nodes.titles.value, draft);
+  assert.deepEqual(restored.events, []);
+  for (const dismissed of [true,false]) {
+    const {nodes, events, listeners, document} = playground({}, "?sample=quick", {quick:true,readyState:"loading",visibilityState:"hidden"});
+    assert.deepEqual(events, []);
+    listeners.DOMContentLoaded();
+    assert.deepEqual(events, []);
+    if (dismissed) nodes["replace-sample"].onclick();
+    document.visibilityState = "visible";
+    listeners.visibilitychange();
+    assert.deepEqual(events, dismissed ? [] : [["tool_use","dedup_play_preview"]]);
   }
 });

@@ -1034,7 +1034,7 @@ def merge_cross_lingual(events: list[dict], now_ts: float) -> list[dict]:
             seen = {report.get("url") for report in [ei, *ei["others"]]}
             secondary = {key: ej[key] for key in (
                 "title", "title_zh", "title_en", "snippet", "snippet_zh", "snippet_en",
-                "source", "lang", "url", "published_ts", "image_url"
+                "source", "lang", "url", "published_ts", "image_url", "translation_review"
             ) if key in ej}
             for report in [secondary, *ej.get("others", [])]:
                 url = report.get("url")
@@ -1090,7 +1090,7 @@ _PWA_MANIFEST = {
     ],
 }
 
-_PWA_SW_JS = """const CACHE = "signal-brief-shell-v5";
+_PWA_SW_JS = r"""const CACHE = "signal-brief-shell-v5";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./qrcode.js", "./pulse.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -1098,23 +1098,92 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("signal-brief-shell-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+// Same validation at the network and rendering boundaries, including v5 cache hits.
+function validEdition(data, partial) {
+  if (!data || (data._partial ?? false) !== partial ||
+      !Number.isFinite(data.generated_ts) || data.generated_ts <= 0 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
+      typeof data.generated_at !== "string" || !data.generated_at.startsWith(data.date + " ") ||
+      !Number.isFinite(Date.parse(data.generated_at.replace(" ", "T"))) ||
+      !Number.isInteger(data.feeds_total) || data.feeds_total < 1 ||
+      !Number.isInteger(data.feeds_ok) || data.feeds_ok < 0 || data.feeds_ok > data.feeds_total ||
+      !Array.isArray(data.events) || !data.events.length) return false;
+  for (const rows of [data.market_ticker, data.hot_entities, data.upcoming_calendar, data.archive_dates]) {
+    if (rows != null && (!Array.isArray(rows) || rows.includes(null))) return false;
+  }
+  const total = data.stats?.unique_events;
+  if (total != null && (!Number.isInteger(total) || total < data.events.length ||
+      (!partial && total !== data.events.length))) return false;
+  const ids = new Set();
+  for (const item of data.events) {
+    if (!item || ids.has(item.id) || ![item.id, item.title, item.source, item.url, item.category]
+      .every(value => typeof value === "string" && value.trim())) return false;
+    if (item.others != null && (!Array.isArray(item.others) ||
+        item.others.some(row => !row || typeof row.title !== "string" || typeof row.url !== "string"))) return false;
+    for (const labels of [item.entities, item.sources, item.publishers, item.topics]) {
+      if (labels != null && !Array.isArray(labels)) return false;
+    }
+    ids.add(item.id);
+  }
+  return true;
+}
+
+// Serialize the compare-and-store step across tabs. A slow older request must
+// never replace a newer one, even if network responses arrive out of order.
+let writes = Promise.resolve();
+async function snapshot(request, url) {
+  const partial = url.pathname.endsWith("/latest-top.json");
+  const key = url.origin + url.pathname;
+  let response, data;
+  try {
+    const r = await fetch(request, {signal: globalThis.AbortSignal?.timeout?.(8000)});
+    if (r.status === 200) {
+      const body = await r.clone().json();
+      if (validEdition(body, partial)) {
+        response = r;
+        data = body;
+      }
+    }
+  } catch {} // Network, timeout or a non-JSON error page.
+  const next = writes.then(async () => {
+    let cached;
+    try { cached = await (await caches.match(key))?.json(); } catch {}
+    if (validEdition(cached, partial) && (!data || data.generated_ts < cached.generated_ts ||
+        data.date < cached.date)) {
+      return new Response(JSON.stringify(cached), {headers: {
+        "Content-Type": "application/json", "X-SB-Edition-Cache": "1", "Cache-Control": "no-store"
+      }});
+    }
+    if (!response) return Response.error();
+    try { await (await caches.open(CACHE)).put(key, response.clone()); } catch {}
+    return response;
+  });
+  writes = next.then(() => {}, () => {});
+  return next;
+}
+
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  // The reader adds a minute stamp, but offline editions need a stable key.
-  const snapshot = url.pathname.endsWith("/latest.json") || url.pathname.endsWith("/latest-top.json");
-  const key = snapshot ? url.origin + url.pathname : e.request;
-  const cacheable = snapshot || url.pathname.endsWith(".html") || url.pathname.endsWith("/icon.svg");
+  if (url.pathname.endsWith("/data/latest.json") || url.pathname.endsWith("/data/latest-top.json")) {
+    e.respondWith(snapshot(e.request, url));
+    return;
+  }
+  const cacheable = url.pathname.endsWith(".html") || url.pathname.endsWith("/icon.svg");
   e.respondWith((async () => {
     let res;
     try {
       res = await fetch(e.request);
     } catch {
-      const cached = await caches.match(key, {ignoreSearch: e.request.mode === "navigate"});
+      const cached = await caches.match(e.request, {ignoreSearch: e.request.mode === "navigate"});
       return cached || Response.error();
     }
+    if (res.status >= 500 && e.request.mode === "navigate") {
+      return (await caches.match(e.request, {ignoreSearch:true})) || res;
+    }
     if (res.ok && cacheable) {
-      try { await (await caches.open(CACHE)).put(key, res.clone()); } catch {}
+      try { await (await caches.open(CACHE)).put(e.request, res.clone()); } catch {}
     }
     return res;
   })());
@@ -2413,7 +2482,8 @@ def build_bootstrap_payload(payload: dict, top_n: int = 36, per_cat: int = 3) ->
             rows = view.get("reports") or []
             if len(rows) < 2 or rows[0]["title"] == rows[1]["title"]:
                 return -1
-            return 4 * bool(view.get("bilingual")) + 2 * any(r.get("cites") for r in rows[:2]) + bool(view.get("common"))
+            return (8 * bool(view.get("bilingual")) + 4 * any(r.get("detail") for r in rows[:2])
+                    + 2 * bool(view.get("common")) + any(r.get("cites") for r in rows[:2]))
 
         if events:
             pos = max(range(len(events)), key=lambda i: quality(events[i]))

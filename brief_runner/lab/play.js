@@ -30,6 +30,36 @@ function financialSubject(clean) {
   return subject;
 }
 
+// Keep template vetoes aligned with _template_subject in news_dedup_engine.
+const teamAlias = { 公鹿:"雄鹿", 溜马:"步行者", 暴龙:"猛龙", 灰狼:"森林狼", 快艇:"快船", 独行侠:"小牛", 塞尔提克:"凯尔特人" };
+const makes = {
+  本田:"honda", 马自达:"mazda", 馬自達:"mazda", 极氪:"zeekr", 極氪:"zeekr", 蔚来:"nio", 蔚來:"nio",
+  比亚迪:"byd", 比亞迪:"byd", 小鹏:"xpeng", 特斯拉:"tesla", 丰田:"toyota", 宝马:"bmw", 奥迪:"audi", 日产:"nissan"
+};
+const vehicle = new RegExp(
+  '^[“"「【]?(?:(?:20\\d\\d|all-new|new|全新|新款|改款)\\s*){0,2}(' +
+  [...new Set([...Object.keys(makes), ...Object.values(makes)])].join("|") + ")(?![a-z])" +
+  "(?:\\s*(model\\s*[3sxy]|[a-z]{1,4}-?\\d{1,3}[a-z]?|[a-z]{1,3}-[a-z]|\\d{3})(?![a-z0-9]))?"
+);
+function templateSubject(text) {
+  const match = text.match(/(?:^|[【\[:])\s*([\u4e00-\u9fff]{2,12})\s*(?:vs\.?|对阵|對陣)\s*([\u4e00-\u9fff]{2,12})(?=[】\]\s,:。]|$)/);
+  if (match && /nba|直播|常规赛|篮球|足球|联赛|锦标赛/.test(text))
+    return { matchup: match.slice(1).map(name => teamAlias[name] || name).sort().join("/") };
+  const guide = text.match(/^([\u4e00-\u9fff]{2,16}?)的?(?:早期|初期|晚期|常见|常見|典型)?的?症[状狀](?:有哪|是什|[?:])/);
+  if (guide) return { condition: guide[1] };
+  const market = text.match(/^([a-z ]{2,30}) box office:/);
+  if (market) return { box_office_market: market[1] };
+  const payout = text.match(/\bdeclares (?:a )?\$(\d+(?:\.\d+)?) (?:quarterly )?dividend\b/);
+  if (payout) return { dividend_usd: payout[1].includes(".") ? payout[1].replace(/0+$/, "").replace(/\.$/, "") : payout[1] };
+  const car = text.match(vehicle);
+  if (car && /休旅|开卖|開賣|上市|预售|預售|新车|新車|车款|車款|launch|presales?|pre-sales?|unveil/.test(text)) {
+    const result = { vehicle_make: makes[car[1]] || car[1] };
+    if (car[2]) result.vehicle_model = car[2].replace(/[-\s]/g, "");
+    return result;
+  }
+  return {};
+}
+
 const topicPhrases = /\b(wall street|today in history|ai agents?|senate hearing|google deepmind|google research|claude code|openai codex|artificial intelligence|nba|wants? to)\b|华尔街|历史上的今天|人工智能|智能体|大模型|独立游戏|开发者|公司股票/g;
 const actions = [
   /\b(?:parting ways|step(?:s|ping)? down|resigns?|quits?)\b|离职|离任/,
@@ -57,7 +87,7 @@ function groupHeadlines(raw) {
   const df = new Map();
   function describe({ title }) {
     const clean = title.normalize("NFKC").replace(/[\u4e00-\u9fff]/g, c => financeFold.get(c) || c).replace(/(\d),(?=\d{3}\b)/g, "$1").toLowerCase();
-    const subject = financialSubject(clean);
+    const subject = { ...financialSubject(clean), ...templateSubject(clean.slice(0, 200)) };
     const edition = clean.match(/第\s*(\d+)\s*期|\badvent day (\d+)\b/);
     if (edition) subject.edition = edition[1] || edition[2];
     const fund = clean.match(/^(.{2,100}? etf) declares\b/);
@@ -112,7 +142,9 @@ function groupHeadlines(raw) {
     }
     for (const term of tf.keys()) df.set(term, (df.get(term) || 0) + 1);
     const terms = new Set();
-    for (const token of clean.replace(topicPhrases, " ").match(/[\p{Script=Han}]+|[a-z]+\d*/gu) || []) {
+    const headline = clean.includes("直播") && clean.includes("nba")
+      ? clean.replace(/直播网?|(?:免费)?(?:在线|线上)(?:观看|转播|看)?| - [^ -]+$/g, " ") : clean;
+    for (const token of headline.replace(topicPhrases, " ").match(/[\p{Script=Han}]+|[a-z]+\d*/gu) || []) {
       if (/\p{Script=Han}/u.test(token)) {
         for (let j = 1; j < token.length; j++) terms.add(token.slice(j-1, j+1));
       } else if (token.length > 1 && !stop.has(token) && !/^(ai|agents?|jr|sr|million|billion|year|years|week|weeks|days|more|its|now|what|only|two|other|like|first|second|third)$/.test(token)) {
@@ -228,6 +260,7 @@ if (typeof document !== "undefined") {
   let draft = "";
   const lab = $("replay").href;
   const prompts = {
+    quick: t("六条标题来自哪两场发布？", "Which two launches do these six headlines cover?"),
     revenue: t("14 份公告的写法相似，哪些公司应当分开？", "Fourteen revenue reports use a similar template. Which belong apart?"),
     merger: t("7 个标题提到了股价、估值和比特币，讲的是几笔交易？", "Seven headlines mention prices, valuation or Bitcoin. How many deals are there?"),
     markets: t("同一个价格关口，日内涨幅和 24 小时涨幅能合并吗？", "One price level, two time windows. Should the updates merge?"),
@@ -240,7 +273,8 @@ if (typeof document !== "undefined") {
     // Only use known sample keys from the static controls. Never propagate
     // arbitrary query parameters or put pasted headlines into a link.
     $("language").search = sample ? "?sample=" + sample.dataset.sample : "";
-    $("replay").href = lab + (sample ? sample.dataset.sample + "/" : "");
+    const archive = sample?.dataset.sample;
+    $("replay").href = lab + (archive === "quick" ? "models/" : archive ? archive + "/" : "");
   }
   function reset(sample) {
     report = null;
@@ -258,21 +292,20 @@ if (typeof document !== "undefined") {
   for (const button of samples) {
     const text = $("data-" + button.dataset.sample).content.textContent;
     for (const title of text.split("\n")) sampleTitles.add(key(title));
-    button.onclick = () => {
+    button.onclick = event => {
       titles.value = text;
       reset(button);
+      if (button.dataset.sample === "quick") {
+        showGroups(true);
+        if (event) $("summary").focus();
+      }
     };
   }
   const params = new URLSearchParams(window.location.search);
   const requested = params.get("sample");
   const selected = [...samples].find(button => button.dataset.sample === requested);
   const activeCase = () => [...samples].find(button => button.getAttribute("aria-pressed") === "true");
-  if (selected) selected.onclick();
-  else if (params.get("mode") === "own") {
-    titles.value = "";
-    reset();
-    $("language").search = "?mode=own";
-  } else caseLinks(activeCase());
+
   titles.oninput = () => {
     draft = titles.value;
     if (draft.trim()) pulseOnce("dedup_play_input");
@@ -326,10 +359,19 @@ if (typeof document !== "undefined") {
     save("groups.json", JSON.stringify(report, null, 2), "application/json");
     pulse("dedup_play_export");
   };
-  $("run").onclick = () => {
+  // Analytics loads after this deferred script. A passive preview is never a
+  // sample run. Only report it when the tab still shows the preview.
+  function notePreview() {
+    if (document.visibilityState === "hidden") {
+      document.addEventListener("visibilitychange", notePreview, {once:true});
+    } else if (!$("results").hidden && $("results").className === "quick") {
+      pulseOnce("dedup_play_preview");
+    }
+  }
+  function showGroups(preview) {
     const result = groupHeadlines(titles.value);
     if (result.error) {
-      pulseOnce("dedup_play_invalid_" + result.error);
+      if (!preview) pulseOnce("dedup_play_invalid_" + result.error);
       const line = result.line;
       $("error").textContent = {
         count: t("请输入 2–100 条标题。", "Enter 2–100 headlines."),
@@ -350,13 +392,26 @@ if (typeof document !== "undefined") {
     $("summary").textContent = t(report.count + " 条标题，分为 " + count + " 组",
       report.count + " headlines in " + count + (count === 1 ? " group" : " groups"));
     const groups = $("groups");
+    const results = $("results");
+    // Put the result before the editor for first visits. For manual runs,
+    // keep exports above even a long list of user-supplied headlines.
+    results.className = preview ? "quick" : "";
+    $("quick-note").hidden = $("quick-edit").hidden = !preview;
+    if (preview) {
+      $("editor").before(results);
+      $("export-actions").before(groups);
+    } else {
+      $("editor").after(results);
+      $("export-actions").after(groups);
+    }
     groups.replaceChildren();
     for (const [i, {members, shared}] of report.groups.entries()) {
       const cluster = node("section", "", groups);
       cluster.className = "cluster";
-      node("h3", t("第 " + (i+1) + " 组 · " + members.length + " 条",
+      const product = preview && ({"1,3,5": "Nano Banana 3", "2,4,6": "Gemini Minis"})[members.map(m => m.line).join(",")];
+      node("h3", product || t("第 " + (i+1) + " 组 · " + members.length + " 条",
         "Group " + (i+1) + " · " + members.length + (members.length === 1 ? " headline" : " headlines")), cluster);
-      if (shared.length) {
+      if (!product && shared.length) {
         node("p", t("重复出现的词或数字　", "Repeated terms and numbers · ") + shared.join(" · "), cluster).className = "why";
       }
       const list = node("ul", "", cluster);
@@ -366,10 +421,27 @@ if (typeof document !== "undefined") {
         node("bdi", member.title, item);
       }
     }
-    $("results").hidden = false;
+    results.hidden = false;
+    if (preview) {
+      if (document.readyState === "loading" || (document.readyState === "interactive" && !window.sbPulse)) {
+        document.addEventListener("DOMContentLoaded", notePreview, {once:true});
+      } else notePreview();
+      return;
+    }
     $("summary").focus({preventScroll:true});
     $("summary").scrollIntoView({block: "start"});
     const custom = report.groups.some(g => g.members.some(m => !sampleTitles.has(key(m.title))));
     pulse(custom ? "dedup_play_custom" : "dedup_play_run");
-  };
+  }
+  $("run").onclick = () => showGroups(false);
+  // Keep a prefilled draft intact if a browser restored it during navigation.
+  if (typeof titles.defaultValue === "string" && titles.value !== titles.defaultValue) {
+    draft = titles.value;
+    reset();
+  } else if (selected) selected.onclick();
+  else if (params.get("mode") === "own") {
+    titles.value = "";
+    reset();
+    $("language").search = "?mode=own";
+  } else caseLinks(activeCase());
 }

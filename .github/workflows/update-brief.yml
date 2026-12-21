@@ -92,6 +92,11 @@ jobs:
       - name: Install lightweight CPU NMT, OpenCC tw2sp & Microsoft Edge-TTS runtime
         run: python3 -m pip install --quiet ctranslate2 sentencepiece opencc-python-reimplemented edge-tts
 
+      - name: Require real OpenCC conversion before publishing
+        run: |
+          python3 -c 'from opencc import OpenCC; OpenCC("tw2sp")'
+          python3 -m unittest discover -s tests -p 'test_chinese_normalization.py' -v
+
       - name: Build bilingual brief, market ticker, dual-host podcast MP3 & PWA
         env:
           SIGNAL_COMPARE_SNAPSHOTS: "1"

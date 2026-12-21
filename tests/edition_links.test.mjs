@@ -36,15 +36,17 @@ test("every comparison shares the selected range, language and project prefix", 
 test("offline cache survives the next timestamp but is scoped to the edition file", async () => {
   const code=python("from brief_enhancers import _PWA_SW_JS\nprint(_PWA_SW_JS)");
   const handlers={}, entries=new Map(), origin="https://sample.github.io";
+  const full=JSON.stringify({generated_ts:1797858000,date:"2026-12-21",generated_at:"2026-12-21 21:00",
+    feeds_ok:1,feeds_total:1,events:[{id:"one",title:"Title",source:"RSS",category:"world",url:"https://example.test/one"}]});
   let online=true;
   const ctx={URL,Response,location:{origin},self:{addEventListener:(key,fn)=>handlers[key]=fn},
-    caches:{open:async()=>({put:async(k,v)=>entries.set(k,v)}),match:async k=>entries.get(k)},
-    fetch:async()=>{if(!online) throw new Error("offline");return new Response("full")}};
+    caches:{open:async()=>({put:async(k,v)=>entries.set(k,v)}),match:async k=>entries.get(k)?.clone()},
+    fetch:async()=>{if(!online) throw new Error("offline");return new Response(full)}};
   vm.runInNewContext(code,ctx);
   const get=path=>new Promise(resolve=>handlers.fetch({request:{url:origin+path,method:"GET"},respondWith:resolve}));
   await get("/news/data/latest.json?t=100");
   online=false;
-  assert.equal(await (await get("/news/data/latest.json?t=120")).text(),"full");
+  assert.equal(await (await get("/news/data/latest.json?t=120")).text(),full);
   assert.equal((await get("/news/data/latest-top.json?t=120")).type,"error");
   assert.equal((await get("/other/data/latest.json?t=120")).type,"error");
 });

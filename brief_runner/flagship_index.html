@@ -573,6 +573,13 @@
   }
   .chk-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; font-weight: 500; }
   .chk-lbl input { accent-color: var(--brand); }
+  .related-coverage { border-top:1px solid var(--rule); margin-top:16px; padding-top:12px; }
+  .related-coverage summary { cursor:pointer; color:var(--brand); font-weight:700; }
+  .related-coverage button { text-align:left; display:block; width:100%; padding:10px 0; background:none; border:0; border-top:1px solid var(--rule); color:var(--brand); font:inherit; cursor:pointer; overflow-wrap:anywhere; }
+  .related-coverage small { display:block; color:var(--muted); }
+  .source-original { overflow-wrap:anywhere; margin-top:5px; font-size:13px; }
+  .source-original summary { cursor:pointer; color:var(--brand); }
+  .related-entry { color:var(--brand); font-weight:600; font-size:12px; }
 
   .entity-banner {
     display: none; padding: 10px 16px; background: var(--brand-soft); border-bottom: 1px solid var(--rule);
@@ -1508,6 +1515,7 @@
             <option value="orig">仅原文</option>
           </select>
           <label class="chk-lbl"><input type="checkbox" id="multiChk" /> 仅多家媒体</label>
+          <label class="chk-lbl"><input type="checkbox" id="bilingualChk" /> 中英原文都有</label>
           <label class="chk-lbl"><input type="checkbox" id="deepChk" /> 仅深度长文</label>
         </div>
       </div>
@@ -2006,6 +2014,7 @@ let viewMode = "stream";
 let sortMode = "signal";
 let transMode = "zh";
 let multiOnly = false;
+let bilingualOnly = false;
 let deepOnly = false;
 let searchRaw = "";
 let limitCount = 36;
@@ -2106,6 +2115,7 @@ const dispEv = (ev, original = false) => {
     return { title: title || "English translation unavailable · Read original", sub: "", snip };
   }
   if (transMode === "orig") return { title: ev.title, sub: "", snip: ev.snippet || "" };
+  if (ev.translation_review) return { title: "译文待核 · " + ev.title, sub: "", snip: "" };
   const title = chineseTitle(ev);
   const snip = chineseText(ev.snippet_zh) || chineseText(ev.snippet);
   if (transMode === "zh") return { title: title || "中文译文暂不可用，点击查看原文", sub: "", snip };
@@ -2277,6 +2287,17 @@ function getSourceSplit(ev) {
   return { total, en, zh, enPct, zhPct, preview, srcs, isCross: en > 0 && zh > 0 };
 }
 
+// Use the original language of every member, even for a single publisher
+// or when no matching translation is available. Never count translated text.
+function hasBothOriginals(ev) {
+  const languages = new Set([ev, ...(ev.others || [])].filter(r => r.title).map(r => {
+    if (typeof r.lang === "string" && r.lang) return r.lang.toLowerCase().split("-")[0];
+    if (/[\u3040-\u30ff\uac00-\ud7af]/.test(r.title)) return "";
+    return /\p{Script=Han}/u.test(r.title) ? "zh" : /[a-z]{2}/i.test(r.title) ? "en" : "";
+  }));
+  return languages.has("zh") && languages.has("en");
+}
+
 function renderGnBar(ev, compact = false) {
   const sp = getSourceSplit(ev);
   if (sp.total < 2) return "";
@@ -2391,11 +2412,12 @@ function frontComparison(events) {
   for (const story of events) {
     const view = comparisonView(story);
     if (!view || view.reports[0].title === view.reports[1].title) continue;
-    const score = (view.bilingual ? 4 : 0) + (view.reports.some(r => r.cites) ? 2 : 0) + Number(!!view.common);
+    const score = (view.bilingual ? 8 : 0) + (view.reports.some(r => r.detail) ? 4 : 0)
+      + (view.common ? 2 : 0) + Number(view.reports.some(r => r.cites));
     if (score > best) {
       best = score;
       pick = { story, ...view };
-      if (score === 7) break;
+      if (score === 15) break;
     }
   }
   return pick;
@@ -2467,7 +2489,7 @@ function renderWelcome() {
   const firstRender = welcome.hidden;
   // Search results, saved items and custom feeds should start at the
   // requested content. Section summaries stay available on category pages.
-  const focused = !!searchRaw.trim() || !!activeEntity || multiOnly || deepOnly ||
+  const focused = !!searchRaw.trim() || !!activeEntity || multiOnly || bilingualOnly || deepOnly ||
     viewMode !== "stream" || ["saved","following"].includes(activeCat);
   document.getElementById("frontPage").hidden = focused;
   document.getElementById("mustWrap").hidden = focused || activeCat !== "all";
@@ -2497,9 +2519,8 @@ function renderWelcome() {
       document.getElementById("sheetSrcTab").focus({preventScroll: true});
     };
   }
-  welcomeLab.href = DATA_BASE + (pick ? tx("/lab/play/?sample=revenue", "/en/lab/play/?sample=merger")
-    : tx("/lab/dedup/models/", "/en/lab/dedup/models/"));
-  welcomeLab.textContent = pick ? tx("试试标题去重 →", "Group headlines →") : tx("跨语种去重 →", "Dedup lab");
+  welcomeLab.href = DATA_BASE + tx("/lab/play/?sample=quick", "/en/lab/play/?sample=quick");
+  welcomeLab.textContent = tx("试试去重 · 6 条分成 2 组 →", "Try grouping · 6 headlines, 2 stories →");
   welcomeTools.hidden = !!pick;
   welcomeTools.href = DATA_BASE + tx("/tools/", "/tools/?lang=en");
   welcomeTools.textContent = tx("金融工具 →", "Finance tools");
@@ -2750,7 +2771,7 @@ function renderReturnBrief() {
   box.hidden = true;
   box.replaceChildren();
   const eligible = D && ["all","following"].includes(activeCat) && !searchRaw.trim() && !activeEntity &&
-    !multiOnly && !deepOnly && viewMode === "stream";
+    !multiOnly && !bilingualOnly && !deepOnly && viewMode === "stream";
   renderPersonalBrief(eligible);
   if (!eligible || D._partial) return;
   const changed = followups(activeCat === "following" ? D.events.filter(matchesWatchlist) : D.events);
@@ -3022,6 +3043,7 @@ function getFiltered() {
   else list = (D.events || []).filter(e => activeCat === "all" || e.category === activeCat);
   if (activeEntity) list = list.filter(e => (e.entities || []).includes(activeEntity));
   if (multiOnly) list = list.filter(e => getSourceSplit(e).total >= 2);
+  if (bilingualOnly) list = list.filter(hasBothOriginals);
   if (deepOnly) list = list.filter(e => e.content_type === "deep");
   const { inc, exc } = parseQuery(searchRaw);
   if (inc.length || exc.length) {
@@ -3476,7 +3498,7 @@ function renderHeroAndFeed() {
   const list = getFiltered();
   const { inc } = parseQuery(searchRaw);
   const heroBlock = document.getElementById("heroBlock");
-  const showHero = viewMode === "stream" && sortMode === "signal" && !searchRaw.trim() && !activeEntity && activeCat !== "saved" && activeCat !== "following" && list.length >= 5;
+  const showHero = !bilingualOnly && viewMode === "stream" && sortMode === "signal" && !searchRaw.trim() && !activeEntity && activeCat !== "saved" && activeCat !== "following" && list.length >= 5;
 
   let feedList = list;
   if (showHero) {
@@ -3611,6 +3633,7 @@ function renderHeroAndFeed() {
             <h3 class="story-h3"><a href="${esc(activeReport(ev).url)}" target="_blank" rel="noopener">${hl(d.title, inc)}</a></h3>
             ${d.sub ? `<div class="orig-sub">${esc(d.sub)}</div>` : ""}
             ${renderGnBar(ev, false)}
+            ${ev.related_ids?.length && !D._partial ? `<button class="act-btn related-entry" type="button" data-open="${esc(ev.id)}" data-open-tab="related">${tx("查看相关进展", "Related developments")} · ${ev.related_ids.length}</button>` : ""}
             ${semafor || (d.snip && d.snip !== d.title ? `<p class="story-snip">${esc(d.snip.slice(0, 155))}</p>` : "")}
             <div class="story-foot">
               <div class="tags">${(ev.entities || []).slice(0, 4).map(t => `<button type="button" class="tag-pill ${activeEntity === t ? "active" : ""}" data-ent="${esc(t)}">${esc(entityName(t))}</button>`).join("")}</div>
@@ -3745,6 +3768,19 @@ function setSheetTab(tab) {
   if (tab === "sources" && sheet.dataset.multi === "1") offerProject(sheet);
 }
 
+function relatedCoverage(ev) {
+  if (!Array.isArray(ev.related_ids) || !ev.related_ids.length || !D?.events) return "";
+  const ids = new Set(ev.related_ids);
+  const peers = D.events.filter(row => row.id !== ev.id && ids.has(row.id))
+    .sort((a,b) => b.published_ts - a.published_ts).slice(0,7);
+  if (!peers.length) return "";
+  return `<details class="related-coverage">
+    <summary>${tx("相关进展", "Related developments")} · ${peers.length}</summary>
+    <p class="follow-note">${tx("按标题中的主体和话题关联，以下报道单独成组。", "Linked by subject and topic. Each story keeps its own sources.")}</p>
+    ${peers.map(p => `<button type="button" data-related="${esc(p.id)}"><small>${esc(fmtRel(p.published_ts))} · ${esc(sourceName(p))}</small>${esc(dispEv(p).title)}</button>`).join("")}
+  </details>`;
+}
+
 function openSheet(id, initialTab = "brief") {
   const ev = findEv(id);
   if (!ev) return;
@@ -3756,7 +3792,13 @@ function openSheet(id, initialTab = "brief") {
   const isSaved = !!savedMap[id];
   const sp = getSourceSplit(ev);
   const view = comparisonView(ev);
-  const citations = new Map((view?.reports || []).map(r => [r.url, r.cites]));
+  const evidence = new Map((view?.reports || []).map(r => [r.url, r]));
+  const related = relatedCoverage(ev);
+  const timelineTitle = s => {
+    if (!isEn() && !s.translation_review && !chineseTitle(s)) return s.title;
+    if (isEn() && !englishText(s.title) && !englishText(s.title_en)) return "Chinese original · " + s.title;
+    return dispEv(s, true).title;
+  };
   const allSrc = reportsOf(ev).sort((a, b) =>
     Number(fresh.has(reportKey(b))) - Number(fresh.has(reportKey(a))) || (a.published_ts || 0) - (b.published_ts || 0));
   const bullets = isEn()
@@ -3791,6 +3833,7 @@ function openSheet(id, initialTab = "brief") {
 
     <div class="tab-pane" data-pane="brief">
       ${renderGnBar(ev, false)}
+      ${related}
       ${renderSemaforSplit(ev)}
       ${bullets.length ? `<div style="margin:14px 0;padding:12px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--surface-subtle);">
         <div class="semafor-kicker imp" style="margin-bottom:6px;">${tx("30 秒核心事实", "KEY FACTS")}</div>
@@ -3815,11 +3858,14 @@ function openSheet(id, initialTab = "brief") {
         <div style="font-size:11.5px;color:var(--muted);margin-bottom:3px;">
           <span class="mono" style="margin-right:8px;">${fmtHHMM(s.published_ts)}</span>
           <strong style="color:var(--ink);">${esc(sourceName(s, true))}</strong>
-          ${citations.get(s.url) ? esc(tx(" · 引述 ", " · Cites ") + citations.get(s.url)) : ""}
+          ${evidence.get(s.url)?.cites ? esc(tx(" · 引述 ", " · Cites ") + evidence.get(s.url).cites) : ""}
           ${fresh.has(reportKey(s)) ? '<span class="coverage-new">'+tx("新增报道","New coverage")+'</span>' : ""}
         </div>
-        <a href="${esc(s.url)}" ${fresh.has(reportKey(s)) ? "data-added-source" : ""} target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">${esc(dispEv(s, true).title)} ↗</a>
+        <a href="${esc(s.url)}" ${fresh.has(reportKey(s)) ? "data-added-source" : ""} target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">${esc(timelineTitle(s))} ↗</a>
+        ${evidence.get(s.url)?.detail ? `<p class="follow-note">${tx("对读两篇中仅此标题提到 ", "Only this headline in the pair mentions ")}${esc(evidence.get(s.url).detail)}</p>` : ""}
+        ${s.title && !timelineTitle(s).includes(s.title) && !s.translation_review ? `<details class="source-original"><summary>${tx("查看原标题", "Show original headline")}</summary>${esc(s.title)}</details>` : ""}
       </div>`).join("")}
+      ${related}
     </div>
 
     <div class="tab-pane" data-pane="ask">
@@ -3846,10 +3892,25 @@ function openSheet(id, initialTab = "brief") {
     follow.textContent = pause ? tx("追踪后续","Follow updates") : tx("已追踪后续","Following updates");
     toast(pause ? tx("已停止追踪此事件","Updates muted") : tx("新增报道会显示在本机首页","New coverage will appear on this device"));
   };
+  sheetBody.querySelectorAll("[data-related]").forEach(button => button.onclick = () => {
+    sbPulse("tool_use", "related_open");
+    openSheet(button.dataset.related, "sources");
+    document.getElementById("sheetSrcTab").focus({preventScroll:true});
+  });
+  sheetBody.querySelectorAll(".source-original").forEach(detail => detail.ontoggle = () => {
+    if (detail.open) sbPulse("tool_use", "comparison_original");
+  });
   attachImageGuards(sheetBody);
   projectNote.hidden = true;
   document.getElementById("readerSheet").dataset.multi = sp.total > 1 && allSrc.length > 1 ? "1" : "0";
-  setSheetTab(initialTab);
+  setSheetTab(initialTab === "related" ? "sources" : initialTab);
+  if (initialTab === "related") {
+    const details = sheetBody.querySelector('[data-pane="sources"] .related-coverage');
+    if (details) {
+      details.open = true;
+      requestAnimationFrame(() => details.querySelector("summary").focus());
+    }
+  }
   sheetBody.querySelectorAll(".gn-box").forEach(g => g.addEventListener("click", () => setSheetTab("sources")));
 
   const ask = q => {
@@ -5943,6 +6004,12 @@ document.addEventListener("click", e => {
 });
 document.getElementById("transSel").addEventListener("change", e => applyTrans(e.target.value));
 document.getElementById("multiChk").addEventListener("change", e => { multiOnly = e.target.checked; renderHeroAndFeed(); });
+document.getElementById("bilingualChk").addEventListener("change", e => {
+  bilingualOnly = e.target.checked;
+  if (bilingualOnly) sbPulse("tool_use", "bilingual_filter");
+  limitCount = 36;
+  renderHeroAndFeed();
+});
 document.getElementById("deepChk").addEventListener("change", e => { deepOnly = e.target.checked; renderHeroAndFeed(); });
 document.getElementById("mktHeatmapBtn").addEventListener("click", openHeatmapModal);
 document.getElementById("closeHmBtn").addEventListener("click", closeHeatmapModal);
@@ -6532,7 +6599,7 @@ function applyUiLang(nextLang, persist = true) {
     }
   }
   if (D) {
-    document.getElementById("brandStatus").textContent = `${D.feeds_ok}/${D.feeds_total} ${tx("源", "sources")} · ${D.generated_at}`;
+    renderEditionStatus();
     renderAll();
   }
 }
@@ -6562,7 +6629,7 @@ const renderFixedLabels = (() => {
     "订阅": "Subscribe", "追更": "Follow", "加入候补": "Join waitlist", "每日对读 RSS": "Daily comparison RSS", "向左滚动频道": "Previous sections", "向右滚动频道": "Next sections",
     "频道导航": "Sections", "向左滚动行情": "Previous quotes", "向右滚动行情": "Next quotes",
     "精选要闻": "Featured", "实时电报": "Live Wire", "分频看板": "Channels",
-    "热度精选": "Top Signal", "最新发布": "Latest", "仅多家媒体": "Multi-source", "仅深度长文": "Deep reads",
+    "热度精选": "Top Signal", "最新发布": "Latest", "仅多家媒体": "Multi-source", "中英原文都有": "Chinese & English sources", "仅深度长文": "Deep reads",
     "我的关注频道（免登录，自动本地保存）": "My topics · saved on this device",
     "支持关键词与": "Use keywords or", "!屏蔽词": "!exclude", "（如": " (e.g.", "!体育": "!sports", "）": ")",
     "添加关注词或 !屏蔽词（如：英伟达、降息、!NBA）": "Follow or exclude terms, e.g. NVIDIA, !NBA",
@@ -6861,20 +6928,81 @@ const _fullUrl = `${DATA_BASE}/data/latest.json?t=${_bootStamp}`;
 const _fastUrl = `${DATA_BASE}/data/latest-top.json?t=${_bootStamp}`;
 const _useFastBoot = !_bootQs.get("event") && !_bootQs.get("q");
 
-function _loadInitialEdition() {
-  if (!_useFastBoot) {
-    return fetch(_fullUrl).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+// Same validation at the network and rendering boundaries, including v5 cache hits.
+function validEdition(data, partial) {
+  if (!data || (data._partial ?? false) !== partial ||
+      !Number.isFinite(data.generated_ts) || data.generated_ts <= 0 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
+      typeof data.generated_at !== "string" || !data.generated_at.startsWith(data.date + " ") ||
+      !Number.isFinite(Date.parse(data.generated_at.replace(" ", "T"))) ||
+      !Number.isInteger(data.feeds_total) || data.feeds_total < 1 ||
+      !Number.isInteger(data.feeds_ok) || data.feeds_ok < 0 || data.feeds_ok > data.feeds_total ||
+      !Array.isArray(data.events) || !data.events.length) return false;
+  for (const rows of [data.market_ticker, data.hot_entities, data.upcoming_calendar, data.archive_dates]) {
+    if (rows != null && (!Array.isArray(rows) || rows.includes(null))) return false;
   }
-  return fetch(_fastUrl)
-    .then(r => r.ok ? r.json() : fetch(_fullUrl).then(r2 => { if (!r2.ok) throw new Error(`HTTP ${r2.status}`); return r2.json(); }))
-    .catch(() => fetch(_fullUrl).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }));
+  const total = data.stats?.unique_events;
+  if (total != null && (!Number.isInteger(total) || total < data.events.length ||
+      (!partial && total !== data.events.length))) return false;
+  const ids = new Set();
+  for (const item of data.events) {
+    if (!item || ids.has(item.id) || ![item.id, item.title, item.source, item.url, item.category]
+      .every(value => typeof value === "string" && value.trim())) return false;
+    if (item.others != null && (!Array.isArray(item.others) ||
+        item.others.some(row => !row || typeof row.title !== "string" || typeof row.url !== "string"))) return false;
+    for (const labels of [item.entities, item.sources, item.publishers, item.topics]) {
+      if (labels != null && !Array.isArray(labels)) return false;
+    }
+    ids.add(item.id);
+  }
+  return true;
 }
 
+function renderEditionStatus() {
+  const time = D.generated_at;
+  const cached = D._cachedEdition;
+  const status = cached ? tx("缓存 · ", "Cached · ") : "";
+  document.getElementById("brandStatus").textContent =
+    `${D.feeds_ok}/${D.feeds_total} ${tx("源", "sources")} · ${status}${time}`;
+  // The desktop header is hidden on narrow screens. Also surface the time
+  // and a recovery action above the feed, including after language switches.
+  const retry = document.getElementById("partialRetry");
+  retry.hidden = !cached && !D._partialFailed;
+  if (retry.hidden) return;
+  retry.textContent = !cached ? tx("目前仅显示部分新闻，点击重新加载", "Only part of the feed loaded. Retry")
+    : (D._partial ? tx("部分缓存", "Partial cache") : tx("缓存版", "Cached edition")) +
+      " · " + time + tx(" · 重新加载", " · Reload");
+  retry.onclick = () => location.reload();
+}
+
+async function fetchEdition(url, partial) {
+  // Allow the service worker's shorter deadline to return a cached response.
+  const response = await fetch(url, {signal: globalThis.AbortSignal?.timeout?.(12000)});
+  if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
+  const data = await response.json();
+  if (!validEdition(data, partial)) throw new Error(tx("数据不完整", "Incomplete edition"));
+  data._cachedEdition = response.headers.get("X-SB-Edition-Cache") === "1";
+  data._partialFailed = false;
+  return data;
+}
+
+async function _loadInitialEdition() {
+  if (_useFastBoot) {
+    try { return await fetchEdition(_fastUrl, true); } catch {}
+  }
+  return fetchEdition(_fullUrl, false);
+}
+
+function canHydrate(top, full) {
+  if (full.generated_ts < top.generated_ts || full.date < top.date) return false;
+  // A later build may legitimately have fewer stories or be from the next day.
+  if (full.generated_ts > top.generated_ts) return true;
+  const ids = new Set(full.events.map(item => item.id));
+  return full.date === top.date && top.events.every(item => ids.has(item.id));
+}
 _loadInitialEdition()
   .then(async json => {
     D = json;
-    document.getElementById("brandStatus").textContent = `${D.feeds_ok}/${D.feeds_total} ${tx("源", "sources")} · ${D.generated_at}`;
-    if (D.audio_duration_sec) document.getElementById("audioBtnTxt").textContent = `${tx("听早报", "Podcast")} ${fmtDur(D.audio_duration_sec)}`;
     const channel = new URLSearchParams(location.search).get("cat");
     if (Object.hasOwn(CAT_LABEL, channel)) activeCat = channel;
     if (_bootQs.has("q")) {
@@ -6886,26 +7014,21 @@ _loadInitialEdition()
     applyUiLang(uiLang, false);
     setTimeout(() => refreshLiveQuotes(false), 600);
     if (json._partial) {
-      const retry = document.getElementById("partialRetry");
-      retry.onclick = () => location.reload();
-      fetch(_fullUrl)
-        .then(r => r.ok ? r.json() : null)
-        .then(fullJson => {
-          if (!Array.isArray(fullJson?.events) || fullJson._partial || fullJson.date !== D.date ||
-              fullJson.events.length < D.events.length) throw new Error("Incomplete edition");
-          if (D && D._quotesLiveTime) {
-            fullJson.market_ticker = D.market_ticker;
-            fullJson._quotesLiveTime = D._quotesLiveTime;
-          }
-          D = fullJson;
-          rememberEdition();
-          renderMustRead();
-          renderNav();
-          renderWatchPanel();
-          renderSidebar();
-          renderHeroAndFeed();
-        })
-        .catch(() => { retry.hidden = false; });
+      fetchEdition(_fullUrl, false).then(full => {
+        if (!canHydrate(D, full)) throw new Error("Stale or inconsistent edition");
+        if (D._quotesLiveTime) {
+          full.market_ticker = D.market_ticker;
+          full.market_pulse = D.market_pulse;
+          full._quotesLiveTime = D._quotesLiveTime;
+        }
+        D = full;
+        rememberEdition();
+        renderEditionStatus();
+        renderAll();
+      }).catch(() => {
+        D._partialFailed = true;
+        renderEditionStatus();
+      });
     }
     const qsBoot = new URLSearchParams(location.search);
     const evParam = qsBoot.get("event");

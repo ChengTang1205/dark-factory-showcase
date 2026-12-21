@@ -27,7 +27,7 @@ function reader(url = "?lang=zh", values = {}) {
     URLSearchParams, location: new URL(url, "https://example.test/app/"), DATA_BASE:".",
     document: {getElementById: get, createElement: element, querySelectorAll: () => []},
     localStorage: {getItem: k => values[k], setItem: (k,v) => { values[k] = v; }},
-    transMode:"zh",activeCat:"all", searchRaw:"", activeEntity:"", viewMode:"stream", multiOnly:false, deepOnly:false,
+    transMode:"zh",activeCat:"all", searchRaw:"", activeEntity:"", viewMode:"stream", multiOnly:false, bilingualOnly:false, deepOnly:false,
     D: {events:[same,story]}, en:false, isEn: () => ctx.en, tx:(zh,en) => ctx.en ? en : zh,
     dispEv:r=>({title:ctx.en ? r.title : r.title_zh}), sourceName:r=>r.source, sbPulse:(...args)=>pulses.push(args), openSheet:(...args)=>opened.push(args),
   };
@@ -43,12 +43,12 @@ test("a new home visit survives hydration and language changes without counting 
   assert.equal(get("welcomeGuide").hidden,false);
   assert.match(get("welcomeRead").textContent,/2 家媒体/);
   assert.equal(get("welcomeHeadline").textContent, "报道");
-  assert.equal(get("welcomeLab").href,"./lab/dedup/models/");
+  assert.equal(get("welcomeLab").href,"./lab/play/?sample=quick");
   ctx.en = true;
   ctx.renderWelcome();
   assert.equal(get("welcomeRead").textContent,"Compare 2 sources");
   assert.equal(get("welcomeHeadline").textContent,"Story");
-  assert.equal(get("welcomeLab").href,"./en/lab/dedup/models/");
+  assert.equal(get("welcomeLab").href,"./en/lab/play/?sample=quick");
   assert.equal(get("welcomeTools").href,"./tools/?lang=en");
   assert.deepEqual(pulses,[]);
   get("welcomeRead").onclick();
@@ -163,7 +163,7 @@ test("Linked headlines on repeat visits stay localized, credited and dismissible
   ctx.renderWelcome();
   assert.equal(get("welcomeHeadline").textContent,"Both headlines mention chips.");
   assert.equal(get("welcomePair").children[1].children[1].textContent,"Maker launches chip");
-  assert.equal(get("welcomeLab").href,"./en/lab/play/?sample=merger");
+  assert.equal(get("welcomeLab").href,"./en/lab/play/?sample=quick");
   get("welcomeRead").onclick();
   assert.deepEqual(opened,[["new","sources"]]);
   get("dismissGuide").onclick();
@@ -199,4 +199,27 @@ test("Personal feeds and search results start with the requested items", () => {
   ctx.searchRaw="";
   ctx.renderWelcome();
   assert.ok(!get("frontPage").hidden && !get("mustWrap").hidden);
+});
+
+test("bilingual filtering checks original headlines across all members, with or without localized evidence", () => {
+  const {ctx} = reader();
+  const triple = {...same, publishers:["Daily"], others:[...same.others,{title:"另一篇原文",lang:"zh-CN"}]};
+  assert.equal(ctx.hasBothOriginals(triple),true);
+  assert.equal(ctx.hasBothOriginals(same),false);
+  assert.equal(ctx.hasBothOriginals({...same, others:[{title:"日本語の見出し",lang:"ja"}]}),false);
+  assert.equal(ctx.hasBothOriginals({title:"Headlines",title_zh:"新闻译文",lang:"en"}),false);
+  Object.assign(ctx,{D:{events:[same,triple]}, bilingualOnly:true, parseQuery:()=>({inc:[],exc:[]}), sortMode:"time"});
+  vm.runInNewContext(part("function getFiltered()", "function renderNav()"),ctx);
+  assert.deepEqual(Array.from(ctx.getFiltered()),[triple]);
+  ctx.multiOnly=true;
+  assert.equal(ctx.getFiltered().length,0);
+});
+
+test("an explicit difference outranks a mere citation in equally bilingual pairs", () => {
+  const {ctx}=reader();
+  const next=linkedPair();
+  next.id="difference";
+  next.comparison_zh.reports[0].cites="";
+  next.comparison_zh.reports[0].detail="预训练";
+  assert.equal(ctx.frontComparison([linkedPair(),next]).story.id,"difference");
 });

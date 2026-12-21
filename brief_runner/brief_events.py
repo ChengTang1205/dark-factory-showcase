@@ -164,6 +164,21 @@ def _upstream(report: dict, en: bool) -> str:
 # Use noun phrases for shared mentions. A shared amount or name does not
 # imply agreement on direction, causation, timing or independent confirmation.
 _TOPICS = (
+    ("收购", "acquisition", r"收[购購]|\b(?:acqui(?:res?|red|sition)|to buy|takeover)\b"),
+    ("预训练", "pretraining", r"[预預][训訓][练練]|\bpre-?train(?:ing|ed)?\b"),
+    ("香港", "Hong Kong", r"香港|\bHong Kong\b"),
+    ("暂停提现", "withdrawal suspension", r"(?:暂停|暫停)提[币幣現现]|\b(?:halt|suspend) withdrawals?\b"),
+    ("以太坊", "Ethereum", r"以太[坊幣币]|\b(?:ETH|Ethereum)\b"),
+    ("芯片出口", "chip exports", r"(?:芯片|晶片)出口|\bchip exports?\b"),
+    ("贷款", "loans", r"[貸贷]款|\bloans?\b"),
+    ("融资", "financing", r"融[資资]|\bfinancing\b"),
+    ("财报", "earnings", r"[财財][报報]|\bearnings\b"),
+    ("韩元", "Korean won", r"[韩韓]元|\b(?:Korean )?won stablecoin"),
+    ("系统性风险", "systemic risk", r"系[统統]性[风風][险險]|\bsystemic risks?\b"),
+    ("安全措施", "safeguards", r"安全措施|\bsafeguards?\b"),
+    ("加密经纪商", "crypto brokers", r"加密(?:[货貨][币幣])?[经經][纪紀]商|\bcrypto brokers?\b"),
+    ("内部研究模型", "internal research models", r"[内內]部研究模型|\binternal research models?\b"),
+    ("虚拟 Mac", "virtual Mac", r"(?:虚拟|虛擬)\s*Mac|\bvirtual Macs?\b"),
     ("法国议会", "French Parliament", r"法[国國][议議][会會]|\bFrench Parliament\b"),
     ("预算案", "budget", r"[预預]算案|\bbudget\b"),
     ("比特币", "Bitcoin", r"比特[币幣]|\b(?:bitcoin|btc)\b"),
@@ -216,6 +231,8 @@ def _common(reports: list[dict], en: bool) -> str:
     labels = list(dict.fromkeys(labels))[:4]
     if not labels:
         return ""
+    if "以太坊" in labels or "Ethereum" in labels:
+        labels = [name for name in labels if name != "ETH"]
     labels.extend(shared_figures(a, b, en)[:2])
     return ("Both headlines mention " + ", ".join(labels) + "." if en else
             "两篇标题都提到" + "、".join(labels) + "。")
@@ -224,6 +241,10 @@ def _common(reports: list[dict], en: bool) -> str:
 def _headline_details(first: str, second: str, en: bool) -> str:
     """Highlight terms in this title, without inferring omissions in the article."""
     terms = [(eng if en else zh) for zh, eng, rx in _TOPIC_RX if rx.search(first) and not rx.search(second)]
+    for term in ("Xcode", "iPhone", "Claude Opus", "Hashstone", "Waystone", "ET5 Touring"):
+        pattern = r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])"
+        if re.search(pattern, first, re.I) and not re.search(pattern, second, re.I):
+            terms.append(term)
     return (", " if en else "、").join(terms[:3])
 
 
@@ -250,8 +271,62 @@ def _comparison(reports: list[dict], pair: list[dict], en: bool) -> dict:
     }
 
 
+# Cross-link updates only with a shared named subject AND a specific matching
+# topic in the original headlines. The links never change membership or counts.
+_UPDATE_TOPICS = [
+    re.compile(pattern, re.I) for pattern in (
+        r"\bweddings?\b|婚[礼禮]|[结結]婚",
+        r"\bexperimental (?:ai )?model\b|[实實][验驗]性(?:AI|人工智[能慧])?模型",
+        r"\b(?:chip|semiconductor) exports?\b|(?:芯片|晶片|半[导導]体)出口",
+        r"\b(?:debt refinancing|loan terms|loan conditions)\b|再融[资資]|[贷貸]款(?:条件|條件)",
+        r"\b(?:antitrust|anti-trust)\b|反[垄壟][断斷]",
+        r"\bstablecoins?\b|[稳穩]定[币幣]",
+        r"\bpre-?training\b|[预預][训訓][练練]",
+        r"\b(?:data breach|data leak)\b|(?:数据|資料)(?:泄露|洩漏|外洩)",
+    )
+]
+_UPDATE_NAME = re.compile(r"(?<![A-Za-z0-9])(?:[A-Z][a-z]+[A-Z][A-Za-z]+|[A-Z]{3,9})(?![A-Za-z0-9])")
+_UPDATE_SKIP = {"USD", "CEO", "ETF", "IPO", "CFO", "CTO", "GPU", "CPU", "RSS", "API",
+                "BTC", "ETH", "LIVE", "NBA", "NYSE", "SEC", "CFTC", "LLM", "FBI", "USA"}
+
+
+def _index_updates(events: list[dict]) -> None:
+    buckets = {}
+    links = {}
+    times = {}
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        event.pop("related_ids", None)
+        eid, stamp = event.get("id"), event.get("published_ts")
+        if not isinstance(eid, str) or not eid or not isinstance(stamp, (int, float)) or stamp <= 0:
+            continue
+        times[eid] = stamp
+        for report in [event, *(event.get("others") or [])]:
+            if not isinstance(report, dict) or not isinstance(report.get("title"), str):
+                continue
+            title = report["title"][:320]
+            names = set(_UPDATE_NAME.findall(title)) - _UPDATE_SKIP
+            names.update(term for term in ("英伟达", "苹果公司", "特斯拉", "谷歌", "美联储", "微软", "台积电") if term in title)
+            for name in names:
+                for index, pattern in enumerate(_UPDATE_TOPICS):
+                    if pattern.search(title):
+                        buckets.setdefault((name, index), set()).add(eid)
+    for ids in buckets.values():
+        if 2 <= len(ids) <= 8:
+            for eid in ids:
+                links.setdefault(eid, set()).update(
+                    other for other in ids if other != eid and abs(times[eid] - times[other]) <= 48 * 3600)
+    for event in events:
+        if isinstance(event, dict) and isinstance(event.get("id"), str):
+            peers = links.get(event["id"])
+            if peers:
+                event["related_ids"] = sorted(peers, key=lambda key: (-times[key], key))[:7]
+
+
 def prepare_comparisons(payload: dict) -> None:
     """Build both versions only after all merges, using the current source links."""
+    _index_updates(payload.get("events") or [])
     languages = {f["name"]: f.get("lang") for f in payload.get("feed_status") or []
                  if isinstance(f, dict) and isinstance(f.get("name"), str)}
     for event in payload.get("events") or []:
@@ -477,6 +552,9 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
         label = original if _text(en, report["title"]) else translated
         if not heading:
             label = "Chinese coverage" if en else "英文报道"
+            if not en:
+                heading = report["title"]
+                label += " · 译文待核" if report.get("translation_review") else " · 原题"
         detail = links.get(report["url"], {}).get("detail", "")
         detail_tag = (f'<small>{"Also mentions" if en else "标题另提"} · {esc(detail)}</small>'
                       if detail else "")
@@ -513,7 +591,7 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
         language = ("Chinese" if en else "中文") if _HAN.search(r["title"]) else ("English" if en else "英文")
         timeline.append(f'<li><a href="{esc(r["url"])}" target="_blank" rel="noopener noreferrer">'
                         f'<span class="stamp">{esc(source)} ↗ <small>{language}</small><time>{stamp}</time></span>'
-                        f'<span>{esc(_title(r, en) or fallback)}</span></a></li>')
+                        f'<span>{esc(_title(r, en) or (fallback if en else r["title"]))}</span></a></li>')
     warning = ("Headlines are grouped automatically and may be translated. Several outlets can cite "
                "one report. A source count alone cannot establish independent verification." if en else
                "系统自动聚合相关报道，部分标题经过翻译。多家媒体可能转引同一报道，来源数量不代表独立核实。")

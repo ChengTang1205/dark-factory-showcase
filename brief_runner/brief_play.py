@@ -22,6 +22,10 @@ def write_play(app_dir: Path, site_base: str) -> list[str]:
     fixtures = json.loads(FIXTURE.read_text(encoding="utf-8"))
     samples = {key: "\n".join(title for rank in ranks for title in fixtures[date]["ranks"][rank]["titles"])
                for key, (date, ranks) in CASES.items()}
+    # Interleave two Google products from the archived model headlines. This
+    # is a short preview of the existing case, not an extra replay archive.
+    model_titles = samples["models"].splitlines()
+    samples["quick"] = "\n".join(model_titles[n - 1] for n in (2, 6, 1, 7, 4, 8))
     sample_data = "".join(f'<template id="data-{key}">{escape(value)}</template>' for key, value in samples.items())
     urls = []
     for en in (False, True):
@@ -34,6 +38,7 @@ def write_play(app_dir: Path, site_base: str) -> list[str]:
         lang = t("zh-CN", "en")
         default = t("markets", "merger")
         labels = {
+            "quick": t("6 条双语快览", "6-title preview"),
             "markets": t("行情快讯", "Prices · ZH"),
             "merger": t("并购谈判 · EN", "Merger talks"),
             "models": t("AI 发布 · 双语", "AI · bilingual"),
@@ -66,8 +71,8 @@ def write_play(app_dir: Path, site_base: str) -> list[str]:
             brand=brand, alternate=t("en/", ""), language=t("English", "中文"),
             about=t("开源项目", "Open source"), lab=t("去重实验室", "Deduplication lab"),
             heading=t("RSS 新闻标题去重", "Deduplicate your RSS headlines"),
-            intro=t("运行一组样例，或粘贴自己的中英文标题。每行一条，只在浏览器内处理，不会上传。",
-                    "Run a sample or paste one Chinese or English headline per line. Your headlines stay in your browser."),
+            intro=t("粘贴自己的中英文标题，每行一条。分组只在浏览器内完成，标题不会上传。",
+                    "Paste one Chinese or English headline per line. Your headlines stay in your browser."),
             input_label=t("新闻标题", "Headlines"), samples=t("样例", "Samples"),
             own=t("粘贴自己的标题", "Use my headlines"),
             placeholder=t("在这里粘贴标题，每行一条", "Paste one headline per line here"),
@@ -85,6 +90,9 @@ def write_play(app_dir: Path, site_base: str) -> list[str]:
             download=t("下载 Python 工具包", "Download Python ZIP"), save=t("保存 headlines.txt", "Save headlines.txt"),
             source=t("查看 Python 源码", "Python source"), script=t("浏览器版源码", "Browser source"),
             export=t("下载分组 JSON", "Download groups as JSON"), edit=t("修改标题", "Edit headlines"),
+            quick_edit=t("查看原始 6 条", "View all 6 inputs"),
+            quick_note=t("同一家公司发布了两款产品。对照左侧行号，看看哪些中英文标题讲的是同一件事。",
+                         "One company launched two products. Use the line numbers to compare Chinese and English reports about each launch."),
             compare=t("用 Python 对照这批标题", "Try these headlines in Python"),
             feedback=t("分错了？用脱敏示例反馈", "Wrong group? Report a redacted example"),
             report_help=t("查看本次分组行号", "View group line numbers"),
