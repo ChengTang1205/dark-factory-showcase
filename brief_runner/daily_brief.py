@@ -759,11 +759,16 @@ def _fetch_one_feed(feed_cfg: dict, max_items: int, timeout: int = 8) -> tuple[s
             tagline = _trim_snippet_clean(desc, title, max_len=68)
             if tagline and tagline.lower() != title.lower():
                 title = f"{title}: {tagline}"
+        # Keep the original hash policy even for short titles which only
+        # start receiving script conversion in this version.
         identity_title = title
-        if _is_mostly_chinese(title):
+        chinese_title = _is_mostly_chinese(title)
+        if chinese_title:
             title, identity_title = feed_title_and_identity(title)
-            if desc:
-                desc = trad_to_simp(desc)
+        elif feed_cfg.get("lang") == "zh":
+            title = trad_to_simp(title)
+        if desc and (chinese_title or feed_cfg.get("lang") == "zh" or _is_mostly_chinese(desc)):
+            desc = trad_to_simp(desc)
         snippet = desc if desc else ""
         combined = f"{title}. {snippet}" if snippet else title
         uid = hashlib.sha256(f"{name}|{link}|{identity_title}".encode("utf-8")).hexdigest()[:12]
@@ -1078,7 +1083,8 @@ def run_brief(
             tr_map, fb_engine = _translate_texts_zh(to_trans)
             for idx, zh_txt in tr_map.items():
                 obj, field = slots[idx]
-                obj[field] = post_polish_ct2_zh(zh_txt) if fb_engine == "local-ct2" else zh_txt
+                translated = post_polish_ct2_zh(zh_txt) if fb_engine == "local-ct2" else zh_txt
+                obj[field] = trad_to_simp(translated)
 
             # Validate only newly translated titles after the summary is filled,
             # so a rejected title also falls back to the original summary.

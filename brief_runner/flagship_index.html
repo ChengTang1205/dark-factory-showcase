@@ -1951,16 +1951,30 @@ const englishText = (text, fallback = "") => {
 };
 // Old bookmarks and archives may contain pre-fix tw2sp output. Only touch
 // display fields in memory. Keep IDs, URLs and the stored snapshots intact.
-const restoreSavedChinese = event => {
-  const repair = value => typeof value !== "string" || !value.includes("幺") ? value : value
+const legacyZh = "__LEGACY_ZH__";
+const legacyWords = typeof legacyZh === "object" ? new RegExp(Object.keys(legacyZh).join("|"), "g") : null;
+const repairSavedText = value => {
+  if (typeof value !== "string") return value;
+  if (legacyWords) value = value.replace(legacyWords, word => legacyZh[word]);
+  return value
     .replace(/要幺(?![幺妹弟儿兒鸡雞蛾女叔字])([^，,。！？\n]{1,60}[，,]\s*)要幺(?![幺妹弟儿兒鸡雞蛾女叔字])/g, "要么$1要么")
     .replace(/([什甚怎这這那多])幺(?![幺妹弟儿兒鸡雞蛾女叔字])/g, "$1么");
+};
+const restoreSavedChinese = event => {
   for (const row of [event, ...(Array.isArray(event?.others) ? event.others : [])]) {
     if (!row || typeof row !== "object") continue;
     for (const key of ["title", "title_zh", "snippet", "snippet_zh", "impact_zh", "angles_zh", "comparison_zh"]) {
-      if (typeof row[key] === "string") row[key] = repair(row[key]);
+      if (typeof row[key] === "string") row[key] = repairSavedText(row[key]);
     }
-    if (Array.isArray(row.bullets_zh)) row.bullets_zh = row.bullets_zh.map(repair);
+    if (Array.isArray(row.bullets_zh)) row.bullets_zh = row.bullets_zh.map(repairSavedText);
+    const comparison = row.comparison_zh;
+    if (typeof comparison?.common === "string") comparison.common = repairSavedText(comparison.common);
+    if (Array.isArray(comparison?.reports)) {
+      for (const report of comparison.reports) {
+        if (typeof report?.title === "string") report.title = repairSavedText(report.title);
+        if (typeof report?.detail === "string") report.detail = repairSavedText(report.detail);
+      }
+    }
   }
   return event;
 };

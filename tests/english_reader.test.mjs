@@ -124,3 +124,18 @@ test("saved and archived Chinese prose is repaired without changing identity or 
   assert.equal(story.others[0].title, "想要幺妹，不要幺蛾子");
   assert.deepEqual([...story.bullets_zh], ["那么好", "幺幺零、幺鸡、那幺妹", "想要幺妹，想要幺弟"]);
 });
+
+test("legacy Chinese comparison and saved translations keep their source and English data", () => {
+  const terms = readFileSync(new URL("../brief_runner/legacy_zh.json", import.meta.url), "utf8");
+  const code = reader.replace('"__LEGACY_ZH__"', terms);
+  const old = {title: "程序员谈 Linux 内核和布尔值", snippet_zh: "规仿真扩大，内核 PCE 显着上升",
+    comparison_zh: {common:"人道信道", reports:[{title:"进程员",detail:"擡头",source:"进程员",url:"/进程员"}]},
+    comparison_en: {reports:[{title:"进程员"}]}, others:[{title:"华为升腾",url:"/华为升腾"}]};
+  const restored = vm.runInNewContext(code + "\nrestoreSavedChinese(old)", {old});
+  assert.equal(restored.title,"程序员谈 Linux 内核和布尔值");
+  assert.equal(restored.snippet_zh,"规模拟扩大，核心 PCE 显著上升");
+  assert.equal(restored.comparison_zh.common,"人道通道");
+  assert.deepEqual(restored.comparison_zh.reports[0], {title:"程序员",detail:"抬头",source:"进程员",url:"/进程员"});
+  assert.equal(restored.comparison_en.reports[0].title, "进程员");
+  assert.deepEqual(restored.others[0], {title:"华为昇腾",url:"/华为升腾"});
+});

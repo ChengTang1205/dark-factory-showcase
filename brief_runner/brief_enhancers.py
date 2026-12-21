@@ -20,7 +20,6 @@ import re
 import shutil
 import struct
 import subprocess
-import threading
 import time
 import urllib.parse
 import urllib.request
@@ -39,99 +38,36 @@ from publisher_stats import rank_coverage, story_order
 from news_dedup_engine import _conflicting_subjects, _headline_subject, _TOPIC_PHRASES
 from site_config import inject_page_services, service_urls
 from translation_guard import guard_translation
-
-# High-frequency journalistic Traditional -> Simplified Chinese map
-_TRAD_CHARS = (
-    "臺國產體會為發時與點說這後經開關學現對鳳屍謀殺終電車網機資訊進業萬億導報場價漲銀歐亞華黨總統軍戰議院員長問題論證數據術圖書寫讀設計創區聯合約條則實際應該當從來過還將無沒讓給於並稱認顯獲選舉勝負敗責權損傷難災險獄訴訟審廳處廠廣鐵橋飛船艦彈槍擊襲衛邊領島灣峽陸韓賓烏蘭羅敘葉門蘇紐盟貿幣稅債匯脹縮濟復甦衝協簽廢罰賠償購買賣銷額潤虧營費評級預測標準規模範圍層類型種項劃轉優擴減罷遊亂騷動鎮壓釋逃護難簽證檢傾補貼壟斷競爭佔併組違貸儲帳賬戶寶騰訊節跳動積鴻豐眾馳馬輝達爾軟顯雲絡隱洩駭軟訓參閉智慧語視頻圖畫螢幕鍵盤腦設備醫療藥物臨床試驗準癌症腫瘤遺傳細胞神經臟腎減壽齡氣候環電儲鋰氫衛測遠鏡數碼塊鏈錢礦採資源銅鋁鋼煤氣糧農業漁航飲遞樓賃築運師考試錄畢業薪險養醫體奧盃賽軍獎紀錄劇樂戲藝館覽歷史譯媒聞記者編輯專採訪獨發訊週雜誌版權偽詐騙洗賄賂貪調查監執檢團決聽質詢彈內閣貴眾投調執獨憲預餘擺贊織協實專碩諾貝"
-)
-_SIMP_CHARS = (
-    "台国产体会为发时与点说这后经开关学现对凤尸谋杀终电网机资讯进业万亿导报场价涨银欧亚华党总统军战议院员长问题论证数据术图书写读设计创区联合约条则实际应该当从来过还将无没让给于并称认显获选举胜负败责权损伤难灾险狱诉讼审厅处厂广铁桥飞船舰弹枪击袭卫边领岛湾峡陆韩宾乌兰罗叙叶门苏纽盟贸币税债汇胀缩济复苏冲协签废罚赔偿购买卖销额润亏营费评级预测标准规模范围层类型种项划转优扩减罢游乱骚动镇压释逃护难签证检倾补贴垄断竞争占并组违贷储账账户宝腾讯节跳动积鸿丰众驰马辉达尔软显云络隐泄骇软训参闭智慧语视频图画荧幕键盘脑设备医疗药物临床试验准癌症肿瘤遗传细胞神经脏肾减寿龄气候环电储锂氢卫测远镜数码块链钱矿采资源铜铝钢煤气粮农业渔航饮递楼赁筑运师考试录毕业薪险养医体奥杯赛军奖纪录剧乐戏艺馆览历史译媒闻记者编辑专采访独发讯周杂志版权伪诈骗洗贿赂贪调查监执检团决听质询弹内阁贵众投调执独宪预余摆赞织协实专硕诺贝"
-)
-# Build clean 1-to-1 translation table (only differing pairs)
-_T2S_TABLE = str.maketrans(
-    {
-        "臺": "台", "國": "国", "產": "产", "體": "体", "會": "会", "為": "为", "發": "发", "時": "时",
-        "與": "与", "點": "点", "說": "说", "這": "这", "後": "后", "經": "经", "開": "开", "關": "关",
-        "學": "学", "現": "现", "對": "对", "鳳": "凤", "屍": "尸", "謀": "谋", "殺": "杀", "終": "终",
-        "電": "电", "車": "车", "網": "网", "機": "机", "資": "资", "訊": "讯", "進": "进", "業": "业",
-        "萬": "万", "億": "亿", "導": "导", "報": "报", "場": "场", "價": "价", "漲": "涨", "銀": "银",
-        "歐": "欧", "亞": "亚", "華": "华", "黨": "党", "總": "总", "統": "统", "軍": "军", "戰": "战",
-        "議": "议", "員": "员", "長": "长", "問": "问", "題": "题", "論": "论", "證": "证", "數": "数",
-        "據": "据", "術": "术", "圖": "图", "書": "书", "寫": "写", "讀": "读", "設": "设", "計": "计",
-        "創": "创", "區": "区", "聯": "联", "約": "约", "條": "条", "則": "则", "實": "实", "際": "际",
-        "應": "应", "該": "该", "當": "当", "從": "从", "來": "来", "過": "过", "還": "还", "將": "将",
-        "無": "无", "沒": "没", "讓": "让", "給": "给", "於": "于", "並": "并", "稱": "称", "認": "认",
-        "顯": "显", "獲": "获", "選": "选", "舉": "举", "勝": "胜", "負": "负", "敗": "败", "責": "责",
-        "權": "权", "損": "损", "傷": "伤", "難": "难", "災": "灾", "險": "险", "獄": "狱", "訴": "诉",
-        "訟": "讼", "審": "审", "廳": "厅", "處": "处", "廠": "厂", "廣": "广", "鐵": "铁", "橋": "桥",
-        "飛": "飞", "艦": "舰", "彈": "弹", "槍": "枪", "擊": "击", "襲": "袭", "衛": "卫", "邊": "边",
-        "領": "领", "島": "岛", "灣": "湾", "峽": "峡", "陸": "陆", "韓": "韩", "賓": "宾", "烏": "乌",
-        "蘭": "兰", "羅": "罗", "敘": "叙", "葉": "叶", "門": "门", "蘇": "苏", "紐": "纽", "貿": "贸",
-        "幣": "币", "稅": "税", "債": "债", "匯": "汇", "脹": "胀", "縮": "缩", "濟": "济", "復": "复",
-        "甦": "苏", "衝": "冲", "協": "协", "簽": "签", "廢": "废", "罰": "罚", "賠": "赔", "償": "偿",
-        "購": "购", "買": "买", "賣": "卖", "銷": "销", "額": "额", "潤": "润", "虧": "亏", "營": "营",
-        "費": "费", "評": "评", "級": "级", "預": "预", "測": "测", "標": "标", "準": "准", "規": "规",
-        "範": "范", "圍": "围", "層": "层", "類": "类", "種": "种", "項": "项", "劃": "划", "轉": "转",
-        "優": "优", "擴": "扩", "減": "减", "罷": "罢", "遊": "游", "亂": "乱", "騷": "骚", "動": "动",
-        "鎮": "镇", "壓": "压", "釋": "释", "護": "护", "檢": "检", "傾": "倾", "補": "补", "貼": "贴",
-        "壟": "垄", "斷": "断", "競": "竞", "爭": "争", "佔": "占", "併": "并", "組": "组", "違": "违",
-        "貸": "贷", "儲": "储", "帳": "账", "賬": "账", "戶": "户", "寶": "宝", "騰": "腾", "節": "节",
-        "積": "积", "鴻": "鸿", "豐": "丰", "眾": "众", "馳": "驰", "馬": "马", "輝": "辉", "達": "达",
-        "爾": "尔", "軟": "软", "顯": "显", "雲": "云", "絡": "络", "隱": "隐", "洩": "泄", "駭": "骇",
-        "訓": "训", "練": "练", "參": "参", "閉": "闭", "語": "语", "視": "视", "頻": "频", "畫": "画",
-        "螢": "荧", "鍵": "键", "盤": "盘", "腦": "脑", "備": "备", "醫": "医", "療": "疗", "藥": "药",
-        "臨": "临", "試": "试", "驗": "验", "腫": "肿", "遺": "遗", "傳": "传", "細": "细", "臟": "脏",
-        "腎": "肾", "壽": "寿", "齡": "龄", "氣": "气", "環": "环", "風": "风", "鋰": "锂", "氫": "氢",
-        "遠": "远", "鏡": "镜", "碼": "码", "塊": "块", "鏈": "链", "錢": "钱", "礦": "矿", "採": "采",
-        "銅": "铜", "鋁": "铝", "鋼": "钢", "糧": "粮", "農": "农", "漁": "渔", "飲": "饮", "遞": "递",
-        "樓": "楼", "賃": "赁", "築": "筑", "運": "运", "師": "师", "錄": "录", "畢": "毕", "養": "养",
-        "奧": "奥", "盃": "杯", "賽": "赛", "獎": "奖", "紀": "纪", "劇": "剧", "樂": "乐", "戲": "戏",
-        "藝": "艺", "館": "馆", "覽": "览", "歷": "历", "譯": "译", "聞": "闻", "記": "记", "編": "编",
-        "輯": "辑", "專": "专", "訪": "访", "獨": "独", "週": "周", "雜": "杂", "誌": "志", "偽": "伪",
-        "詐": "诈", "騙": "骗", "賄": "贿", "賂": "赂", "貪": "贪", "調": "调", "監": "监", "執": "执",
-        "團": "团", "決": "决", "聽": "听", "質": "质", "詢": "询", "內": "内", "閣": "阁", "貴": "贵",
-        "憲": "宪", "餘": "余", "擺": "摆", "贊": "赞", "織": "织", "碩": "硕", "諾": "诺", "貝": "贝",
-        "廚": "厨", "傑": "杰", "財": "财", "裡": "里", "裏": "里", "麼": "么", "幹": "干", "啟": "启",
-        "雙": "双", "隻": "只", "歲": "岁", "響": "响", "線": "线", "結": "结", "絲": "丝", "繼": "继",
-        "續": "续", "維": "维", "緊": "紧", "緒": "绪", "緣": "缘", "緩": "缓", "締": "缔", "績": "绩",
-        "縱": "纵", "繞": "绕", "繪": "绘", "繳": "缴", "義": "义", "習": "习", "聰": "聪", "聲": "声",
-        "職": "职", "肅": "肃", "腸": "肠", "膚": "肤", "膠": "胶", "腳": "脚", "脫": "脱", "臉": "脸",
-        "臘": "腊", "興": "兴", "舊": "旧", "艱": "艰", "艷": "艳", "蓋": "盖", "蓮": "莲", "蔣": "蒋",
-        "蔥": "葱", "蔭": "荫", "藍": "蓝", "蘋": "苹", "虛": "虚", "號": "号", "蟲": "虫", "雖": "虽",
-        "裝": "装", "製": "制", "見": "见", "覺": "觉", "觀": "观", "觸": "触", "訂": "订", "討": "讨",
-        "託": "托", "訛": "讹", "許": "许", "診": "诊", "註": "注", "証": "证", "詞": "词", "詩": "诗",
-        "話": "话", "詳": "详", "誇": "夸", "誕": "诞", "誘": "诱", "誠": "诚", "誤": "误", "誰": "谁",
-        "課": "课", "誼": "谊", "談": "谈", "諒": "谅", "諸": "诸", "諺": "谚", "謂": "谓", "謊": "谎",
-        "謎": "谜", "謝": "谢", "謠": "谣", "謹": "谨", "識": "识", "譜": "谱", "譽": "誉", "變": "变",
-        "讚": "赞", "貞": "贞", "貢": "贡", "貧": "贫", "貨": "货", "販": "贩", "貫": "贯", "貯": "贮",
-        "貶": "贬", "賀": "贺", "賈": "贾", "賊": "贼", "賑": "赈", "賜": "赐", "賢": "贤", "賦": "赋",
-        "賭": "赌", "賴": "赖", "賺": "赚", "贅": "赘", "贈": "赠", "贏": "赢", "贖": "赎", "劉": "刘",
-        "張": "张", "陳": "陈", "楊": "杨", "趙": "赵", "黃": "黄", "吳": "吴", "孫": "孙", "鄭": "郑",
-        "鄧": "邓", "馮": "冯", "蕭": "萧", "呂": "吕", "盧": "卢", "鍾": "钟", "譚": "谭", "韋": "韦",
-        "鄒": "邹", "閻": "阎", "龍": "龙", "顧": "顾", "龔": "龚", "嚴": "严", "湯": "汤",
-        "「": "“", "」": "”", "『": "‘", "』": "’",
-    }
-)
-
+from chinese_text import _T2S_TABLE, _tw2sp, feed_title_and_identity, trad_to_simp
 
 # Migrate pre-fix prose on read. Leave keys, links, IDs and timestamps intact.
-_ME_FIXED = "__preserve_me_v1__"
+_ZH_CACHE_VERSION = "__zh_script_v2__"
+_LEGACY_ZH = json.loads(Path(__file__).with_name("legacy_zh.json").read_text(encoding="utf-8"))
+_LEGACY_WORDS = re.compile("|".join(map(re.escape, _LEGACY_ZH)))
 _ME_PAIR = re.compile(r"要幺(?![幺妹弟儿兒鸡雞蛾女叔字])([^，,。！？\n]{1,60}[，,]\s*)要幺(?![幺妹弟儿兒鸡雞蛾女叔字])")
 
 
-def _repair_legacy_text(text):
-    if not isinstance(text, str) or "幺" not in text:
+def _repair_legacy_text(text, *, repair_me=True):
+    if not isinstance(text, str):
         return text
-    # A single 要幺 can be genuine (想要幺妹帮忙). Require a paired choice.
-    text = _ME_PAIR.sub(r"要么\1要么", text)
-    return re.sub(r"([什甚怎这這那多])幺(?![幺妹弟儿兒鸡雞蛾女叔字])", r"\1么", text)
+    # Old output is lossy. Only restore unambiguous fragments, never globally
+    # reverse e.g. 内核/进程/布尔 or apply this migration to new source text.
+    text = _LEGACY_WORDS.sub(lambda m: _LEGACY_ZH[m.group()], text)
+    if repair_me and "幺" in text:
+        text = _ME_PAIR.sub(r"要么\1要么", text)
+        text = re.sub(r"([什甚怎这這那多])幺(?![幺妹弟儿兒鸡雞蛾女叔字])", r"\1么", text)
+    return text
 
 
 def _load_chinese_cache(cache_path: Path) -> dict:
-    raw = cache_path.read_text(encoding="utf-8")
-    data = json.loads(raw)
-    if data.pop(_ME_FIXED, False):
+    data = json.loads(cache_path.read_text(encoding="utf-8"))
+    previous = data.pop("__preserve_me_v1__", False)
+    if data.pop(_ZH_CACHE_VERSION, False):
         return data
+
+    def repair(value):
+        return _repair_legacy_text(value, repair_me=not previous)
+
     for entry in data.values():
         if not isinstance(entry, dict):
             continue
@@ -142,12 +78,12 @@ def _load_chinese_cache(cache_path: Path) -> dict:
                 continue
             for key in ("title", "text", "snippet", "impact", "t", "s", "i", "headline", "summary"):
                 if key in row:
-                    row[key] = _repair_legacy_text(row[key])
+                    row[key] = repair(row[key])
             for key in ("b", "themes"):
                 if isinstance(row.get(key), list):
-                    row[key] = [_repair_legacy_text(v) for v in row[key]]
+                    row[key] = [repair(v) for v in row[key]]
             if isinstance(row.get("channels"), dict):
-                row["channels"] = {k: _repair_legacy_text(v) for k, v in row["channels"].items()}
+                row["channels"] = {k: repair(v) for k, v in row["channels"].items()}
     return data
 
 
@@ -165,58 +101,9 @@ def load_feed_cache(cache_path: Path, ttl_hours: int = 24) -> dict[str, dict]:
 def save_feed_cache(cache_path: Path, cache: dict[str, dict]) -> None:
     try:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
-        cache_path.write_text(json.dumps({**cache, _ME_FIXED: True}, ensure_ascii=False), encoding="utf-8")
+        cache_path.write_text(json.dumps({**cache, _ZH_CACHE_VERSION: True}, ensure_ascii=False), encoding="utf-8")
     except Exception:
         pass
-
-
-_OPENCC_CONVERTER = None
-_OPENCC_INIT = False
-_OPENCC_LOCK = threading.Lock()
-
-
-def trad_to_simp(text: str) -> str:
-    # Taiwan's TWVariantsRev maps 么 to 幺 before 麼 becomes 么. Keep existing
-    # simplified 么 intact, including when reprocessing mixed or cached text.
-    if not text or "么" not in text:
-        return _tw2sp(text)
-    return "么".join(_tw2sp(part) for part in text.split("么"))
-
-
-def feed_title_and_identity(title: str) -> tuple[str, str]:
-    """Use the pre-fix spelling only for the existing article ID hash."""
-    display = trad_to_simp(title)
-    return display, _tw2sp(title) if "么" in title else display
-
-
-def _tw2sp(text: str) -> str:
-    """Convert Traditional Chinese to Mainland Simplified Chinese (OpenCC tw2sp primary, built-in fallback)."""
-    global _OPENCC_CONVERTER, _OPENCC_INIT
-    if not text:
-        return text
-    # Parallel feeds must use the same converter for the title and its ID.
-    if not _OPENCC_INIT:
-        with _OPENCC_LOCK:
-            if not _OPENCC_INIT:
-                try:
-                    from opencc import OpenCC  # type: ignore
-
-                    _OPENCC_CONVERTER = OpenCC("tw2sp")
-                except Exception:
-                    _OPENCC_CONVERTER = None
-                _OPENCC_INIT = True
-    if _OPENCC_CONVERTER is not None:
-        try:
-            return (
-                _OPENCC_CONVERTER.convert(text)
-                .replace("「", "“")
-                .replace("」", "”")
-                .replace("『", "‘")
-                .replace("』", "’")
-            )
-        except Exception:
-            pass
-    return text.translate(_T2S_TABLE)
 
 
 _SOFT_PREFIX_RE = re.compile(
@@ -413,7 +300,7 @@ def save_trans_cache(cache_path: Path, cache: dict[str, dict], max_entries: int 
         if len(cache) > max_entries:
             items = sorted(cache.items(), key=lambda kv: float(kv[1].get("ts", 0)), reverse=True)[:max_entries]
             cache = dict(items)
-        cache_path.write_text(json.dumps({**cache, _ME_FIXED: True}, ensure_ascii=False), encoding="utf-8")
+        cache_path.write_text(json.dumps({**cache, _ZH_CACHE_VERSION: True}, ensure_ascii=False), encoding="utf-8")
     except Exception:
         pass
 
@@ -2589,6 +2476,7 @@ def write_pwa_app_bundle(
         flagship_html = flagship_tpl.read_text(encoding="utf-8").replace("__SITE_BASE_URL__", site_base)
         comparison_pages = {row[0]: slug for slug, row in COMPARE.items()}
         flagship_html = flagship_html.replace('"__COMPARISON_PAGES__"', json.dumps(comparison_pages))
+        flagship_html = flagship_html.replace('"__LEGACY_ZH__"', json.dumps(_LEGACY_ZH))
         flagship_html = flagship_html.replace("全球 120 ", f"全球 {int(payload.get('feeds_total') or 120)} ")
         for key, value in services.items():
             flagship_html = flagship_html.replace(f"__SIGNAL_{key}__", value)
