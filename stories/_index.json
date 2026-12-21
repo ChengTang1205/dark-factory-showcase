@@ -53,6 +53,15 @@
       }
     ]
   },
+  "stories/2026-12-22/ev_art_4a7224dc6fae/": {
+    "zh": "Google 开放免费用户使用 Antigravity 远端代理，关机后云端仍可持续写程式",
+    "en": "Google Antigravity on Android and iOS",
+    "count": 2,
+    "links": [
+      "156816bc484408ae024e4d9a",
+      "3fc99634c5c67d06b0521e58"
+    ]
+  },
   "stories/2026-12-22/ev_art_ad6e2afc2c36/": {
     "zh": "Anthropic将禁止Claude被用于预训练新的AI模型",
     "en": "Anthropic to block Claude from being used to pretrain new AI models",
