@@ -42,16 +42,6 @@
       "cc6ba3c13bfe226c647779b7"
     ]
   },
-  "stories/2026-12-22/ev_art_be7139c2ccd2/": {
-    "zh": "中国发誓要采取措施，反对美国限制AI芯片出口的法律",
-    "en": "China vows measures against US laws to restrict AI chip exports",
-    "count": 3,
-    "links": [
-      "4792c1bb8f4a321ab4a2cad7",
-      "6055157d4cefa543bd6b4f30",
-      "9ffed2451df94f534754f936"
-    ]
-  },
   "stories/2026-12-22/ev_art_63260d507bc6/": {
     "zh": "Anthropic(ANT.O) 跌超 9%，现报 140.9 美元",
     "en": "Anthropic (ANT.O) fell by 9 per cent, now reported US$ 140.9",
@@ -61,6 +51,16 @@
       "4fcb414c1450ca4a533f4584",
       "bce0d22182012845acb26d39",
       "e4f508fc535d345656da2191"
+    ]
+  },
+  "stories/2026-12-22/ev_art_be7139c2ccd2/": {
+    "zh": "美国参议院通过新芯片出口管制法案",
+    "en": "US Senate passes new chip export controls",
+    "count": 3,
+    "links": [
+      "4792c1bb8f4a321ab4a2cad7",
+      "9ffed2451df94f534754f936",
+      "fd2ca7ce52bc3e74283d9d29"
     ]
   },
   "stories/2026-12-21/ev_art_e5f8a6e52e59/": {
