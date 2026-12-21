@@ -1,4 +1,68 @@
 {
+  "stories/2026-12-22/ev_art_923beda3ce39/": {
+    "zh": "比特币开发者围绕Hashstone量子升级方案产生分歧，联合作者警告存在“系统性风险”",
+    "en": "Bitcoin developers clash over Hashstone quantum upgrade as Waystone co-author warns of ‘systemic risk’",
+    "count": 2,
+    "links": [
+      "e398af6f25fb9ff151a7f96b",
+      "eb817be0480f5904236ff447"
+    ],
+    "daily": [
+      {
+        "source": "区块客 Blockcast",
+        "source_en": "Blockcast",
+        "url": "https://blockcast.it/2026/12/21/bitcoin-quantum-upgrade-waystone-hashstone-systemic-risk/",
+        "title": "比特币抗量子升级爆路线之争？两大方案交锋，核心开发者警告“系统性风险”",
+        "title_en": "Bitcoin's fight against quantum-expanding routes? The two programmes come together, and the core developers warn of “systemic risks”"
+      },
+      {
+        "source": "The Block",
+        "source_en": "The Block",
+        "url": "https://www.theblock.co/news/ecosystems/2026-12-20-bitcoin-developers-clash-over-hashstone-quantum-upgrade-as-waystone-co-author-warns-of-systemic-risk-456236",
+        "title": "Bitcoin developers clash over Hashstone quantum upgrade as Waystone co-author warns of ‘systemic risk’",
+        "title_zh": "比特币开发者围绕Hashstone量子升级方案产生分歧，联合作者警告存在“系统性风险”"
+      }
+    ]
+  },
+  "stories/2026-12-22/ev_art_c6a9a71bca82/": {
+    "zh": "OpenAI 向部分企业开放先进模型使用权限",
+    "en": "OpenAI launches Voyager, bringing advanced models and capabilities to select companies",
+    "count": 2,
+    "links": [
+      "586fb8572110c0cf5e3ee95e",
+      "9d622e3c86ee6c4fec19225b"
+    ]
+  },
+  "stories/2026-12-22/ev_art_ad6e2afc2c36/": {
+    "zh": "Anthropic将禁止Claude被用于预训练新的AI模型",
+    "en": "Anthropic to block Claude from being used to pretrain new AI models",
+    "count": 2,
+    "links": [
+      "97a9a344f0a5f66f9b8d3aaa",
+      "cc6ba3c13bfe226c647779b7"
+    ]
+  },
+  "stories/2026-12-22/ev_art_be7139c2ccd2/": {
+    "zh": "中国发誓要采取措施，反对美国限制AI芯片出口的法律",
+    "en": "China vows measures against US laws to restrict AI chip exports",
+    "count": 3,
+    "links": [
+      "4792c1bb8f4a321ab4a2cad7",
+      "6055157d4cefa543bd6b4f30",
+      "9ffed2451df94f534754f936"
+    ]
+  },
+  "stories/2026-12-22/ev_art_63260d507bc6/": {
+    "zh": "Anthropic(ANT.O) 跌超 9%，现报 140.9 美元",
+    "en": "Anthropic (ANT.O) fell by 9 per cent, now reported US$ 140.9",
+    "count": 4,
+    "links": [
+      "43ee5e9efa8b03988026fe9d",
+      "4fcb414c1450ca4a533f4584",
+      "bce0d22182012845acb26d39",
+      "e4f508fc535d345656da2191"
+    ]
+  },
   "stories/2026-12-21/ev_art_e5f8a6e52e59/": {
     "zh": "Grok Build 现支持在虚拟 Mac 上运行 Xcode",
     "en": "Grok Build can now run Xcode on a virtual Mac",
