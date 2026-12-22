@@ -5,8 +5,8 @@
     "count": 3,
     "links": [
       "2024d14a3f8303870ab81b18",
-      "2855e431567a6a6dccb44b24",
-      "68de06a9412db6319035e913"
+      "68de06a9412db6319035e913",
+      "aa140ca0ac26bc4af93f69b1"
     ],
     "daily": [
       {
@@ -23,25 +23,6 @@
         "title": "Chip stocks fall after House passes bill tightening AI export controls",
         "title_zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌"
       }
-    ]
-  },
-  "stories/2026-12-23/ev_art_78e2434d7861/": {
-    "zh": "塞尔维亚爆炸致死人数上升至16人 美情报机构怀疑俄罗斯为幕后策划",
-    "en": "Serbia blast death toll rises to 20 as Russia continues to deny involvement",
-    "count": 3,
-    "links": [
-      "882c3e018c992a173ca4879f",
-      "9c4ed2d272b24054ff1a206a",
-      "cd58bfb8210eb085dfb9214b"
-    ]
-  },
-  "stories/2026-12-23/ev_art_f2ac5e837dc9/": {
-    "zh": "Sharkninja Inc 股价下跌，FDA对LED面罩安全性展开调查",
-    "en": "SharkNinja shares buckle as FDA opens inquiry into CryoGlow masks",
-    "count": 2,
-    "links": [
-      "113faf4ea0f9d50dfe390e3a",
-      "aca3c53e0c7426972becf1bd"
     ]
   },
   "stories/2026-12-23/ev_art_a6df52fef27f/": {
@@ -62,16 +43,34 @@
       "3f73697ba6ab81d030f6f90c"
     ]
   },
+  "stories/2026-12-23/ev_art_78e2434d7861/": {
+    "zh": "塞尔维亚爆炸致死人数升至20人，俄罗斯继续否认涉事",
+    "en": "Serbia blast death toll rises to 20 as Russia continues to deny involvement",
+    "count": 2,
+    "links": [
+      "9c4ed2d272b24054ff1a206a",
+      "cd58bfb8210eb085dfb9214b"
+    ]
+  },
   "stories/2026-12-23/ev_art_bc7e1bc8901e/": {
-    "zh": "美参众两院通过出口管制新法 中国坚决反对泛化国安 欧盟表示遗憾",
-    "en": "US Senate and House pass new export control legislation; China firmly opposes overstretching national security, while the EU expresses regret.",
+    "zh": "美国国会通过“史上最强”AI晶片出口管制法案 对中国意味着甚么？",
+    "en": "US Congress passes the \"strongest in history\" AI chip export control bill: What does it mean for China?",
     "count": 5,
     "links": [
       "0217bb224565a323f33bdda3",
+      "2a95e17b3b85d780cf36084a",
       "4ed065da0634a9906a67014b",
-      "cb248af70c244c13073aa8a4",
       "d730237d73ae6a772e85a1d4",
       "efebc941adc74aa668f06f8b"
+    ]
+  },
+  "stories/2026-12-23/ev_art_f2ac5e837dc9/": {
+    "zh": "Sharkninja Inc 股价下跌，FDA对LED面罩安全性展开调查",
+    "en": "SharkNinja shares buckle as FDA opens inquiry into CryoGlow masks",
+    "count": 2,
+    "links": [
+      "113faf4ea0f9d50dfe390e3a",
+      "aca3c53e0c7426972becf1bd"
     ]
   },
   "stories/2026-12-23/ev_art_29012da74c0b/": {
