@@ -25,16 +25,6 @@
       }
     ]
   },
-  "stories/2026-12-23/ev_art_a6df52fef27f/": {
-    "zh": "任天堂正式发布《塞尔达传说》真人电影首支官方预告片",
-    "en": "Nintendo Finally Releases First Official The Legend of Zelda Live-Action Movie Trailer",
-    "count": 3,
-    "links": [
-      "6a94cf5e1a918eab6265aa95",
-      "b40fbe797c429e9ea59de8d6",
-      "e943c5b77427e2b794752d35"
-    ]
-  },
   "stories/2026-12-23/ev_art_78e2434d7861/": {
     "zh": "塞尔维亚爆炸致死人数上升至16人 美情报机构怀疑俄罗斯为幕后策划",
     "en": "Serbia blast death toll rises to 20 as Russia continues to deny involvement",
@@ -43,6 +33,15 @@
       "882c3e018c992a173ca4879f",
       "9c4ed2d272b24054ff1a206a",
       "cd58bfb8210eb085dfb9214b"
+    ]
+  },
+  "stories/2026-12-23/ev_art_a6df52fef27f/": {
+    "zh": "任天堂正式发布《塞尔达传说》真人电影首支官方预告片",
+    "en": "Nintendo Finally Releases First Official The Legend of Zelda Live-Action Movie Trailer",
+    "count": 2,
+    "links": [
+      "6a94cf5e1a918eab6265aa95",
+      "b40fbe797c429e9ea59de8d6"
     ]
   },
   "stories/2026-12-23/ev_art_bc7e1bc8901e/": {
