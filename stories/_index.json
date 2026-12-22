@@ -1,30 +1,4 @@
 {
-  "stories/2026-12-23/ev_art_6359a736caf9/": {
-    "zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌",
-    "en": "Chip stocks fall after House passes bill tightening AI export controls",
-    "count": 3,
-    "links": [
-      "2024d14a3f8303870ab81b18",
-      "68de06a9412db6319035e913",
-      "aa140ca0ac26bc4af93f69b1"
-    ],
-    "daily": [
-      {
-        "source": "纽约时报中文",
-        "source_en": "The New York Times Chinese Edition",
-        "url": "https://cn.nytimes.com/usa/20261222/ai-chips-exports-bill/?utm_source=RSS",
-        "title": "美国众议院全票通过法案，收紧芯片出口管制",
-        "title_en": "The United States House of Representatives passed a bill to tighten the chip export controls."
-      },
-      {
-        "source": "CNBC Tech",
-        "source_en": "CNBC Tech",
-        "url": "https://www.cnbc.com/2026/12/22/asml-us-export-chip-rules-match-act-china.html",
-        "title": "Chip stocks fall after House passes bill tightening AI export controls",
-        "title_zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌"
-      }
-    ]
-  },
   "stories/2026-12-23/ev_art_e3d67ed449a2/": {
     "zh": "民主党批评特朗普基金会收购美国红十字会总部",
     "en": "Watchdogs, Democrats slam Trump's plan to sell Red Cross D.C. HQ to his foundation",
@@ -64,6 +38,32 @@
       "2147003470c692e473760826",
       "b5fcf56c5959d43194c00c53",
       "d193e98b6f52de3b0b9c41c1"
+    ]
+  },
+  "stories/2026-12-23/ev_art_6359a736caf9/": {
+    "zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌",
+    "en": "Chip stocks fall after House passes bill tightening AI export controls",
+    "count": 3,
+    "links": [
+      "2024d14a3f8303870ab81b18",
+      "68de06a9412db6319035e913",
+      "aa140ca0ac26bc4af93f69b1"
+    ],
+    "daily": [
+      {
+        "source": "纽约时报中文",
+        "source_en": "The New York Times Chinese Edition",
+        "url": "https://cn.nytimes.com/usa/20261222/ai-chips-exports-bill/?utm_source=RSS",
+        "title": "美国众议院全票通过法案，收紧芯片出口管制",
+        "title_en": "The United States House of Representatives passed a bill to tighten the chip export controls."
+      },
+      {
+        "source": "CNBC Tech",
+        "source_en": "CNBC Tech",
+        "url": "https://www.cnbc.com/2026/12/22/asml-us-export-chip-rules-match-act-china.html",
+        "title": "Chip stocks fall after House passes bill tightening AI export controls",
+        "title_zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌"
+      }
     ]
   },
   "stories/2026-12-23/ev_art_621e3dbf6cc6/": {
