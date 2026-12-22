@@ -5,8 +5,8 @@
     "count": 3,
     "links": [
       "2024d14a3f8303870ab81b18",
-      "68de06a9412db6319035e913",
-      "aa140ca0ac26bc4af93f69b1"
+      "2855e431567a6a6dccb44b24",
+      "68de06a9412db6319035e913"
     ],
     "daily": [
       {
@@ -23,15 +23,6 @@
         "title": "Chip stocks fall after House passes bill tightening AI export controls",
         "title_zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌"
       }
-    ]
-  },
-  "stories/2026-12-23/ev_art_a6df52fef27f/": {
-    "zh": "《塞尔达传说》真人电影预告引发全网热议：林克到底会不会说话？",
-    "en": "The Internet Reacts to The Legend of Zelda Movie Trailer, and Everyone Has the Same Question About Link",
-    "count": 2,
-    "links": [
-      "2435ebc3fd6254878fb33e63",
-      "6a94cf5e1a918eab6265aa95"
     ]
   },
   "stories/2026-12-23/ev_art_e3d67ed449a2/": {
@@ -71,6 +62,15 @@
       "4ed065da0634a9906a67014b",
       "d730237d73ae6a772e85a1d4",
       "efebc941adc74aa668f06f8b"
+    ]
+  },
+  "stories/2026-12-23/ev_art_a6df52fef27f/": {
+    "zh": "《塞尔达传说》真人电影预告引发全网热议：林克到底会不会说话？",
+    "en": "The Internet Reacts to The Legend of Zelda Movie Trailer, and Everyone Has the Same Question About Link",
+    "count": 2,
+    "links": [
+      "2435ebc3fd6254878fb33e63",
+      "6a94cf5e1a918eab6265aa95"
     ]
   },
   "stories/2026-12-23/ev_art_f2ac5e837dc9/": {
