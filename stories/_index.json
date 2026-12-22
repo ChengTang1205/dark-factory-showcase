@@ -44,12 +44,21 @@
       "6a94cf5e1a918eab6265aa95"
     ]
   },
+  "stories/2026-12-23/ev_art_621e3dbf6cc6/": {
+    "zh": "Grok Bot 接入 iMessage，支持直接对话和群聊",
+    "en": "Grok Bot comes to iMessage with support for group chats",
+    "count": 2,
+    "links": [
+      "06e442c7fdc250a1c3e020aa",
+      "3f73697ba6ab81d030f6f90c"
+    ]
+  },
   "stories/2026-12-23/ev_art_bc7e1bc8901e/": {
     "zh": "美参众两院通过出口管制新法 中国坚决反对泛化国安 欧盟表示遗憾",
     "en": "US Senate and House pass new export control legislation; China firmly opposes overstretching national security, while the EU expresses regret.",
     "count": 5,
     "links": [
-      "0cc051fb556e13db7acfdc3f",
+      "0217bb224565a323f33bdda3",
       "4ed065da0634a9906a67014b",
       "cb248af70c244c13073aa8a4",
       "d730237d73ae6a772e85a1d4",
