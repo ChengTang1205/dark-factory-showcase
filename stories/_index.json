@@ -2,20 +2,12 @@
   "stories/2026-12-22/ev_art_16d8aa3c7ebc/": {
     "zh": "OpenAI推出Voyager，向精选企业开放先进模型与能力",
     "en": "OpenAI launches Voyager, bringing advanced models and capabilities to select companies",
-    "count": 3,
+    "count": 4,
     "links": [
+      "0ee4662c23027c30d37ffbbf",
       "8d200adb381e2799423f24dd",
       "9d622e3c86ee6c4fec19225b",
       "f3a6b265f18173dc147b9e91"
-    ]
-  },
-  "stories/2026-12-22/ev_art_7a049ad465b7/": {
-    "zh": "Arch Network以3500万美元收购加密量化交易公司Velox 估值达2亿美元",
-    "en": "Arch Network acquires crypto quant trading firm Velox for $35 million in deal valuing Arch at $200 million",
-    "count": 2,
-    "links": [
-      "be1754c6a632fc28b318ae44",
-      "f7472ed0bbce5bba217f3f2f"
     ]
   },
   "stories/2026-12-22/ev_art_63260d507bc6/": {
@@ -26,6 +18,15 @@
       "43ee5e9efa8b03988026fe9d",
       "bce0d22182012845acb26d39",
       "c1ac3dd656243a541f7a2177"
+    ]
+  },
+  "stories/2026-12-22/ev_art_7a049ad465b7/": {
+    "zh": "Arch Network以3500万美元收购加密量化交易公司Velox 估值达2亿美元",
+    "en": "Arch Network acquires crypto quant trading firm Velox for $35 million in deal valuing Arch at $200 million",
+    "count": 2,
+    "links": [
+      "be1754c6a632fc28b318ae44",
+      "f7472ed0bbce5bba217f3f2f"
     ]
   },
   "stories/2026-12-22/ev_art_4a7224dc6fae/": {
