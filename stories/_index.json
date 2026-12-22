@@ -1,4 +1,30 @@
 {
+  "stories/2026-12-23/ev_art_6359a736caf9/": {
+    "zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌",
+    "en": "Chip stocks fall after House passes bill tightening AI export controls",
+    "count": 3,
+    "links": [
+      "2024d14a3f8303870ab81b18",
+      "68de06a9412db6319035e913",
+      "aa140ca0ac26bc4af93f69b1"
+    ],
+    "daily": [
+      {
+        "source": "纽约时报中文",
+        "source_en": "The New York Times Chinese Edition",
+        "url": "https://cn.nytimes.com/usa/20261222/ai-chips-exports-bill/?utm_source=RSS",
+        "title": "美国众议院全票通过法案，收紧芯片出口管制",
+        "title_en": "The United States House of Representatives passed a bill to tighten the chip export controls."
+      },
+      {
+        "source": "CNBC Tech",
+        "source_en": "CNBC Tech",
+        "url": "https://www.cnbc.com/2026/12/22/asml-us-export-chip-rules-match-act-china.html",
+        "title": "Chip stocks fall after House passes bill tightening AI export controls",
+        "title_zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌"
+      }
+    ]
+  },
   "stories/2026-12-23/ev_art_78e2434d7861/": {
     "zh": "塞尔维亚爆炸致死人数上升至16人 美情报机构怀疑俄罗斯为幕后策划",
     "en": "Serbia blast death toll rises to 20 as Russia continues to deny involvement",
@@ -10,12 +36,12 @@
     ]
   },
   "stories/2026-12-23/ev_art_a6df52fef27f/": {
-    "zh": "任天堂正式发布《塞尔达传说》真人电影首支官方预告片",
-    "en": "Nintendo Finally Releases First Official The Legend of Zelda Live-Action Movie Trailer",
+    "zh": "《塞尔达传说》真人电影预告引发全网热议：林克到底会不会说话？",
+    "en": "The Internet Reacts to The Legend of Zelda Movie Trailer, and Everyone Has the Same Question About Link",
     "count": 2,
     "links": [
-      "6a94cf5e1a918eab6265aa95",
-      "b40fbe797c429e9ea59de8d6"
+      "2435ebc3fd6254878fb33e63",
+      "6a94cf5e1a918eab6265aa95"
     ]
   },
   "stories/2026-12-23/ev_art_bc7e1bc8901e/": {
@@ -50,32 +76,6 @@
       "1fba9fca3bfa9a149628c3da",
       "7fa19b1e59557df07775e507",
       "a28f9ace89fcd1964966c6db"
-    ]
-  },
-  "stories/2026-12-23/ev_art_6359a736caf9/": {
-    "zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌",
-    "en": "Chip stocks fall after House passes bill tightening AI export controls",
-    "count": 3,
-    "links": [
-      "2024d14a3f8303870ab81b18",
-      "68de06a9412db6319035e913",
-      "aa140ca0ac26bc4af93f69b1"
-    ],
-    "daily": [
-      {
-        "source": "纽约时报中文",
-        "source_en": "The New York Times Chinese Edition",
-        "url": "https://cn.nytimes.com/usa/20261222/ai-chips-exports-bill/?utm_source=RSS",
-        "title": "美国众议院全票通过法案，收紧芯片出口管制",
-        "title_en": "The United States House of Representatives passed a bill to tighten the chip export controls."
-      },
-      {
-        "source": "CNBC Top News",
-        "source_en": "CNBC Top News",
-        "url": "https://www.cnbc.com/2026/12/22/asml-us-export-chip-rules-match-act-china.html",
-        "title": "Chip stocks fall after House passes bill tightening AI export controls",
-        "title_zh": "美国众议院通过收紧AI出口管制法案，芯片股应声下跌"
-      }
     ]
   },
   "stories/2026-12-23/ev_art_295fe9eae2e6/": {
