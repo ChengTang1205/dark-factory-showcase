@@ -45,15 +45,6 @@
       "cd58bfb8210eb085dfb9214b"
     ]
   },
-  "stories/2026-12-23/ev_art_295fe9eae2e6/": {
-    "zh": "OpenAI 将在加拿大多伦多开设办公室，大幅扩充当地团队",
-    "en": "Opening an OpenAI Office in Canada",
-    "count": 2,
-    "links": [
-      "29037898691f96f70c9e42c9",
-      "f0d10c2831494cc6f6aca051"
-    ]
-  },
   "stories/2026-12-23/ev_art_bc7e1bc8901e/": {
     "zh": "美参众两院通过出口管制新法 中国坚决反对泛化国安 欧盟表示遗憾",
     "en": "US Senate and House pass new export control legislation; China firmly opposes overstretching national security, while the EU expresses regret.",
@@ -64,6 +55,27 @@
       "cb248af70c244c13073aa8a4",
       "d730237d73ae6a772e85a1d4",
       "efebc941adc74aa668f06f8b"
+    ]
+  },
+  "stories/2026-12-23/ev_art_29012da74c0b/": {
+    "zh": "A社发布Claude Opus/Sonnet 5.6 重点提升编程/分析/视觉/空间理解能力",
+    "en": "Company A releases Claude Opus/Sonnet 5.6 with major upgrades in coding, analysis, vision, and spatial reasoning",
+    "count": 5,
+    "links": [
+      "1463493e8b486d9717826de0",
+      "2147003470c692e473760826",
+      "31bb37bc2296dc3767552d46",
+      "b5fcf56c5959d43194c00c53",
+      "d193e98b6f52de3b0b9c41c1"
+    ]
+  },
+  "stories/2026-12-23/ev_art_295fe9eae2e6/": {
+    "zh": "OpenAI 将在加拿大多伦多开设办公室，大幅扩充当地团队",
+    "en": "Opening an OpenAI Office in Canada",
+    "count": 2,
+    "links": [
+      "29037898691f96f70c9e42c9",
+      "f0d10c2831494cc6f6aca051"
     ]
   },
   "stories/2026-12-22/ev_art_63260d507bc6/": {
