@@ -1,4 +1,30 @@
 {
+  "stories/2026-12-24/ev_art_f351f6021c57/": {
+    "zh": "好莱坞深切缅怀96岁高龄逝世的“传奇巨星”克林特·伊斯特伍德",
+    "en": "Hollywood remembers 'extraordinary' Clint Eastwood after death aged 96",
+    "count": 3,
+    "links": [
+      "6db512ed46112fe830595f29",
+      "c040fe7f3d15ff163c3b27e3",
+      "cf0c95b50ee39154d602fb52"
+    ],
+    "daily": [
+      {
+        "source": "机核 GCORES",
+        "source_en": "GCORES",
+        "url": "https://www.gcores.com/articles/223883",
+        "title": "好莱坞传奇演员、导演克林特·伊斯特伍德去世",
+        "title_en": "The Hollywood legendary actor and director, Clint Eastwood, died."
+      },
+      {
+        "source": "BBC World",
+        "source_en": "BBC World",
+        "url": "https://www.bbc.co.uk/news/articles/cmeww1742pv7o?at_medium=RSS&at_campaign=rss",
+        "title": "Hollywood remembers 'extraordinary' Clint Eastwood after death aged 96",
+        "title_zh": "好莱坞深切缅怀96岁高龄逝世的“传奇巨星”克林特·伊斯特伍德"
+      }
+    ]
+  },
   "stories/2026-12-24/ev_art_d99c762e27ff/": {
     "zh": "Cognition 将 AI 编程助手 Devin 引入 iPhone 和 iPad",
     "en": "Cognition brings its AI coding agent Devin to iPhone and iPad",
@@ -15,31 +41,6 @@
     "links": [
       "1b8f2fd82ed2fba67789c02a",
       "a8a4f628ce948880c8a8f3b3"
-    ]
-  },
-  "stories/2026-12-24/ev_art_f351f6021c57/": {
-    "zh": "好莱坞传奇演员、导演克林特·伊斯特伍德去世",
-    "en": "Hollywood remembers 'extraordinary' Clint Eastwood after death aged 96",
-    "count": 2,
-    "links": [
-      "6db512ed46112fe830595f29",
-      "cf0c95b50ee39154d602fb52"
-    ],
-    "daily": [
-      {
-        "source": "机核 GCORES",
-        "source_en": "GCORES",
-        "url": "https://www.gcores.com/articles/223883",
-        "title": "好莱坞传奇演员、导演克林特·伊斯特伍德去世",
-        "title_en": "Legendary Hollywood actor and director Clint Eastwood passes away"
-      },
-      {
-        "source": "BBC World",
-        "source_en": "BBC World",
-        "url": "https://www.bbc.co.uk/news/articles/cmeww1742pv7o?at_medium=RSS&at_campaign=rss",
-        "title": "Hollywood remembers 'extraordinary' Clint Eastwood after death aged 96",
-        "title_zh": "好莱坞深切缅怀96岁高龄逝世的“传奇巨星”克林特·伊斯特伍德"
-      }
     ]
   },
   "stories/2026-12-24/ev_art_d2120f474050/": {
