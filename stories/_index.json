@@ -1,12 +1,12 @@
 {
   "stories/2026-12-24/ev_art_f351f6021c57/": {
     "zh": "好莱坞传奇演员、导演克林特·伊斯特伍德去世",
-    "en": "Clint Eastwood, famed tough guy actor and Oscar-winning director, dies at 96",
+    "en": "Hollywood remembers 'extraordinary' Clint Eastwood after death aged 96",
     "count": 3,
     "links": [
       "6db512ed46112fe830595f29",
       "7c5e22a2c25109925f78c8c4",
-      "dd32dc627a2588efaad8b727"
+      "cf0c95b50ee39154d602fb52"
     ],
     "daily": [
       {
@@ -17,11 +17,11 @@
         "title_en": "Legendary Hollywood actor and director Clint Eastwood passes away"
       },
       {
-        "source": "CNBC Top News",
-        "source_en": "CNBC Top News",
-        "url": "https://www.cnbc.com/2026/12/23/clint-eastwood-dies-at-96-hollywood-actor.html",
-        "title": "Clint Eastwood, famed tough guy actor and Oscar-winning director, dies at 96",
-        "title_zh": "传奇硬汉演员兼奥斯卡获奖导演克林特·伊斯特伍德去世，享年96岁"
+        "source": "BBC World",
+        "source_en": "BBC World",
+        "url": "https://www.bbc.co.uk/news/articles/cmeww1742pv7o?at_medium=RSS&at_campaign=rss",
+        "title": "Hollywood remembers 'extraordinary' Clint Eastwood after death aged 96",
+        "title_zh": "好莱坞深切缅怀96岁高龄逝世的“传奇巨星”克林特·伊斯特伍德"
       }
     ]
   },
@@ -41,6 +41,17 @@
     "links": [
       "955347bfe720ef539ba6ce21",
       "f461a40d4ccc0491ba0da3ad"
+    ]
+  },
+  "stories/2026-12-24/ev_art_ce10680ee328/": {
+    "zh": "美国通过“史上最强”AI晶片出口管制法案 对中国意味着甚么？",
+    "en": "What does the toughest AI chip export control bill in US history mean for China?",
+    "count": 4,
+    "links": [
+      "0cc051fb556e13db7acfdc3f",
+      "0feeaf75e826abb7751fc70e",
+      "7c4acec1997e29d2bc85bf61",
+      "efebc941adc74aa668f06f8b"
     ]
   },
   "stories/2026-12-24/ev_art_520c36f4d54f/": {
