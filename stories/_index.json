@@ -17,16 +17,6 @@
       "cd58bfb8210eb085dfb9214b"
     ]
   },
-  "stories/2026-12-23/ev_art_bc7e1bc8901e/": {
-    "zh": "美国国会通过“史上最强”AI晶片出口管制法案 对中国意味着甚么？",
-    "en": "US Congress passes the \"strongest in history\" AI chip export control bill: What does it mean for China?",
-    "count": 3,
-    "links": [
-      "0217bb224565a323f33bdda3",
-      "d730237d73ae6a772e85a1d4",
-      "efebc941adc74aa668f06f8b"
-    ]
-  },
   "stories/2026-12-23/ev_art_29012da74c0b/": {
     "zh": "A社发布Claude Opus/Sonnet 5.6 重点提升编程/分析/视觉/空间理解能力",
     "en": "Company A releases Claude Opus/Sonnet 5.6 with major upgrades in coding, analysis, vision, and spatial reasoning",
@@ -36,6 +26,16 @@
       "2147003470c692e473760826",
       "b5fcf56c5959d43194c00c53",
       "d193e98b6f52de3b0b9c41c1"
+    ]
+  },
+  "stories/2026-12-23/ev_art_bc7e1bc8901e/": {
+    "zh": "美国国会通过“史上最强”AI晶片出口管制法案 对中国意味着甚么？",
+    "en": "US Congress passes the \"strongest in history\" AI chip export control bill: What does it mean for China?",
+    "count": 3,
+    "links": [
+      "0217bb224565a323f33bdda3",
+      "d730237d73ae6a772e85a1d4",
+      "efebc941adc74aa668f06f8b"
     ]
   },
   "stories/2026-12-23/ev_art_6359a736caf9/": {
