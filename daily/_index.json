@@ -86,5 +86,13 @@
     "en_headline": "US Senate and House pass new export control legislation; China firmly opposes overstretching national security, while the EU expresses regret.",
     "summary": "今日重点关注：美参众两院通过出口管制新法 中国坚决反对泛化国安 欧盟表示遗憾；A社发布Claude Opus/Sonnet 5.6 重点提升编程/分析/视…；美国众议院通过收紧AI出口管制法案，芯片股应声下跌。",
     "count": 576
+  },
+  "2026-12-24": {
+    "date": "2026-12-24",
+    "generated_at": "2026-12-24 00:02",
+    "headline": "通胀反弹与量子威胁交织",
+    "en_headline": "U.S. November core PCE accelerates to 3.4% year-on-year, hitting a three-year high; markets continue pricing in a January rate hike.",
+    "summary": "今日全球市场迎来多重震荡。美国11月核心PCE同比超预期加速推升紧缩预期，而美中科技博弈与芯片管制持续深化，倒逼国产GPU加速冲刺。与此同时，AI大模型对加密货币抗量子安全隐患的揭示引发市场剧烈波动，促使金融与科技界加速防线升级。",
+    "count": 578
   }
 }

@@ -1,4 +1,68 @@
 {
+  "stories/2026-12-24/ev_art_f351f6021c57/": {
+    "zh": "好莱坞传奇演员、导演克林特·伊斯特伍德去世",
+    "en": "Clint Eastwood, famed tough guy actor and Oscar-winning director, dies at 96",
+    "count": 3,
+    "links": [
+      "6db512ed46112fe830595f29",
+      "7c5e22a2c25109925f78c8c4",
+      "dd32dc627a2588efaad8b727"
+    ],
+    "daily": [
+      {
+        "source": "机核 GCORES",
+        "source_en": "GCORES",
+        "url": "https://www.gcores.com/articles/223883",
+        "title": "好莱坞传奇演员、导演克林特·伊斯特伍德去世",
+        "title_en": "Legendary Hollywood actor and director Clint Eastwood passes away"
+      },
+      {
+        "source": "CNBC Top News",
+        "source_en": "CNBC Top News",
+        "url": "https://www.cnbc.com/2026/12/23/clint-eastwood-dies-at-96-hollywood-actor.html",
+        "title": "Clint Eastwood, famed tough guy actor and Oscar-winning director, dies at 96",
+        "title_zh": "传奇硬汉演员兼奥斯卡获奖导演克林特·伊斯特伍德去世，享年96岁"
+      }
+    ]
+  },
+  "stories/2026-12-24/ev_art_d99c762e27ff/": {
+    "zh": "Cognition 将 AI 编程助手 Devin 引入 iPhone 和 iPad",
+    "en": "Cognition brings its AI coding agent Devin to iPhone and iPad",
+    "count": 2,
+    "links": [
+      "4f28525cabac4d26b0283162",
+      "ced1a0cd512bd90bc50273d5"
+    ]
+  },
+  "stories/2026-12-24/ev_art_d2120f474050/": {
+    "zh": "BitMine 财年亏损 63 亿美元，Tom Lee 薪酬却高达 1.88 亿美元！囤币达标再迎百万股奖励？",
+    "en": "Morning Minute: Tom Lee’s Bitmine Hits 5% of Ethereum—Now What?",
+    "count": 2,
+    "links": [
+      "955347bfe720ef539ba6ce21",
+      "f461a40d4ccc0491ba0da3ad"
+    ]
+  },
+  "stories/2026-12-24/ev_art_520c36f4d54f/": {
+    "zh": "美国11月核心PCE同比加速至3.4%，创三年新高！市场继续押注1月加息",
+    "en": "U.S. November core PCE accelerates to 3.4% year-on-year, hitting a three-year high; markets continue pricing in a January rate hike.",
+    "count": 3,
+    "links": [
+      "159bd163b7e43db8d5e41e48",
+      "1fea7f0f175a11ba524ec226",
+      "3f811e67772ca88f0e114019"
+    ]
+  },
+  "stories/2026-12-24/ev_art_e37bc4d02ccc/": {
+    "zh": "特朗普称应仅限制对华出售高端芯片 消息人士称北京考虑扩大稀土出口管制",
+    "en": "Trump says high-end chips should be the only target for China sales limits as sources say Beijing considers expanding rare earth export controls.",
+    "count": 3,
+    "links": [
+      "218d54609e80d35d5716d06e",
+      "5706e232409cc3fbbf2e1bc4",
+      "9bd8167427248998c1687de2"
+    ]
+  },
   "stories/2026-12-23/ev_art_bc7e1bc8901e/": {
     "zh": "川普警告晶片出口法案恐引爆大规模贸易战！主张只挡辉达 Blackwell，其他晶片照卖中国",
     "en": "Trump warns chip export bill could trigger massive trade war! Advocates restricting only NVIDIA Blackwell while permitting sales of other chips to China",
