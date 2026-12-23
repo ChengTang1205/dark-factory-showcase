@@ -2,9 +2,10 @@
   "stories/2026-12-24/ev_art_d99c762e27ff/": {
     "zh": "Cognition 将 AI 编程助手 Devin 引入 iPhone 和 iPad",
     "en": "Cognition brings its AI coding agent Devin to iPhone and iPad",
-    "count": 2,
+    "count": 3,
     "links": [
       "4f28525cabac4d26b0283162",
+      "53febc91d45e871a0030db89",
       "ced1a0cd512bd90bc50273d5"
     ]
   },
@@ -42,6 +43,26 @@
       "f461a40d4ccc0491ba0da3ad"
     ]
   },
+  "stories/2026-12-24/ev_art_ce10680ee328/": {
+    "zh": "美国通过“史上最强”AI晶片出口管制法案 对中国意味着甚么？",
+    "en": "What does the toughest AI chip export control bill in US history mean for China?",
+    "count": 4,
+    "links": [
+      "0cc051fb556e13db7acfdc3f",
+      "0feeaf75e826abb7751fc70e",
+      "efebc941adc74aa668f06f8b",
+      "f7fd80b1ecf4ca41b4e7d2be"
+    ]
+  },
+  "stories/2026-12-24/ev_art_69ada030268f/": {
+    "zh": "特朗普对是否签署AI芯片出口管制法案态度暧昧",
+    "en": "Trump leaves open whether he’ll sign AI chip export control bill",
+    "count": 2,
+    "links": [
+      "73b4505f275a03647b2f69bd",
+      "c6168a78b61ece6fc4e22d9a"
+    ]
+  },
   "stories/2026-12-24/ev_art_dbbabeea8567/": {
     "zh": "OpenAI 双模型出击！GPT-Ada 量化交易测试夺冠、 GPT-6.2 Cyber 资安评测登顶",
     "en": "OpenAI unveils dual models: GPT-Ada tops quantitative trading benchmarks, while GPT-6.2 Cyber leads cybersecurity evaluations",
@@ -61,16 +82,6 @@
       "159bd163b7e43db8d5e41e48",
       "1fea7f0f175a11ba524ec226",
       "3f811e67772ca88f0e114019"
-    ]
-  },
-  "stories/2026-12-24/ev_art_ce10680ee328/": {
-    "zh": "美国通过“史上最强”AI晶片出口管制法案 对中国意味着甚么？",
-    "en": "What does the toughest AI chip export control bill in US history mean for China?",
-    "count": 3,
-    "links": [
-      "0cc051fb556e13db7acfdc3f",
-      "0feeaf75e826abb7751fc70e",
-      "efebc941adc74aa668f06f8b"
     ]
   },
   "stories/2026-12-24/ev_art_e37bc4d02ccc/": {
