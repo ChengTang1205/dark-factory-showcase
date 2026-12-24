@@ -1,4 +1,71 @@
 {
+  "stories/2026-12-25/ev_art_558e1c909074/": {
+    "zh": "OpenAI 将于 1 月 15 日终止对英特尔芯片 Mac 的 ChatGPT 与 Codex 支持",
+    "en": "OpenAI to End ChatGPT and Codex Support for Intel Macs on January 15",
+    "count": 4,
+    "links": [
+      "0f744d8f63e0b5e02a488c6f",
+      "5a01de9ff9110bc06daec269",
+      "b87d60a21c2b026998407dc6",
+      "d6f28a40a3f9b09d9a08534c"
+    ],
+    "daily": [
+      {
+        "source": "电脑王阿达",
+        "source_en": "KOCPC",
+        "url": "https://www.kocpc.com.tw/archives/708586",
+        "title": "OpenAI 宣布 2027 年 1 月起终止 ChatGPT 桌面版与 Codex 对 Intel Mac 的官方支援",
+        "title_en": "OpenAI announces that the official support of ChatGPT desktop and Codex to Intel Mac will be terminated from January 2027"
+      },
+      {
+        "source": "MacRumors",
+        "source_en": "MacRumors",
+        "url": "https://www.macrumors.com/2026/12/24/openai-to-end-chatgpt-and-codex-support-for-intel-macs-on-january-15/",
+        "title": "OpenAI to End ChatGPT and Codex Support for Intel Macs on January 15",
+        "title_zh": "OpenAI 将于 1 月 15 日终止对英特尔芯片 Mac 的 ChatGPT 与 Codex 支持"
+      }
+    ]
+  },
+  "stories/2026-12-25/ev_art_11b18363a4ba/": {
+    "zh": "俄罗斯最大银行 Sberbank 开放卢布买卖比特币、以太坊",
+    "en": "Russia’s largest bank Sberbank rolls out crypto trading",
+    "count": 2,
+    "links": [
+      "93977c641585d999b3d9c344",
+      "b2d10dde78b764bf8f7fd9f6"
+    ]
+  },
+  "stories/2026-12-25/ev_art_acd7eeeb7472/": {
+    "zh": "以太坊基金会测试 AI 能否操刀未来升级！17 款模型实战评测，GPT 夺冠、 Claude 攻克最多大型任务",
+    "en": "Ethereum Foundation tests whether AI can handle the network’s future upgrades",
+    "count": 2,
+    "links": [
+      "cdbad1332f5747acb2b066c6",
+      "dffd9cb3ade910af513334e0"
+    ]
+  },
+  "stories/2026-12-25/ev_art_dce5d1c6bc4e/": {
+    "zh": "Claude Code 怎么用更有效率？Boris Cherny 亲授 12 项实战技巧",
+    "en": "Quoting Boris Cherny",
+    "count": 2,
+    "links": [
+      "772401b2d9abb155e7913c98",
+      "c3884f79ba54a515c1fc2b9c"
+    ]
+  },
+  "stories/2026-12-25/ev_art_333823590c92/": {
+    "zh": "Meta智能眼镜被裁定在荷兰禁售",
+    "en": "Sale of Meta smart glasses banned in Netherlands",
+    "count": 6,
+    "links": [
+      "293b702098c95b66e391d292",
+      "6cab65524f7193c618d31752",
+      "bf00b03df40b7d7a9e2bddc8",
+      "c0ab69096ab776de4c74cd2c",
+      "e27dca1367a77838f7d167c4",
+      "f316dda5f9c36a5ec7af0a7c"
+    ]
+  },
   "stories/2026-12-24/ev_art_f351f6021c57/": {
     "zh": "最后的大镖客：克林特·伊斯特伍德逝世，享年96岁",
     "en": "How Clint Eastwood’s ‘The Good, the Bad and the Ugly’ Put This Spanish Village on the Map",
