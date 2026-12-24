@@ -1,12 +1,11 @@
 {
   "stories/2026-12-25/ev_art_558e1c909074/": {
-    "zh": "OpenAI 将于 1 月 15 日终止对英特尔芯片 Mac 的 ChatGPT 与 Codex 支持",
-    "en": "OpenAI to End ChatGPT and Codex Support for Intel Macs on January 15",
-    "count": 4,
+    "zh": "OpenAI将于下月终止ChatGPT及Codex对Intel芯片Mac的支持",
+    "en": "OpenAI is dropping Intel Mac support for ChatGPT and Codex next month",
+    "count": 3,
     "links": [
       "0f744d8f63e0b5e02a488c6f",
       "5a01de9ff9110bc06daec269",
-      "b87d60a21c2b026998407dc6",
       "d6f28a40a3f9b09d9a08534c"
     ],
     "daily": [
@@ -18,16 +17,16 @@
         "title_en": "OpenAI announces that the official support of ChatGPT desktop and Codex to Intel Mac will be terminated from January 2027"
       },
       {
-        "source": "MacRumors",
-        "source_en": "MacRumors",
-        "url": "https://www.macrumors.com/2026/12/24/openai-to-end-chatgpt-and-codex-support-for-intel-macs-on-january-15/",
-        "title": "OpenAI to End ChatGPT and Codex Support for Intel Macs on January 15",
-        "title_zh": "OpenAI 将于 1 月 15 日终止对英特尔芯片 Mac 的 ChatGPT 与 Codex 支持"
+        "source": "9to5Mac",
+        "source_en": "9to5Mac",
+        "url": "https://9to5mac.com/2026/12/23/openai-is-dropping-intel-mac-support-for-chatgpt-and-codex-next-month/",
+        "title": "OpenAI is dropping Intel Mac support for ChatGPT and Codex next month",
+        "title_zh": "OpenAI将于下月终止ChatGPT及Codex对Intel芯片Mac的支持"
       }
     ]
   },
   "stories/2026-12-25/ev_art_11b18363a4ba/": {
-    "zh": "俄罗斯最大银行 Sberbank 开放卢布买卖比特币、以太坊",
+    "zh": "俄罗斯最大银行 Sberbank 推出加密货币交易服务",
     "en": "Russia’s largest bank Sberbank rolls out crypto trading",
     "count": 2,
     "links": [
