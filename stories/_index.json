@@ -1,16 +1,4 @@
 {
-  "stories/2026-12-24/ev_art_d2120f474050/": {
-    "zh": "汤姆·李为1.88亿美元的Bitmine高额薪酬辩护，此前公司股价与以太坊双双大跌",
-    "en": "Tom Lee defends $188 million Bitmine pay package as shares and ether suffer steep losses",
-    "count": 5,
-    "links": [
-      "14729d7c92ae876b80612352",
-      "2e268d9947351d846d13c8f4",
-      "955347bfe720ef539ba6ce21",
-      "b1e3b16142b51366f9619dde",
-      "f461a40d4ccc0491ba0da3ad"
-    ]
-  },
   "stories/2026-12-24/ev_art_f351f6021c57/": {
     "zh": "最后的大镖客：克林特·伊斯特伍德逝世，享年96岁",
     "en": "How Clint Eastwood’s ‘The Good, the Bad and the Ugly’ Put This Spanish Village on the Map",
@@ -53,6 +41,15 @@
     "links": [
       "4f28525cabac4d26b0283162",
       "53febc91d45e871a0030db89"
+    ]
+  },
+  "stories/2026-12-24/ev_art_d2120f474050/": {
+    "zh": "汤姆·李为1.88亿美元的Bitmine高额薪酬辩护，此前公司股价与以太坊双双大跌",
+    "en": "Tom Lee defends $188 million Bitmine pay package as shares and ether suffer steep losses",
+    "count": 2,
+    "links": [
+      "b1e3b16142b51366f9619dde",
+      "f461a40d4ccc0491ba0da3ad"
     ]
   },
   "stories/2026-12-24/ev_art_ce10680ee328/": {
