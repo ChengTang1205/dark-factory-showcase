@@ -1,4 +1,17 @@
 {
+  "stories/2026-12-25/ev_art_333823590c92/": {
+    "zh": "Meta智慧眼镜易用于偷拍 荷兰法院禁售",
+    "en": "Court bans sale of Meta smart glasses in the Netherlands over 'large-scale and structural' privacy concerns",
+    "count": 6,
+    "links": [
+      "02011be7bfd2e3cccd9e0927",
+      "3528c7bdb62a5dc642755a44",
+      "8bc4409e6c76831d8de477c2",
+      "aa7d1fb3e4e727ceb35ca548",
+      "c1a2e07d4456ed9a790f15df",
+      "f316dda5f9c36a5ec7af0a7c"
+    ]
+  },
   "stories/2026-12-25/ev_art_acd7eeeb7472/": {
     "zh": "以坊基金会测试 AI 处理网络未来升级的能力",
     "en": "Ethereum Foundation tests whether AI can handle the network’s future upgrades",
@@ -31,16 +44,6 @@
         "title": "OpenAI is dropping Intel Mac support for ChatGPT and Codex next month",
         "title_zh": "OpenAI将于下月终止ChatGPT及Codex对Intel芯片Mac的支持"
       }
-    ]
-  },
-  "stories/2026-12-25/ev_art_333823590c92/": {
-    "zh": "Meta智能眼镜被裁定在荷兰禁售",
-    "en": "Sale of Meta smart glasses banned in Netherlands",
-    "count": 3,
-    "links": [
-      "3528c7bdb62a5dc642755a44",
-      "e27dca1367a77838f7d167c4",
-      "f316dda5f9c36a5ec7af0a7c"
     ]
   },
   "stories/2026-12-25/ev_art_d5aee4e5fa82/": {
