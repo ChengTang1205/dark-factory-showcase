@@ -11,15 +11,6 @@
       "f316dda5f9c36a5ec7af0a7c"
     ]
   },
-  "stories/2026-12-25/ev_art_acd7eeeb7472/": {
-    "zh": "以坊基金会测试 AI 处理网络未来升级的能力",
-    "en": "Ethereum Foundation tests whether AI can handle the network’s future upgrades",
-    "count": 2,
-    "links": [
-      "cdbad1332f5747acb2b066c6",
-      "dffd9cb3ade910af513334e0"
-    ]
-  },
   "stories/2026-12-25/ev_art_558e1c909074/": {
     "zh": "OpenAI将于下月终止ChatGPT及Codex对Intel芯片Mac的支持",
     "en": "OpenAI is dropping Intel Mac support for ChatGPT and Codex next month",
@@ -62,6 +53,15 @@
     "links": [
       "149133e2d413c7a46f70c0a3",
       "1d81e82624abee63893b676d"
+    ]
+  },
+  "stories/2026-12-25/ev_art_acd7eeeb7472/": {
+    "zh": "以坊基金会测试 AI 处理网络未来升级的能力",
+    "en": "Ethereum Foundation tests whether AI can handle the network’s future upgrades",
+    "count": 2,
+    "links": [
+      "cdbad1332f5747acb2b066c6",
+      "dffd9cb3ade910af513334e0"
     ]
   },
   "stories/2026-12-25/ev_art_d9b8d75ea4c9/": {
