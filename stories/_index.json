@@ -1,13 +1,21 @@
 {
-  "stories/2026-12-25/ev_art_d5aee4e5fa82/": {
-    "zh": "传苹果流媒体 Apple TV 取消多部剧集，包括《暗物质》与《loot》",
-    "en": "Apple TV reportedly cancels multiple shows, including ‘Dark Matter’ and ‘Loot’",
-    "count": 4,
+  "stories/2026-12-25/ev_art_a789de413d0b/": {
+    "zh": "微软公布Windows SMB未修复漏洞的缓解措施",
+    "en": "Microsoft shares mitigations for unpatched Windows SMB flaw",
+    "count": 3,
     "links": [
-      "2f53fa4a933bfbbcb197c22d",
-      "8da25b0d209a7181974d172d",
-      "b9ad0740aa93943a27c09b76",
-      "edead632281f82810448f18e"
+      "149133e2d413c7a46f70c0a3",
+      "1d81e82624abee63893b676d",
+      "54fe149b9116b607549ac8f5"
+    ]
+  },
+  "stories/2026-12-25/ev_art_da2e12559cd3/": {
+    "zh": "新加坡医疗系统遭 AI 网络攻击，约 110 万人信息泄露",
+    "en": "Singapore healthcare data breach impacts 1.1 million people",
+    "count": 2,
+    "links": [
+      "39e4ea77072b9e9e058ca439",
+      "58f4d3493225aaf308f4c881"
     ]
   },
   "stories/2026-12-25/ev_art_11b18363a4ba/": {
@@ -26,15 +34,6 @@
     "links": [
       "cdbad1332f5747acb2b066c6",
       "dffd9cb3ade910af513334e0"
-    ]
-  },
-  "stories/2026-12-25/ev_art_e483f117b56b/": {
-    "zh": "2026年XRP与SOL主导山寨币ETF资金流向，ZEC与HYPE崭露头角",
-    "en": "XRP and SOL dominate altcoin ETF flows in 2026 as ZEC, HYPE emerge as new contenders",
-    "count": 2,
-    "links": [
-      "b64e7d46a203a33fadac81b8",
-      "bf674afab16a64271c4e45c7"
     ]
   },
   "stories/2026-12-25/ev_art_558e1c909074/": {
@@ -60,6 +59,26 @@
         "title": "OpenAI is dropping Intel Mac support for ChatGPT and Codex next month",
         "title_zh": "OpenAI将于下月终止ChatGPT及Codex对Intel芯片Mac的支持"
       }
+    ]
+  },
+  "stories/2026-12-25/ev_art_d5aee4e5fa82/": {
+    "zh": "传苹果流媒体 Apple TV 取消多部剧集，包括《暗物质》与《loot》",
+    "en": "Apple TV reportedly cancels multiple shows, including ‘Dark Matter’ and ‘Loot’",
+    "count": 4,
+    "links": [
+      "2f53fa4a933bfbbcb197c22d",
+      "8da25b0d209a7181974d172d",
+      "b9ad0740aa93943a27c09b76",
+      "edead632281f82810448f18e"
+    ]
+  },
+  "stories/2026-12-25/ev_art_e483f117b56b/": {
+    "zh": "2026年XRP与SOL主导山寨币ETF资金流向，ZEC与HYPE崭露头角",
+    "en": "XRP and SOL dominate altcoin ETF flows in 2026 as ZEC, HYPE emerge as new contenders",
+    "count": 2,
+    "links": [
+      "b64e7d46a203a33fadac81b8",
+      "bf674afab16a64271c4e45c7"
     ]
   },
   "stories/2026-12-25/ev_art_dce5d1c6bc4e/": {
