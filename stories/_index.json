@@ -27,17 +27,6 @@
       }
     ]
   },
-  "stories/2026-12-26/ev_art_beed5c899376/": {
-    "zh": "唐斯与纽约尼克斯达成4年2.2亿美元的顶薪续约",
-    "en": "Karl-Anthony Towns, Knicks Agree To Four-Year, $220M Extension",
-    "count": 4,
-    "links": [
-      "1237bc3902c485f680131c76",
-      "1a8855397deb933eb8d6a3cf",
-      "c577d620570445ed1df72e51",
-      "fbd0e1becda2ce3871a48e3d"
-    ]
-  },
   "stories/2026-12-26/ev_art_63b7a4b4119c/": {
     "zh": "芬兰称此前击落的空中物体“极可能”为俄罗斯巡航导弹",
     "en": "Finland Says Downed Object Was ‘Likely’ a Russian Cruise Missile",
@@ -46,6 +35,16 @@
       "445b69355221e0a5ccb70c22",
       "65b1fbced85d750f9f0809bf",
       "939d5d0ddebcd4567ab4aa55"
+    ]
+  },
+  "stories/2026-12-26/ev_art_beed5c899376/": {
+    "zh": "唐斯与纽约尼克斯达成4年2.2亿美元的顶薪续约",
+    "en": "Karl-Anthony Towns, Knicks Agree To Four-Year, $220M Extension",
+    "count": 3,
+    "links": [
+      "1237bc3902c485f680131c76",
+      "c577d620570445ed1df72e51",
+      "fbd0e1becda2ce3871a48e3d"
     ]
   },
   "stories/2026-12-26/ev_art_172720a4d9cd/": {
