@@ -1,13 +1,4 @@
 {
-  "stories/2026-12-25/ev_art_d9b8d75ea4c9/": {
-    "zh": "派拓网络将收购Terra Security，以应对AI安全威胁",
-    "en": "Palo Alto Networks to acquire Terra Security to tackle AI security threats",
-    "count": 2,
-    "links": [
-      "1cc0345fc45a9f5e190ffebd",
-      "eef586f3bcba5b64d69b327d"
-    ]
-  },
   "stories/2026-12-25/ev_art_acd7eeeb7472/": {
     "zh": "以坊基金会测试 AI 处理网络未来升级的能力",
     "en": "Ethereum Foundation tests whether AI can handle the network’s future upgrades",
@@ -42,17 +33,6 @@
       }
     ]
   },
-  "stories/2026-12-25/ev_art_333823590c92/": {
-    "zh": "Meta智能眼镜被裁定在荷兰禁售",
-    "en": "Sale of Meta smart glasses banned in Netherlands",
-    "count": 4,
-    "links": [
-      "3528c7bdb62a5dc642755a44",
-      "bf00b03df40b7d7a9e2bddc8",
-      "e27dca1367a77838f7d167c4",
-      "f316dda5f9c36a5ec7af0a7c"
-    ]
-  },
   "stories/2026-12-25/ev_art_d5aee4e5fa82/": {
     "zh": "传苹果流媒体 Apple TV 取消多部剧集，包括《暗物质》与《loot》",
     "en": "Apple TV reportedly cancels multiple shows, including ‘Dark Matter’ and ‘Loot’",
@@ -63,14 +43,32 @@
       "edead632281f82810448f18e"
     ]
   },
+  "stories/2026-12-25/ev_art_333823590c92/": {
+    "zh": "Meta智能眼镜被裁定在荷兰禁售",
+    "en": "Sale of Meta smart glasses banned in Netherlands",
+    "count": 3,
+    "links": [
+      "3528c7bdb62a5dc642755a44",
+      "e27dca1367a77838f7d167c4",
+      "f316dda5f9c36a5ec7af0a7c"
+    ]
+  },
   "stories/2026-12-25/ev_art_a789de413d0b/": {
     "zh": "微软公布Windows SMB未修复漏洞的缓解措施",
     "en": "Microsoft shares mitigations for unpatched Windows SMB flaw",
-    "count": 3,
+    "count": 2,
     "links": [
       "149133e2d413c7a46f70c0a3",
-      "1d81e82624abee63893b676d",
-      "54fe149b9116b607549ac8f5"
+      "1d81e82624abee63893b676d"
+    ]
+  },
+  "stories/2026-12-25/ev_art_d9b8d75ea4c9/": {
+    "zh": "派拓网络将收购Terra Security，以应对AI安全威胁",
+    "en": "Palo Alto Networks to acquire Terra Security to tackle AI security threats",
+    "count": 2,
+    "links": [
+      "1cc0345fc45a9f5e190ffebd",
+      "eef586f3bcba5b64d69b327d"
     ]
   },
   "stories/2026-12-25/ev_art_11b18363a4ba/": {
