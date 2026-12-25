@@ -9,15 +9,6 @@
       "54fe149b9116b607549ac8f5"
     ]
   },
-  "stories/2026-12-25/ev_art_da2e12559cd3/": {
-    "zh": "新加坡医疗系统遭 AI 网络攻击，约 110 万人信息泄露",
-    "en": "Singapore healthcare data breach impacts 1.1 million people",
-    "count": 2,
-    "links": [
-      "39e4ea77072b9e9e058ca439",
-      "58f4d3493225aaf308f4c881"
-    ]
-  },
   "stories/2026-12-25/ev_art_11b18363a4ba/": {
     "zh": "俄罗斯最大银行 Sberbank 开放卢布买卖比特币、以太坊",
     "en": "Russia’s largest bank Sberbank rolls out crypto trading",
@@ -28,7 +19,7 @@
     ]
   },
   "stories/2026-12-25/ev_art_acd7eeeb7472/": {
-    "zh": "以太坊基金会测试 AI 能否操刀未来升级！17 款模型实战评测，GPT 夺冠、 Claude 攻克最多大型任务",
+    "zh": "以坊基金会测试 AI 处理网络未来升级的能力",
     "en": "Ethereum Foundation tests whether AI can handle the network’s future upgrades",
     "count": 2,
     "links": [
@@ -61,6 +52,26 @@
       }
     ]
   },
+  "stories/2026-12-25/ev_art_333823590c92/": {
+    "zh": "Meta智能眼镜被裁定在荷兰禁售",
+    "en": "Sale of Meta smart glasses banned in Netherlands",
+    "count": 4,
+    "links": [
+      "3528c7bdb62a5dc642755a44",
+      "bf00b03df40b7d7a9e2bddc8",
+      "e27dca1367a77838f7d167c4",
+      "f316dda5f9c36a5ec7af0a7c"
+    ]
+  },
+  "stories/2026-12-25/ev_art_da2e12559cd3/": {
+    "zh": "新加坡医疗系统遭 AI 网络攻击，约 110 万人信息泄露",
+    "en": "Singapore healthcare data breach impacts 1.1 million people",
+    "count": 2,
+    "links": [
+      "39e4ea77072b9e9e058ca439",
+      "58f4d3493225aaf308f4c881"
+    ]
+  },
   "stories/2026-12-25/ev_art_d5aee4e5fa82/": {
     "zh": "传苹果流媒体 Apple TV 取消多部剧集，包括《暗物质》与《loot》",
     "en": "Apple TV reportedly cancels multiple shows, including ‘Dark Matter’ and ‘Loot’",
@@ -88,19 +99,6 @@
     "links": [
       "772401b2d9abb155e7913c98",
       "c3884f79ba54a515c1fc2b9c"
-    ]
-  },
-  "stories/2026-12-25/ev_art_333823590c92/": {
-    "zh": "Meta智能眼镜被裁定在荷兰禁售",
-    "en": "Sale of Meta smart glasses banned in Netherlands",
-    "count": 6,
-    "links": [
-      "293b702098c95b66e391d292",
-      "6cab65524f7193c618d31752",
-      "bf00b03df40b7d7a9e2bddc8",
-      "c0ab69096ab776de4c74cd2c",
-      "e27dca1367a77838f7d167c4",
-      "f316dda5f9c36a5ec7af0a7c"
     ]
   },
   "stories/2026-12-24/ev_art_f351f6021c57/": {
