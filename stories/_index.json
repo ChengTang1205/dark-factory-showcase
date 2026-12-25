@@ -1,13 +1,13 @@
 {
   "stories/2026-12-26/ev_art_63f58f60c1d5/": {
-    "zh": "荷兰法院下令停售Meta智能眼镜",
+    "zh": "Meta智能眼镜被裁定在荷兰禁售",
     "en": "Sale of Meta smart glasses banned in Netherlands",
     "count": 5,
     "links": [
       "02011be7bfd2e3cccd9e0927",
-      "3528c7bdb62a5dc642755a44",
-      "8bc4409e6c76831d8de477c2",
       "c1a2e07d4456ed9a790f15df",
+      "da4883abebfe72633d4d3101",
+      "e27dca1367a77838f7d167c4",
       "f316dda5f9c36a5ec7af0a7c"
     ],
     "daily": [
@@ -16,14 +16,14 @@
         "source_en": "DW Chinese",
         "url": "https://www.dw.com/zh/荷兰法院下令停售meta智能眼镜/a-80292584?maca=chi-rss-chi-all-1127-xml-mrss",
         "title": "荷兰法院下令停售Meta智能眼镜",
-        "title_en": "Dutch court orders halt to sales of Meta smart glasses."
+        "title_en": "Dutch court ordered the sale of Meta smart glasses to be discontinued."
       },
       {
-        "source": "PC Gamer",
-        "source_en": "PC Gamer",
-        "url": "https://www.pcgamer.com/hardware/court-bans-sale-of-meta-smart-glasses-in-the-netherlands-over-large-scale-and-structural-privacy-concerns/",
-        "title": "Court bans sale of Meta smart glasses in the Netherlands over 'large-scale and structural' privacy concerns",
-        "title_zh": "荷兰法院因“大规模、结构性”隐私隐患下令禁售Meta智能眼镜"
+        "source": "BBC World",
+        "source_en": "BBC World",
+        "url": "https://www.bbc.co.uk/news/articles/cqdrrd642v36o?at_medium=RSS&at_campaign=rss",
+        "title": "Sale of Meta smart glasses banned in Netherlands",
+        "title_zh": "Meta智能眼镜被裁定在荷兰禁售"
       }
     ]
   },
