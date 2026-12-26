@@ -27,16 +27,6 @@
       }
     ]
   },
-  "stories/2026-12-26/ev_art_beed5c899376/": {
-    "zh": "唐斯与纽约尼克斯达成4年2.2亿美元的顶薪续约",
-    "en": "Karl-Anthony Towns, Knicks Agree To Four-Year, $220M Extension",
-    "count": 3,
-    "links": [
-      "1237bc3902c485f680131c76",
-      "5d71ad5e6578bd2aafbaa3b0",
-      "c577d620570445ed1df72e51"
-    ]
-  },
   "stories/2026-12-26/ev_art_63b7a4b4119c/": {
     "zh": "芬兰称此前击落的空中物体“极可能”为俄罗斯巡航导弹",
     "en": "Finland Says Downed Object Was ‘Likely’ a Russian Cruise Missile",
@@ -58,13 +48,22 @@
     ]
   },
   "stories/2026-12-26/ev_art_2af8a9f9d645/": {
-    "zh": "韩国海关疑遭 AI 骇客入侵，恐酿约 86 万人个资外泄",
-    "en": "South Korea Customs suspected of suffering AI hacker intrusion, potentially leaking personal data of about 860,000 individuals.",
-    "count": 3,
+    "zh": "韩国旅客申报系统疑遭 AI 攻击，估计 86 万人资料可能外泄",
+    "en": "South Korean Traveler Declaration System Suspected of AI-Driven Cyberattack, Potentially Compromising Data of 860,000 Individuals",
+    "count": 2,
     "links": [
-      "2ffcc51f58164946b3985165",
       "e3f548f5e885fb701a5d3f57",
       "fa96b74c8e1a4b702591aa98"
+    ]
+  },
+  "stories/2026-12-26/ev_art_beed5c899376/": {
+    "zh": "唐斯与纽约尼克斯达成4年2.2亿美元的顶薪续约",
+    "en": "Karl-Anthony Towns, Knicks Agree To Four-Year, $220M Extension",
+    "count": 3,
+    "links": [
+      "1237bc3902c485f680131c76",
+      "5d71ad5e6578bd2aafbaa3b0",
+      "c577d620570445ed1df72e51"
     ]
   },
   "stories/2026-12-26/ev_art_9bc811b20dcd/": {
