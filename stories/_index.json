@@ -1,4 +1,29 @@
 {
+  "stories/2026-12-27/ev_art_9edcbb5e78fc/": {
+    "zh": "链上数据显示：Coinbase遭遇圣诞节黑客攻击，损失8600万美元超过上季度营业利润",
+    "en": "Coinbase loses $86 million, more than last quarter’s operating income, to Christmas Day hack: onchain data",
+    "count": 2,
+    "links": [
+      "947e204698423c40a3cbf711",
+      "f10bea6e499a7a0eeeba6a38"
+    ],
+    "daily": [
+      {
+        "source": "PANews 中文",
+        "source_en": "PANews",
+        "url": "https://www.panewslab.com/zh/articles/01a2b392-925a-72ff-98ac-8498f5c58dc7",
+        "title": "Coinbase经济损失约8600万美元，超上季度营业利润",
+        "title_en": "Coinbase lost approximately $86 million in economic losses, exceeding last quarter's operating profits."
+      },
+      {
+        "source": "The Block",
+        "source_en": "The Block",
+        "url": "https://www.theblock.co/news/business/2026-12-26-coinbase-loses-86-million-more-than-last-quarters-operating-income-to-christmas-day-hack-onchain-data-457852",
+        "title": "Coinbase loses $86 million, more than last quarter’s operating income, to Christmas Day hack: onchain data",
+        "title_zh": "链上数据显示：Coinbase遭遇圣诞节黑客攻击，损失8600万美元超过上季度营业利润"
+      }
+    ]
+  },
   "stories/2026-12-27/ev_art_c34aa9955269/": {
     "zh": "圣诞停火结束后，俄罗斯对基辅发动猛烈空袭",
     "en": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
@@ -9,6 +34,16 @@
       "562ca3a03a8d79188a248aab"
     ]
   },
+  "stories/2026-12-27/ev_art_0c119ade8bd9/": {
+    "zh": "小加里·特伦特被雄鹿裁掉后加盟开拓者",
+    "en": "Gary Trent Jr Signs With Trail Blazers After Release From Bucks",
+    "count": 3,
+    "links": [
+      "a1f1b62360fab609342eadbd",
+      "ce070a1ac90976a9e37fd78e",
+      "f1aeb10df5aa31378359a907"
+    ]
+  },
   "stories/2026-12-27/ev_art_cf53e6d01048/": {
     "zh": "经纪人：勒布朗·詹姆斯绝不会为了任何金额重返湖人",
     "en": "LeBron James Wasn't Returning To Lakers 'For No Amount Of Money'",
@@ -17,16 +52,6 @@
       "6f0bdf179c39b2263d0c84cb",
       "86743815726f3d64f6fe86d0",
       "c1c7a7c473bf7416669c7ccd"
-    ]
-  },
-  "stories/2026-12-27/ev_art_0c119ade8bd9/": {
-    "zh": "小加里·特伦特被雄鹿裁掉后加盟开拓者",
-    "en": "Gary Trent Jr Signs With Trail Blazers After Release From Bucks",
-    "count": 3,
-    "links": [
-      "42b6b5a6d6abca8afbd48292",
-      "a1f1b62360fab609342eadbd",
-      "ce070a1ac90976a9e37fd78e"
     ]
   },
   "stories/2026-12-27/ev_art_beed5c899376/": {
