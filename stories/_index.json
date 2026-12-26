@@ -40,20 +40,10 @@
   "stories/2026-12-26/ev_art_172720a4d9cd/": {
     "zh": "特朗普称将签署法案限制中国获取美国先进计算芯片",
     "en": "Trump says he will sign a bill curbing China's access to advanced U.S. computing chips",
-    "count": 3,
-    "links": [
-      "37311b1fbaada27acdd0f710",
-      "c5ca58721e913873570489ad",
-      "e21afd4054ce3ecf94404af5"
-    ]
-  },
-  "stories/2026-12-26/ev_art_8e5ab88cb605/": {
-    "zh": "特朗普改口称将签芯片法案 中国回应“必将坚决反制”",
-    "en": "Trump reverses course to sign chips act; China vows resolute countermeasures.",
     "count": 2,
     "links": [
-      "58e842999b5d8965650b9092",
-      "5c36709e2879dcc46ae2f058"
+      "c5ca58721e913873570489ad",
+      "e21afd4054ce3ecf94404af5"
     ]
   },
   "stories/2026-12-26/ev_art_2af8a9f9d645/": {
@@ -63,6 +53,15 @@
     "links": [
       "e3f548f5e885fb701a5d3f57",
       "fa96b74c8e1a4b702591aa98"
+    ]
+  },
+  "stories/2026-12-26/ev_art_8e5ab88cb605/": {
+    "zh": "特朗普改口称将签芯片法案 中国回应“必将坚决反制”",
+    "en": "Trump reverses course to sign chips act; China vows resolute countermeasures.",
+    "count": 2,
+    "links": [
+      "58e842999b5d8965650b9092",
+      "5c36709e2879dcc46ae2f058"
     ]
   },
   "stories/2026-12-26/ev_art_beed5c899376/": {
