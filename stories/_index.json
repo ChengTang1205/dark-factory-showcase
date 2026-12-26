@@ -9,15 +9,6 @@
       "b373e806f9daab39a450df0f"
     ]
   },
-  "stories/2026-12-26/ev_art_172720a4d9cd/": {
-    "zh": "特朗普称将签署法案限制中国获取美国先进计算芯片",
-    "en": "Trump says he will sign a bill curbing China's access to advanced U.S. computing chips",
-    "count": 2,
-    "links": [
-      "c5ca58721e913873570489ad",
-      "e21afd4054ce3ecf94404af5"
-    ]
-  },
   "stories/2026-12-26/ev_art_beed5c899376/": {
     "zh": "唐斯对尼克斯顶薪续约进展之快表示“惊讶”",
     "en": "Karl-Anthony Towns 'Surprised' By How Quickly Knicks Extension Came Together",
@@ -25,6 +16,15 @@
     "links": [
       "7fe8e1db33e91329455b44a1",
       "fbd0e1becda2ce3871a48e3d"
+    ]
+  },
+  "stories/2026-12-26/ev_art_63b7a4b4119c/": {
+    "zh": "芬兰称此前击落的空中物体“极可能”为俄罗斯巡航导弹",
+    "en": "Finland Says Downed Object Was ‘Likely’ a Russian Cruise Missile",
+    "count": 2,
+    "links": [
+      "445b69355221e0a5ccb70c22",
+      "65b1fbced85d750f9f0809bf"
     ]
   },
   "stories/2026-12-26/ev_art_2af8a9f9d645/": {
@@ -36,13 +36,13 @@
       "fa96b74c8e1a4b702591aa98"
     ]
   },
-  "stories/2026-12-26/ev_art_63b7a4b4119c/": {
-    "zh": "芬兰称此前击落的空中物体“极可能”为俄罗斯巡航导弹",
-    "en": "Finland Says Downed Object Was ‘Likely’ a Russian Cruise Missile",
+  "stories/2026-12-26/ev_art_172720a4d9cd/": {
+    "zh": "特朗普称将签署法案限制中国获取美国先进计算芯片",
+    "en": "Trump says he will sign a bill curbing China's access to advanced U.S. computing chips",
     "count": 2,
     "links": [
-      "445b69355221e0a5ccb70c22",
-      "65b1fbced85d750f9f0809bf"
+      "c5ca58721e913873570489ad",
+      "e21afd4054ce3ecf94404af5"
     ]
   },
   "stories/2026-12-26/ev_art_63f58f60c1d5/": {
