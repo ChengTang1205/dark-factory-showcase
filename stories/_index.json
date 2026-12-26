@@ -1,4 +1,51 @@
 {
+  "stories/2026-12-27/ev_art_c34aa9955269/": {
+    "zh": "圣诞停火结束后，俄罗斯对基辅发动猛烈空袭",
+    "en": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
+    "count": 3,
+    "links": [
+      "460f35a96a84917a083c6169",
+      "52f64a74a5ba878e5e831f9b",
+      "562ca3a03a8d79188a248aab"
+    ]
+  },
+  "stories/2026-12-27/ev_art_d5aee4e5fa82/": {
+    "zh": "传苹果流媒体 Apple TV 取消多部剧集，包括《暗物质》与《loot》",
+    "en": "Apple TV reportedly cancels multiple shows, including ‘Dark Matter’ and ‘Loot’",
+    "count": 3,
+    "links": [
+      "2f53fa4a933bfbbcb197c22d",
+      "8da25b0d209a7181974d172d",
+      "edead632281f82810448f18e"
+    ]
+  },
+  "stories/2026-12-27/ev_art_a48ba2716eb6/": {
+    "zh": "彭博分析师：比特币兑黄金比率2027年或跌破10倍，黄金表现可能继续优于BTC",
+    "en": "Bloomberg analyst: Bitcoin-to-gold ratio may drop below 10x by 2027, with gold poised to continue outperforming BTC.",
+    "count": 2,
+    "links": [
+      "068c7379eeaee26b3eab7335",
+      "9c4b2c7fb68f39a0c8769ee9"
+    ]
+  },
+  "stories/2026-12-27/ev_art_cce86b74b685/": {
+    "zh": "财新：50余家第三方支付机构银企直连业务遭黑客攻击，企业账户损失数百万元",
+    "en": "Caixin: Over 50 third-party payment institutions hit by cyberattacks on direct bank-corporate links, corporate accounts suffer millions in losses",
+    "count": 2,
+    "links": [
+      "b9f3dd747ab423c9091a6c5f",
+      "e0af813f27323149900b715c"
+    ]
+  },
+  "stories/2026-12-27/ev_art_cb56e498e6a5/": {
+    "zh": "Adam Back提议比特币后量子升级引入可选签名切换机制",
+    "en": "Adam Back proposes optional signature switching mechanism for Bitcoin post-quantum upgrade",
+    "count": 2,
+    "links": [
+      "a8bed684e1a3214721e044e8",
+      "b6d43b8a9a679b6dc1a34ae2"
+    ]
+  },
   "stories/2026-12-26/ev_art_8e5ab88cb605/": {
     "zh": "特朗普拟签署晶片出口管制法案，中国警告将引发全球经济混乱",
     "en": "Trump plans to sign chip export control bill; China warns it will trigger global economic chaos.",
