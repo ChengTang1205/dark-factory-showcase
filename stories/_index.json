@@ -1,14 +1,4 @@
 {
-  "stories/2026-12-26/ev_art_63b7a4b4119c/": {
-    "zh": "芬兰称其击落的飞行物疑似俄罗斯巡航导弹，欧洲领导人密集发声",
-    "en": "Finland Says Downed Object Was ‘Likely’ a Russian Cruise Missile",
-    "count": 3,
-    "links": [
-      "445b69355221e0a5ccb70c22",
-      "65b1fbced85d750f9f0809bf",
-      "939d5d0ddebcd4567ab4aa55"
-    ]
-  },
   "stories/2026-12-26/ev_art_8e5ab88cb605/": {
     "zh": "特朗普拟签署晶片出口管制法案，中国警告将引发全球经济混乱",
     "en": "Trump plans to sign chip export control bill; China warns it will trigger global economic chaos.",
@@ -35,6 +25,15 @@
     "links": [
       "7fe8e1db33e91329455b44a1",
       "fbd0e1becda2ce3871a48e3d"
+    ]
+  },
+  "stories/2026-12-26/ev_art_63b7a4b4119c/": {
+    "zh": "芬兰称此前击落的空中物体“极可能”为俄罗斯巡航导弹",
+    "en": "Finland Says Downed Object Was ‘Likely’ a Russian Cruise Missile",
+    "count": 2,
+    "links": [
+      "445b69355221e0a5ccb70c22",
+      "65b1fbced85d750f9f0809bf"
     ]
   },
   "stories/2026-12-26/ev_art_2af8a9f9d645/": {
