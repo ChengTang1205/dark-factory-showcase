@@ -1,9 +1,10 @@
 {
   "stories/2026-12-27/ev_art_9edcbb5e78fc/": {
-    "zh": "链上数据显示：Coinbase遭遇圣诞节黑客攻击，损失8600万美元超过上季度营业利润",
+    "zh": "Coinbase经济损失约8600万美元，超上季度营业利润",
     "en": "Coinbase loses $86 million, more than last quarter’s operating income, to Christmas Day hack: onchain data",
-    "count": 2,
+    "count": 3,
     "links": [
+      "10f4a2d1ec36f97e44b1adf7",
       "947e204698423c40a3cbf711",
       "f10bea6e499a7a0eeeba6a38"
     ],
@@ -13,7 +14,7 @@
         "source_en": "PANews",
         "url": "https://www.panewslab.com/zh/articles/01a2b392-925a-72ff-98ac-8498f5c58dc7",
         "title": "Coinbase经济损失约8600万美元，超上季度营业利润",
-        "title_en": "Coinbase lost approximately $86 million in economic losses, exceeding last quarter's operating profits."
+        "title_en": "Coinbase suffers an estimated $86 million economic loss, exceeding last quarter's operating profit"
       },
       {
         "source": "The Block",
