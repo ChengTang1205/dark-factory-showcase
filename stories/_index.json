@@ -1,4 +1,72 @@
 {
+  "stories/2026-12-28/ev_art_9d00772ac10d/": {
+    "zh": "研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）",
+    "en": "New Collision Attacks on SHA-512 (37- and 38-step practical collisions)",
+    "count": 2,
+    "links": [
+      "51caa3a99a029d9d9831ce80",
+      "dc60ce0ef1482f89d3dc4c13"
+    ],
+    "daily": [
+      {
+        "source": "Solidot",
+        "source_en": "Solidot",
+        "url": "https://www.solidot.org/story?sid=86270",
+        "title": "SHA-512 的 37 和 38 轮迭代可实现碰撞攻击",
+        "title_en": "37 and 38 of SHA-512 can achieve collision attacks"
+      },
+      {
+        "source": "Hacker News Frontpage",
+        "source_en": "Hacker News Frontpage",
+        "url": "https://eprint.iacr.org/2026/3595",
+        "title": "New Collision Attacks on SHA-512 (37- and 38-step practical collisions)",
+        "title_zh": "研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）"
+      }
+    ]
+  },
+  "stories/2026-12-28/ev_art_122a4194af58/": {
+    "zh": "SK海力士抢跑HBM4E！三星加速追赶，英伟达下一代AI芯片成关键变量",
+    "en": "SK Hynix races ahead with HBM4E! Samsung accelerates catch-up as NVIDIA's next-gen AI chip becomes a crucial variable",
+    "count": 4,
+    "links": [
+      "00d03188848374a5498f42ab",
+      "4d8e523449ea66b728319a3b",
+      "563034a22ebd162bc5628f93",
+      "9c7f3213f5448fbf7eda9537"
+    ]
+  },
+  "stories/2026-12-28/ev_art_c35839a21c74/": {
+    "zh": "首个中国金融系统案例！50多家第三方支付遭黑客AI入侵，高盛此前警告“AI网安税”",
+    "en": "First case in China's financial system! Over 50 third-party payment providers breached by AI cyberattacks, following Goldman Sachs' warning of an \"AI cybersecurity tax\"",
+    "count": 4,
+    "links": [
+      "270a94e1d324046862979299",
+      "b528570b19b33ce649b64b7f",
+      "dac71d0ef6c541ab0f91240f",
+      "dfd6a548cec6a810092dbbbd"
+    ]
+  },
+  "stories/2026-12-28/ev_art_7e10e79c601f/": {
+    "zh": "真主党高级指挥官在以色列空袭中身亡，葬礼今日举行",
+    "en": "Funeral taking place for Hezbollah commander killed in Israeli strike",
+    "count": 4,
+    "links": [
+      "29cc4d18c9082c131aea7ea3",
+      "46216ceac0217e378216ecac",
+      "7f774d465e2a6ffd9f573556",
+      "c6caf96f59b1a3418f4ad4ec"
+    ]
+  },
+  "stories/2026-12-28/ev_art_af740f206601/": {
+    "zh": "香港某AI公司创办人尖沙咀酒店坠楼身亡，据称曾因ETF投资亏损约1亿港元",
+    "en": "Founder of a Hong Kong AI startup falls to death at a Tsim Sha Tsui hotel, reportedly after suffering about HK$100 million in ETF investment losses.",
+    "count": 3,
+    "links": [
+      "2beceda665b97209d1e83c5f",
+      "6efbc520e7227a910d8e8f3a",
+      "dc758f63b33e71742c2c6dca"
+    ]
+  },
   "stories/2026-12-27/ev_art_c34aa9955269/": {
     "zh": "圣诞停火结束后，俄罗斯对基辅发动猛烈空袭",
     "en": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
