@@ -8,6 +8,31 @@
       "66390204c29530cc3c933b7e"
     ]
   },
+  "stories/2026-12-28/ev_art_9d00772ac10d/": {
+    "zh": "SHA-512新碰撞攻击",
+    "en": "New Collision Attacks on SHA-512",
+    "count": 2,
+    "links": [
+      "51caa3a99a029d9d9831ce80",
+      "dc60ce0ef1482f89d3dc4c13"
+    ],
+    "daily": [
+      {
+        "source": "Solidot",
+        "source_en": "Solidot",
+        "url": "https://www.solidot.org/story?sid=86270",
+        "title": "SHA-512 的 37 和 38 轮迭代可实现碰撞攻击",
+        "title_en": "37 and 38 of SHA-512 can achieve collision attacks"
+      },
+      {
+        "source": "Lobsters",
+        "source_en": "Lobsters",
+        "url": "https://eprint.iacr.org/2026/3595",
+        "title": "New Collision Attacks on SHA-512",
+        "title_zh": "SHA-512新碰撞攻击"
+      }
+    ]
+  },
   "stories/2026-12-28/ev_art_122a4194af58/": {
     "zh": "SK海力士抢跑HBM4E！三星加速追赶，英伟达下一代AI芯片成关键变量",
     "en": "SK Hynix races ahead with HBM4E! Samsung accelerates catch-up as NVIDIA's next-gen AI chip becomes a crucial variable",
@@ -48,31 +73,6 @@
       "46216ceac0217e378216ecac",
       "7f774d465e2a6ffd9f573556",
       "9d98beadc77d4d9a3c71daa5"
-    ]
-  },
-  "stories/2026-12-28/ev_art_9d00772ac10d/": {
-    "zh": "SHA-512新碰撞攻击",
-    "en": "New Collision Attacks on SHA-512",
-    "count": 2,
-    "links": [
-      "51caa3a99a029d9d9831ce80",
-      "dc60ce0ef1482f89d3dc4c13"
-    ],
-    "daily": [
-      {
-        "source": "Solidot",
-        "source_en": "Solidot",
-        "url": "https://www.solidot.org/story?sid=86270",
-        "title": "SHA-512 的 37 和 38 轮迭代可实现碰撞攻击",
-        "title_en": "37 and 38 of SHA-512 can achieve collision attacks"
-      },
-      {
-        "source": "Lobsters",
-        "source_en": "Lobsters",
-        "url": "https://eprint.iacr.org/2026/3595",
-        "title": "New Collision Attacks on SHA-512",
-        "title_zh": "SHA-512新碰撞攻击"
-      }
     ]
   },
   "stories/2026-12-27/ev_art_c34aa9955269/": {
