@@ -1,27 +1,11 @@
 {
-  "stories/2026-12-28/ev_art_9d00772ac10d/": {
-    "zh": "SHA-512新碰撞攻击",
-    "en": "New Collision Attacks on SHA-512",
+  "stories/2026-12-28/ev_art_5dba9f1f3b82/": {
+    "zh": "比特币ETF平安夜迎来2.82亿美元资金回流，灰度Zcash基金表现最亮眼",
+    "en": "Bitcoin ETFs see $282 million Christmas Eve rebound while Zcash’s fund takes the crown",
     "count": 2,
     "links": [
-      "51caa3a99a029d9d9831ce80",
-      "dc60ce0ef1482f89d3dc4c13"
-    ],
-    "daily": [
-      {
-        "source": "Solidot",
-        "source_en": "Solidot",
-        "url": "https://www.solidot.org/story?sid=86270",
-        "title": "SHA-512 的 37 和 38 轮迭代可实现碰撞攻击",
-        "title_en": "37 and 38 of SHA-512 can achieve collision attacks"
-      },
-      {
-        "source": "Lobsters",
-        "source_en": "Lobsters",
-        "url": "https://eprint.iacr.org/2026/3595",
-        "title": "New Collision Attacks on SHA-512",
-        "title_zh": "SHA-512新碰撞攻击"
-      }
+      "06e402eb3674c3599c7b1545",
+      "66390204c29530cc3c933b7e"
     ]
   },
   "stories/2026-12-28/ev_art_122a4194af58/": {
@@ -64,6 +48,31 @@
       "46216ceac0217e378216ecac",
       "7f774d465e2a6ffd9f573556",
       "9d98beadc77d4d9a3c71daa5"
+    ]
+  },
+  "stories/2026-12-28/ev_art_9d00772ac10d/": {
+    "zh": "SHA-512新碰撞攻击",
+    "en": "New Collision Attacks on SHA-512",
+    "count": 2,
+    "links": [
+      "51caa3a99a029d9d9831ce80",
+      "dc60ce0ef1482f89d3dc4c13"
+    ],
+    "daily": [
+      {
+        "source": "Solidot",
+        "source_en": "Solidot",
+        "url": "https://www.solidot.org/story?sid=86270",
+        "title": "SHA-512 的 37 和 38 轮迭代可实现碰撞攻击",
+        "title_en": "37 and 38 of SHA-512 can achieve collision attacks"
+      },
+      {
+        "source": "Lobsters",
+        "source_en": "Lobsters",
+        "url": "https://eprint.iacr.org/2026/3595",
+        "title": "New Collision Attacks on SHA-512",
+        "title_zh": "SHA-512新碰撞攻击"
+      }
     ]
   },
   "stories/2026-12-27/ev_art_c34aa9955269/": {
