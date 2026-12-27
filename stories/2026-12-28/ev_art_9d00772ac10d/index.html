@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞） · 信号早报</title><meta name="description" content="2 个来源 · Solidot, Hacker News Frontpage · 两篇标题都提到SHA。">
+<title>SHA-512新碰撞攻击 · 信号早报</title><meta name="description" content="2 个来源 · Solidot, Lobsters · 两篇标题都提到SHA。">
 <link rel="canonical" href="https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/">
 <link rel="alternate" hreflang="zh-CN" href="https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/">
 <link rel="alternate" hreflang="en" href="https://signal-brief-e8i.pages.dev/en/stories/2026-12-28/ev_art_9d00772ac10d/">
@@ -9,18 +9,18 @@
 <link rel="alternate" type="application/rss+xml" title="信号早报 · 每日中英文对读" href="https://signal-brief-e8i.pages.dev/stories/daily.xml">
 <meta property="og:url" content="https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞） · 信号早报">
-<meta property="og:description" content="2 个来源 · Solidot, Hacker News Frontpage · 两篇标题都提到SHA。">
+<meta property="og:title" content="SHA-512新碰撞攻击 · 信号早报">
+<meta property="og:description" content="2 个来源 · Solidot, Lobsters · 两篇标题都提到SHA。">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/card.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）">
+<meta property="og:image:alt" content="SHA-512新碰撞攻击">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞） · 信号早报">
-<meta name="twitter:description" content="2 个来源 · Solidot, Hacker News Frontpage · 两篇标题都提到SHA。">
+<meta name="twitter:title" content="SHA-512新碰撞攻击 · 信号早报">
+<meta name="twitter:description" content="2 个来源 · Solidot, Lobsters · 两篇标题都提到SHA。">
 <meta name="twitter:image" content="https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/card.png">
-<meta name="twitter:image:alt" content="研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）", "description": "2 个来源 · Solidot, Hacker News Frontpage · 两篇标题都提到SHA。", "url": "https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/", "inLanguage": "zh-CN", "image": "https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/card.png", "publisher": {"@type": "Organization", "name": "信号早报", "url": "https://signal-brief-e8i.pages.dev/"}, "datePublished": "2026-12-28", "citation": ["https://eprint.iacr.org/2026/3595", "https://www.solidot.org/story?sid=86270"], "isPartOf": {"@type": "CollectionPage", "url": "https://signal-brief-e8i.pages.dev/stories/"}}</script>
+<meta name="twitter:image:alt" content="SHA-512新碰撞攻击">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "SHA-512新碰撞攻击", "description": "2 个来源 · Solidot, Lobsters · 两篇标题都提到SHA。", "url": "https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/", "inLanguage": "zh-CN", "image": "https://signal-brief-e8i.pages.dev/stories/2026-12-28/ev_art_9d00772ac10d/card.png", "publisher": {"@type": "Organization", "name": "信号早报", "url": "https://signal-brief-e8i.pages.dev/"}, "datePublished": "2026-12-28", "citation": ["https://eprint.iacr.org/2026/3595", "https://www.solidot.org/story?sid=86270"], "isPartOf": {"@type": "CollectionPage", "url": "https://signal-brief-e8i.pages.dev/stories/"}}</script>
 <style>
 :root{color-scheme:light dark;--ink:#112036;--muted:#53627a;--line:#d9e1e9;--paper:#fff;--accent:#155489;--wash:#f2f6fa}
 @media(prefers-color-scheme:dark){
@@ -65,15 +65,15 @@ button{background:var(--accent);color:var(--paper);font:inherit;font-weight:700;
 <a href="../../../stories/">多源对读</a>
 <a href="../../../en/stories/2026-12-28/ev_art_9d00772ac10d/" hreflang="en">EN</a></nav>
 <main><article>
-<p class="kicker">2026-12-28　·　2 个来源</p><h1>研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）</h1>
+<p class="kicker">2026-12-28　·　2 个来源</p><h1>SHA-512新碰撞攻击</h1>
 <div class="editor"><p><strong>前两篇的共同点</strong>两篇标题都提到SHA。</p></div>
 <div class="actions"><button id="share" type="button" data-done="已复制链接">
 复制专题链接</button>
 <a href="#timeline">查看全部来源 ↓</a></div>
 <h2>同一事件，不同报道</h2>
-<div class="columns"><a href="https://www.solidot.org/story?sid=86270" target="_blank" rel="noopener noreferrer"><small>Solidot · 原文</small><strong>SHA-512 的 37 和 38 轮迭代可实现碰撞攻击</strong><span>阅读原文 ↗</span></a><a href="https://eprint.iacr.org/2026/3595" target="_blank" rel="noopener noreferrer"><small>Hacker News Frontpage · 译文</small><strong>研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）</strong><span>阅读原文 ↗</span></a></div><p class="note">系统自动聚合相关报道，部分标题经过翻译。多家媒体可能转引同一报道，来源数量不代表独立核实。</p>
+<div class="columns"><a href="https://www.solidot.org/story?sid=86270" target="_blank" rel="noopener noreferrer"><small>Solidot · 原文</small><strong>SHA-512 的 37 和 38 轮迭代可实现碰撞攻击</strong><span>阅读原文 ↗</span></a><a href="https://eprint.iacr.org/2026/3595" target="_blank" rel="noopener noreferrer"><small>Lobsters · 译文</small><strong>SHA-512新碰撞攻击</strong><span>阅读原文 ↗</span></a></div><p class="note">系统自动聚合相关报道，部分标题经过翻译。多家媒体可能转引同一报道，来源数量不代表独立核实。</p>
 <h2 id="timeline">来源时间线 <small>UTC+8</small></h2>
-<ol class="list"><li><a href="https://eprint.iacr.org/2026/3595" target="_blank" rel="noopener noreferrer"><span class="stamp">Hacker News Frontpage ↗ <small>英文</small><time>12-27 21:06 · 本组更新</time></span><span>研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）</span></a></li><li><a href="https://www.solidot.org/story?sid=86270" target="_blank" rel="noopener noreferrer"><span class="stamp">Solidot ↗ <small>中文</small><time>12-27 21:06</time></span><span>SHA-512 的 37 和 38 轮迭代可实现碰撞攻击</span></a></li></ol><p class="note"><a data-github-target="github_story_feedback" href="https://github.com/ChengTang1205/signal-brief/issues/new?template=dedup.yml&amp;version=https%3A%2F%2Fsignal-brief-e8i.pages.dev%2Fstories%2F2026-12-28%2Fev_art_9d00772ac10d%2F" target="_blank" rel="noopener noreferrer">反馈归组问题 ↗</a></p></article></main>
+<ol class="list"><li><a href="https://www.solidot.org/story?sid=86270" target="_blank" rel="noopener noreferrer"><span class="stamp">Solidot ↗ <small>中文</small><time>12-27 21:06</time></span><span>SHA-512 的 37 和 38 轮迭代可实现碰撞攻击</span></a></li><li><a href="https://eprint.iacr.org/2026/3595" target="_blank" rel="noopener noreferrer"><span class="stamp">Lobsters ↗ <small>英文</small><time>12-27 21:50 · 本组更新</time></span><span>SHA-512新碰撞攻击</span></a></li></ol><p class="note"><a data-github-target="github_story_feedback" href="https://github.com/ChengTang1205/signal-brief/issues/new?template=dedup.yml&amp;version=https%3A%2F%2Fsignal-brief-e8i.pages.dev%2Fstories%2F2026-12-28%2Fev_art_9d00772ac10d%2F" target="_blank" rel="noopener noreferrer">反馈归组问题 ↗</a></p></article></main>
 <footer><a href="../../../?lang=zh">实时早报</a>
 <a href="../../../?lang=zh&amp;cat=following#watchPanel">关注关键词</a>
 <a href="../../../?lang=zh#subCard">订阅早报</a>

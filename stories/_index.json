@@ -1,7 +1,7 @@
 {
   "stories/2026-12-28/ev_art_9d00772ac10d/": {
-    "zh": "研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）",
-    "en": "New Collision Attacks on SHA-512 (37- and 38-step practical collisions)",
+    "zh": "SHA-512新碰撞攻击",
+    "en": "New Collision Attacks on SHA-512",
     "count": 2,
     "links": [
       "51caa3a99a029d9d9831ce80",
@@ -16,11 +16,11 @@
         "title_en": "37 and 38 of SHA-512 can achieve collision attacks"
       },
       {
-        "source": "Hacker News Frontpage",
-        "source_en": "Hacker News Frontpage",
+        "source": "Lobsters",
+        "source_en": "Lobsters",
         "url": "https://eprint.iacr.org/2026/3595",
-        "title": "New Collision Attacks on SHA-512 (37- and 38-step practical collisions)",
-        "title_zh": "研究人员实现对SHA-512哈希算法的新碰撞攻击（37步与38步实际碰撞）"
+        "title": "New Collision Attacks on SHA-512",
+        "title_zh": "SHA-512新碰撞攻击"
       }
     ]
   },
