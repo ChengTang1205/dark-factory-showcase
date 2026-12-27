@@ -1,4 +1,23 @@
 {
+  "stories/2026-12-27/ev_art_365d329a094e/": {
+    "zh": "Intel Core Ultra 9 4950K再曝Geekbench 6，多核赢对手旗舰、紧追Core Ultra 7 270K Plus",
+    "en": "PC Gamer Hardware Awards: The best gaming CPU of 2026 is… the Intel Core Ultra 7 270K Plus",
+    "count": 2,
+    "links": [
+      "745f782c3178a9a475b880a1",
+      "c80af41e0ac1ee049bdff1da"
+    ]
+  },
+  "stories/2026-12-27/ev_art_c34aa9955269/": {
+    "zh": "圣诞停火结束后，俄罗斯对基辅发动猛烈空袭",
+    "en": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
+    "count": 3,
+    "links": [
+      "460f35a96a84917a083c6169",
+      "52f64a74a5ba878e5e831f9b",
+      "562ca3a03a8d79188a248aab"
+    ]
+  },
   "stories/2026-12-27/ev_art_9edcbb5e78fc/": {
     "zh": "Coinbase Global圣诞节遭黑客攻击，保证金漏洞被利用损失逾8,600万美元",
     "en": "Coinbase loses $86 million, more than last quarter’s operating income, to Christmas Day hack: onchain data",
@@ -22,25 +41,6 @@
         "title": "Coinbase loses $86 million, more than last quarter’s operating income, to Christmas Day hack: onchain data",
         "title_zh": "链上数据显示：Coinbase遭遇圣诞节黑客攻击，损失8600万美元超过上季度营业利润"
       }
-    ]
-  },
-  "stories/2026-12-27/ev_art_365d329a094e/": {
-    "zh": "Intel Core Ultra 9 4950K再曝Geekbench 6，多核赢对手旗舰、紧追Core Ultra 7 270K Plus",
-    "en": "PC Gamer Hardware Awards: The best gaming CPU of 2026 is… the Intel Core Ultra 7 270K Plus",
-    "count": 2,
-    "links": [
-      "745f782c3178a9a475b880a1",
-      "c80af41e0ac1ee049bdff1da"
-    ]
-  },
-  "stories/2026-12-27/ev_art_c34aa9955269/": {
-    "zh": "圣诞停火结束后，俄罗斯对基辅发动猛烈空袭",
-    "en": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
-    "count": 3,
-    "links": [
-      "460f35a96a84917a083c6169",
-      "52f64a74a5ba878e5e831f9b",
-      "562ca3a03a8d79188a248aab"
     ]
   },
   "stories/2026-12-27/ev_art_cce86b74b685/": {
