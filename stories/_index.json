@@ -1,12 +1,24 @@
 {
+  "stories/2026-12-29/ev_art_50c4a240fc16/": {
+    "zh": "特朗普对古巴实施军事打击",
+    "en": "Trump’s Military Attack on Cuba",
+    "count": 6,
+    "links": [
+      "1af7c6b82776e7836378f184",
+      "314f01b48267d2bdce10c7d6",
+      "3c7efd43a791d57fbdc75f03",
+      "6b62001479d20f910f44e1a1",
+      "905f0bfee711f08bcad5c005",
+      "d98d39d86c8cea32d8ad2361"
+    ]
+  },
   "stories/2026-12-29/ev_art_b6ed426c1efb/": {
     "zh": "新加坡成首个就英伟达芯片丑闻起诉Megaspeed的国家",
     "en": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
-    "count": 5,
+    "count": 4,
     "links": [
       "18ff4994330b78e10f69c689",
       "1ac9d64ed28583351bc0338e",
-      "29025a9abff4fdc8ecb3b2fa",
       "8ee457a03d6223346673d171",
       "c324f4808337d4d9c29178a6"
     ],
@@ -25,19 +37,6 @@
         "title": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
         "title_zh": "新加坡成首个就英伟达芯片丑闻起诉Megaspeed的国家"
       }
-    ]
-  },
-  "stories/2026-12-29/ev_art_50c4a240fc16/": {
-    "zh": "特朗普对古巴实施军事打击",
-    "en": "Trump’s Military Attack on Cuba",
-    "count": 6,
-    "links": [
-      "1af7c6b82776e7836378f184",
-      "314f01b48267d2bdce10c7d6",
-      "3c7efd43a791d57fbdc75f03",
-      "6b62001479d20f910f44e1a1",
-      "905f0bfee711f08bcad5c005",
-      "d98d39d86c8cea32d8ad2361"
     ]
   },
   "stories/2026-12-29/ev_art_9de9878916fa/": {
