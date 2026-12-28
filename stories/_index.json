@@ -1,15 +1,4 @@
 {
-  "stories/2026-12-28/ev_art_b6b7341c3591/": {
-    "zh": "谷歌宣布为Gemini增加安全护栏，防止其削弱密码学安全性",
-    "en": "Google says it’s adding guardrails to prevent Gemini from weakening cryptography",
-    "count": 4,
-    "links": [
-      "5677e413727ce4aacd08270a",
-      "61a14000f38650b236a95556",
-      "63bd96a6affac46043a081b2",
-      "adb55825db4494a1355e8a91"
-    ]
-  },
   "stories/2026-12-28/ev_art_caa8e90fd833/": {
     "zh": "美国国会议员警告特朗普切勿对古巴动武，美军在当地秀肌肉",
     "en": "Lawmakers warn Trump not to attack Cuba as US flexes its muscle",
@@ -47,13 +36,12 @@
   "stories/2026-12-28/ev_art_122a4194af58/": {
     "zh": "SK海力士抢跑HBM4E！三星加速追赶，英伟达下一代AI芯片成关键变量",
     "en": "SK Hynix races ahead with HBM4E! Samsung accelerates catch-up as NVIDIA's next-gen AI chip becomes a crucial variable",
-    "count": 5,
+    "count": 4,
     "links": [
-      "00d03188848374a5498f42ab",
-      "43215d38ef9c93c08dad7f59",
       "4d8e523449ea66b728319a3b",
       "563034a22ebd162bc5628f93",
-      "9c7f3213f5448fbf7eda9537"
+      "9c7f3213f5448fbf7eda9537",
+      "ba24664543dd55629cfc9e92"
     ]
   },
   "stories/2026-12-28/ev_art_4e4c0dc8d0c9/": {
@@ -64,6 +52,26 @@
       "0ad0381e809a9da8300ccea1",
       "4633a6860aaa73a13e0dd8d7",
       "bfe49f10bba809c8c4f0ba60"
+    ]
+  },
+  "stories/2026-12-28/ev_art_7e10e79c601f/": {
+    "zh": "以色列空袭黎巴嫩：目标直指真主党高级领导人",
+    "en": "Israel Targets Senior Hezbollah Leader in Lebanon",
+    "count": 2,
+    "links": [
+      "46216ceac0217e378216ecac",
+      "9d98beadc77d4d9a3c71daa5"
+    ]
+  },
+  "stories/2026-12-28/ev_art_b6b7341c3591/": {
+    "zh": "谷歌宣布为Gemini增加安全护栏，防止其削弱密码学安全性",
+    "en": "Google says it’s adding guardrails to prevent Gemini from weakening cryptography",
+    "count": 4,
+    "links": [
+      "5677e413727ce4aacd08270a",
+      "61a14000f38650b236a95556",
+      "63bd96a6affac46043a081b2",
+      "adb55825db4494a1355e8a91"
     ]
   },
   "stories/2026-12-28/ev_art_5dba9f1f3b82/": {
@@ -103,16 +111,6 @@
       "b528570b19b33ce649b64b7f",
       "dac71d0ef6c541ab0f91240f",
       "dfd6a548cec6a810092dbbbd"
-    ]
-  },
-  "stories/2026-12-28/ev_art_7e10e79c601f/": {
-    "zh": "以色列空袭黎巴嫩：目标直指真主党高级领导人",
-    "en": "Israel Targets Senior Hezbollah Leader in Lebanon",
-    "count": 3,
-    "links": [
-      "46216ceac0217e378216ecac",
-      "7f774d465e2a6ffd9f573556",
-      "9d98beadc77d4d9a3c71daa5"
     ]
   },
   "stories/2026-12-27/ev_art_c34aa9955269/": {
