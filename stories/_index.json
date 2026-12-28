@@ -1,23 +1,13 @@
 {
   "stories/2026-12-28/ev_art_b6b7341c3591/": {
-    "zh": "谷歌DeepMind为Gemini 4加装密码分析安全护栏",
+    "zh": "谷歌宣布为Gemini增加安全护栏，防止其削弱密码学安全性",
     "en": "Google says it’s adding guardrails to prevent Gemini from weakening cryptography",
-    "count": 5,
+    "count": 4,
     "links": [
       "5677e413727ce4aacd08270a",
       "61a14000f38650b236a95556",
       "63bd96a6affac46043a081b2",
-      "adb55825db4494a1355e8a91",
-      "ceb25de9842a1c44262bb197"
-    ]
-  },
-  "stories/2026-12-28/ev_art_5dba9f1f3b82/": {
-    "zh": "比特币ETF平安夜迎来2.82亿美元资金回流，灰度Zcash基金表现最亮眼",
-    "en": "Bitcoin ETFs see $282 million Christmas Eve rebound while Zcash’s fund takes the crown",
-    "count": 2,
-    "links": [
-      "06e402eb3674c3599c7b1545",
-      "66390204c29530cc3c933b7e"
+      "adb55825db4494a1355e8a91"
     ]
   },
   "stories/2026-12-28/ev_art_caa8e90fd833/": {
@@ -66,15 +56,6 @@
       "9c7f3213f5448fbf7eda9537"
     ]
   },
-  "stories/2026-12-28/ev_art_73fc64944502/": {
-    "zh": "比特币挖矿难度下调5.9%，2026年创下史上首个熊市之年",
-    "en": "Bitcoin mining difficulty drops 5.9%, making 2026 its first down year ever",
-    "count": 2,
-    "links": [
-      "2c723ea0ae759e4876c20c80",
-      "3ae7b28d8a7ef4142665d005"
-    ]
-  },
   "stories/2026-12-28/ev_art_4e4c0dc8d0c9/": {
     "zh": "特朗普称将不签署芯片出口管制法案，任其自动生效",
     "en": "Trump says he will let export-control bill become law without his signature",
@@ -83,6 +64,24 @@
       "0ad0381e809a9da8300ccea1",
       "4633a6860aaa73a13e0dd8d7",
       "bfe49f10bba809c8c4f0ba60"
+    ]
+  },
+  "stories/2026-12-28/ev_art_5dba9f1f3b82/": {
+    "zh": "比特币ETF平安夜迎来2.82亿美元资金回流，灰度Zcash基金表现最亮眼",
+    "en": "Bitcoin ETFs see $282 million Christmas Eve rebound while Zcash’s fund takes the crown",
+    "count": 2,
+    "links": [
+      "06e402eb3674c3599c7b1545",
+      "66390204c29530cc3c933b7e"
+    ]
+  },
+  "stories/2026-12-28/ev_art_73fc64944502/": {
+    "zh": "比特币挖矿难度下调5.9%，2026年创下史上首个熊市之年",
+    "en": "Bitcoin mining difficulty drops 5.9%, making 2026 its first down year ever",
+    "count": 2,
+    "links": [
+      "2c723ea0ae759e4876c20c80",
+      "3ae7b28d8a7ef4142665d005"
     ]
   },
   "stories/2026-12-28/ev_art_af740f206601/": {
