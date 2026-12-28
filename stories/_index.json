@@ -1,4 +1,15 @@
 {
+  "stories/2026-12-28/ev_art_4e4c0dc8d0c9/": {
+    "zh": "特朗普称将不签署芯片出口管制法案，任其自动生效",
+    "en": "Trump says he will let export-control bill become law without his signature",
+    "count": 4,
+    "links": [
+      "0ad0381e809a9da8300ccea1",
+      "1d2b27f7786eb6c49ae2c436",
+      "4633a6860aaa73a13e0dd8d7",
+      "bfe49f10bba809c8c4f0ba60"
+    ]
+  },
   "stories/2026-12-28/ev_art_caa8e90fd833/": {
     "zh": "美国国会议员警告特朗普切勿对古巴动武，美军在当地秀肌肉",
     "en": "Lawmakers warn Trump not to attack Cuba as US flexes its muscle",
@@ -6,6 +17,15 @@
     "links": [
       "4ac8b9b9a20083161da70aaa",
       "66abf089fa6ed3b408c0097a"
+    ]
+  },
+  "stories/2026-12-28/ev_art_7e10e79c601f/": {
+    "zh": "以色列空袭黎巴嫩：目标直指真主党高级领导人",
+    "en": "Israel Targets Senior Hezbollah Leader in Lebanon",
+    "count": 2,
+    "links": [
+      "46216ceac0217e378216ecac",
+      "9d98beadc77d4d9a3c71daa5"
     ]
   },
   "stories/2026-12-28/ev_art_9d00772ac10d/": {
@@ -42,25 +62,6 @@
       "563034a22ebd162bc5628f93",
       "9c7f3213f5448fbf7eda9537",
       "ba24664543dd55629cfc9e92"
-    ]
-  },
-  "stories/2026-12-28/ev_art_4e4c0dc8d0c9/": {
-    "zh": "特朗普称将不签署芯片出口管制法案，任其自动生效",
-    "en": "Trump says he will let export-control bill become law without his signature",
-    "count": 3,
-    "links": [
-      "0ad0381e809a9da8300ccea1",
-      "4633a6860aaa73a13e0dd8d7",
-      "bfe49f10bba809c8c4f0ba60"
-    ]
-  },
-  "stories/2026-12-28/ev_art_7e10e79c601f/": {
-    "zh": "以色列空袭黎巴嫩：目标直指真主党高级领导人",
-    "en": "Israel Targets Senior Hezbollah Leader in Lebanon",
-    "count": 2,
-    "links": [
-      "46216ceac0217e378216ecac",
-      "9d98beadc77d4d9a3c71daa5"
     ]
   },
   "stories/2026-12-28/ev_art_b6b7341c3591/": {
