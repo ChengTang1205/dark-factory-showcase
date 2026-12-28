@@ -1,18 +1,4 @@
 {
-  "stories/2026-12-29/ev_art_50c4a240fc16/": {
-    "zh": "美古关系骤然紧张！古巴宣布与美国断交、誓言军事回击，特朗普威胁追加打击",
-    "en": "Trump’s Military Attack on Cuba",
-    "count": 7,
-    "links": [
-      "1af7c6b82776e7836378f184",
-      "314f01b48267d2bdce10c7d6",
-      "3c7efd43a791d57fbdc75f03",
-      "6b62001479d20f910f44e1a1",
-      "905f0bfee711f08bcad5c005",
-      "ceccf1757e8d7fae10186b1b",
-      "d98d39d86c8cea32d8ad2361"
-    ]
-  },
   "stories/2026-12-29/ev_art_b6ed426c1efb/": {
     "zh": "新加坡成首个就英伟达芯片丑闻起诉Megaspeed的国家",
     "en": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
@@ -50,6 +36,34 @@
       "edf801e2a90fb57a8a8796e8"
     ]
   },
+  "stories/2026-12-29/ev_art_ed534f09a594/": {
+    "zh": "特朗普或于1月1日将加拿大汽车及零部件关税翻倍至50%",
+    "en": "Trump could hike tariffs on Canadian vehicles and auto parts to 50% on Jan. 1",
+    "count": 2,
+    "links": [
+      "081c308b639abb5b12c8671b",
+      "21332a61b27d452c2163957c"
+    ]
+  },
+  "stories/2026-12-29/ev_art_511032e70dd6/": {
+    "zh": "苹果首次在日本推出限量版“盲盒”AirTag保护壳",
+    "en": "Apple to Sell Limited-Edition AirTag Cases in 'Blind Boxes'",
+    "count": 2,
+    "links": [
+      "858be1f9fd74be39f122c03f",
+      "c1e435211dd0336604815294"
+    ]
+  },
+  "stories/2026-12-29/ev_art_50c4a240fc16/": {
+    "zh": "特朗普对古巴实施军事打击",
+    "en": "Trump’s Military Attack on Cuba",
+    "count": 3,
+    "links": [
+      "1af7c6b82776e7836378f184",
+      "6b62001479d20f910f44e1a1",
+      "d98d39d86c8cea32d8ad2361"
+    ]
+  },
   "stories/2026-12-29/ev_art_7daffca852da/": {
     "zh": "比特币挖矿难度料创史上首次年度下滑！全年重挫 14.6%，矿工关机、转型 AI 掀产业洗牌",
     "en": "Bitcoin mining difficulty drops 5.9%, making 2026 its first down year ever",
@@ -84,16 +98,6 @@
     "links": [
       "4a2cfbb4edb954dfe1df0613",
       "a1b4cd1e526890e062e121cc"
-    ]
-  },
-  "stories/2026-12-29/ev_art_511032e70dd6/": {
-    "zh": "苹果首次在日本推出限量版“盲盒”AirTag保护壳",
-    "en": "Apple to Sell Limited-Edition AirTag Cases in 'Blind Boxes'",
-    "count": 3,
-    "links": [
-      "858be1f9fd74be39f122c03f",
-      "c1e435211dd0336604815294",
-      "c47198d12f09bc274decca6b"
     ]
   },
   "stories/2026-12-29/ev_art_32b26c1a3623/": {
