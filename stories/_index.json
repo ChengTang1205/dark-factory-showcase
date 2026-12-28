@@ -1,4 +1,74 @@
 {
+  "stories/2026-12-29/ev_art_b6ed426c1efb/": {
+    "zh": "新加坡成首个就英伟达芯片丑闻起诉Megaspeed的国家",
+    "en": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
+    "count": 5,
+    "links": [
+      "18ff4994330b78e10f69c689",
+      "1ac9d64ed28583351bc0338e",
+      "29025a9abff4fdc8ecb3b2fa",
+      "8ee457a03d6223346673d171",
+      "c324f4808337d4d9c29178a6"
+    ],
+    "daily": [
+      {
+        "source": "德国之声中文 DW",
+        "source_en": "DW Chinese",
+        "url": "https://www.dw.com/zh/涉转运英伟达芯片：megaspeed在新加坡被起诉/a-80306471?maca=chi-rss-chi-all-1127-xml-mrss",
+        "title": "涉转运英伟达芯片：Megaspeed在新加坡被起诉",
+        "title_en": "Trans-shipment NVIDIA chip: Megaseed indicted in Singapore"
+      },
+      {
+        "source": "BBC World",
+        "source_en": "BBC World",
+        "url": "https://www.bbc.co.uk/news/articles/c6wyy9080x2mo?at_medium=RSS&at_campaign=rss",
+        "title": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
+        "title_zh": "新加坡成首个就英伟达芯片丑闻起诉Megaspeed的国家"
+      }
+    ]
+  },
+  "stories/2026-12-29/ev_art_50c4a240fc16/": {
+    "zh": "美古关系骤然紧张！古巴宣布与美国断交、誓言军事回击，特朗普威胁追加打击",
+    "en": "Trump’s Military Attack on Cuba",
+    "count": 6,
+    "links": [
+      "314f01b48267d2bdce10c7d6",
+      "3c7efd43a791d57fbdc75f03",
+      "4973235cfed6c2942dd16453",
+      "69018668148a887f9fc360cb",
+      "905f0bfee711f08bcad5c005",
+      "d98d39d86c8cea32d8ad2361"
+    ]
+  },
+  "stories/2026-12-29/ev_art_9b53ca67987c/": {
+    "zh": "2999 → 2238 元：苹果 Apple Watch S12 手表京东自营年末直降",
+    "en": "Start Your New Year Off Right With an Apple Watch Series 12 for $100 Off",
+    "count": 3,
+    "links": [
+      "2213f331364aefce788536b3",
+      "f917278aec3f85b521beb07f",
+      "fa7eeb2df259de25f9217d5e"
+    ]
+  },
+  "stories/2026-12-29/ev_art_511032e70dd6/": {
+    "zh": "苹果首次在日本推出限量版“盲盒”AirTag保护壳",
+    "en": "Apple to Sell Limited-Edition AirTag Cases in 'Blind Boxes'",
+    "count": 3,
+    "links": [
+      "858be1f9fd74be39f122c03f",
+      "c1e435211dd0336604815294",
+      "c47198d12f09bc274decca6b"
+    ]
+  },
+  "stories/2026-12-29/ev_art_7daffca852da/": {
+    "zh": "比特币挖矿难度料创史上首次年度下滑！全年重挫 14.6%，矿工关机、转型 AI 掀产业洗牌",
+    "en": "Bitcoin mining difficulty drops 5.9%, making 2026 its first down year ever",
+    "count": 2,
+    "links": [
+      "2c723ea0ae759e4876c20c80",
+      "ea05b07b35f374dee2390dc6"
+    ]
+  },
   "stories/2026-12-28/ev_art_4e4c0dc8d0c9/": {
     "zh": "特朗普称不会签署对AI芯片出口施加严厉限制的法案",
     "en": "Trump says he will not sign bill that puts tight limits on AI chip exports",
