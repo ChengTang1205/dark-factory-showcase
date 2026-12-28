@@ -1,14 +1,15 @@
 {
   "stories/2026-12-29/ev_art_50c4a240fc16/": {
-    "zh": "特朗普对古巴实施军事打击",
+    "zh": "美古关系骤然紧张！古巴宣布与美国断交、誓言军事回击，特朗普威胁追加打击",
     "en": "Trump’s Military Attack on Cuba",
-    "count": 6,
+    "count": 7,
     "links": [
       "1af7c6b82776e7836378f184",
       "314f01b48267d2bdce10c7d6",
       "3c7efd43a791d57fbdc75f03",
       "6b62001479d20f910f44e1a1",
       "905f0bfee711f08bcad5c005",
+      "ceccf1757e8d7fae10186b1b",
       "d98d39d86c8cea32d8ad2361"
     ]
   },
@@ -48,6 +49,15 @@
       "0b94ec8a6d21996b52a0249c",
       "59d60f750c76b55353319cd3",
       "edf801e2a90fb57a8a8796e8"
+    ]
+  },
+  "stories/2026-12-29/ev_art_3a4a86502c5d/": {
+    "zh": "Anthropic、OpenAI前研究员证词曝光：为抢发新模型降低安全标准，质疑模型安全影响晋升",
+    "en": "Former OpenAI, Anthropic researchers detail effort to lower safety standards, court documents show",
+    "count": 2,
+    "links": [
+      "97c8fa009ee39d791c8a5268",
+      "be2b3bacab48773c2c21bc69"
     ]
   },
   "stories/2026-12-29/ev_art_7daffca852da/": {
