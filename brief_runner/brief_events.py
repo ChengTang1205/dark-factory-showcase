@@ -30,7 +30,6 @@ STORY_INDEX = "stories/_index.json"
 _PATH = re.compile(r"stories/([0-9]{4}-[0-9]{2}-[0-9]{2})/[A-Za-z0-9_-]{1,96}/")
 _HAN = re.compile(r"[\u3400-\u9fff\uf900-\ufaff\U00020000-\U000323af]")
 _HKT = timezone(timedelta(hours=8))
-_PER_EDITION = 5
 _PER_DAY = 10
 _FEED_TITLE = ("信号早报 · 每日中英文对读", "Signal Brief · Daily headline comparison")
 esc = html.escape
@@ -245,6 +244,10 @@ def _headline_details(first: str, second: str, en: bool) -> str:
         pattern = r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])"
         if re.search(pattern, first, re.I) and not re.search(pattern, second, re.I):
             terms.append(term)
+    # Compare exact money/rate mentions, including units, in original headlines.
+    # This says nothing about whether the reports disagree or cover the same metric.
+    both = shared_figures(first, second, en)
+    terms.extend(value for value in shared_figures(first, first, en) if value not in both)
     return (", " if en else "、").join(terms[:3])
 
 
@@ -451,6 +454,61 @@ share.addEventListener("click", async () => {
 """
 
 
+_STORY_ACTIONS = """
+<script>
+(() => {
+  const copy = document.getElementById("copyDailyRss");
+  const status = document.getElementById("rssStatus");
+  document.getElementById("dailyRssFeed")?.addEventListener("click", () => window.sbPulse?.("tool_use", "daily_rss"));
+  copy.addEventListener("click", async () => {
+    const url = copy.dataset.url;
+    status.textContent = "";
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      status.textContent = copy.dataset.manual + " " + url;
+      return;
+    }
+    status.textContent = copy.dataset.done;
+    window.sbPulse?.("tool_use", "daily_rss_copy");
+  });
+  document.getElementById("followStory")?.addEventListener("click", () => {
+    window.sbPulse?.("watch_updates", "story_follow_entry");
+  });
+})();
+</script>
+"""
+
+
+def _story_actions(page: str, base: str, path: str, en: bool, event_id: str = "") -> str:
+    """Enhance restored HTML too. A permanent slug is not necessarily the current event ID."""
+    if ('id="followStory"' not in page and path not in _UNRELATED
+            and isinstance(event_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,96}", event_id)):
+        _, day, slug, _ = path.split("/")
+        query = urlencode(dict(event=event_id, edition=day, follow=1, lang="en" if en else "zh", story=slug))
+        root = "../" * (path.count("/") + int(en))
+        text = "Follow this story" if en else "追踪这件事"
+        link = f'<a id="followStory" href="{root}?{esc(query)}"><strong>{text} →</strong></a>'
+        page = page.replace('<div class="actions">', '<div class="actions">' + link, 1)
+    if 'id="copyDailyRss"' in page:
+        return page
+    feed = "./daily.xml" if path == "stories/" else "../../daily.xml"
+    label = "Daily comparison RSS" if en else "每日对读 RSS"
+    tip = ("Paste the feed URL into your RSS reader for up to one comparison per day." if en else
+           "粘贴到 RSS 阅读器，每天最多收到一组中英文对读。")
+    module = f"""<section>
+<div class="actions"><a id="dailyRssFeed" href="{feed}" type="application/rss+xml">{label}</a>
+<button id="copyDailyRss" type="button" data-url="{esc(base)}/{'en/' if en else ''}stories/daily.xml"
+ data-done="{'Feed URL copied' if en else '订阅地址已复制'}"
+ data-manual="{'Copy this URL manually' if en else '请手动复制'}">{'Copy feed URL' if en else '复制订阅地址'}</button></div>
+<p class="note" id="rssStatus" role="status">{tip}</p></section>"""
+    if path == "stories/":
+        page = page.replace("<!--daily-rss-->", module, 1)
+    else:
+        page = page.replace("</main>", module + "</main>", 1)
+    return page.replace("</body>", _STORY_ACTIONS + "</body>", 1)
+
+
 def _page(base: str, path: str, en: bool, title: str, desc: str, content: str,
           day: str = "", sources: tuple[str, ...] = ()) -> str:
     zh_url = f"{base}/{path}"
@@ -462,7 +520,8 @@ def _page(base: str, path: str, en: bool, title: str, desc: str, content: str,
     follow = root + f"?lang={locale[:2]}&amp;cat=following#watchPanel"
     local = root + ("en/" if en else "")
     brand = "Signal Brief" if en else "信号早报"
-    headline = f"{title} · {brand}"
+    kind = ("Compare coverage" if en else "多源对读") if day else ""
+    headline = " · ".join(filter(None, (title, kind, brand)))
     image = zh_url + ("card.png" if day else "overview.png")
     data = {
         "@context": "https://schema.org", "@type": "Article" if day else "CollectionPage",
@@ -607,11 +666,18 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
 <div class="columns">{''.join(cards)}</div>{credit_line}<p class="note">{warning}</p>
 <h2 id="timeline">{'Source timeline' if en else '来源时间线'} <small>UTC+8</small></h2>
 <ol class="list">{''.join(timeline)}</ol></article>"""
-    names = ", ".join(_name(r, en) for r in highlights)
-    summary = common or impact or lead or title
+    names = (", " if en else "、").join(_name(r, en) for r in highlights)
+    differences = [
+        (f'{row["source"]} also mentions {row["detail"]}.' if en else
+         f'{row["source"]} 的标题另提{row["detail"]}。')
+        for row in view.get("reports", [])[:2] if row["detail"]
+    ]
+    summary = " ".join(filter(None, (common, *differences))) or impact or lead or (
+        "Compare the headlines and check the source timeline." if en else "对照各家标题，按时间查看原始报道。")
     desc = f"{count_label} · {names} · {summary}"[:200]
-    return _page(base, path, en, title, desc, _with_feedback(content, base, path, en),
+    page = _page(base, path, en, title, desc, _with_feedback(content, base, path, en),
                  day, tuple(r["url"] for r in reports))
+    return _story_actions(page, base, path, en, event.get("id", ""))
 
 
 def _perspectives(pair: list[dict], en: bool):
@@ -688,6 +754,23 @@ def _directory(rows: dict, en: bool) -> str:
 
 def story_assets(path: str) -> tuple[str, str, str]:
     return path + "index.html", "en/" + path + "index.html", path + "card.png"
+
+
+def story_sources(root: Path) -> dict[str, dict[str, str]]:
+    """Index only unambiguous original links on published, intact story pages."""
+    lookup = {}
+    for path, row in read_story_index(root).items():
+        if path in _UNRELATED or not all((root / name).is_file() for name in story_assets(path)):
+            continue
+        day = lookup.setdefault(path.split("/")[1], {})
+        for key in row.get("links", []):
+            if day.setdefault(key, path) != path:
+                day[key] = ""
+    return lookup
+
+
+def source_story(lookup: dict, url: str) -> str:
+    return lookup.get(_fingerprint(url), "") if _url(url) else ""
 
 
 def read_story_index(root: Path) -> dict[str, dict]:
@@ -804,6 +887,7 @@ def _repair_story_html(page: str, path: str, en: bool) -> str:
 
 def _repair_archives(root: Path, history: dict, base: str) -> None:
     """Migrate the restored public copies. Never rewrite source URLs, dates or RSS IDs."""
+    retained = {}
     for path, row in history.items():
         day = path.split("/")[1]
         if path == "stories/2026-12-21/ev_art_3ac56f6344b9/" and "Touhou Mystia" in row["en"]:
@@ -815,6 +899,10 @@ def _repair_archives(root: Path, history: dict, base: str) -> None:
             file = root / ("en" if en else "") / path / "index.html"
             old = file.read_text(encoding="utf-8")
             page = _with_feedback(old, base, path, en)
+            if 'id="followStory"' not in page:
+                if day not in retained:
+                    retained[day] = _retained_ids(root, day, history)
+                page = _story_actions(page, base, path, en, retained[day].get(path, ""))
             if en:
                 page = correct_edition_html(page, day)
             page = _repair_story_html(page, path, en)
@@ -851,8 +939,42 @@ def _repair_archives(root: Path, history: dict, base: str) -> None:
             archive.write_text(serialized, encoding="utf-8")
 
 
+def _retained_ids(root: Path, day: str, history: dict) -> dict:
+    """Recover an actual event ID only from the same edition and two matching articles."""
+    archive = root / "data" / "archive" / (day + ".json")
+    if not archive.is_file() or archive.is_symlink():
+        return {}
+    try:
+        data = json.loads(archive.read_bytes())
+    except (ValueError, OSError):
+        return {}
+    if not isinstance(data, dict) or data.get("date", day) != day or not isinstance(data.get("events"), list):
+        return {}
+    ids = {}
+    for event in data["events"]:
+        if not isinstance(event, dict) or not isinstance(event.get("others"), list):
+            continue
+        path = event.get("event_path")
+        if not isinstance(path, str) or path not in history or path.split("/")[1] != day:
+            continue
+        links = {_fingerprint(report["url"]) for report in _reports(event)}
+        if len(links.intersection(history[path].get("links", []))) >= 2:
+            ids[path] = event.get("id", "")
+    return ids
+
+
+def _story_budget(payload: dict) -> int:
+    """Reserve space for later news. Rebuilding the same edition consumes no extra slots."""
+    try:
+        stamp = datetime.fromisoformat(payload.get("generated_at") or "")
+    except (TypeError, ValueError):
+        return _PER_DAY
+    hour = stamp.astimezone(_HKT).hour if stamp.tzinfo else stamp.hour
+    return 5 if hour < 8 else 7 if hour < 12 else 9 if hour < 18 else _PER_DAY
+
+
 def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
-    """Write up to five bilingual groups, retain prior pages and link the live events."""
+    """Retain published stories and issue at most ten bilingual groups per day."""
     base = _url(base_url.rstrip("/"))
     if not base or urlsplit(base).query or urlsplit(base).fragment:
         raise ValueError("Invalid event site URL")
@@ -864,6 +986,8 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
     _repair_archives(app_dir, history, base)
     prepare_comparisons(payload)
     candidates = []
+    languages = {feed["name"]: feed.get("lang") for feed in payload.get("feed_status") or []
+                 if isinstance(feed, dict) and isinstance(feed.get("name"), str)}
     for event in payload.get("events") or []:
         event.pop("event_path", None)
         event.pop("event_path_en", None)
@@ -877,24 +1001,27 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
             (_title(r, True) for r in reports if _title(r, True)), "")
         if not zh or not en:
             continue
-        mixed = any(_text(True, r["title"]) for r in reports) and any(_text(False, r["title"]) for r in reports)
-        candidates.append((mixed, event, reports, zh, en))
+        pair = _daily_pair(reports, languages)
+        candidates.append((pair, event, reports, zh, en))
 
-    # Stable sort preserves rank within each language group.
+    # Keep the top genuine bilingual pair first. Give other sections a chance
+    # before filling remaining slots in edition rank order.
     current = {}
     prior = {path: set(row.get("links") or ()) for path, row in history.items()
              if path.startswith(f"stories/{day}/")}
     picked = next((path for path in prior if history[path].get("daily")), None)
-    languages = {feed["name"]: feed.get("lang") for feed in payload.get("feed_status") or []
-                 if isinstance(feed, dict) and isinstance(feed.get("name"), str)}
     pairs = {}
-    remaining = max(0, _PER_DAY - len(prior))
-    for _, event, reports, zh, en in sorted(candidates, key=lambda item: not item[0]):
+    remaining = max(0, _story_budget(payload) - len(prior))
+    first, rest, categories = [], [], set()
+    for candidate in sorted(candidates, key=lambda item: not item[0]):
+        category = candidate[1].get("category", "")
+        (rest if category in categories else first).append(candidate)
+        categories.add(category)
+    for pair, event, reports, zh, en in first + rest:
         path, links = _story_path(day, event, reports, prior)
         if path not in prior and remaining == 0:
             continue
-        if path not in current and len(current) < _PER_EDITION:
-            pair = _daily_pair(reports, languages)
+        if path not in current:
             if path == picked and not pair:
                 # The live group lost a language. Keep the published bilingual edition.
                 event.update(event_path=path, event_path_en="en/" + path)
@@ -935,12 +1062,17 @@ def write_event_pages(app_dir: Path, payload: dict, base_url: str) -> list[str]:
                 else "选择一件新闻，对照中英文媒体的标题和报道角度。按时间线打开各家原文，分辨后续进展与多家媒体转引的同一篇报道。")
         feature = _daily_feature(*picks[day], english) if day in picks else ""
         content = f"""<h1>{title}</h1><p>{desc}</p>{feature}
-<div class="actions"><a href="./daily.xml">{'Subscribe to daily comparisons via RSS' if english else '订阅每日对读 RSS'}</a>
-<a href="../lab/play/">{'Group your own headlines' if english else '试试在线新闻标题去重工具'} →</a></div>
+<!--daily-rss-->
+<div class="actions"><a href="../lab/play/">{'Group your own headlines' if english else '试试在线新闻标题去重工具'} →</a></div>
 <h2>{'All stories' if english else '全部专题'}</h2>{_directory(rows, english)}"""
         folder = app_dir / prefix / "stories"
         folder.mkdir(parents=True, exist_ok=True)
+        if day in picks:
+            _, daily = picks[day]
+            names = " / ".join(_name(r, english) for r in daily)
+            desc = f"{day} · {names} · {daily[english]['title']}"[:200]
         page = _page(base, "stories/", english, title, desc, content)
+        page = _story_actions(page, base, "stories/", english)
         (folder / "index.html").write_text(page, encoding="utf-8")
         _daily_feed(folder / "daily.xml", base, picks, english)
         urls.append(prefix + "stories/")

@@ -8,7 +8,7 @@ const page = execFileSync("python3", ["-B", "-c", [
   "from pathlib import Path",
   "from brief_runner.brief_builder import write_builder",
   "with TemporaryDirectory() as folder:",
-  "    write_builder(Path(folder), 'https://sample.github.io/my-brief/')",
+  "    write_builder(Path(folder), 'https://sample.github.io/my-brief/', {'events':[{'id':'ev1','title':'Example issue','source':'Sample'}]})",
   "    print((Path(folder) / 'builder/index.html').read_text(encoding='utf-8'))",
 ].join("\n")], {cwd: new URL("../", import.meta.url), encoding: "utf8"});
 
@@ -18,6 +18,7 @@ function loadBuilder(settings, search = "?lang=en") {
     return {
       value: "", children: [],
       add() {}, reset() {},
+      showModal() { this.open = true; },
       append(...items) { this.children.push(...items); },
       replaceChildren() { this.children = []; },
       setAttribute(name, value) { this[name] = value; },
@@ -43,6 +44,18 @@ function loadBuilder(settings, search = "?lang=en") {
   });
   return {nodes, download: async () => JSON.parse(await blob.text())};
 }
+
+test("front page preview follows the selected sources and local exclusions", () => {
+  const {nodes} = loadBuilder(JSON.stringify({feeds:[{name:"Sample",category:"finance",url:"https://example.org/rss"}], topic_keywords:{finance:[]}}));
+  nodes.showMock.onclick();
+  assert.equal(nodes.mock.open, true);
+  const link = nodes.mockCards.children[0].children[1];
+  assert.equal(link.textContent, "Example issue");
+  assert.equal(link.href, "../?lang=en&event=ev1");
+  nodes.mute.value = "Example";
+  nodes.mute.oninput();
+  assert.equal(nodes.showMock.disabled, true);
+});
 
 test("available presets export nonempty source lists and preserve feed metadata", async () => {
   assert.match(page, /href="https:\/\/sample.github.io\/my-brief\/builder\/"/);

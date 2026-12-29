@@ -160,6 +160,8 @@ test("private dashboard renders escaped channel labels even when GitHub is unava
   data.first_channels.push({ channel: "<img>" });
   data.session_channels.push({ channel: "<script>" });
   data.star_placements.push({ target: "github_lab_star", seen_uv: 4, seen_click_uv: 1, click_uv: 2, dismiss_uv: 0 });
+  data.coverage_total = { target: null, seen_uv: 5, eligible_uv: 4, open_uv: 3, seen_open_uv: 2 };
+  data.recent_feed.push({ ...data.recent_feed[0], event: "engage", target: "coverage_view_card" });
   const nodes = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m => [m[1], { addEventListener() {} }]));
   runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
     location: url, URLSearchParams, setTimeout() {}, clearTimeout() {},
@@ -171,6 +173,13 @@ test("private dashboard renders escaped channel labels even when GitHub is unava
   assert.match(nodes.channels.innerHTML, /&lt;img&gt;/);
   assert.match(nodes.sessionChannels.innerHTML, /&lt;script&gt;/);
   assert.match(nodes.starPlacements.innerHTML, /去重案例.*25.00%/);
+  assert.match(nodes.coveragePlacements.innerHTML, /三处合计.*50\.00%.*欢迎卡.*新闻卡片.*归档页/);
+  assert.doesNotMatch(nodes.coveragePlacements.innerHTML, /Infinity|NaN|undefined/);
+  assert.match(nodes.coverageSteps.innerHTML, /主动打开.*详情弹层打开.*欢迎卡打开/);
+  assert.match(nodes.feedBody.innerHTML, /看到对读入口/);
+  assert.match(nodes.followupSteps.innerHTML, /点击追踪入口.*追踪事件.*取消追踪.*成功复制每日对读 RSS/);
+  assert.match(nodes.playSteps.innerHTML, /选择真实案例/);
+  assert.match(nodes.otherTools.innerHTML, /打开自建示例站点/);
   assert.doesNotMatch(nodes.starPlacements.innerHTML, /Infinity|NaN/);
   assert.match(nodes.conversions.innerHTML, /暂无完整样本/);
   assert.match(nodes.subscriptionSteps.innerHTML, /新增登记.*更新登记.*提交未确认.*旧版成功提交/);
@@ -537,6 +546,74 @@ test("reader and lab adoption distinguishes arrivals, outcomes and exposures in 
   assert.deepEqual({ ...busy.summary, ip_ua_uv: 0 }, { ...d.summary, ip_ua_uv: 0 });
 });
 
+test("comparison reach matches only later, same-placement opens in the same visit in both paths", async t => {
+  const { db, env } = fixture(t);
+  const now = Date.parse("2026-12-29T07:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  const add = db.prepare(`INSERT INTO site_events
+    (ts, day_cst, hour_cst, visitor_hash, client_id, session_id, event_type, target, utm_source, is_bot)
+    VALUES (?, '2026-12-29', '15', 'hash', ?, ?, ?, ?, ?, ?)`);
+  const log = (cid, target, event = "tool_use", sid = "tab", source = "") =>
+    add.run(now, cid, sid, event, target, source, +(cid === "bot"));
+  log("h", "", "pv");
+  log("h", "coverage_view_welcome", "engage");
+  log("h", "coverage_view_welcome");
+  log("bot", "coverage_view_card");
+  log("bot", "coverage_open_card");
+  const passive = await dashboard(env, "today");
+  assert.deepEqual([passive.summary.coverage_view_uv, passive.summary.coverage_open_uv, passive.summary.actions,
+    passive.summary.engaged_uv, passive.first_channels[0].action_uv], [1,0,0,0,0]);
+  assert.deepEqual(passive.features, []);
+  assert.deepEqual(passive.top_targets, []);
+  for (const area of ["welcome", "card", "archive"]) {
+    log("a", "coverage_view_" + area);
+    for (const event of ["engage", "tool_use"]) log("a", area === "welcome" ? "welcome_sources" : "coverage_open_" + area, event);
+  }
+  log("b", "coverage_open_archive");
+  log("b", "coverage_view_archive");
+  log("c", "coverage_view_card");
+  log("c", "coverage_open_archive");
+  log("d", "coverage_view_archive");
+  log("d", "coverage_open_archive", "tool_use", "other-tab");
+  log("e", "coverage_view_card");
+  log("e", "", "pv", "tab", "external");
+  log("e", "coverage_open_card");
+  log("f", "coverage_view_welcome", "tool_use", "");
+  log("f", "welcome_sources", "tool_use", "");
+  log("g", "coverage_open_sheet", "engage");
+  log("a", "coverage_open_sheet");
+  for (const t of ["daily_rss_copy", "dedup_play_real", "builder_preview", "comparison_original",
+    "story_follow_entry", "story_follow", "story_unfollow"]) {
+    log("a", t, "engage");
+    log("b", t, t.startsWith("story_") ? "watch_updates" : "tool_use");
+  }
+  const { prepare } = env.DB;
+  const queries = [];
+  env.DB.prepare = sql => { queries.push(sql); return prepare(sql); };
+  const small = await dashboard(env, "today");
+  assert.equal(queries.filter(sql => sql.includes("WITH activity AS")).length, 1);
+  assert.deepEqual(small.coverage_total, { target: null, seen_uv: 7, eligible_uv: 6, open_uv: 6, seen_open_uv: 1 });
+  assert.deepEqual(small.coverage_placements, [
+    { target: "welcome", seen_uv: 3, eligible_uv: 2, open_uv: 2, seen_open_uv: 1 },
+    { target: "card", seen_uv: 3, eligible_uv: 3, open_uv: 2, seen_open_uv: 1 },
+    { target: "archive", seen_uv: 3, eligible_uv: 3, open_uv: 4, seen_open_uv: 1 },
+  ]);
+  assert.deepEqual([small.summary.coverage_view_uv, small.summary.coverage_open_uv,
+    small.summary.play_run_uv, small.summary.daily_rss_uv, small.summary.template_uv], [7,7,0,0,0]);
+  assert.deepEqual(small.star_placements, []);
+  for (const name of ["coverage_open_sheet", "compare_open", "compare_original", "story_follow_entry",
+    "story_follow", "story_unfollow", "daily_rss_copy", "play_real", "builder_preview"]) {
+    assert.equal(small.summary[name + "_uv"], 2, name);
+  }
+  queries.length = 0;
+  for (let i = 0; i < 1501; i++) log("h", "coverage_view_welcome", "engage");
+  const large = await dashboard(env, "today");
+  assert.equal(queries.filter(sql => sql.includes("AS eligible_uv")).length, 1);
+  for (const key of ["summary", "coverage_total", "coverage_placements", "star_total", "star_placements"]) {
+    assert.deepEqual(large[key], small[key], key);
+  }
+});
+
 test("small-window report matches full SQL and never truncates a busy day", async t => {
   const { db, env } = fixture(t);
   const now = Date.now();
@@ -625,10 +702,12 @@ function radarFixture(t) {
 test("new adoption metrics survive offline buffering, object eviction and replay", async t => {
   const { env, state, restart } = radarFixture(t);
   for (const [event, t] of [["pv",""], ["subscribe_open","subscribed"], ["watch_updates","followup_view"],
-    ["watch_updates","followup_open"], ["tool_use","dedup_play_custom"]]) {
+    ["watch_updates","followup_open"], ["tool_use","dedup_play_custom"],
+    ["engage","coverage_view_archive"], ["tool_use","coverage_open_archive"], ["watch_updates","story_follow"],
+    ["tool_use","daily_rss_copy"], ["tool_use","builder_preview"]]) {
     const req = new Request(endpoint, { method: "POST",
       headers: { Origin: origin, "User-Agent": "Mozilla/5.0" },
-      body: JSON.stringify({ cid: "reader", event, t, p: "/lab/play/" }) });
+      body: JSON.stringify({ cid: "reader", sid: "tab", event, t, p: "/lab/play/" }) });
     assert.equal((await handlePulse(req, env, {}, new Set([origin]))).status, 204);
   }
   restart();
@@ -641,8 +720,10 @@ test("new adoption metrics survive offline buffering, object eviction and replay
   const full = await dashboard(env, "today");
   assert.ok(!full.partial);
   for (const report of [partial, full]) {
-    assert.equal(report.summary.actions, 3);
-    for (const key of ["play_uv", "play_custom_uv", "subscribe_new_uv", "followup_view_uv", "followup_open_uv"]) {
+    assert.equal(report.summary.actions, 7);
+    assert.equal(report.coverage_total.seen_open_uv, 1);
+    for (const key of ["play_uv", "play_custom_uv", "subscribe_new_uv", "followup_view_uv", "followup_open_uv",
+      "coverage_view_uv", "coverage_open_uv", "daily_rss_copy_uv", "story_follow_uv", "builder_preview_uv"]) {
       assert.equal(report.summary[key], 1, key);
     }
   }
@@ -840,8 +921,12 @@ test("dashboard separates complete and partial reports, scopes aggregate storage
   assert.equal(stale.quota.className, "quota normal");
   assert.equal(stale.kAllPv.textContent, "—");
   assert.deepEqual(JSON.parse(store.get(key)), newer);
-  const oldSnapshot = await view({ ...base, stale: true, summary: { ...base.summary, play_uv: undefined } });
+  const oldSnapshot = await view({ ...base, stale: true, coverage_placements: undefined, coverage_total: undefined,
+    summary: { ...base.summary, play_uv: undefined, coverage_view_uv: undefined, story_follow_uv: undefined } });
   assert.match(oldSnapshot.playSteps.innerHTML, /分组页到达 <strong>—<\/strong>/);
+  assert.match(oldSnapshot.coveragePlacements.innerHTML, /旧快照暂无分入口统计/);
+  assert.match(oldSnapshot.coverageSteps.innerHTML, /看到对读入口 <strong>—<\/strong>/);
+  assert.match(oldSnapshot.followupSteps.innerHTML, /追踪事件 <strong>—<\/strong>/);
 });
 
 test("lifetime counts survive event pruning, quota failure, restarts and replay across days", async t => {
@@ -1029,7 +1114,10 @@ test("previous dashboard snapshots refresh once or remain available during read 
   hit("a", "subscribe_open", Date.now(), 0, "submit");
   const d = await report();
   const old = await storage.get("snapshot:today");
-  old.version = 4;
+  old.version = 6;
+  delete old.data.coverage_placements;
+  delete old.data.coverage_total;
+  delete old.data.summary.coverage_view_uv;
   delete old.data.summary.readme_demo_uv;
   await storage.put("snapshot:today", old);
   restart();
@@ -1039,7 +1127,9 @@ test("previous dashboard snapshots refresh once or remain available during read 
   assert.equal(fresh.summary.subscribe_new_uv, 0);
   assert.equal(fresh.summary.pv, d.summary.pv);
   assert.equal(fresh.summary.readme_demo_uv, 0);
-  assert.equal((await storage.get("snapshot:today")).version, 6);
+  assert.equal(fresh.summary.coverage_view_uv, 0);
+  assert.equal(fresh.coverage_total.seen_open_uv, 0);
+  assert.equal((await storage.get("snapshot:today")).version, 7);
   restart();
   tick(1);
   await report();
@@ -1050,6 +1140,8 @@ test("previous dashboard snapshots refresh once or remain available during read 
   const stale = await report();
   assert.equal(stale.stale, true);
   assert.equal(stale.summary.readme_demo_uv, undefined);
+  assert.equal(stale.coverage_placements, undefined);
+  assert.equal(stale.summary.coverage_view_uv, undefined);
   assert.equal(stale.summary.pv, d.summary.pv);
   assert.equal(queries.length, 0);
 });

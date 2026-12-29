@@ -1,5 +1,7 @@
 """Build both language routes for the browser-only grouping tool."""
 
+import subprocess
+import sys
 import unittest
 from html import unescape
 from pathlib import Path
@@ -7,10 +9,42 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urljoin
 
 from brief_runner.brief_play import write_play
+from brief_runner.brief_lab import write_lab
 from brief_runner.news_dedup_engine import NewsDeduplicator, NewsItem
 
 
 class GroupingPlayground(unittest.TestCase):
+    def test_live_replay_is_safe_reproducible_and_requires_distinct_publishers(self):
+        a = {"title": "Launch <a> on Monday", "source": "BBC World", "others": [
+            {"title": "skip same publisher", "source": "BBC Sport"},
+            {"title": "Launch on Monday", "source": "AP"}]}
+        b = {"title": "Sale & acquisition", "source": "CNBC", "others": [
+            {"title": "Sale & acquisition", "source": "Mirror"},
+            {"title": "Acquisition\nannounced", "source": "Reuters", "url": "private-feed"}]}
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = "https://example.test/project/"
+            write_lab(root, site)
+            write_play(root, site, {"events": [a, b], "generated_at": "2026-12-29 15:02"})
+            rows = [a["title"], b["title"], "Launch on Monday", "Acquisition announced"]
+            for prefix in ("", "en/"):
+                html = (root / prefix / "lab/play/index.html").read_text(encoding="utf-8")
+                self.assertNotIn("private-feed", html)
+                self.assertNotIn("skip same publisher", html)
+                self.assertNotIn("Launch <a>", html)
+                raw = html.split('<template id="data-edition">')[1].split('</template>')[0]
+                self.assertEqual(unescape(raw).splitlines(), rows)
+                self.assertIn('2026-12-29 15:02', html)
+            input_file = root / "headlines.txt"
+            input_file.write_text("\n".join(rows), encoding="utf-8")
+            report = subprocess.check_output(
+                [sys.executable, str(root / "lab/dedup/signal-brief-dedup.zip"), "--file", str(input_file)],
+                encoding="utf-8")
+            for row in rows:
+                self.assertIn(row, report)
+            write_play(root, site, {"events": [a, a]})
+            self.assertNotIn('id="data-edition"', (root / "lab/play/index.html").read_text(encoding="utf-8"))
+
     def test_nested_site_and_language_links(self):
         site = "https://example.test/subpath/"
         with TemporaryDirectory() as tmp:

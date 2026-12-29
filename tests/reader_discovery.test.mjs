@@ -223,3 +223,19 @@ test("an explicit difference outranks a mere citation in equally bilingual pairs
   next.comparison_zh.reports[0].detail="预训练";
   assert.equal(ctx.frontComparison([linkedPair(),next]).story.id,"difference");
 });
+
+test("The home comparison credits both title differences and checks the original languages", () => {
+  const {ctx,get} = reader();
+  const pair = linkedPair();
+  pair.comparison_zh.reports[0].detail = "芯片";
+  pair.comparison_zh.reports[1].detail = "iPhone";
+  const invalid = {...pair, id:"stale", others:[{...pair.others[0], lang:"zh"}]};
+  assert.equal(ctx.comparisonView(invalid).bilingual, false);
+  ctx.D.events = [invalid, linkedPair(), pair];
+  ctx.renderWelcome();
+  const [a, b] = get("welcomePair").children;
+  assert.match(a.children[2].textContent, /仅此标题提到 芯片/);
+  assert.match(b.children[2].textContent, /仅此标题提到 iPhone/);
+  assert.equal(a.children[2].className, "coverage-detail");
+  assert.match(get("welcomeQuestion").textContent, /中英文/);
+});

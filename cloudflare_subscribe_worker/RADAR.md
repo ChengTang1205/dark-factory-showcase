@@ -40,9 +40,31 @@ list or production database identifier to a public fork.
 
 ### Reader and developer metrics
 
-These are independent visitor counts, not ordered funnels. Each metric
-deduplicates within the selected period. A single visitor may appear in
-several metrics. They share the normal detail refresh and database scan.
+Each metric deduplicates visitors within the selected period. A single visitor
+may appear in several metrics. Only explicitly matched views and clicks require
+an order. All metrics share the normal detail refresh and database scans.
+
+- `coverage_view_uv` counts visible comparison entrances on the welcome
+  panel, news cards and archive. `coverage_open_uv` counts manual opens
+  across these three placements and the reader sheet. `coverage_open_sheet_uv`
+  counts the sheet alone. Historical `compare_open_uv` remains welcome-only.
+  Opening a comparison and revealing an original title are separate actions.
+- `coverage_placements` and `coverage_total` use only the three placements
+  with visibility signals. Each row measures all exposed visitors (`seen_uv`),
+  exposed visitors with a session ID (`eligible_uv`), all manual openers
+  (`open_uv`) and those who first saw that placement and then opened it
+  (`seen_open_uv`). Divide the last count by `eligible_uv` when positive.
+  The total deduplicates across placements. A match requires the same
+  visitor, tab and placement, in receipt order by timestamp then event ID.
+  A new external arrival resets matching. The card identifies a placement,
+  not an individual story. A missing impression cannot be inferred from
+  an open. Impressions add neither actions nor engaged visitors.
+- `story_follow_entry`, `story_follow` and `story_unfollow` distinguish
+  the handoff to the reader, enabling local tracking and disabling it.
+  These counts describe actions. They cannot reveal a current subscriber
+  total. `daily_rss` measures feed opens, `daily_rss_copy` successful copies
+  and `daily_comparison_rss` tagged page arrivals. Individually none confirms
+  a subscription.
 
 - `subscribe_open` targets are limited to `jump`, `subscribed`, `updated`,
   `resubscribed`, `failed`, and legacy `submit`. Do not send addresses,
@@ -61,11 +83,15 @@ several metrics. They share the normal detail refresh and database scan.
   custom runs by channel. README demo links fold into the README channel,
   while raw page sources keep the language suffix. Repeated runs by one
   reader count once per column and channel. No headline text is collected.
-  Opening a comparison and revealing an original title are separate actions.
-- Snapshot v5 refreshes derived counts without changing event storage,
+  `play_real_uv` counts selecting the real-news example. Only the separate
+  run event counts a successful run. `builder_preview_uv` counts opening
+  the example site, independently of downloads and template use.
+- Snapshot v7 refreshes derived counts without changing event storage,
   historical submissions or pending replay. A protected old snapshot
   displays missing fields as unavailable. New actions cannot be inferred
-  before the matching site update.
+  before the matching site update. The small window uses a separate third
+  bit mask for these metrics. Larger reports share the Star placement query
+  and compute full counts independently of the top-target display limit.
 
 ### Outage and recovery
 

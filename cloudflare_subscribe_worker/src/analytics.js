@@ -300,14 +300,27 @@ function anyOf(column, ...values) {
 function noneOf(column, ...values) {
   return "(" + values.map(value => column + " != '" + value + "'").join(" AND ") + ")";
 }
+// The original welcome click keeps its name and historical metric. A sheet
+// open has no corresponding visibility beacon and is never a matched open.
+const COVERAGE = {
+  welcome: { view: "coverage_view_welcome", open: "welcome_sources", label: "欢迎卡" },
+  card: { view: "coverage_view_card", open: "coverage_open_card", label: "新闻卡片" },
+  archive: { view: "coverage_view_archive", open: "coverage_open_archive", label: "归档页" },
+};
+const coverageViews = Object.values(COVERAGE).map(p => p.view);
+const coverageOpens = Object.values(COVERAGE).map(p => p.open);
+const coveragePlacement = new Map(Object.entries(COVERAGE).flatMap(([key, p]) => [[p.view, key], [p.open, key]]));
+const storyActions = ["story_follow_entry", "story_follow", "story_unfollow"];
 const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activity AS (
   SELECT id, ts, day_cst, ${VISITOR} AS visitor, session_id, visitor_hash, path, target, utm_source,
     CASE
       WHEN ${anyOf("event_type", "tool_use", "engage")} AND target = 'dedup_play_preview' THEN 'play_preview'
-      WHEN event_type = 'engage' AND ${anyOf("target", "bilingual_filter", "related_open", "welcome_sources", "comparison_original")} THEN 'tool_use'
+      WHEN ${anyOf("event_type", "tool_use", "engage")} AND ${anyOf("target", ...coverageViews)} THEN 'coverage_impression'
+      WHEN event_type = 'engage' AND ${anyOf("target", "bilingual_filter", "related_open", ...coverageOpens,
+        "coverage_open_sheet", "comparison_original", "daily_rss_copy")} THEN 'tool_use'
       WHEN event_type = 'article_click' AND target GLOB 'github_*' THEN 'outbound'
       WHEN ${anyOf("event_type", "watch_updates", "engage")} AND target = 'followup_view' THEN 'followup_impression'
-      WHEN event_type = 'engage' AND ${anyOf("target", "followup_open", "followup_source", "personal_open")} THEN 'watch_updates'
+      WHEN event_type = 'engage' AND ${anyOf("target", "followup_open", "followup_source", "personal_open", ...storyActions)} THEN 'watch_updates'
       WHEN event_type = 'brief_share' AND ${anyOf("target", "claude", "cursor", "stdio", "skill", "url")} THEN 'mcp_copy'
       WHEN event_type = 'engage' AND (
         ${anyOf("target", "compound", "dca", "dca_history", "stock_compare", "sync_export", "calendar_ics",
@@ -328,10 +341,11 @@ const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activi
 )`;
 // These are independent visitor counts, not funnel stages. Only constant SQL
 // fragments live here. Never interpolate query parameters or beacon values.
-const ACTIVE = noneOf("kind", "pv", "engage", "star_view", "star_dismiss", "followup_impression", "play_preview");
+const PASSIVE = ["pv", "star_view", "star_dismiss", "followup_impression", "play_preview", "coverage_impression"];
+const ACTIVE = noneOf("kind", "engage", ...PASSIVE);
 const STAR_TARGET = anyOf("target", ...Object.keys(STAR_LABELS));
 const UV_RULES = {
-  engaged_uv: noneOf("kind", "pv", "star_view", "star_dismiss", "followup_impression", "play_preview"),
+  engaged_uv: noneOf("kind", ...PASSIVE),
   github_uv: "kind = 'outbound' AND target GLOB 'github_*'",
   star_uv: "kind = 'outbound' AND " + STAR_TARGET,
   star_seen_uv: "kind = 'star_view'",
@@ -392,7 +406,18 @@ const DETAIL_RULES = {
   play_preview_uv: "kind = 'play_preview'",
   rss_arrival_uv: "kind = 'pv' AND utm_source = 'daily_comparison_rss'",
 };
-const allRules = { ...UV_RULES, ...DETAIL_RULES };
+const GROWTH_RULES = {
+  coverage_view_uv: "kind = 'coverage_impression'",
+  coverage_open_uv: `kind = 'tool_use' AND ${anyOf("target", ...coverageOpens, "coverage_open_sheet")}`,
+  coverage_open_sheet_uv: "kind = 'tool_use' AND target = 'coverage_open_sheet'",
+  story_follow_entry_uv: "kind = 'watch_updates' AND target = 'story_follow_entry'",
+  story_follow_uv: "kind = 'watch_updates' AND target = 'story_follow'",
+  story_unfollow_uv: "kind = 'watch_updates' AND target = 'story_unfollow'",
+  daily_rss_copy_uv: "kind = 'tool_use' AND target = 'daily_rss_copy'",
+  play_real_uv: "kind = 'tool_use' AND target = 'dedup_play_real'",
+  builder_preview_uv: "kind = 'tool_use' AND target = 'builder_preview'",
+};
+const allRules = { ...UV_RULES, ...DETAIL_RULES, ...GROWTH_RULES };
 const uvColumns = Object.entries(allRules)
   .map(([name, rule]) => `COUNT(DISTINCT CASE WHEN ${rule} THEN visitor END) AS ${name}`).join(", ");
 
@@ -436,13 +461,14 @@ const channelSql = activity => `WITH ${activity},
 // a new attribution window at each tagged/referring PV and carry its source
 // through internal navigation. A prior click or a view elsewhere cannot
 // improve this placement's click-through rate.
-const visitsSql = activity => `${activity},
+const arrivalsSql = activity => `${activity},
   arrivals AS (
     SELECT *, SUM(kind = 'pv' AND source IS NOT NULL) OVER (
       PARTITION BY visitor, session_id ORDER BY ts, id
     ) AS arrival
     FROM activity
-  ),
+  )`;
+const visitsSql = activity => `${arrivalsSql(activity)},
   attributed AS (
     SELECT *, MAX(kind = 'star_view') OVER (
       PARTITION BY visitor, session_id, arrival, target ORDER BY ts, id
@@ -484,21 +510,36 @@ const sessionSql = activity => `WITH ${visitsSql(activity)},
 
 // Project both the named placement and an aggregate row. Count a reader
 // who used several invitations just once in the all-placements click rate.
-const starSql = activity => `WITH ${visitsSql(activity)},
+// Reuse the existing Star scan for comparison placements. Limit the extra
+// window sort to relevant events, after the arrival has been assigned.
+const placementSql = activity => `WITH ${arrivalsSql(activity)},
   invitations AS (
-    SELECT visitor, target, kind, seen, session_id
-    FROM attributed WHERE ${STAR_TARGET} AND ${anyOf("kind", "star_view", "star_dismiss", "outbound")}
+    SELECT visitor, session_id, arrival, ts, id,
+      ${anyOf("kind", "coverage_impression", "tool_use")} AS coverage,
+      CASE ${Object.entries(COVERAGE).map(([key, p]) =>
+        `WHEN ${anyOf("target", p.view, p.open)} THEN '${key}'`).join(" ")} ELSE target END AS placement,
+      ${anyOf("kind", "star_view", "coverage_impression")} AS shown,
+      ${anyOf("kind", "outbound", "tool_use")} AS opened,
+      kind = 'star_dismiss' AS dismissed
+    FROM arrivals WHERE (${STAR_TARGET} AND ${anyOf("kind", "star_view", "star_dismiss", "outbound")})
+      OR kind = 'coverage_impression' OR (kind = 'tool_use' AND ${anyOf("target", ...coverageOpens)})
+  ),
+  attributed AS (
+    SELECT visitor, session_id, coverage, placement, shown, opened, dismissed,
+      MAX(shown) OVER (PARTITION BY visitor, session_id, arrival, placement ORDER BY ts, id) AS seen
+    FROM invitations
   )
-  SELECT target,
-    COUNT(DISTINCT CASE WHEN kind = 'star_view' THEN visitor END) AS seen_uv,
-    COUNT(DISTINCT CASE WHEN kind = 'star_dismiss' THEN visitor END) AS dismiss_uv,
-    COUNT(DISTINCT CASE WHEN kind = 'outbound' THEN visitor END) AS click_uv,
-    COUNT(DISTINCT CASE WHEN seen AND kind = 'outbound' AND session_id != '' THEN visitor END) AS seen_click_uv
+  SELECT coverage, placement AS target,
+    COUNT(DISTINCT CASE WHEN shown THEN visitor END) AS seen_uv,
+    COUNT(DISTINCT CASE WHEN coverage AND shown AND session_id != '' THEN visitor END) AS eligible_uv,
+    COUNT(DISTINCT CASE WHEN dismissed THEN visitor END) AS dismiss_uv,
+    COUNT(DISTINCT CASE WHEN opened THEN visitor END) AS click_uv,
+    COUNT(DISTINCT CASE WHEN seen AND opened AND session_id != '' THEN visitor END) AS seen_click_uv
   FROM (
-    SELECT * FROM invitations
-    UNION ALL SELECT visitor, NULL, kind, seen, session_id FROM invitations
+    SELECT * FROM attributed
+    UNION ALL SELECT visitor, session_id, coverage, NULL, shown, opened, dismissed, seen FROM attributed
   )
-  GROUP BY target ORDER BY seen_uv DESC, click_uv DESC, target`;
+  GROUP BY coverage, placement ORDER BY seen_uv DESC, click_uv DESC, target`;
 
 // For a small reporting window, fetch normalized events once instead of
 // scanning site_events separately for each chart. The extra row is a sentinel:
@@ -507,9 +548,10 @@ const WINDOW_LIMIT = 1500;
 const ruleNames = Object.keys(UV_RULES);
 const flag = Object.fromEntries(ruleNames.map((name, i) => [name, 2 ** i]));
 const detailNames = Object.keys(DETAIL_RULES);
+const growthNames = Object.keys(GROWTH_RULES);
 const visitDetails = ["play_uv", "play_preview_uv", "play_example_uv", "play_custom_uv", "play_export_uv"].map(name =>
   [name, 2 ** detailNames.indexOf(name)]);
-if (detailNames.length > 31 || ruleNames.length > 31) throw new Error("Split analytics bit mask before adding metrics");
+if ([ruleNames, detailNames, growthNames].some(names => names.length > 31)) throw new Error("Split analytics bit mask before adding metrics");
 export const windowLimit = WINDOW_LIMIT;
 export const engagedFlag = flag.engaged_uv;
 const windowSql = (filter, byId = false) => `WITH ${activitySql(
@@ -517,7 +559,8 @@ const windowSql = (filter, byId = false) => `WITH ${activitySql(
 )}
   SELECT *, (${ACTIVE}) AS acted,
     ${ruleNames.map(name => `((${UV_RULES[name]}) * ${flag[name]})`).join(" | ")} AS flags,
-    ${detailNames.map((name, i) => `((${DETAIL_RULES[name]}) * ${2 ** i})`).join(" | ")} AS detail_flags
+    ${detailNames.map((name, i) => `((${DETAIL_RULES[name]}) * ${2 ** i})`).join(" | ")} AS detail_flags,
+    ${growthNames.map((name, i) => `((${GROWTH_RULES[name]}) * ${2 ** i})`).join(" | ")} AS growth_flags
   FROM activity`;
 
 async function boundedRows(stmt) {
@@ -539,7 +582,7 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
   const ordered = results.toSorted((a, b) => a.ts - b.ts || a.id - b.id);
   const summary = { pv: 0, actions: 0 };
   const first = new Map(), tabs = new Map(), visits = [];
-  const channels = new Map(), sessions = new Map(), stars = new Map();
+  const channels = new Map(), sessions = new Map(), placements = new Map();
   const github = new Map(), shares = new Map(), trend = new Map(), refs = new Map();
   const geo = new Map(), device = new Map(), os = new Map(), browser = new Map();
   const features = new Map(), targets = new Map(), paths = new Map();
@@ -570,6 +613,11 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
         if (e.detail_flags & (1 << i)) distinct(summary, detailNames[i], visitor);
       }
     }
+    if (e.growth_flags) {
+      for (let i = 0; i < growthNames.length; i++) {
+        if (e.growth_flags & (1 << i)) distinct(summary, growthNames[i], visitor);
+      }
+    }
 
     // First attributable PV supersedes earlier direct traffic and its actions.
     let reader = first.get(visitor);
@@ -598,12 +646,23 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
       visit.details = (visit.details || 0) | e.detail_flags;
       if (kind === "star_view") visit.seen.add(target);
     }
+    const area = coveragePlacement.get(target);
+    if (area && (kind === "coverage_impression" || (kind === "tool_use" && target === COVERAGE[area].open))) {
+      const shown = kind === "coverage_impression";
+      if (shown) visit?.seen.add(area);
+      for (const placement of [area, null]) {
+        const row = group(placements, "coverage_" + placement, { target: placement, coverage: 1 });
+        distinct(row, shown ? "seen_uv" : "click_uv", visitor);
+        if (shown && visit) distinct(row, "eligible_uv", visitor);
+        if (!shown && visit?.seen.has(area)) distinct(row, "seen_click_uv", visitor);
+      }
+    }
     if (Object.hasOwn(STAR_LABELS, target) && (kind === "star_view" || kind === "star_dismiss" || kind === "outbound")) {
       const action = kind === "outbound" ? "click_uv" : kind === "star_view" ? "seen_uv" : "dismiss_uv";
       const clicked = kind === "outbound" && visit?.seen.has(target);
       if (clicked) visit.clicked = true;
       for (const placement of [target, null]) {
-        const row = group(stars, placement, { target: placement });
+        const row = group(placements, placement, { target: placement });
         distinct(row, action, visitor);
         if (clicked) distinct(row, "seen_click_uv", visitor);
       }
@@ -671,8 +730,9 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
     channels: list(channels, (a, b) => byViews(a, b) || cmp(a.channel, b.channel), 20),
     sessions: list(sessions, (a, b) => b.uv - a.uv || b.visits - a.visits || cmp(a.channel, b.channel), 30,
       { lab_uv: 0, play_uv: 0, play_preview_uv: 0, play_run_uv: 0, play_export_uv: 0, play_example_uv: 0, play_custom_uv: 0, star_seen_uv: 0, seen_click_uv: 0, github_uv: 0, template_uv: 0 }),
-    stars: list(stars, (a, b) => b.seen_uv - a.seen_uv || b.click_uv - a.click_uv || cmp(a.target, b.target), undefined,
-      { seen_uv: 0, dismiss_uv: 0, click_uv: 0, seen_click_uv: 0 }),
+    placements: list(placements,
+      (a, b) => b.seen_uv - a.seen_uv || b.click_uv - a.click_uv || cmp(a.target, b.target), undefined,
+      { seen_uv: 0, dismiss_uv: 0, click_uv: 0, seen_click_uv: 0, eligible_uv: 0 }),
     github: list(github, (a, b) => b.uv - a.uv || b.cnt - a.cnt || cmp(a.target, b.target), 24),
     shares: list(shares, (a, b) => byViews(a, b) || cmp(a.source, b.source), 12),
     trend: list(trend),
@@ -780,7 +840,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
     summaryRow,
     channelRes,
     sessionsRes,
-    starRes,
+    placementRes,
     githubRes,
     retentionRow,
     shareRes,
@@ -811,7 +871,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
     ).bind(startDay).first(),
     small?.channels ?? db.prepare(channelSql(activity)).bind(startDay).all(),
     small?.sessions ?? db.prepare(sessionSql(activity)).bind(startDay).all(),
-    small?.stars ?? db.prepare(starSql(activity)).bind(startDay).all(),
+    small?.placements ?? db.prepare(placementSql(activity)).bind(startDay).all(),
     small?.github ?? db.prepare(
       `WITH ${activity}
        SELECT target, COUNT(*) AS cnt, COUNT(DISTINCT visitor) AS uv
@@ -970,6 +1030,16 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
   const engagedUv = Number(summaryRow?.engaged_uv || 0);
   const eligible = Number(retentionRow?.eligible || 0);
   const retained = Number(retentionRow?.retained || 0);
+  const stars = [], coverage = new Map();
+  for (const { coverage: isCoverage, target, seen_uv, eligible_uv, click_uv, seen_click_uv, dismiss_uv } of placementRes.results) {
+    if (isCoverage) {
+      coverage.set(target, { target, seen_uv, eligible_uv, open_uv: click_uv, seen_open_uv: seen_click_uv });
+    } else {
+      stars.push({ target, seen_uv, click_uv, seen_click_uv, dismiss_uv });
+    }
+  }
+  const comparison = target => coverage.get(target) ??
+    { target, seen_uv: 0, eligible_uv: 0, open_uv: 0, seen_open_uv: 0 };
 
   // Gap-fill trend buckets cleanly
   const rawBuckets = new Map((trendRes?.results || []).map((r) => [String(r.bucket), r]));
@@ -1029,8 +1099,10 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
     trend,
     first_channels: channelRes?.results || [],
     session_channels: sessionsRes?.results || [],
-    star_placements: (starRes?.results || []).filter(r => r.target),
-    star_total: (starRes?.results || []).find(r => r.target === null) ||
+    coverage_placements: Object.keys(COVERAGE).map(comparison),
+    coverage_total: comparison(null),
+    star_placements: stars.filter(r => r.target),
+    star_total: stars.find(r => r.target === null) ||
       { target: null, seen_uv: 0, dismiss_uv: 0, click_uv: 0, seen_click_uv: 0 },
     github_entries: githubRes?.results || [],
     share_sources: shareRes?.results || [],
@@ -1395,12 +1467,23 @@ export async function handleStatsPage(request, env, url) {
       <span class="panel-title">读者追更与再次打开</span>
       <span class="panel-sub">各项独立去重，人数可能重叠</span>
     </div>
+    <h3>多源对读</h3>
+    <div class="chip-grid" id="coverageSteps"></div>
+    <div class="table-wrap">
+      <table class="rates" aria-label="对读入口可见与主动打开人数">
+        <thead><tr>
+          <th>对读入口</th><th>看到</th><th>看到且有会话标识</th><th>全部打开</th><th>看到后打开</th><th>看到后打开率</th>
+        </tr></thead>
+        <tbody id="coveragePlacements"></tbody>
+      </table>
+    </div>
+    <p class="note">打开率以有会话标识的曝光人数为分母，分子只计同次访问中先看到、后主动打开同类入口的人。各行和合计分别去重。详情弹层没有曝光记录，只计入上方的主动打开人数。旧版只记录欢迎卡打开。曝光不计作互动。</p>
     <h3>邮箱登记</h3>
     <div class="chip-grid" id="subscriptionSteps"></div>
     <p class="note">按浏览器收到的登记结果统计。提交未确认含网络异常。旧版提交未区分新增和更新。登记可进入候补名单，不能据此判断是否已发信或送达。</p>
     <h3>关注与跟进</h3>
     <div class="chip-grid" id="followupSteps"></div>
-    <p class="note">跟进曝光不计作互动。日历与每日对读 RSS 到站只统计带相应来源标记的页面，同日访问也会计入。</p>
+    <p class="note">进入追踪页和实际追踪分别统计，取消人数也单列。跟进曝光不计作互动。成功复制 RSS 地址不能证明已订阅。日历与每日对读 RSS 到站只统计带相应来源标记的页面，同日访问也会计入。</p>
     <h3>提醒与安装</h3>
     <div class="chip-grid" id="adoption"></div>
     <p class="note">日历下载后还需导入。安装完成依赖浏览器上报。新事件从对应网页上线开始记录，旧快照缺少的字段显示为 —。</p>
@@ -1413,7 +1496,7 @@ export async function handleStatsPage(request, env, url) {
     </div>
     <div class="chip-grid" id="playSteps"></div>
     <div class="chip-grid" id="playErrors"></div>
-    <p class="note">自动预览不计入互动和运行。主动运行合并样例运行与自填成功，同一访客只计一次。样例运行仅使用内置标题，自填成功至少包含一条非样例标题。各项独立去重，同一人可尝试多种操作。复制命令不能证明已安装，点击反馈链接也不能证明已提交。</p>
+    <p class="note">自动预览不计入互动和运行。选择真实案例只记录选用操作。主动运行合并样例运行与自填成功，同一访客只计一次。各项独立去重，同一人可尝试多种操作。复制命令不能证明已安装，点击反馈链接也不能证明已提交。</p>
     <h3>其他功能统计</h3>
     <div class="chip-grid" id="otherTools"></div>
   </div>
@@ -1675,15 +1758,30 @@ export async function handleStatsPage(request, env, url) {
       document.getElementById(id).innerHTML = items.map(([label, n]) =>
         '<span class="chip">' + esc(label) + ' <strong>' + (Number.isFinite(n) ? n : '—') + '</strong> 人</span>').join("");
     }
+    chips("coverageSteps", [
+      ["看到对读入口", s.coverage_view_uv], ["主动打开（含弹层，去重）", s.coverage_open_uv],
+      ["详情弹层打开", s.coverage_open_sheet_uv], ["欢迎卡打开", s.compare_open_uv],
+      ["对读查看原标题", s.compare_original_uv], ["筛选中英原文", s.bilingual_filter_uv], ["查看相关进展", s.related_open_uv]
+    ]);
+    const coverageLabels = ${JSON.stringify(Object.fromEntries(Object.entries(COVERAGE).map(([key, p]) => [key, p.label])))};
+    if (d.coverage_total && d.coverage_placements) {
+      table("coveragePlacements", [d.coverage_total, ...d.coverage_placements], [
+        row => row.target ? coverageLabels[row.target] || row.target : "三处合计（去重）",
+        "seen_uv", "eligible_uv", "open_uv", "seen_open_uv", row => pct(row.seen_open_uv, row.eligible_uv)
+      ]);
+    } else {
+      document.getElementById("coveragePlacements").innerHTML = '<tr><td colspan="6" class="empty">旧快照暂无分入口统计</td></tr>';
+    }
     chips("subscriptionSteps", [
       ["点击追更入口", s.subscribe_jump_uv], ["新增登记", s.subscribe_new_uv],
       ["更新登记", s.subscribe_updated_uv], ["重新登记", s.subscribe_resub_uv],
       ["提交未确认", s.subscribe_failed_uv], ["旧版成功提交", s.subscribe_legacy_uv]
     ]);
     chips("followupSteps", [
+      ["点击追踪入口", s.story_follow_entry_uv], ["追踪事件", s.story_follow_uv], ["取消追踪", s.story_unfollow_uv],
       ["打开个性化卡片", s.personal_open_uv], ["看到跟进", s.followup_view_uv],
       ["打开跟进", s.followup_open_uv], ["点击跟进来源", s.followup_source_uv],
-      ["每日对读 RSS 入口", s.daily_rss_uv], ["每日对读 RSS 到站", s.rss_arrival_uv],
+      ["每日对读 RSS 入口", s.daily_rss_uv], ["成功复制每日对读 RSS", s.daily_rss_copy_uv], ["每日对读 RSS 到站", s.rss_arrival_uv],
       ["复制播客 RSS", s.podcast_rss_uv], ["打开 Apple Podcasts", s.apple_podcast_uv]
     ]);
     chips("adoption", [
@@ -1691,9 +1789,8 @@ export async function handleStatsPage(request, env, url) {
       ["查看安装提示", s.install_prompt_uv], ["安装完成", s.installed_uv]
     ]);
     chips("playSteps", [
-      ["筛选中英原文", s.bilingual_filter_uv], ["查看相关进展", s.related_open_uv],
-      ["首页打开对读", s.compare_open_uv], ["对读查看原标题", s.compare_original_uv],
       ["README 演示到达", s.readme_demo_uv],
+      ["选择真实案例", s.play_real_uv],
       ["分组页到达", s.play_uv], ["自动预览", s.play_preview_uv], ["主动运行（去重）", s.play_run_uv], ["样例运行", s.play_example_uv],
       ["开始自填", s.play_input_uv], ["自填成功", s.play_custom_uv],
       ["导出结果", s.play_export_uv], ["保存标题", s.play_text_uv],
@@ -1705,7 +1802,8 @@ export async function handleStatsPage(request, env, url) {
       ["输入总量过大", s.play_invalid_size_uv]
     ]);
     chips("otherTools", [
-      ["全部去重操作与导览", s.lab_uv], ["金融工具", s.tool_uv], ["选用自建方案", s.builder_uv]
+      ["全部去重操作与导览", s.lab_uv], ["金融工具", s.tool_uv], ["选用自建方案", s.builder_uv],
+      ["打开自建示例站点", s.builder_preview_uv]
     ]);
   }
 
@@ -1966,9 +2064,11 @@ export async function handleStatsPage(request, env, url) {
         tbody.innerHTML = '<tr><td colspan="6" class="empty">当前统计范围内暂未记录到访客</td></tr>';
       } else {
         tbody.innerHTML = d.recent_feed.map((f) => {
-          const followupSeen = f.event === "watch_updates" && f.target === "followup_view";
-          const evLabel = followupSeen ? "看到跟进" : EVENT_LABELS[f.event] || f.event;
-          const evCls = f.event === "pv" ? "pv" : followupSeen || f.event === "engage" || f.event.startsWith("star_") ? "" : "act";
+          const passive = (f.event === "watch_updates" || f.event === "engage") && f.target === "followup_view" ? "看到跟进"
+            : (f.event === "tool_use" || f.event === "engage") && ${JSON.stringify(coverageViews)}.includes(f.target) ? "看到对读入口"
+            : (f.event === "tool_use" || f.event === "engage") && f.target === "dedup_play_preview" ? "看到自动预览" : "";
+          const evLabel = passive || EVENT_LABELS[f.event] || f.event;
+          const evCls = f.event === "pv" ? "pv" : passive || f.event === "engage" || f.event.startsWith("star_") ? "" : "act";
           const targetTxt = f.target ? ' · <strong>' + esc(f.target) + '</strong>' : (f.path && f.path !== "/" ? ' · <span>' + esc(f.path) + '</span>' : "");
           const geoTxt = (COUNTRY_MAP[f.country] || f.country || "未知") + (f.city ? " · " + f.city : "");
           const retBadge = d.partial ? "" : f.returning ? '<span class="badge-ret">回访</span>' : '<span class="badge-new">新客</span>';

@@ -96,6 +96,17 @@ pre{white-space:pre-wrap;max-height:260px;overflow:auto;padding:10px;background:
 .sample a:hover{text-decoration:underline}
 #previewTitles{margin:6px 0;overflow-wrap:anywhere}
 #previewTitles li{margin:0}
+#mock{color:#102840;background:#fffdfa;width:min(94vw,680px);max-height:90dvh;border:1px solid #bbc7d6;padding:clamp(16px,4vw,32px);overflow-wrap:anywhere}
+#mock::backdrop{background:rgb(15 23 42 / 55%)}
+#mock h2{font-size:26px;margin:12px 0;border-bottom:2px solid currentColor;padding-bottom:12px}
+#mock article{border-bottom:1px solid #d7dfe5;padding:13px 0}
+#mock article small{display:block;color:#506175;margin-bottom:4px}
+#mock article a{font-weight:650;text-decoration:none}
+#mock article:first-child a{font-size:20px}
+#mock article a:hover{text-decoration:underline}
+#mock header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:transparent;font-size:13px}
+#mock p{font-size:13px}
+#showMock{display:block;background:#153b60;color:white;margin:10px 0 0}
 #sharePreset{font-size:13px;padding:4px 10px}
 #shareStatus,.sample small{font-size:12px;color:#52637a}
 #support{background:#f1f6fc;padding:12px;font-size:14px;margin:12px 0}
@@ -124,6 +135,14 @@ aside{position:sticky;top:12px;overflow-wrap:anywhere}
 <div role="status" id="shareStatus"></div>
 <ol id="previewTitles"></ol>
 <small id="previewNote"></small>
+<button type="button" id="showMock" aria-haspopup="dialog" data-en="Preview my front page">预览我的早报首页</button>
+<dialog id="mock" aria-labelledby="mockHeading">
+<header><span id="mockMeta"></span><form method="dialog"><button data-en="Close">关闭</button></form></header>
+<h2 id="mockHeading"></h2>
+<div id="mockCards"></div>
+<p data-en="Preview using this edition and your source and keyword choices. Custom feeds are fetched at build time. Your changes stay here.">预览取自本期内容，随所选信源和关键词变化。自定义信源会在构建时抓取。修改仅保留在本页。</p>
+<p><a id="liveExample" href="../" target="_blank" rel="noopener" data-en="Visit the full public edition ↗">查看正式站完整示例 ↗</a></p>
+</dialog>
 </div>
 <p data-en="Changing presets resets source selections. Your custom feeds stay in the list.">切换方案会重置信源勾选，新增的信源会保留在列表内。</p>
 <div class="row">
@@ -223,6 +242,30 @@ function preview(result) {
   const items = headlines.filter(row=>row[language] && names.has(row.source) && !matches(mute,row))
     .sort((a,b)=>Number(matches(boost,b))-Number(matches(boost,a))).slice(0,5);
   const list = el("previewTitles");
+  el("showMock").disabled = !items.length;
+  el("showMock").onclick = () => {
+    if (!items.length) return;
+    el("mockMeta").textContent = english ? "PREVIEW · " + names.size + " feeds" : "预览 · 已选 " + names.size + " 个信源";
+    el("mockHeading").textContent = preset < 0 ? (english ? "My brief" : "我的早报") : presets[preset][english ? 1 : 0];
+    el("liveExample").href = english ? "../en/live/" : "../?lang=zh";
+    const cards = el("mockCards");
+    cards.replaceChildren();
+    for (const row of items) {
+      const card = document.createElement("article");
+      const meta = document.createElement("small");
+      meta.textContent = (english ? sourceLabels.get(row.source) || row.source : row.source) +
+        (matches(boost,row) ? (english ? " · PRIORITY" : " · 关键词优先") : "");
+      const link = document.createElement("a");
+      link.href = "../?lang=" + language + "&event=" + encodeURIComponent(row.id);
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = row[language];
+      card.append(meta,link);
+      cards.append(card);
+    }
+    el("mock").showModal();
+    window.sbPulse?.("tool_use","builder_preview");
+  };
   list.replaceChildren();
   for (const row of items) {
     const li = document.createElement("li");

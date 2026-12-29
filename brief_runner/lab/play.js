@@ -260,6 +260,7 @@ if (typeof document !== "undefined") {
   let draft = "";
   const lab = $("replay").href;
   const prompts = {
+    edition: t("当期两组新闻，各取两家媒体的原题。比较浏览器和 Python 分组。", "Compare both engines on four original headlines from this edition."),
     quick: t("六条标题来自哪两场发布？", "Which two launches do these six headlines cover?"),
     revenue: t("14 份公告的写法相似，哪些公司应当分开？", "Fourteen revenue reports use a similar template. Which belong apart?"),
     merger: t("7 个标题提到了股价、估值和比特币，讲的是几笔交易？", "Seven headlines mention prices, valuation or Bitcoin. How many deals are there?"),
@@ -274,7 +275,7 @@ if (typeof document !== "undefined") {
     // arbitrary query parameters or put pasted headlines into a link.
     $("language").search = sample ? "?sample=" + sample.dataset.sample : "";
     const archive = sample?.dataset.sample;
-    $("replay").href = lab + (archive === "quick" ? "models/" : archive ? archive + "/" : "");
+    $("replay").href = lab + (archive === "quick" ? "models/" : archive && archive !== "edition" ? archive + "/" : "");
   }
   function reset(sample) {
     report = null;
@@ -295,7 +296,8 @@ if (typeof document !== "undefined") {
     button.onclick = event => {
       titles.value = text;
       reset(button);
-      if (button.dataset.sample === "quick") {
+      if (button.dataset.sample === "quick" || button.dataset.sample === "edition") {
+        if (event && button.dataset.sample === "edition") pulse("dedup_play_real");
         showGroups(true);
         if (event) $("summary").focus();
       }
@@ -354,6 +356,13 @@ if (typeof document !== "undefined") {
     pulse("dedup_play_text");
   };
   $("zip").onclick = () => pulse("dedup_play_zip");
+  if ($("edition-save") && $("data-edition")) {
+    $("edition-save").onclick = () => {
+      save("headlines.txt", $("data-edition").content.textContent, "text/plain;charset=utf-8");
+      pulse("dedup_play_text");
+    };
+    $("edition-zip").onclick = $("zip").onclick;
+  }
   $("json").onclick = () => {
     if (!report) return;
     save("groups.json", JSON.stringify(report, null, 2), "application/json");
@@ -396,7 +405,12 @@ if (typeof document !== "undefined") {
     // Put the result before the editor for first visits. For manual runs,
     // keep exports above even a long list of user-supplied headlines.
     results.className = preview ? "quick" : "";
-    $("quick-note").hidden = $("quick-edit").hidden = !preview;
+    const edition = activeCase()?.dataset.sample === "edition";
+    $("quick-note").hidden = $("quick-edit").hidden = !preview || edition;
+    if ($("edition-result")) {
+      $("edition-result").hidden = !edition;
+      if (edition) $("browser-lines").textContent = $("group-lines").textContent;
+    }
     if (preview) {
       $("editor").before(results);
       $("export-actions").before(groups);
@@ -408,7 +422,7 @@ if (typeof document !== "undefined") {
     for (const [i, {members, shared}] of report.groups.entries()) {
       const cluster = node("section", "", groups);
       cluster.className = "cluster";
-      const product = preview && ({"1,3,5": "Nano Banana 3", "2,4,6": "Gemini Minis"})[members.map(m => m.line).join(",")];
+      const product = preview && !edition && ({"1,3,5": "Nano Banana 3", "2,4,6": "Gemini Minis"})[members.map(m => m.line).join(",")];
       node("h3", product || t("第 " + (i+1) + " 组 · " + members.length + " 条",
         "Group " + (i+1) + " · " + members.length + (members.length === 1 ? " headline" : " headlines")), cluster);
       if (!product && shared.length) {

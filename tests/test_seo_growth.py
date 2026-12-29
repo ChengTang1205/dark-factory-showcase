@@ -16,6 +16,61 @@ from site_config import service_urls, inject_page_services
 
 
 class SeoGrowthTests(unittest.TestCase):
+    def test_real_story_links_on_archives_preserve_originals_and_subpaths(self):
+        with TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            payload = self._sample_payload()
+            first, other = payload["events"]
+            first["others"] = [dict(source="报道", title="英伟达发布新一代 AI 推理集群",
+                                    title_en="NVIDIA launches AI inference cluster",
+                                    url="https://example.test/more", lang="zh")]
+            site = "https://example.test/demo"
+            write_seo_static_bundle(app, payload, site_url=site)
+            self.assertNotIn("_coverage", first)
+            for path in ["daily/2026-12-11.html", "en/daily/2026-12-11.html", "topic/ai_tech.html",
+                         "asset/nvda.html", "en/asset/nvda.html", "weekly/index.html", "entity/nvidia.html"]:
+                page = (app / path).read_text()
+                self.assertIn(f'href="{first["url"]}"', page)
+                self.assertIn(f'data-story-link href="../{first["event_path"]}"', page)
+                self.assertEqual(page.count("coverage_view_archive"), 1)
+                self.assertEqual(page.count("coverage_open_archive"), 1)
+                if "asset/" not in path:
+                    for prop in ("title", "description", "image"):
+                        value = page.split(f'property="og:{prop}" content="')[1].split('"')[0]
+                        self.assertTrue(value)
+                        self.assertIn(f'name="twitter:{prop}" content="{value}"', page)
+            self.assertNotIn("data-story-link", (app / "topic/finance.html").read_text())
+            # A stale but plausible path from another event cannot grant a link.
+            other["event_path"] = first["event_path"]
+            other["event_path_en"] = first["event_path_en"]
+            (app / first["event_path_en"] / "index.html").unlink()
+            write_seo_static_bundle(app, payload, site_url=site, story_urls=[])
+            for path in ["daily/2026-12-11.html", "en/daily/2026-12-11.html", "topic/ai_tech.html", "topic/finance.html"]:
+                self.assertNotIn("data-story-link", (app / path).read_text())
+
+    def test_frozen_headlines_stay_intact_when_a_story_becomes_available(self):
+        with TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            payload = self._sample_payload()
+            site = "https://example.test/demo"
+            write_seo_static_bundle(app, payload, site_url=site)
+            first = payload["events"][0]
+            frozen = app / "daily/2026-12-11.html"
+            prior = frozen.read_text()
+            first["others"] = [dict(source="报道", title="英伟达发布新一代 AI 推理集群",
+                                    url="https://example.test/more", lang="zh")]
+            payload["daily_digest"]["headline"] = "Do not overwrite this edition"
+            with patch.dict(os.environ, {"SIGNAL_BRIEF_FREEZE_DAILY_ARCHIVE": "1"}):
+                for _ in range(2):
+                    write_seo_static_bundle(app, payload, site_url=site)
+                    page = frozen.read_text()
+                    self.assertNotIn("Do not overwrite", page)
+                    self.assertIn(first["title_zh"], page)
+                    self.assertIn(first["url"], page)
+                    self.assertEqual(page.count('data-story-link href='), 1)
+                    self.assertEqual(page.count("coverage_view_archive"), 1)
+                    self.assertEqual(page.split("<main>")[0], prior.split("<main>")[0])
+
     def test_english_hub_links_tour_and_matches_english_attribution(self):
         events = [
             {"title": "只有中文", "source": "中文媒体", "url": "https://example.org/a"},

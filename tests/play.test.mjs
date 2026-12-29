@@ -58,6 +58,10 @@ function playground(navigator = {}, search = "", options = {}) {
     nodes["data-" + sample] = { content: { textContent } };
     return { ...element(), dataset: { sample }, "aria-pressed": String(!i) };
   });
+  if (options.edition) {
+    nodes["data-edition"] = {content:{textContent:"Alpha new phone\nRetail Q3\nAlpha phone\nQ3 retail sales"}};
+    samples.push({...element(), dataset:{sample:"edition"}, "aria-pressed":"false"});
+  }
   if (options.quick) {
     const models = ["6","7","110","240"].flatMap(r => archive["2026-12-09"].ranks[r].titles);
     nodes["data-quick"] = {content:{textContent:[2,6,1,7,4,8].map(n => models[n-1]).join("\n")}};
@@ -82,6 +86,24 @@ function playground(navigator = {}, search = "", options = {}) {
   });
   return { nodes, samples, events, downloads, document, listeners };
 }
+
+test("live example keeps passive previews, active runs and draft restores separate", () => {
+  const {nodes, samples, events, downloads} = playground({}, "?sample=edition", {edition:true});
+  assert.equal(nodes["edition-result"].hidden, false);
+  assert.equal(nodes["browser-lines"].textContent, nodes["group-lines"].textContent);
+  assert.deepEqual(events.map(e => e[1]), ["dedup_play_preview"]);
+  nodes.run.onclick();
+  assert.equal(events.at(-1)[1], "dedup_play_run");
+  nodes.titles.value = "My private draft\nSecond";
+  nodes.titles.oninput();
+  samples.at(-1).onclick({});
+  nodes["edition-save"].onclick();
+  assert.equal(downloads[0], nodes["data-edition"].content.textContent);
+  assert.ok(events.some(([, t]) => t === "dedup_play_real"));
+  nodes.restore.onclick();
+  assert.match(nodes.titles.value, /private draft/);
+  assert.doesNotMatch(JSON.stringify(events), /private draft/);
+});
 
 test("case links use an allowlisted sample and keep the draft local", () => {
   const { nodes, samples, events } = playground({}, "?sample=markets&other=private");

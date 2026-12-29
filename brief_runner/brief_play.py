@@ -1,18 +1,51 @@
 """Build the local-only headline grouping playground and its two language pages."""
 
 import json
+import re
 from html import escape
 from pathlib import Path
 from shutil import copyfile
 from string import Template
 
 if __package__:
-    from .brief_lab import CASES, FIXTURE, GITHUB, LAB
+    from .brief_lab import CASES, FIXTURE, GITHUB, LAB, group_titles, news_dedup_engine
+    from .en_labels import SOURCES
+    from .publisher_stats import publisher_key
 else:
-    from brief_lab import CASES, FIXTURE, GITHUB, LAB
+    from brief_lab import CASES, FIXTURE, GITHUB, LAB, group_titles, news_dedup_engine
+    from en_labels import SOURCES
+    from publisher_stats import publisher_key
 
 
-def write_play(app_dir: Path, site_base: str) -> list[str]:
+def _edition_sample(payload: dict) -> list[tuple[str, str]]:
+    """Interleave two pairs of public originals, never feed URLs or excerpts."""
+    pairs, seen = [], set()
+    for event in payload.get("events") or []:
+        pair = {}
+        for article in [event, *(event.get("others") or [])]:
+            source = publisher_key(article.get("source") or "")
+            title = " ".join((article.get("title") or "").split())
+            if not source or source in pair or title in seen or not 0 < len(title.encode("utf-16-le")) <= 600:
+                continue
+            if title in pair.values():
+                continue
+            pair[source] = title
+            if len(pair) == 2:
+                pairs.append(list(pair.items()))
+                seen.update(pair.values())
+                break
+        if len(pairs) == 12:
+            break
+    if len(pairs) < 2:
+        return []
+    # Prefer a demonstrable merge, but always report the actual four-title run.
+    match = next((pair for pair in pairs if len(group_titles(
+        news_dedup_engine, [title for _, title in pair])) == 1), pairs[0])
+    other = next(pair for pair in pairs if pair is not match)
+    return [row for column in zip(match, other) for row in column]
+
+
+def write_play(app_dir: Path, site_base: str, payload: dict | None = None) -> list[str]:
     site = site_base.rstrip("/") + "/"
     assets = app_dir / "lab" / "play"
     assets.mkdir(parents=True, exist_ok=True)
@@ -26,6 +59,15 @@ def write_play(app_dir: Path, site_base: str) -> list[str]:
     # is a short preview of the existing case, not an extra replay archive.
     model_titles = samples["models"].splitlines()
     samples["quick"] = "\n".join(model_titles[n - 1] for n in (2, 6, 1, 7, 4, 8))
+    edition = _edition_sample(payload or {})
+    if edition:
+        originals = [title for _, title in edition]
+        samples["edition"] = "\n".join(originals)
+        python_groups = group_titles(news_dedup_engine, originals)
+        lines = json.dumps([[originals.index(title) + 1 for title in group] for group in python_groups])
+        stamp = str(payload.get("generated_at") or payload.get("date") or "")
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d( \d\d:\d\d)?", stamp):
+            stamp = ""
     sample_data = "".join(f'<template id="data-{key}">{escape(value)}</template>' for key, value in samples.items())
     urls = []
     for en in (False, True):
@@ -44,6 +86,30 @@ def write_play(app_dir: Path, site_base: str) -> list[str]:
             "models": t("AI 发布 · 双语", "AI · bilingual"),
             "revenue": t("月营收", "Revenue · ZH"),
         }
+        edition_result = ""
+        if edition:
+            labels = {"edition": t("当期实测", "Latest edition"), **labels}
+            sources = " · ".join(f"{n} {escape(SOURCES.get(source, source) if en else source)}"
+                                 for n, (source, _) in enumerate(edition, 1))
+            note = t("括号内是同组行号。早报分组可参考译文，这里仅用原标题。示例优先选取 Python 能合并的标题对，不能代表整体准确率。",
+                     "Brackets group input lines. The brief can use translations. Both replays use only the originals. "
+                     "Examples favor a pair Python can merge and do not measure overall accuracy.")
+            edition_result = (
+                '<div id="edition-result" hidden>'
+                f'<strong>{t("原始标题分组对照", "Original headline replay")} · {stamp}</strong>'
+                f'<p>{sources}</p>'
+                f'<p>{t("本期早报", "Published brief")} <code>[[1, 3], [2, 4]]</code></p>'
+                f'<p>{t("浏览器", "Browser")} <code id="browser-lines"></code>　'
+                f'Python <code>{lines}</code></p>'
+                f'<p>{note}</p>'
+                '<div class="actions">'
+                f'<button type="button" id="edition-save">{t("保存当期四条标题", "Save these four headlines")} ↓</button>'
+                f'<a href="{root}lab/dedup/signal-brief-dedup.zip" id="edition-zip" download>{t("下载配套引擎", "Download engine")} ↓</a>'
+                '</div>'
+                f'<p>{t("两个文件放在同一目录，使用 Python 3.10+ 运行", "Use Python 3.10+ in the folder with both files")}</p>'
+                '<code class="command" translate="no">python3 signal-brief-dedup.zip --file headlines.txt</code>'
+                '</div>'
+            )
         buttons = "".join(
             f'<button type="button" data-sample="{key}" aria-pressed="{str(key == default).lower()}">{labels[key]}</button>'
             for key in (default, *(k for k in labels if k != default))
@@ -76,7 +142,7 @@ def write_play(app_dir: Path, site_base: str) -> list[str]:
             input_label=t("新闻标题", "Headlines"), samples=t("样例", "Samples"),
             own=t("粘贴自己的标题", "Use my headlines"),
             placeholder=t("在这里粘贴标题，每行一条", "Paste one headline per line here"),
-            buttons=buttons, sample_data=sample_data, initial=escape(samples[default]),
+            buttons=buttons, sample_data=sample_data, initial=escape(samples[default]), edition_result=edition_result,
             hint=t("2–100 条，每条最多 300 个字符。忽略空行。", "2–100 headlines, up to 300 characters each. Blank lines are ignored."),
             restore=t("恢复我的输入", "Restore my headlines"), clear=t("清空", "Clear"), run=t("开始分组", "Group headlines"),
             disabled=t("请启用 JavaScript 运行浏览器工具，或下载 Python 工具包。", "Enable JavaScript to group headlines here, or download the Python ZIP."),

@@ -1,5 +1,6 @@
 """Offline contracts for permanent event links and multilingual press reviews."""
 
+import html
 import json
 import re
 import unittest
@@ -7,7 +8,7 @@ import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from brief_runner.brief_events import STORY_INDEX, read_story_index, write_event_pages
 from brief_runner.site_config import inject_page_services
@@ -193,16 +194,91 @@ class EventPageTests(unittest.TestCase):
         self.assertIn("./" + DAY + "/ev_a/", self.page("stories/"))
         self.assertIn("./" + DAY + "/ev_a/", self.page("en/stories/"))
 
-    def test_only_five_prioritizing_cross_language_coverage(self):
+    def test_early_edition_reserves_room_and_prioritizes_cross_language_coverage(self):
         events = [sample(str(n)) for n in range(7)]
         for event in events:
             event["url"] += "&id=" + event["id"]
         for event in events[:-1]:
             event["others"][0].update(title="New version", title_zh="推出新版本")
-        paths = self.build(*events)
+        payload = {"date": DAY, "generated_at": DAY + " 01:00", "events": events}
+        paths = write_event_pages(self.root, payload, BASE)
         self.assertEqual(len(paths), 12)
         self.assertEqual([e["id"] for e in events if "event_path" in e], ["0", "1", "2", "3", "6"])
-        self.assertEqual(self.build(*events), paths)
+        self.assertEqual(write_event_pages(self.root, payload, BASE), paths)
+
+    def test_new_slots_spread_across_the_day_and_categories(self):
+        events = [sample(str(n)) for n in range(12)]
+        for event in events:
+            event["url"] += "&id=" + event["id"]
+            event["category"] = "finance"
+        events[-1]["category"] = "ai_tech"
+        for stamp, size in [("00:12", 5), ("08:30", 7), ("12:00", 9), ("18:15", 10)]:
+            payload = {"date": DAY, "generated_at": DAY + " " + stamp, "events": events}
+            write_event_pages(self.root, payload, BASE)
+            self.assertEqual(len(read_story_index(self.root)), size)
+            self.assertIn("event_path", events[-1])
+            self.assertEqual(sum("event_path" in e for e in events), size)
+            self.assertEqual(self.feed().findtext("item/link"), BASE + events[0]["event_path"] + "?utm_source=daily_comparison_rss")
+        events.reverse()
+        events[0]["impact_en"] = "Last evening update"
+        self.build(*events)
+        self.assertIn("Last evening update", self.page(events[0]["event_path_en"]))
+
+    def test_follow_uses_rotated_id_and_local_rss_uses_actual_subpath(self):
+        self.build(sample("old"))
+        new = sample("new")
+        self.build(new)
+        for prefix, lang in [("", "zh"), ("en/", "en")]:
+            story = prefix + new["event_path"]
+            page = self.page(story)
+            href = html.unescape(re.search(r'id="followStory" href="([^"]+)"', page)[1])
+            url = urlsplit(urljoin(BASE + story, href))
+            self.assertEqual(url.path, urlsplit(BASE).path)
+            self.assertEqual(parse_qs(url.query), dict(event=["new"], story=["old"], edition=[DAY],
+                                                       lang=[lang], follow=["1"]))
+            self.assertIn("story_follow_entry", page)
+            for content in (page, self.page(prefix + "stories/")):
+                self.assertEqual(content.count('id="copyDailyRss"'), 1)
+                self.assertIn(f'data-url="{BASE}{prefix}stories/daily.xml"', content)
+                self.assertIn('role="status"', content)
+                self.assertIn("daily_rss_copy", content)
+        bad = sample("../bad")
+        self.build(bad, day="2026-12-16")
+        self.assertNotIn('id="followStory"', self.page(bad["event_path"]))
+
+    def test_preview_distinguishes_original_headline_figures(self):
+        event = sample()
+        event.update(title="NVIDIA revenue rises 12%", title_zh="英伟达营收增长 12%")
+        event["others"][0].update(title="英伟达营收增长 12%，利润率增加 3 个百分点",
+                                  title_en="NVIDIA revenue up 12%, margin up 3 percentage points")
+        self.build(event)
+        for en, value in [(False, "3 个百分点"), (True, "3 percentage points")]:
+            view = event["comparison_en" if en else "comparison_zh"]
+            self.assertIn("12%", view["common"])
+            self.assertEqual(view["reports"][int(en)]["detail"], value)
+            page = self.page(event["event_path_en" if en else "event_path"])
+            desc = re.search(r'property="og:description" content="([^"]+)"', page)[1]
+            self.assertIn(value, desc)
+            self.assertIn(f'name="twitter:description" content="{desc}"', page)
+
+    def test_archived_actions_require_matching_originals_and_survive_rebuilds(self):
+        event = sample("old")
+        self.build(event)
+        archive = self.root / "data/archive" / (DAY + ".json")
+        archive.parent.mkdir(parents=True)
+        file = self.root / event["event_path"] / "index.html"
+        original = file.read_text()
+        # Simulate a pre-feature story. Keep its editorial text and source links.
+        old = re.sub(r'<a id="followStory".*?</a>', "", original)
+        file.write_text(old)
+        wrong = dict(event, id="unrelated", url="https://other.test/story")
+        archive.write_text(json.dumps({"date": DAY, "events": [wrong]}))
+        self.build(day="2026-12-17")
+        self.assertNotIn('id="followStory"', file.read_text())
+        archive.write_text(json.dumps({"date": DAY, "events": [dict(event, id="rotated")]}))
+        for _ in range(2):
+            self.build(day="2026-12-17")
+            self.assertEqual(file.read_text(), original.replace("?event=old", "?event=rotated"))
 
     def test_distinct_articles_and_usable_links_are_required(self):
         for fields in ({"url": "javascript:alert(1)"}, {"url": "https://wire.test/post?ref=1&s=2#alt"},

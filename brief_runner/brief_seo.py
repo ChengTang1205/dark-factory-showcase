@@ -23,6 +23,7 @@ from urllib.parse import quote, urlparse
 
 if __package__:
     from .brief_builder import write_builder
+    from .brief_events import source_story, story_sources, write_event_pages
     from .brief_lab import write_lab
     from .brief_play import write_play
     from .brief_quiz import write_quiz
@@ -33,6 +34,7 @@ if __package__:
     from .site_config import service_urls
 else:
     from brief_builder import write_builder
+    from brief_events import source_story, story_sources, write_event_pages
     from brief_lab import write_lab
     from brief_play import write_play
     from brief_quiz import write_quiz
@@ -397,6 +399,100 @@ def _english_lead(events: list[dict], date: str) -> str:
     return f"Signal Brief Daily Edition — {date}"
 
 
+_ARCHIVE_TRACKING = """
+<script>
+(() => {
+  const links = document.querySelectorAll("a[data-story-link]");
+  links.forEach(link => link.addEventListener("click", () => {
+    window.sbPulse?.("tool_use", "coverage_open_archive");
+  }));
+  if (typeof IntersectionObserver !== "function") return;
+  let seen = false;
+  const observer = new IntersectionObserver(entries => {
+    if (seen || document.visibilityState !== "visible" || !window.sbPulse) return;
+    for (const entry of entries) {
+      const link = entry.target;
+      if (!entry.isIntersecting || entry.intersectionRatio < 0.5 || !link.isConnected ||
+          !entry.intersectionRect.width || !entry.intersectionRect.height) continue;
+      if (link.checkVisibility && !link.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
+      seen = true;
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", watch);
+      window.sbPulse("tool_use", "coverage_view_archive");
+      break;
+    }
+  }, {threshold: 0.5});
+  function watch() {
+    observer.disconnect();
+    if (!seen && document.visibilityState === "visible") links.forEach(link => observer.observe(link));
+  }
+  // pulse.js is deferred and may be omitted on independent installations.
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!window.sbPulse) return;
+    document.addEventListener("visibilitychange", watch);
+    watch();
+  }, {once:true});
+})();
+</script>
+"""
+
+
+def _share_preview(title: str, description: str, image: str, url: str) -> str:
+    title, description, image = _esc(title), _esc(description[:180]), _esc(image)
+    return f"""<meta property="og:title" content="{title}" />
+<meta property="og:description" content="{description}" />
+<meta property="og:image" content="{image}" />
+<meta property="og:url" content="{_esc(url)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="{title}" />
+<meta name="twitter:description" content="{description}" />
+<meta name="twitter:image" content="{image}" />"""
+
+
+def _story_link(path: str | None, en: bool = False) -> str:
+    if not path:
+        return ""
+    # Both /daily/ and /en/daily/ go up one level to their own language root.
+    text = "Compare headlines and timeline" if en else "对读各家标题与报道时间线"
+    return f'<a class="pill primary" data-story-link href="../{_esc(path)}">{text} →</a>'
+
+
+def _write_archive_page(file: Path, page: str) -> None:
+    if "data-story-link" in page and "coverage_view_archive" not in page:
+        page = page.replace("</body>", _ARCHIVE_TRACKING + "</body>", 1)
+    file.write_text(page, encoding="utf-8")
+
+
+def _archive_edition(payload: dict, sources: dict) -> dict:
+    # Ignore unverified paths in the rolling cache, including paths missing
+    # after a partial restore. Keep private rendering fields out of public JSON.
+    events = []
+    for ev in payload.get("events") or []:
+        path = source_story(sources, ev.get("url"))
+        if ev.get("event_path") and ev["event_path"] != path:
+            path = ""
+        events.append(dict(ev, _coverage=path))
+    return dict(payload, events=events)
+
+
+def _link_frozen_cards(file: Path, sources: dict, en: bool) -> None:
+    """Enhance the deployed copy without regenerating the historical edition."""
+    if not sources:
+        return
+    original = file.read_text(encoding="utf-8")
+
+    def link(match):
+        card = match[1]
+        lead = re.search(r'<h2><a href="([^"]+)"', card)
+        if lead and "data-story-link" not in card:
+            card += _story_link(source_story(sources, html.unescape(lead[1])), en)
+        return card + "</article>"
+
+    page = re.sub(r'(<article class="card">.*?)</article>', link, original, flags=re.S)
+    if page != original:
+        _write_archive_page(file, page)
+
+
 def _render_event_articles_en(events: list[dict], limit: int = 20) -> str:
     """Keep ranked translated reports alongside native English coverage."""
     # Prefer available headlines over placeholders on older archive pages.
@@ -424,6 +520,8 @@ def _render_event_articles_en(events: list[dict], limit: int = 20) -> str:
         ]
         if snip and snip != title:
             parts.append(f'<p class="snip">{_esc(snip[:280])}</p>')
+        if ev.get("_coverage"):
+            parts.append(_story_link(ev["_coverage"], True))
         parts.append("</article>")
         blocks.append("\n".join(parts))
     return "\n".join(blocks)
@@ -631,6 +729,8 @@ def _render_event_articles(events: list[dict], limit: int = 35) -> str:
             parts.append(f'<ul class="bullets">{li_html}</ul>')
         elif snip and snip != title and snip != orig:
             parts.append(f'<p class="snip">{_esc(snip[:260])}</p>')
+        if ev.get("_coverage"):
+            parts.append(_story_link(ev["_coverage"]))
         parts.append("</article>")
         blocks.append("\n".join(parts))
     return "\n".join(blocks)
@@ -727,12 +827,7 @@ def _render_daily_page(payload: dict, all_dates: list[str], site_base: str) -> s
 <link rel="canonical" href="{_esc(canon)}" />
 {_render_hreflang(canon, en_canon)}
 <meta property="og:type" content="article" />
-<meta property="og:title" content="信号早报 {date_str} · {_esc(headline)}" />
-<meta property="og:description" content="{_esc(summary[:175])}" />
-<meta property="og:image" content="{_esc(og_img)}" />
-<meta property="og:url" content="{_esc(canon)}" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="{_esc(og_img)}" />
+{_share_preview(f"信号早报 {date_str} · {headline}", summary, og_img, canon)}
 <script type="application/ld+json">{json_ld}</script>
 <style>{_SEO_CSS}</style>
 </head>
@@ -974,12 +1069,7 @@ def _render_daily_page_en(payload: dict, all_dates: list[str], site_base: str) -
 <link rel="canonical" href="{_esc(canon)}" />
 {_render_hreflang(zh_canon, canon, default_url=canon)}
 <meta property="og:type" content="article" />
-<meta property="og:title" content="Signal Brief {date_str} · {_esc(lead_en[:90])}" />
-<meta property="og:description" content="{_esc(desc_txt[:175])}" />
-<meta property="og:image" content="{_esc(og_img)}" />
-<meta property="og:url" content="{_esc(canon)}" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="{_esc(og_img)}" />
+{_share_preview(f"Signal Brief {date_str} · {lead_en[:90]}", desc_txt, og_img, canon)}
 <script type="application/ld+json">{json_ld}</script>
 <style>{_SEO_CSS}</style>
 </head>
@@ -1107,10 +1197,7 @@ def _render_topic_page(cat_id: str, payload: dict, site_base: str) -> str:
 <meta name="description" content="{_esc(meta["desc"])}" />
 <link rel="canonical" href="{_esc(canon)}" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="{_esc(meta["name"])}早报 · 信号早报" />
-<meta property="og:description" content="{_esc(ch_sum[:175])}" />
-<meta property="og:image" content="{_esc(og_img)}" />
-<meta property="og:url" content="{_esc(canon)}" />
+{_share_preview(f"{ch_hl} · 信号早报", ch_sum, og_img, canon)}
 <script type="application/ld+json">{json_ld}</script>
 <style>{_SEO_CSS}</style>
 </head>
@@ -1199,7 +1286,7 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
     dig = latest_p.get("daily_digest") if isinstance(latest_p.get("daily_digest"), dict) else {}
     lead_hl = str(dig.get("headline") or f"{week_id} 全球高信号精选周刊").strip()
     w_feeds = int(latest_p.get("feeds_total") or 120)
-    desc_txt = f"信号早报 {week_id}（{span_str}）精选周刊：汇集近 {len(dates_asc)} 天全球 {w_feeds} 个一手信源中热度最高、跨日发酵的 15 大里程碑事件与核心实体脉络。"
+    desc_txt = f"{span_str} · 从近 {len(dates_asc)} 天的报道中选出 {len(top_weekly)} 件新闻。{lead_hl}"
 
     json_ld = json.dumps(
         {
@@ -1221,7 +1308,7 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
     cat_summary_rows = "".join(
         f'<div class="cal-row"><a class="tag" style="text-decoration:none;" href="../topic/{cid}.html">{_esc(TOPIC_SEO_META[cid]["name"])}</a> '
         f'<a href="{_esc(ev.get("url", "#"))}" target="_blank" rel="noopener noreferrer" style="color:var(--text);font-weight:700;text-decoration:none;">'
-        f'{_esc((ev.get("title_zh") or ev.get("title") or "").strip())} ↗</a></div>'
+        f'{_esc((ev.get("title_zh") or ev.get("title") or "").strip())} ↗</a> {_story_link(ev.get("_coverage"))}</div>'
         for cid, ev in per_cat_top
     )
 
@@ -1234,10 +1321,7 @@ def _render_weekly_page(arch_payloads: dict[str, dict], site_base: str, week_id:
 <meta name="description" content="{_esc(desc_txt)}" />
 <link rel="canonical" href="{_esc(canon)}" />
 <meta property="og:type" content="article" />
-<meta property="og:title" content="信号早报精选周刊 · {week_id}" />
-<meta property="og:description" content="{_esc(desc_txt)}" />
-<meta property="og:image" content="{_esc(og_img)}" />
-<meta property="og:url" content="{_esc(canon)}" />
+{_share_preview(f"信号早报精选周刊 · {week_id}", desc_txt, og_img, canon)}
 <script type="application/ld+json">{json_ld}</script>
 <style>{_SEO_CSS}</style>
 </head>
@@ -1893,11 +1977,7 @@ def _render_entity_page(
 <meta name="description" content="{_esc(meta_desc[:180])}" />
 <link rel="canonical" href="{_esc(canon)}" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="{_esc(page_title)}" />
-<meta property="og:description" content="{_esc(meta_desc[:180])}" />
-<meta property="og:image" content="{_esc(og_img)}" />
-<meta property="og:url" content="{_esc(canon)}" />
-<meta name="twitter:card" content="summary_large_image" />
+{_share_preview(page_title, meta_desc, og_img, canon)}
 <script type="application/ld+json">{json_ld}</script>
 <style>{_SEO_CSS}</style>
 </head>
@@ -2314,6 +2394,10 @@ def write_seo_static_bundle(
         d.mkdir(parents=True, exist_ok=True)
 
     today_str = str(payload.get("date") or datetime.now().strftime("%Y-%m-%d"))
+    if story_urls is None:
+        story_urls = write_event_pages(app_dir, payload, site_base)
+    sources = story_sources(app_dir)
+    payload = _archive_edition(payload, sources.get(today_str, {}))
     arch_payloads: dict[str, dict] = {today_str: payload}
 
     if arch_dir and arch_dir.exists():
@@ -2321,7 +2405,8 @@ def write_seo_static_bundle(
             if f.stem in arch_payloads:
                 continue
             try:
-                arch_payloads[f.stem] = json.loads(f.read_text(encoding="utf-8"))
+                archive = json.loads(f.read_text(encoding="utf-8"))
+                arch_payloads[f.stem] = _archive_edition(archive, sources.get(f.stem, {}))
             except Exception:
                 continue
 
@@ -2353,6 +2438,10 @@ def write_seo_static_bundle(
     all_perm_dates = sorted(set(perm_meta.keys()) | set(fresh_dates), reverse=True)
     og_count = 0
 
+    for dt in frozen_dates:
+        _link_frozen_cards(daily_dir / f"{dt}.html", sources.get(dt), False)
+        _link_frozen_cards(en_daily_dir / f"{dt}.html", sources.get(dt), True)
+
     for dt in fresh_dates:
         if dt in frozen_dates:
             continue
@@ -2360,8 +2449,8 @@ def write_seo_static_bundle(
         dig = p.get("daily_digest") if isinstance(p.get("daily_digest"), dict) else {}
         evs = p.get("events") or []
         en_lead = _english_lead(evs, dt)
-        (daily_dir / f"{dt}.html").write_text(_render_daily_page(p, all_perm_dates, site_base), encoding="utf-8")
-        (en_daily_dir / f"{dt}.html").write_text(_render_daily_page_en(p, all_perm_dates, site_base), encoding="utf-8")
+        _write_archive_page(daily_dir / f"{dt}.html", _render_daily_page(p, all_perm_dates, site_base))
+        _write_archive_page(en_daily_dir / f"{dt}.html", _render_daily_page_en(p, all_perm_dates, site_base))
         write_daily_og_png(og_daily_dir / f"{dt}.png", p, site_base=site_base)
         og_count += 1
         perm_meta[dt] = {
@@ -2383,7 +2472,7 @@ def write_seo_static_bundle(
     (app_dir / "en" / "index.html").write_text(_render_en_hub_page(payload, today_str, site_base), encoding="utf-8")
 
     for cat_id in TOPIC_SEO_META:
-        (topic_dir / f"{cat_id}.html").write_text(_render_topic_page(cat_id, payload, site_base), encoding="utf-8")
+        _write_archive_page(topic_dir / f"{cat_id}.html", _render_topic_page(cat_id, payload, site_base))
 
     # Generate automatic Weekly Signal Digest (/weekly/index.html + /weekly/YYYY-Www.html)
     recent_7_payloads = {dt: arch_payloads[dt] for dt in fresh_dates[:7]}
@@ -2393,8 +2482,8 @@ def write_seo_static_bundle(
         iso_y, iso_w, _ = datetime.now().isocalendar()
     week_id = f"{iso_y}-W{iso_w:02d}"
     weekly_html = _render_weekly_page(recent_7_payloads, site_base, week_id)
-    (weekly_dir / f"{week_id}.html").write_text(weekly_html, encoding="utf-8")
-    (weekly_dir / "index.html").write_text(weekly_html, encoding="utf-8")
+    _write_archive_page(weekly_dir / f"{week_id}.html", weekly_html)
+    _write_archive_page(weekly_dir / "index.html", weekly_html)
 
     # Generate 45 core asset static SEO landing pages (CN /asset/* + EN /en/asset/* + dedicated /og/asset/*.png)
     raw_assets = [a for a in (payload.get("market_ticker") or []) if isinstance(a, dict) and a.get("symbol")]
@@ -2423,8 +2512,8 @@ def write_seo_static_bundle(
             price_str=px_str,
         )
         og_count += 1
-        (asset_dir / f"{sl}.html").write_text(_render_asset_page(a, payload, unique_assets, site_base), encoding="utf-8")
-        (en_asset_dir / f"{sl}.html").write_text(_render_asset_page_en(a, payload, unique_assets, site_base), encoding="utf-8")
+        _write_archive_page(asset_dir / f"{sl}.html", _render_asset_page(a, payload, unique_assets, site_base))
+        _write_archive_page(en_asset_dir / f"{sl}.html", _render_asset_page_en(a, payload, unique_assets, site_base))
         asset_slugs.append(sl)
     keep_asset_html = {f"{sl}.html" for sl in asset_slugs} | {"index.html"}
     for old_asset_html in asset_dir.glob("*.html"):
@@ -2442,7 +2531,7 @@ def write_seo_static_bundle(
     for em in ENTITY_SEO_META:
         eslug = str(em["slug"])
         ehtml, ecnt = _render_entity_page(em, recent_7_payloads, payload, unique_assets, site_base)
-        (entity_dir / f"{eslug}.html").write_text(ehtml, encoding="utf-8")
+        _write_archive_page(entity_dir / f"{eslug}.html", ehtml)
         entity_counts.append((em, ecnt))
         entity_slugs.append(eslug)
     (entity_dir / "index.html").write_text(_render_entity_index(entity_counts, payload, site_base), encoding="utf-8")
@@ -2473,14 +2562,8 @@ def write_seo_static_bundle(
         (f"{site_base}/entity/", today_str, "hourly", "0.85"),
         (f"{site_base}/widgets/", today_str, "hourly", "0.75"),
     ]
-    if story_urls is None:
-        if __package__:
-            from .brief_events import write_event_pages
-        else:
-            from brief_events import write_event_pages
-        story_urls = write_event_pages(app_dir, payload, site_base)
     # Keep the lab reachable in the first IndexNow batch even after the story archive grows.
-    for url in write_lab(app_dir, site_base) + write_play(app_dir, site_base) + write_quiz(app_dir, site_base):
+    for url in write_lab(app_dir, site_base) + write_play(app_dir, site_base, payload) + write_quiz(app_dir, site_base):
         url_entries.append((url, today_str, "monthly", "0.85"))
     project_paths = write_project(app_dir, site_base, int(payload.get("feeds_total") or 120))
     for path in project_paths + write_guides(app_dir, site_base) + write_workflows(app_dir, site_base):
