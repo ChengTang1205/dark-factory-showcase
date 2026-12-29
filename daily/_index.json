@@ -134,5 +134,13 @@
     "en_headline": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
     "summary": "今日地缘政治与科技供应链迎来双重风暴。美军对古巴实施军事打击引发美古断交与金融市场剧烈波动，加密货币遭遇抛售重挫；与此同时，美国芯片出口管制立法与新加坡起诉违规走私英伟达芯片企业，标志着全球半导体合规监管与大国博弈进入新阶段，对全球科技供应链与资本市场产生深远冲击。",
     "count": 573
+  },
+  "2026-12-30": {
+    "date": "2026-12-30",
+    "generated_at": "2026-12-30 00:02",
+    "headline": "地缘军事冲突激化与AI安全危机交织",
+    "en_headline": "Google confirms hackers stole Gemini 4 AI model code in breach",
+    "summary": "今日全球迎来美古断交等重大地缘震荡，美军对古巴动武及能源供应链受扰引发宏观市场避险；同时，谷歌Gemini核心模型代码遭黑客窃取与Anthropic隐私风波，彻底暴露出大模型资产在测试环节的严重安全漏洞，五大科技巨头仓促面临国会强监管质问。",
+    "count": 574
   }
 }
