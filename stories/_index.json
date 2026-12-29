@@ -36,15 +36,6 @@
       "edf801e2a90fb57a8a8796e8"
     ]
   },
-  "stories/2026-12-29/ev_art_ed534f09a594/": {
-    "zh": "特朗普或于1月1日将加拿大汽车及零部件关税翻倍至50%",
-    "en": "Trump could hike tariffs on Canadian vehicles and auto parts to 50% on Jan. 1",
-    "count": 2,
-    "links": [
-      "081c308b639abb5b12c8671b",
-      "21332a61b27d452c2163957c"
-    ]
-  },
   "stories/2026-12-29/ev_art_511032e70dd6/": {
     "zh": "苹果首次在日本推出限量版“盲盒”AirTag保护壳",
     "en": "Apple to Sell Limited-Edition AirTag Cases in 'Blind Boxes'",
@@ -52,16 +43,6 @@
     "links": [
       "858be1f9fd74be39f122c03f",
       "c1e435211dd0336604815294"
-    ]
-  },
-  "stories/2026-12-29/ev_art_7daffca852da/": {
-    "zh": "比特币熊市达425天创史上最长纪录，挖矿难度或将迎来史上首次年度下跌",
-    "en": "Bitcoin Bear Market Reaches Record 425 Days, Mining Difficulty Faces Potential First-Ever Annual Decline",
-    "count": 3,
-    "links": [
-      "1f2edfd348bdf134ed806c8c",
-      "56b6de0964489e12cb6a6abf",
-      "ea05b07b35f374dee2390dc6"
     ]
   },
   "stories/2026-12-29/ev_art_50c4a240fc16/": {
@@ -72,6 +53,24 @@
       "1af7c6b82776e7836378f184",
       "6b62001479d20f910f44e1a1",
       "d98d39d86c8cea32d8ad2361"
+    ]
+  },
+  "stories/2026-12-29/ev_art_7daffca852da/": {
+    "zh": "比特币熊市达425天创史上最长纪录，挖矿难度或将迎来史上首次年度下跌",
+    "en": "Bitcoin Bear Market Reaches Record 425 Days, Mining Difficulty Faces Potential First-Ever Annual Decline",
+    "count": 2,
+    "links": [
+      "1f2edfd348bdf134ed806c8c",
+      "ea05b07b35f374dee2390dc6"
+    ]
+  },
+  "stories/2026-12-29/ev_art_ed534f09a594/": {
+    "zh": "特朗普或于1月1日将加拿大汽车及零部件关税翻倍至50%",
+    "en": "Trump could hike tariffs on Canadian vehicles and auto parts to 50% on Jan. 1",
+    "count": 2,
+    "links": [
+      "081c308b639abb5b12c8671b",
+      "21332a61b27d452c2163957c"
     ]
   },
   "stories/2026-12-29/ev_art_9b53ca67987c/": {
