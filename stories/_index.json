@@ -1,4 +1,14 @@
 {
+  "stories/2026-12-30/ev_art_7f13f1ada722/": {
+    "zh": "Strategy暂停增持比特币并斥资2.43亿美元回购STRC，Strive增持94枚比特币",
+    "en": "Strategy skips bitcoin purchases, spends $243 million on STRC buyback as Strive adds 94 BTC",
+    "count": 3,
+    "links": [
+      "7b115fd875fb0472c3712064",
+      "d974e06282f8d1c19c9d59a0",
+      "f40b63e3059990072b72829d"
+    ]
+  },
   "stories/2026-12-30/ev_art_3804d4ad3b2c/": {
     "zh": "防堵AI破解加密机制 Google推Gemini防护措施",
     "en": "Google Moves to Stop Gemini From Helping Users Break Encryption",
@@ -8,24 +18,6 @@
       "6d418b3db3cc6a00cc1fa7f8"
     ]
   },
-  "stories/2026-12-30/ev_art_7886eb0eeaec/": {
-    "zh": "AI担忧与美债收益率双重施压，标普年内首现“死叉”，网络安全股普涨，避险买盘推升美元",
-    "en": "Dual pressures from AI anxiety and rising Treasury yields trigger the S&P 500's first 'death cross' of the year, while cybersecurity stocks rally broadly and safe-haven demand lifts the dollar.",
-    "count": 2,
-    "links": [
-      "b7e4543a1bfd0cb93967e540",
-      "cc784a3cbb09b4f1ff836dcf"
-    ]
-  },
-  "stories/2026-12-30/ev_art_7f13f1ada722/": {
-    "zh": "Strategy暂停增持比特币并斥资2.43亿美元回购STRC，Strive增持94枚比特币",
-    "en": "Strategy skips bitcoin purchases, spends $243 million on STRC buyback as Strive adds 94 BTC",
-    "count": 2,
-    "links": [
-      "7b115fd875fb0472c3712064",
-      "d974e06282f8d1c19c9d59a0"
-    ]
-  },
   "stories/2026-12-30/ev_art_a608d43bd2f5/": {
     "zh": "特朗普称将不签字，但放行出口管制法案自动生效",
     "en": "Trump says he will let export control bill become law without his signature",
@@ -33,6 +25,15 @@
     "links": [
       "4633a6860aaa73a13e0dd8d7",
       "cff45173d5416087ebe555e5"
+    ]
+  },
+  "stories/2026-12-30/ev_art_7886eb0eeaec/": {
+    "zh": "AI担忧与美债收益率双重施压，标普年内首现“死叉”，网络安全股普涨，避险买盘推升美元",
+    "en": "Dual pressures from AI anxiety and rising Treasury yields trigger the S&P 500's first 'death cross' of the year, while cybersecurity stocks rally broadly and safe-haven demand lifts the dollar.",
+    "count": 2,
+    "links": [
+      "b7e4543a1bfd0cb93967e540",
+      "cc784a3cbb09b4f1ff836dcf"
     ]
   },
   "stories/2026-12-30/ev_art_8b0370521a1b/": {
