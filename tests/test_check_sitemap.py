@@ -69,7 +69,13 @@ class SitemapChecks(unittest.TestCase):
         fetch.side_effect = reply
         check.verify_live(self.app, BASE)
         self.assertEqual(fetch.call_count, 2)
+        # The proxy can still serve a prior build after GitHub Pages reports success.
+        fetch.side_effect = [OSError("not ready")] * 3 + [
+            reply(BASE + "/sitemap.xml", 10), reply(BASE + "/" + key + ".txt", 10)]
+        check.verify_live(self.app, BASE)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [5, 10, 15])
+        sleep.reset_mock()
         fetch.side_effect = lambda url, timeout: reply(BASE + "/index.html", timeout)
         with self.assertRaisesRegex(ValueError, "does not match"):
             check.verify_live(self.app, BASE)
-        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(sleep.call_count, 5)

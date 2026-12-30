@@ -1,0 +1,65 @@
+name: Notify IndexNow after publication
+description: Check the deployed Pages build and send only changed URLs.
+inputs:
+  directory:
+    description: Relative site directory in the workspace
+    required: true
+  pages-artifact:
+    description: Download and extract the current GitHub Pages artifact
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Download this run's Pages artifact
+      if: inputs.pages-artifact == 'true'
+      uses: actions/download-artifact@v4
+      with:
+        name: github-pages
+        path: .indexnow/bundle
+
+    - name: Unpack published pages outside the checkout sources
+      if: inputs.pages-artifact == 'true'
+      shell: bash
+      run: |
+        mkdir -p .indexnow/site
+        tar --no-same-owner -xf .indexnow/bundle/artifact.tar -C .indexnow/site
+
+    - name: Check the live sitemap and IndexNow verification file
+      id: published
+      shell: bash
+      env:
+        SITE_DIR: ${{ inputs.directory }}
+      run: |
+        python3 brief_runner/check_sitemap.py "$SITE_DIR" --live
+        digest=$(sha256sum "$SITE_DIR/robots.txt" | cut -d ' ' -f 1)
+        echo "prefix=indexnow-v1-$digest-" >> "$GITHUB_OUTPUT"
+
+    - name: Restore accepted URL fingerprints
+      id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: .indexnow/accepted.json
+        key: ${{ steps.published.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: ${{ steps.published.outputs.prefix }}
+
+    - name: Notify IndexNow in batches
+      id: notify
+      shell: bash
+      env:
+        SITE_DIR: ${{ inputs.directory }}
+      run: |
+        state=.indexnow/accepted.json
+        before=$(sha256sum "$state" 2>/dev/null || true)
+        result=0
+        python3 brief_runner/ping_indexnow.py --sitemap "$SITE_DIR/sitemap.xml" --state "$state" --limit 300 --strict || result=$?
+        if [[ -s "$state" && "$(sha256sum "$state")" != "$before" ]]; then
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$result"
+
+    - name: Save confirmed batches even if a later batch failed
+      if: "!cancelled() && steps.notify.outputs.changed == 'true'"
+      uses: actions/cache/save@v4
+      with:
+        path: .indexnow/accepted.json
+        key: ${{ steps.restore.outputs.cache-primary-key }}

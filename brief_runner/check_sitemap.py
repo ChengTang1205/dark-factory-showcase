@@ -74,7 +74,7 @@ def verify_live(app: Path, base: str) -> None:
         if name.endswith(".txt") and expected.strip() != key.encode():
             raise ValueError("Unexpected IndexNow verification file")
         # A cached sitemap from the previous deployment must not authorize this batch.
-        for attempt in range(3):
+        for attempt in range(6):
             try:
                 url = f"{base}/{name}"
                 with urlopen(url, timeout=10) as response:
@@ -82,9 +82,9 @@ def verify_live(app: Path, base: str) -> None:
                         break
             except OSError:
                 pass
-            if attempt == 2:
+            if attempt == 5:
                 raise ValueError("Public sitemap or IndexNow verification file does not match this build")
-            time.sleep(5)
+            time.sleep(5 * (attempt + 1))
 
 
 if __name__ == "__main__":
