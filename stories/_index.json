@@ -9,11 +9,10 @@
     ]
   },
   "stories/2026-12-31/ev_art_f2aae7e1b71a/": {
-    "zh": "FT：FBI 介入调查谷歌 Gemini 模型代码失窃事件",
-    "en": "FT: FBI investigates theft of Google Gemini model source code",
-    "count": 8,
+    "zh": "谷歌承认云端测试环境被入侵，两款 Gemini 模型代码在圣诞期间被窃",
+    "en": "Google admits cloud testing environment breached, source code for two Gemini models stolen over Christmas",
+    "count": 7,
     "links": [
-      "26e8e71f01907520e7921265",
       "4ea9842d397ba7b9882f42f5",
       "69819c48d1b042165b3632cc",
       "7fbe6504d71204546512240f",
