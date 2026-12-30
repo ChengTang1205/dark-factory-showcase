@@ -1,13 +1,4 @@
 {
-  "stories/2026-12-30/ev_art_303b26fb396c/": {
-    "zh": "两家中国芯片设计公司港股首日大涨，CVA Innovation 开盘涨逾 107%",
-    "en": "Chinese chip designers CVA, XTX jump in Hong Kong trading debuts",
-    "count": 2,
-    "links": [
-      "1af346a4922706fe27834939",
-      "d04bc5b1587e4f6e3e88a638"
-    ]
-  },
   "stories/2026-12-30/ev_art_3804d4ad3b2c/": {
     "zh": "防堵AI破解加密机制 Google推Gemini防护措施",
     "en": "Google Moves to Stop Gemini From Helping Users Break Encryption",
@@ -33,6 +24,15 @@
     "links": [
       "4633a6860aaa73a13e0dd8d7",
       "cff45173d5416087ebe555e5"
+    ]
+  },
+  "stories/2026-12-30/ev_art_303b26fb396c/": {
+    "zh": "两家中国芯片设计公司港股首日大涨，CVA Innovation 开盘涨逾 107%",
+    "en": "Chinese chip designers CVA, XTX jump in Hong Kong trading debuts",
+    "count": 2,
+    "links": [
+      "1af346a4922706fe27834939",
+      "d04bc5b1587e4f6e3e88a638"
     ]
   },
   "stories/2026-12-30/ev_art_0bdc81505747/": {
