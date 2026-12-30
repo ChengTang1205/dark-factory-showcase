@@ -66,9 +66,11 @@ class SitemapChecks(unittest.TestCase):
             response = BytesIO(data)
             response.geturl = lambda: url
             return response
-        fetch.side_effect = reply
+        fetch.side_effect = lambda req, timeout: reply(req.full_url, timeout)
         check.verify_live(self.app, BASE)
         self.assertEqual(fetch.call_count, 2)
+        for call in fetch.call_args_list:
+            self.assertEqual(call.args[0].get_header("User-agent"), "SignalBrief-IndexNow/1.0")
         # The proxy can still serve a prior build after GitHub Pages reports success.
         fetch.side_effect = [OSError("not ready")] * 3 + [
             reply(BASE + "/sitemap.xml", 10), reply(BASE + "/" + key + ".txt", 10)]
@@ -76,6 +78,16 @@ class SitemapChecks(unittest.TestCase):
         self.assertEqual([c.args[0] for c in sleep.call_args_list], [5, 10, 15])
         sleep.reset_mock()
         fetch.side_effect = lambda url, timeout: reply(BASE + "/index.html", timeout)
-        with self.assertRaisesRegex(ValueError, "does not match"):
+        with self.assertRaisesRegex(ValueError, "redirected"):
             check.verify_live(self.app, BASE)
-        self.assertEqual(sleep.call_count, 5)
+        self.assertEqual(sleep.call_count, 6)
+        def stale(req, timeout):
+            response = BytesIO(b"previous deployment")
+            response.geturl = lambda: req.full_url
+            return response
+        fetch.side_effect = stale
+        with self.assertRaisesRegex(ValueError, "content does not match"):
+            check.verify_live(self.app, BASE)
+        fetch.side_effect = check.HTTPError(BASE, 403, "Forbidden", {}, None)
+        with self.assertRaisesRegex(ValueError, "HTTP 403"):
+            check.verify_live(self.app, BASE)

@@ -6,7 +6,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 import time
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 import xml.etree.ElementTree as ET
 
@@ -74,17 +75,30 @@ def verify_live(app: Path, base: str) -> None:
         if name.endswith(".txt") and expected.strip() != key.encode():
             raise ValueError("Unexpected IndexNow verification file")
         # A cached sitemap from the previous deployment must not authorize this batch.
-        for attempt in range(6):
+        url = f"{base}/{name}"
+        # Identify our own checker. Some hosts reject Python's generic user agent.
+        req = Request(url, headers={"User-Agent": "SignalBrief-IndexNow/1.0"})
+        label = "sitemap.xml" if name == "sitemap.xml" else "IndexNow verification file"
+        # Allow one full edge cache lifetime (120 seconds) plus propagation.
+        delays = (5, 10, 15, 30, 30, 45, None)
+        for delay in delays:
             try:
-                url = f"{base}/{name}"
-                with urlopen(url, timeout=10) as response:
-                    if response.geturl() == url and response.read(len(expected) + 1) == expected:
+                with urlopen(req, timeout=10) as response:
+                    if response.geturl() != url:
+                        reason = "redirected"
+                    elif response.read(len(expected) + 1) != expected:
+                        reason = "content does not match this build"
+                    else:
                         break
-            except OSError:
-                pass
-            if attempt == 5:
-                raise ValueError("Public sitemap or IndexNow verification file does not match this build")
-            time.sleep(5 * (attempt + 1))
+            except HTTPError as error:
+                reason = f"HTTP {error.code}"
+                error.close()
+            except OSError as error:
+                reason = type(error).__name__
+            if delay is None:
+                raise ValueError(f"Public {label}: {reason}")
+            print(f"[sitemap] {label}: {reason}, retrying in {delay}s")
+            time.sleep(delay)
 
 
 if __name__ == "__main__":
