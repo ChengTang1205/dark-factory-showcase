@@ -52,6 +52,12 @@ aside .download { margin-bottom: 10px; }
 
 #groups { margin: 12px 0 22px; }
 #quick-note { max-width: 68ch; }
+#contrast-example { border-left: 3px solid #26826f; background: var(--tint); padding: 12px 16px; }
+#contrast-example p { margin: 4px 0 10px; }
+#contrast-example .actions { margin: 0; }
+#contrast-example a { font-weight: 650; }
+.cluster mark { background: #ffe4a6; color: #512f00; font-weight: 750; border-radius: 2px; }
+.quick #groups:has(.cluster:only-child) { grid-template-columns: minmax(0,1fr); }
 #edition-result { margin-bottom: 14px; padding: 12px 16px; border-left: 3px solid #26826f; background: var(--tint); overflow-wrap: anywhere; }
 #edition-result p { margin: 4px 0; color: var(--muted); font-size: 14px; }
 #edition-result code { font-weight: 650; color: var(--ink); }

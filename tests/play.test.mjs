@@ -62,6 +62,10 @@ function playground(navigator = {}, search = "", options = {}) {
     nodes["data-edition"] = {content:{textContent:"Alpha new phone\nRetail Q3\nAlpha phone\nQ3 retail sales"}};
     samples.push({...element(), dataset:{sample:"edition"}, "aria-pressed":"false"});
   }
+  if (options.contrast) {
+    nodes["data-contrast"] = {content:{textContent:"星屿科技本周没有发布新一代激光雷达\n星屿科技本周发布新一代激光雷达"}};
+    samples.push({...element(), dataset:{sample:"contrast"}, "aria-pressed":"false"});
+  }
   if (options.quick) {
     const models = ["6","7","110","240"].flatMap(r => archive["2026-12-09"].ranks[r].titles);
     nodes["data-quick"] = {content:{textContent:[2,6,1,7,4,8].map(n => models[n-1]).join("\n")}};
@@ -103,6 +107,38 @@ test("live example keeps passive previews, active runs and draft restores separa
   nodes.restore.onclick();
   assert.match(nodes.titles.value, /private draft/);
   assert.doesNotMatch(JSON.stringify(events), /private draft/);
+});
+
+test("fictional pair toggles negation locally, preserves drafts and counts only explicit runs", () => {
+  for (const lang of ["zh-CN", "en"]) {
+    const {nodes, samples, events, downloads} = playground({}, "?sample=contrast&private=value", {contrast:true,lang});
+    assert.equal(nodes.language.search, "?sample=contrast");
+    assert.equal(nodes.replay.href, "https://example.test/en/lab/dedup/");
+    assert.equal(nodes["group-lines"].textContent, "[[1],[2]]");
+    assert.equal(nodes["quick-note"].hidden, true);
+    assert.equal(nodes.wheel.hidden, true);
+    assert.equal(nodes["zip-panel"].open, true);
+    assert.deepEqual(events, [["tool_use", "dedup_play_preview"]]);
+    nodes["contrast-toggle"].onclick();
+    assert.equal(nodes["group-lines"].textContent, "[[1,2]]");
+    nodes.txt.onclick();
+    assert.equal(downloads[0], nodes["data-contrast"].content.textContent.replace("没有",""));
+    nodes["contrast-toggle"].onclick();
+    assert.equal(nodes["group-lines"].textContent, "[[1],[2]]");
+    assert.deepEqual(events.slice(1).map(e => e[1]), ["dedup_play_run","dedup_play_text","dedup_play_run"]);
+    nodes.titles.value = "Private\ndraft";
+    nodes.titles.oninput();
+    assert.equal(nodes.wheel.hidden, false);
+    assert.equal(nodes.language.search, "");
+    samples.at(-1).onclick({});
+    nodes["contrast-toggle"].onclick();
+    nodes.restore.onclick();
+    assert.equal(nodes.titles.value, "Private\ndraft");
+    assert.doesNotMatch(JSON.stringify(events), /Private|draft|星屿/);
+    samples[0].onclick({});
+    nodes.run.onclick();
+    assert.equal(nodes["contrast-example"].hidden, true);
+  }
 });
 
 test("case links use an allowlisted sample and keep the draft local", () => {

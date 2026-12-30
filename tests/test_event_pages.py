@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 from brief_runner.brief_events import STORY_INDEX, read_story_index, write_event_pages
@@ -260,6 +261,64 @@ class EventPageTests(unittest.TestCase):
             desc = re.search(r'property="og:description" content="([^"]+)"', page)[1]
             self.assertIn(value, desc)
             self.assertIn(f'name="twitter:description" content="{desc}"', page)
+
+    def test_first_screen_uses_originals_and_escapes_the_source(self):
+        event = sample()
+        event.update(title="First country to charge Alpha over chips",
+                     title_zh="首个起诉 Alpha 的国家", source="Wire & <Co>")
+        event["others"][0].update(title="涉及转运芯片，Alpha 遭起诉",
+                                   title_en="Alpha charged over chips", source="甲报")
+        self.build(event)
+        for en, terms in [(False, ("芯片转运", "起诉先后")),
+                          (True, ("chip transshipment", "who brought charges first"))]:
+            prefix = "en/" if en else ""
+            for path in (event["event_path"], "stories/"):
+                page = self.page(prefix + path)
+                self.assertEqual(page.count("data-headline-contrast"), 1)
+                lead = page.split("data-headline-contrast>")[1].split("</div>")[0]
+                for term in terms:
+                    self.assertIn(term, lead)
+                self.assertNotIn("<Co>", lead)
+                self.assertIn(event["others"][0]["url"], page)
+        event.update(title="New map released", title_zh="首个起诉 Alpha 的国家")
+        event["others"][0].update(title="地图上线")
+        self.build(event)
+        self.assertFalse(event["comparison_zh"]["contrast"])
+        self.assertNotIn("data-headline-contrast", self.page(event["event_path"]))
+
+    def test_old_conflicting_dates_are_flagged_once_and_links_survive(self):
+        event = sample()
+        event.update(title="FictionalCo delivers 200 Q9 units on December 7",
+                     title_zh="示例公司 12 月 7 日交付 200 台 Q9")
+        event["others"][0].update(title="FictionalCo delivers 200 Q9 units on December 28",
+                                   title_zh="示例公司 12 月 28 日交付 200 台 Q9")
+        with patch("brief_runner.brief_events.action_conflict", return_value=False):
+            self.build(event)
+        for _ in range(2):
+            self.build(day="2026-12-16")
+        for path, phrase in ((event["event_path"], "请对照原文核实"),
+                             (event["event_path_en"], "Check the original reports")):
+            page = self.page(path)
+            self.assertEqual(page.count("data-archive-note"), 1)
+            self.assertIn(phrase, page)
+            self.assertNotIn("同一事件，不同报道", page)
+            self.assertIn(html.escape(event["url"]), page)
+            self.assertIn(event["others"][0]["url"], page)
+
+    def test_archived_daily_pair_uses_verified_original_headlines_once(self):
+        event = sample()
+        event.update(title="Alpha revenue rises 5%", title_zh="Alpha 营收增长 5%")
+        event["others"][0].update(title="Alpha 营收全年增长 12%", title_en="Alpha revenue up 12%")
+        with patch("brief_runner.brief_events._contrast_note", return_value=""):
+            self.build(event)
+        for _ in range(2):
+            self.build(day="2026-12-16")
+        for key in ("event_path", "event_path_en"):
+            page = self.page(event[key])
+            self.assertEqual(page.count("data-headline-contrast"), 1)
+            note = page.split("data-headline-contrast>")[1].split("</div>")[0]
+            self.assertIn("5%", note)
+            self.assertIn("12%", note)
 
     def test_archived_actions_require_matching_originals_and_survive_rebuilds(self):
         event = sample("old")

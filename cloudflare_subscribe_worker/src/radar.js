@@ -6,7 +6,7 @@ const REPLAY = "CREATE TABLE IF NOT EXISTS radar_replay (stream TEXT PRIMARY KEY
 const STREAM = "analytics-v1";
 // Rebuild only derived reports after adding reader / lab metrics. A prior
 // snapshot can still be shown as stale during read protection.
-const REPORT_VERSION = 7;
+const REPORT_VERSION = 8;
 
 const LIMIT = 5000000;
 const REPORT_CAP = 3500000;
@@ -316,7 +316,7 @@ export class RadarBuffer {
         // Keep the original attribution denominator and the original clock.
         ({ data, created, lastId, nextDetail } = cached);
       } else {
-        const options = { live: live.values };
+        const options = { live: live.values, buffered: Boolean(since) };
         if (range === "today") {
           options.windowRows = this.today.rows;
         } else if (!since) {

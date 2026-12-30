@@ -15,11 +15,13 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 if __package__:
+    from .news_dedup_engine import action_conflict
     from .publisher_stats import publisher_key
     from .brief_og import _FastCanvas
     from .translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, shared_figures
     from .en_labels import english_source
 else:
+    from news_dedup_engine import action_conflict
     from publisher_stats import publisher_key
     from brief_og import _FastCanvas
     from translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, shared_figures
@@ -163,6 +165,11 @@ def _upstream(report: dict, en: bool) -> str:
 # Use noun phrases for shared mentions. A shared amount or name does not
 # imply agreement on direction, causation, timing or independent confirmation.
 _TOPICS = (
+    ("芯片转运", "chip transshipment", r"[转轉][运運].{0,10}(?:芯片|晶片)|(?:芯片|晶片)[转轉][运運]|\btrans-?ship(?:ping|ment) of .{0,18}chips?\b"),
+    ("起诉先后", "who brought charges first", r"(?:首[个個]|率先).{0,8}(?:起[诉訴]|提控)|\bfirst (?:country |nation )?to (?:charge|prosecute|bring charges|file charges)\b"),
+    ("全年变化", "full-year change", r"全年.{0,6}(?:[涨漲跌增减減降挫]|下滑)|\b(?:annual|full[ -]year) (?:change|gain|decline|drop|fall|rise|growth)\b"),
+    ("两款模型", "two models", r"[两兩]款.{0,18}模型|\btwo (?:[\w.-]+ ){0,3}models\b"),
+    ("股价变化", "share price moves", r"股[价價].{0,4}[涨漲跌挫升]|\b(?:stocks?|shares|share price) (?:fall|rise|jump|drop|slide|tumble)s?\b"),
     ("收购", "acquisition", r"收[购購]|\b(?:acqui(?:res?|red|sition)|to buy|takeover)\b"),
     ("预训练", "pretraining", r"[预預][训訓][练練]|\bpre-?train(?:ing|ed)?\b"),
     ("香港", "Hong Kong", r"香港|\bHong Kong\b"),
@@ -247,8 +254,19 @@ def _headline_details(first: str, second: str, en: bool) -> str:
     # Compare exact money/rate mentions, including units, in original headlines.
     # This says nothing about whether the reports disagree or cover the same metric.
     both = shared_figures(first, second, en)
-    terms.extend(value for value in shared_figures(first, first, en) if value not in both)
-    return (", " if en else "、").join(terms[:3])
+    figures = [value for value in shared_figures(first, first, en) if value not in both]
+    return (", " if en else "、").join((figures + terms)[:3])
+
+
+def _contrast(rows: list[dict], en: bool) -> str:
+    """Name only the headlines containing a cue. Never infer what the articles omit."""
+    lines = []
+    for row in rows[:2]:
+        if detail := row.get("detail"):
+            source = row["source"]
+            lines.append(f"{source}’s headline mentions {detail}." if en else
+                         f"{source} 的标题提到{detail}。")
+    return (" " if en else "").join(lines)
 
 
 def _comparison(reports: list[dict], pair: list[dict], en: bool) -> dict:
@@ -262,16 +280,14 @@ def _comparison(reports: list[dict], pair: list[dict], en: bool) -> dict:
     selected.extend(by_url.values())
     if len(selected) < 2:
         return {}
-    return {
-        "bilingual": bilingual,
-        "common": _common(selected, en),
-        "reports": [
-            {"source": _name(r, en), "url": r["url"], "title": _title(r, en),
-             "translated": not _text(en, r["title"]), "cites": _upstream(r, en),
-             "detail": _headline_details(r["title"], selected[1-i]["title"], en) if i < 2 else ""}
-            for i, r in enumerate(selected[:3])
-        ],
-    }
+    rows = [
+        {"source": _name(r, en), "url": r["url"], "title": _title(r, en),
+         "translated": not _text(en, r["title"]), "cites": _upstream(r, en),
+         "detail": _headline_details(r["title"], selected[1-i]["title"], en) if i < 2 else ""}
+        for i, r in enumerate(selected[:3])
+    ]
+    return {"bilingual": bilingual, "common": _common(selected, en),
+            "contrast": _contrast(rows, en), "reports": rows}
 
 
 # Cross-link updates only with a shared named subject AND a specific matching
@@ -582,6 +598,22 @@ def _with_feedback(page: str, base: str, path: str, en: bool) -> str:
     return page.replace("</article>", link + "</article>", 1)
 
 
+def _contrast_note(text: str, en: bool) -> str:
+    if not text:
+        return ""
+    label = "What stands out" if en else "标题看点"
+    return (f'<div class="editor" data-headline-contrast><p><strong>{label}</strong>'
+            f'{esc(text)}</p></div>')
+
+
+def _daily_contrast(pair: list[dict], en: bool) -> str:
+    if not all(_title(r, en) for r in pair):
+        return ""
+    return _contrast([{"source": _name(pair[i], en),
+                       "detail": _headline_details(pair[i]["title"], pair[not i]["title"], en)}
+                      for i in (en, not en)], en)
+
+
 def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
            title: str, en: bool, pair: list[dict]) -> str:
     suffix = "en" if en else "zh"
@@ -599,6 +631,7 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
         highlights = [pair[en], pair[not en]] + [r for r in highlights if r["url"] not in paired]
     view = event.get("comparison_" + suffix) or {}
     common = view.get("common", "")
+    contrast = view.get("contrast", "")
     links = {r["url"]: r for r in view.get("reports", [])}
     if view and (not pair or not view["bilingual"]):
         # Keep the first two cards aligned with the comparison in either language.
@@ -625,11 +658,11 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
     impact = _text(en, event.get("impact_" + suffix))
     lead = _text(en, event.get("snippet_" + suffix), event.get("snippet"))
     notes = []
-    if common:
+    if common and not contrast:
         notes.append(("First two headlines" if en else "前两篇的共同点", common))
     if impact:
         notes.append(("Analysis" if en else "影响分析", impact))
-    elif lead and lead != title:
+    elif not contrast and lead and lead != title:
         notes.append((_name(event, en), lead[:320]))
     intro = ('<div class="editor">' + "".join(
         f'<p><strong>{esc(label)}</strong>{esc(value)}</p>' for label, value in notes) + "</div>"
@@ -658,7 +691,7 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
                    + " · ".join(credits) + "</p>") if credits else ""
     content = f"""<article>
 <p class="kicker">{day}　·　{count_label}</p><h1>{esc(title)}</h1>
-{intro}
+{_contrast_note(contrast, en)}{intro}
 <div class="actions"><button id="share" type="button" data-done="{'Link copied' if en else '已复制链接'}">
 {'Copy story link' if en else '复制专题链接'}</button>
 <a href="#timeline">{'All sources' if en else '查看全部来源'} ↓</a></div>
@@ -667,16 +700,13 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
 <h2 id="timeline">{'Source timeline' if en else '来源时间线'} <small>UTC+8</small></h2>
 <ol class="list">{''.join(timeline)}</ol></article>"""
     names = (", " if en else "、").join(_name(r, en) for r in highlights)
-    differences = [
-        (f'{row["source"]} also mentions {row["detail"]}.' if en else
-         f'{row["source"]} 的标题另提{row["detail"]}。')
-        for row in view.get("reports", [])[:2] if row["detail"]
-    ]
-    summary = " ".join(filter(None, (common, *differences))) or impact or lead or (
+    summary = contrast or common or impact or lead or (
         "Compare the headlines and check the source timeline." if en else "对照各家标题，按时间查看原始报道。")
     desc = f"{count_label} · {names} · {summary}"[:200]
     page = _page(base, path, en, title, desc, _with_feedback(content, base, path, en),
                  day, tuple(r["url"] for r in reports))
+    if len(reports) == 2 and action_conflict(reports[0]["title"], reports[1]["title"]):
+        page = _repair_story_html(page, path, en, caution=True)
     return _story_actions(page, base, path, en, event.get("id", ""))
 
 
@@ -703,6 +733,7 @@ def _daily_feature(path: str, pair: list[dict], en: bool) -> str:
     other = pair[not en]
     return f"""<section id="daily">
 <h2>{'Daily comparison' if en else '每日对读'} · <time>{path.split('/')[1]}</time></h2>
+{_contrast_note(_daily_contrast(pair, en), en)}
 <div class="columns">{cards}</div>
 <details><summary>{'Show the original Chinese headline' if en else '展开英文原题'}</summary>
 <a href="{esc(other['url'])}" lang="{'zh' if en else 'en'}">{esc(other['title'])} ↗</a></details>
@@ -858,12 +889,17 @@ _NOTES = {
 }
 
 
-def _repair_story_html(page: str, path: str, en: bool) -> str:
+def _repair_story_html(page: str, path: str, en: bool, *, caution: bool = False) -> str:
     # Old pre-merge comparisons also appear in clipped search / sharing previews.
     # Drop only the old unsupported perspective paragraph and reset its summaries.
     cleaned = re.sub(r"<p><strong>(?:Different angles|报道角度)</strong>[^<]*</p>", "", page)
     cleaned = cleaned.replace('<div class="editor"></div>', "")
     note = _NOTES.get(path, ("", ""))[en]
+    if caution and not note and path not in _UNRELATED:
+        note = ("These headlines may describe different actions or dates. Check the original reports."
+                if en else "两篇标题涉及的动作或日期可能不同，请对照原文核实。")
+        cleaned = cleaned.replace("<h2>同一事件，不同报道</h2>", "<h2>相关报道</h2>")
+        cleaned = cleaned.replace("<h2>Compare headlines</h2>", "<h2>Related reports</h2>")
     if path in _UNRELATED:
         note = ("Correction: These are separate stories. This archived page retains the original links."
                 if en else "更正：这些报道涉及不同事件，旧版误将其合在一起。此处保留各篇原文链接。")
@@ -885,6 +921,20 @@ def _repair_story_html(page: str, path: str, en: bool) -> str:
     return cleaned
 
 
+def _archived_caution(pages: list[str], row: dict) -> bool:
+    """For old two-source stories, check only original titles with verified links."""
+    if row["count"] != 2:
+        return False
+    titles = {}
+    for page, label in zip(pages, ("原文", "Original")):
+        pattern = rf'<a href="([^"]+)"[^>]*>\s*<small>[^<]* · {label}</small>\s*<strong>([^<]+)</strong>'
+        for url, title in re.findall(pattern, page):
+            key = _fingerprint(html.unescape(url))
+            if key in row.get("links", []):
+                titles[key] = html.unescape(title)
+    return len(titles) == 2 and action_conflict(*titles.values())
+
+
 def _repair_archives(root: Path, history: dict, base: str) -> None:
     """Migrate the restored public copies. Never rewrite source URLs, dates or RSS IDs."""
     retained = {}
@@ -895,9 +945,10 @@ def _repair_archives(root: Path, history: dict, base: str) -> None:
             labels = ["IT Home", "4Gamers", "IGN", "PC Gamer"]
             _card(root / path / "card.png", day, correct_edition_html(row["en"], day),
                   [dict(source_en=label) for label in labels])
-        for en in (False, True):
-            file = root / ("en" if en else "") / path / "index.html"
-            old = file.read_text(encoding="utf-8")
+        files = [root / prefix / path / "index.html" for prefix in ("", "en")]
+        pages = [file.read_text(encoding="utf-8") for file in files]
+        caution = _archived_caution(pages, row)
+        for en, file, old in zip((False, True), files, pages):
             page = _with_feedback(old, base, path, en)
             if 'id="followStory"' not in page:
                 if day not in retained:
@@ -905,7 +956,13 @@ def _repair_archives(root: Path, history: dict, base: str) -> None:
                 page = _story_actions(page, base, path, en, retained[day].get(path, ""))
             if en:
                 page = correct_edition_html(page, day)
-            page = _repair_story_html(page, path, en)
+            page = _repair_story_html(page, path, en, caution=caution)
+            pair = row.get("daily")
+            if (pair and "data-archive-note" not in page and "data-headline-contrast" not in page
+                    and all(f'href="{esc(r["url"])}"' in page and
+                            f'<strong>{esc(_title(r, en))}</strong>' in page for r in pair)):
+                note = _contrast_note(_daily_contrast(pair, en), en)
+                page = page.replace("</h1>", "</h1>" + note, 1)
             if page != old:
                 file.write_text(page, encoding="utf-8")
         row["en"] = correct_edition_html(row["en"], day)

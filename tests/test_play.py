@@ -68,7 +68,7 @@ class GroupingPlayground(unittest.TestCase):
                 self.assertIn('id="results" hidden', page)
                 self.assertIn('spellcheck="false"', page)
                 self.assertNotIn("<form", page)
-                self.assertEqual(page.count("data-sample="), 5)
+                self.assertEqual(page.count("data-sample="), 6)
                 for ref in ("lab/play/play.js", "lab/play/play.css", "lab/dedup/signal-brief-dedup.zip",
                             prefix + "open-source/", prefix + "lab/dedup/"):
                     link = ("../../../" if prefix else "../../") + ref
@@ -77,6 +77,25 @@ class GroupingPlayground(unittest.TestCase):
                 sample = page.split("<textarea", 1)[1].split(">", 1)[1].split("</textarea>", 1)[0]
                 self.assertIn("Tesla" if prefix else "黄金", sample)
                 self.assertIn("Group headlines" if prefix else "开始分组", page)
+
+    def test_fictional_contrast_uses_the_current_download_in_both_languages(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = "https://example.test/my-brief/"
+            write_lab(root, site)
+            write_play(root, site)
+            for prefix in ("", "en/"):
+                page = (root / prefix / "lab/play/index.html").read_text(encoding="utf-8")
+                self.assertIn("Fictional Chinese headlines" if prefix else "虚构标题实验", page)
+                self.assertIn('data-sample="contrast"', page)
+                titles = unescape(page.split('<template id="data-contrast">')[1].split("</template>")[0])
+                self.assertEqual(titles.splitlines(), ["星屿科技本周没有发布新一代激光雷达", "星屿科技本周发布新一代激光雷达"])
+            for text, groups in ((titles, 2), (titles.replace("没有", ""), 1)):
+                inputs = root / "headlines.txt"
+                inputs.write_text(text, encoding="utf-8")
+                result = subprocess.check_output([sys.executable, str(root / "lab/dedup/signal-brief-dedup.zip"),
+                                                  "--file", str(inputs)], encoding="utf-8")
+                self.assertEqual(result.splitlines()[0], f"2 headlines / {groups} events")
 
     def test_quick_preview_uses_real_archived_inputs_and_matches_python(self):
         with TemporaryDirectory() as tmp:

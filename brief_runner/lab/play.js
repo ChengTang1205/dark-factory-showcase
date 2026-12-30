@@ -73,6 +73,51 @@ const actions = [
   /\b(rejects?|blocks?|vetoes?)\b|否决|驳回/
 ];
 
+// Mirrors _action_constraints in news_dedup_engine.py. Compare only the lead
+// clause so a second firm in a roundup cannot reverse the first firm's action.
+const claimPrefix = "((?:[暂暫]停|停止|取消|放[弃棄])了?\\s*|(?:[没沒]有|未[曾能]?|不再|否[认認])\\s*|" +
+  "(?:\\b(?:not(?: yet)?|skips?|skipped|pauses?|paused|halts?|halted|stops?|stopped|" +
+  "suspends?|suspended|cancels?|cancelled|canceled)|n['’]t(?: yet)?)\\s+)?";
+const claims = {
+  launch_claim: new RegExp(claimPrefix + "(?:发布(?!会|會)|推出|\\b(?:launch(?:es|ed|ing)?|unveil(?:s|ed|ing)?|release[sd]?)\\b)", "g"),
+  delivery_claim: new RegExp(claimPrefix + "(?:交付|发[货貨]|\\b(?:deliver(?:s|ed|ing)?|ship(?:s|ped|ping)?)\\b)", "g")
+};
+for (const [symbol, asset] of [["btc", "(?:比特[币幣]|\\b(?:bitcoin|btc)\\b)"], ["eth", "(?:以太(?:坊|[币幣])|\\b(?:ether|ethereum|eth)\\b)"]]) {
+  claims[symbol + "_purchase"] = new RegExp(claimPrefix +
+    "(?:(?:增持|新增|[买買购購]入|\\b(?:buys?|bought|buying|purchases?|purchased|purchasing|adds?|added)\\b)" +
+    "\\s*(?:\\d[\\d,.]*\\s*[枚个個]?\\s*)?" + asset + "|" + asset + "\\s+purchases?\\b)", "g");
+}
+const eventDate = /\bon\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(20\d\d)\b)?|(?:(20\d\d)年)?(\d{1,2})月(\d{1,2})[日号號]|(?:^|[^\d])(20\d\d)-(\d{2})-(\d{2})(?!\d)/g;
+function actionConstraints(text) {
+  if (text.includes("?")) return {};
+  const lead = text.split(/[;。!、]|,(?!\d|\s*20\d\d\b)|\b(?:while|whereas|but|as)\b|但|而/, 1)[0];
+  const result = {};
+  for (const [key, pattern] of Object.entries(claims)) {
+    const polarities = new Set(Array.from(lead.matchAll(pattern), m => Boolean(m[1])));
+    if (polarities.size === 1) result[key] = polarities.has(true) ? "negative" : "positive";
+  }
+  const stopped = /停[产產]|(?:[暂暫]停|停止)生[产產]|\b(?:halts?|halted|pauses?|paused|suspends?|suspended) production\b/.test(lead);
+  const resumed = /[复復][产產]|恢[复復]生[产產]|\b(?:resumes?|resumed|restarts?|restarted) production\b/.test(lead);
+  if (stopped !== resumed && !/\bnot\b|n['’]t|未|[没沒]有|否[认認]/.test(lead))
+    result.production = stopped ? "stop" : "resume";
+  const delivery = "delivery_claim" in result;
+  const trade = /\b(?:buys?|bought|purchases?|purchased|sells?|sold|acquires?|acquired)\b|增持|[减減]持|[买買]入|[卖賣]出|收[购購]/.test(lead)
+    || Object.keys(result).some(k => k.endsWith("_purchase"));
+  if (delivery === trade || /\b(?:from|until|between|through)\b|至|以来|[–—]/.test(lead)) return result;
+  const dates = [...lead.matchAll(eventDate)];
+  if (dates.length !== 1 || /^\s*(?:-|to\b|到|或|and\b)/.test(lead.slice(dates[0].index + dates[0][0].length))) return result;
+  const [, name, day, yr, cy, cm, cd, iy, im, iday] = dates[0];
+  const year = yr || cy || iy;
+  const month = name ? 1 + "jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf(name.slice(0, 3)) : Number(cm || im);
+  const d = Number(day || cd || iday);
+  const stamp = new Date(Date.UTC(Number(year || 2000), month - 1, d));
+  if (stamp.getUTCMonth() + 1 !== month || stamp.getUTCDate() !== d) return result;
+  const kind = delivery ? "delivery" : "trade";
+  result[kind + "_day"] = stamp.toISOString().slice(5, 10);
+  if (year) result[kind + "_year"] = year;
+  return result;
+}
+
 // Local, title-only approximation of news_dedup_engine.py. No translation,
 // article leads, centroid re-clustering or network access is required.
 function groupHeadlines(raw) {
@@ -87,7 +132,7 @@ function groupHeadlines(raw) {
   const df = new Map();
   function describe({ title }) {
     const clean = title.normalize("NFKC").replace(/[\u4e00-\u9fff]/g, c => financeFold.get(c) || c).replace(/(\d),(?=\d{3}\b)/g, "$1").toLowerCase();
-    const subject = { ...financialSubject(clean), ...templateSubject(clean.slice(0, 200)) };
+    const subject = { ...financialSubject(clean), ...templateSubject(clean.slice(0, 200)), ...actionConstraints(clean.slice(0, 240)) };
     const edition = clean.match(/第\s*(\d+)\s*期|\badvent day (\d+)\b/);
     if (edition) subject.edition = edition[1] || edition[2];
     const fund = clean.match(/^(.{2,100}? etf) declares\b/);
@@ -259,7 +304,10 @@ if (typeof document !== "undefined") {
   // in memory for this page only, and drop it on an explicit clear.
   let draft = "";
   const lab = $("replay").href;
+  const originalPair = $("data-contrast")?.content?.textContent;
+  const identicalPair = originalPair?.replace("没有", "");
   const prompts = {
+    contrast: t("虚构测试标题。试试删除或补回第一行的「没有」，再运行分组。", "Fictional Chinese headlines. Remove or restore 没有 (did not) in line 1, then group again."),
     edition: t("当期两组新闻，各取两家媒体的原题。比较浏览器和 Python 分组。", "Compare both engines on four original headlines from this edition."),
     quick: t("六条标题来自哪两场发布？", "Which two launches do these six headlines cover?"),
     revenue: t("14 份公告的写法相似，哪些公司应当分开？", "Fourteen revenue reports use a similar template. Which belong apart?"),
@@ -275,7 +323,14 @@ if (typeof document !== "undefined") {
     // arbitrary query parameters or put pasted headlines into a link.
     $("language").search = sample ? "?sample=" + sample.dataset.sample : "";
     const archive = sample?.dataset.sample;
-    $("replay").href = lab + (archive === "quick" ? "models/" : archive && archive !== "edition" ? archive + "/" : "");
+    const contrast = archive === "contrast";
+    const replay = archive === "quick" ? "models" : archive;
+    $("replay").href = lab + (replay && replay !== "edition" && !contrast ? replay + "/" : "");
+    if ($("zip-note")) {
+      $("wheel").hidden = $("install-note").hidden = contrast;
+      $("zip-note").hidden = !contrast;
+      if (contrast) $("zip-panel").open = true;
+    }
   }
   function reset(sample) {
     report = null;
@@ -296,7 +351,7 @@ if (typeof document !== "undefined") {
     button.onclick = event => {
       titles.value = text;
       reset(button);
-      if (button.dataset.sample === "quick" || button.dataset.sample === "edition") {
+      if (["quick", "edition", "contrast"].includes(button.dataset.sample)) {
         if (event && button.dataset.sample === "edition") pulse("dedup_play_real");
         showGroups(true);
         if (event) $("summary").focus();
@@ -309,6 +364,10 @@ if (typeof document !== "undefined") {
   const activeCase = () => [...samples].find(button => button.getAttribute("aria-pressed") === "true");
 
   titles.oninput = () => {
+    if (activeCase()?.dataset.sample === "contrast" && [originalPair, identicalPair].includes(titles.value)) {
+      reset(activeCase());
+      return;
+    }
     draft = titles.value;
     if (draft.trim()) pulseOnce("dedup_play_input");
     reset();
@@ -404,16 +463,33 @@ if (typeof document !== "undefined") {
     const results = $("results");
     // Put the result before the editor for first visits. For manual runs,
     // keep exports above even a long list of user-supplied headlines.
-    results.className = preview ? "quick" : "";
-    const edition = activeCase()?.dataset.sample === "edition";
-    $("quick-note").hidden = $("quick-edit").hidden = !preview || edition;
+    const sample = activeCase()?.dataset.sample;
+    const edition = sample === "edition";
+    const contrast = sample === "contrast";
+    results.className = preview ? "quick" : contrast ? "quick rerun" : "";
+    $("quick-note").hidden = $("quick-edit").hidden = !preview || sample !== "quick";
+    if ($("contrast-example")) $("contrast-example").hidden = !contrast;
+    if (contrast) {
+      const original = titles.value === originalPair;
+      $("contrast-note").textContent = original
+        ? t("两行只差「没有」两个字。第一行说本周没发布，第二行说已经发布。删掉「没有」，看看分组怎么变。",
+            "The first says a company did not launch a lidar sensor this week. The second says it did. Only 没有 (did not) differs.")
+        : t("删掉「没有」后，两行完全相同。把它加回来，再对照分组。", "The headlines now match exactly. Put 没有 (did not) back to compare the results.");
+      $("contrast-toggle").textContent = original
+        ? t("删掉「没有」再分组", "Remove 没有 and rerun")
+        : t("加回「没有」再分组", "Restore 没有 and rerun");
+      $("contrast-toggle").onclick = () => {
+        titles.value = original ? identicalPair : originalPair;
+        showGroups(false);
+      };
+    }
     if ($("edition-result")) {
       $("edition-result").hidden = !edition;
       if (edition) $("browser-lines").textContent = $("group-lines").textContent;
     }
-    if (preview) {
+    if (preview || contrast) {
       $("editor").before(results);
-      $("export-actions").before(groups);
+      $(contrast ? "try-next" : "export-actions").before(groups);
     } else {
       $("editor").after(results);
       $("export-actions").after(groups);
@@ -422,7 +498,7 @@ if (typeof document !== "undefined") {
     for (const [i, {members, shared}] of report.groups.entries()) {
       const cluster = node("section", "", groups);
       cluster.className = "cluster";
-      const product = preview && !edition && ({"1,3,5": "Nano Banana 3", "2,4,6": "Gemini Minis"})[members.map(m => m.line).join(",")];
+      const product = preview && sample === "quick" && ({"1,3,5": "Nano Banana 3", "2,4,6": "Gemini Minis"})[members.map(m => m.line).join(",")];
       node("h3", product || t("第 " + (i+1) + " 组 · " + members.length + " 条",
         "Group " + (i+1) + " · " + members.length + (members.length === 1 ? " headline" : " headlines")), cluster);
       if (!product && shared.length) {
@@ -432,7 +508,16 @@ if (typeof document !== "undefined") {
       for (const member of members) {
         const item = node("li", "", list);
         node("span", "#" + member.line, item);
-        node("bdi", member.title, item);
+        const headline = node("bdi", member.title, item);
+        if (contrast) {
+          headline.lang = "zh-CN";
+          if (member.title.includes("没有")) {
+            const [before, after] = member.title.split("没有");
+            headline.textContent = before;
+            node("mark", "没有", headline);
+            headline.append(after);
+          }
+        }
       }
     }
     results.hidden = false;

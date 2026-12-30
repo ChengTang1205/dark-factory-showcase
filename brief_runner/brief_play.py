@@ -59,6 +59,8 @@ def write_play(app_dir: Path, site_base: str, payload: dict | None = None) -> li
     # is a short preview of the existing case, not an extra replay archive.
     model_titles = samples["models"].splitlines()
     samples["quick"] = "\n".join(model_titles[n - 1] for n in (2, 6, 1, 7, 4, 8))
+    # Keep the same fictional Chinese inputs in both languages.
+    samples["contrast"] = "星屿科技本周没有发布新一代激光雷达\n星屿科技本周发布新一代激光雷达"
     edition = _edition_sample(payload or {})
     if edition:
         originals = [title for _, title in edition]
@@ -80,6 +82,7 @@ def write_play(app_dir: Path, site_base: str, payload: dict | None = None) -> li
         lang = t("zh-CN", "en")
         default = t("markets", "merger")
         labels = {
+            "contrast": t("只差两个字", "Negation · ZH"),
             "quick": t("6 条双语快览", "6-title preview"),
             "markets": t("行情快讯", "Prices · ZH"),
             "merger": t("并购谈判 · EN", "Merger talks"),
@@ -157,6 +160,10 @@ def write_play(app_dir: Path, site_base: str, payload: dict | None = None) -> li
             source=t("查看 Python 源码", "Python source"), script=t("浏览器版源码", "Browser source"),
             export=t("下载分组 JSON", "Download groups as JSON"), edit=t("修改标题", "Edit headlines"),
             quick_edit=t("查看原始 6 条", "View all 6 inputs"),
+            contrast_zip=t("用本页配套 ZIP 复现这个例子。v1.5.0 的安装包尚未包含这条否定规则。",
+                           "Use this page’s ZIP for the example. The v1.5.0 wheel predates this negation rule."),
+            contrast_example=t("虚构标题实验", "Fictional Chinese headlines"),
+            contrast_offline=t("用配套 ZIP 复现", "Replay with the ZIP"),
             quick_note=t("同一家公司发布了两款产品。对照左侧行号，看看哪些中英文标题讲的是同一件事。",
                          "One company launched two products. Use the line numbers to compare Chinese and English reports about each launch."),
             compare=t("用 Python 对照这批标题", "Try these headlines in Python"),
@@ -167,8 +174,8 @@ def write_play(app_dir: Path, site_base: str, payload: dict | None = None) -> li
             star_note=t("想留着分组代码和测试供下次参考？", "Save the grouping code and tests for your next feed."),
             star=t("在 GitHub 上点 Star", "Star on GitHub"),
             how=t("浏览器版如何分组？", "How does grouping work?"),
-            method=t("浏览器提取英文词、相邻汉字和数字，用 TF-IDF 给少见的词更高权重，再比较组间相似度。财报快讯中可识别的公司或报告期不同，会阻止合并。标的和产品版本也会参与判断。",
-                     "The browser weights uncommon terms using TF-IDF, then compares groups by average similarity. Conflicting issuers or reporting periods in recognized Chinese and English financial headlines prevent a merge. Asset and product versions also matter."),
+            method=t("浏览器提取英文词、相邻汉字和数字，用 TF-IDF 给少见的词更高权重，再比较组间相似度。识别出「发布」与「没有发布」等相反表述时会阻止合并。财报主体、报告期、标的和产品版本也会参与判断。",
+                     "The browser weights uncommon terms using TF-IDF, then compares groups by average similarity. It checks for conflicting claims such as a launch and a denial. Issuers, reporting periods, assets and product versions also matter."),
             limits=t("这是轻量版，分组可能与完整 Python 引擎的结果不同。工具不翻译标题，跨语言分组依赖共同名称和数字。相似标题可能报道不同事件，请核对原文。",
                      "This lightweight version can differ from the full Python engine. It does not translate, so matching across languages relies on shared names and numbers. Similar headlines can describe different events. Check the original reports."),
             example=t("试试行情快讯里的两条 ETH 报道。1500 和 1,500 代表相同的价格关口，日内和过去 24 小时的涨幅却要分开读。",

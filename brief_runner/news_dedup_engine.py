@@ -20,6 +20,7 @@ import re
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date
 
 # ---------------------------------------------------------------------------
 # Public Data Models (preserved API)
@@ -658,6 +659,86 @@ def _template_subject(title: str) -> dict[str, str]:
     return {}
 
 
+# Veto incompatible claims only within the same action. The first clause is
+# important for roundups: a second company's purchase must not reverse the
+# first company's pause. In particular, do not split thousands separators.
+_CLAUSE_END = re.compile(r"[;。!、]|,(?!\d|\s*20\d\d\b)|\b(?:while|whereas|but|as)\b|但|而")
+_PAUSE = r"(?:(?:[暂暫]停|停止|取消|放[弃棄])了?|[没沒]有|未[曾能]?|不再|否[认認])\s*"
+_NEGATED = (r"(?:\b(?:not(?: yet)?|skips?|skipped|pauses?|paused|halts?|halted|stops?|stopped|"
+            r"suspends?|suspended|cancels?|cancelled|canceled)|n['’]t(?: yet)?)\s+")
+_CLAIM_PREFIX = rf"(?P<negative>{_PAUSE}|{_NEGATED})?"
+_CLAIM_PATTERNS = {
+    "launch_claim": re.compile(
+        _CLAIM_PREFIX + r"(?:发布(?!会|會)|推出|\b(?:launch(?:es|ed|ing)?|unveil(?:s|ed|ing)?|release[sd]?)\b)", re.ASCII
+    ),
+    "delivery_claim": re.compile(
+        _CLAIM_PREFIX + r"(?:交付|发[货貨]|\b(?:deliver(?:s|ed|ing)?|ship(?:s|ped|ping)?)\b)", re.ASCII
+    ),
+}
+for _symbol, _asset in (("btc", r"(?:比特[币幣]|\b(?:bitcoin|btc)\b)"),
+                        ("eth", r"(?:以太(?:坊|[币幣])|\b(?:ether|ethereum|eth)\b)")):
+    _CLAIM_PATTERNS[_symbol + "_purchase"] = re.compile(
+        _CLAIM_PREFIX +
+        rf"(?:(?:增持|新增|[买買购購]入|\b(?:buys?|bought|buying|purchases?|purchased|purchasing|adds?|added)\b)"
+        rf"\s*(?:\d[\d,.]*\s*[枚个個]?\s*)?{_asset}|{_asset}\s+purchases?\b)", re.ASCII
+    )
+_PRODUCTION_STOP = re.compile(
+    r"停[产產]|(?:[暂暫]停|停止)生[产產]|\b(?:halts?|halted|pauses?|paused|suspends?|suspended) production\b"
+)
+_PRODUCTION_RESUME = re.compile(r"[复復][产產]|恢[复復]生[产產]|\b(?:resumes?|resumed|restarts?|restarted) production\b")
+_TRADE = re.compile(r"\b(?:buys?|bought|purchases?|purchased|sells?|sold|acquires?|acquired)\b|增持|[减減]持|[买買]入|[卖賣]出|收[购購]")
+_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+_EVENT_DATE = re.compile(
+    r"\bon\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+    r"aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+"
+    r"(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(20\d\d)\b)?"
+    r"|(?:(20\d\d)年)?(\d{1,2})月(\d{1,2})[日号號]"
+    r"|(?<!\d)(20\d\d)-(\d{2})-(\d{2})(?!\d)"
+)
+
+
+def _action_constraints(title: str) -> dict[str, str]:
+    text = unicodedata.normalize("NFKC", title[:240]).lower().translate(_FINANCE_FOLD)
+    if "?" in text:
+        return {}
+    lead = _CLAUSE_END.split(text, maxsplit=1)[0]
+    result = {}
+    for key, pattern in _CLAIM_PATTERNS.items():
+        claims = {bool(m["negative"]) for m in pattern.finditer(lead)}
+        if len(claims) == 1:
+            result[key] = "negative" if True in claims else "positive"
+    stopped = bool(_PRODUCTION_STOP.search(lead))
+    resumed = bool(_PRODUCTION_RESUME.search(lead))
+    if stopped != resumed and not re.search(r"\bnot\b|n['’]t|未|[没沒]有|否[认認]", lead):
+        result["production"] = "stop" if stopped else "resume"
+
+    # Dates are vetoes for explicit transactions or deliveries only. Ignore
+    # ranges, comparisons, unrelated numbers and the feed publication date.
+    delivery = "delivery_claim" in result
+    trade = bool(_TRADE.search(lead)) or any(k.endswith("_purchase") for k in result)
+    if delivery == trade or re.search(r"\b(?:from|until|between|through)\b|至|以来|[–—]", lead):
+        return result
+    dates = list(_EVENT_DATE.finditer(lead))
+    if len(dates) == 1 and not re.match(r"\s*(?:-|to\b|到|或|and\b)", lead[dates[0].end():]):
+        name, day, year, cy, cm, cd, iy, im, iday = dates[0].groups()
+        year = year or cy or iy
+        month = _MONTHS.index(name[:3]) + 1 if name else int(cm or im)
+        try:
+            stamp = date(int(year or 2000), month, int(day or cd or iday))
+        except ValueError:
+            return result
+        kind = "delivery" if delivery else "trade"
+        result[kind + "_day"] = stamp.isoformat()[5:]
+        if year:
+            result[kind + "_year"] = year
+    return result
+
+
+def action_conflict(left_title: str, right_title: str) -> bool:
+    """Flag possible differences in action or date, without judging which report is right."""
+    return _conflicting_subjects(_action_constraints(left_title), _action_constraints(right_title))
+
+
 def _headline_subject(title: str) -> dict[str, str]:
     title = title.strip().translate(_FINANCE_FOLD)
     financial = _financial_subject(title)
@@ -724,6 +805,7 @@ def _headline_subject(title: str) -> dict[str, str]:
         if name:
             subject["work"] = name[0].removesuffix("剧场版")
     subject.update(_template_subject(title))
+    subject.update(_action_constraints(title))
     if len(action) == 1:
         subject["action"] = action[0]
     return subject

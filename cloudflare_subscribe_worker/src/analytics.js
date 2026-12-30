@@ -311,6 +311,14 @@ const coverageViews = Object.values(COVERAGE).map(p => p.view);
 const coverageOpens = Object.values(COVERAGE).map(p => p.open);
 const coveragePlacement = new Map(Object.entries(COVERAGE).flatMap(([key, p]) => [[p.view, key], [p.open, key]]));
 const storyActions = ["story_follow_entry", "story_follow", "story_unfollow"];
+const updateViews = ["followup_view", "followup_tracked_view", "followup_read_view"];
+const updateOpens = ["followup_open", "followup_tracked_open", "followup_read_open"];
+const pageSource = `CASE
+      WHEN ${anyOf("utm_source", "github_readme_demo_zh", "github_readme_demo_en")} THEN 'utm:github_readme'
+      WHEN ${noneOf("utm_source", "", "tools", "tools_compare", "compare_news", "brief")} AND utm_source NOT GLOB 'internal_*'
+        THEN 'utm:' || utm_source
+      WHEN ref_host != '' THEN ref_host
+    END`;
 const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activity AS (
   SELECT id, ts, day_cst, ${VISITOR} AS visitor, session_id, visitor_hash, path, target, utm_source,
     CASE
@@ -319,8 +327,8 @@ const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activi
       WHEN event_type = 'engage' AND ${anyOf("target", "bilingual_filter", "related_open", ...coverageOpens,
         "coverage_open_sheet", "comparison_original", "daily_rss_copy")} THEN 'tool_use'
       WHEN event_type = 'article_click' AND target GLOB 'github_*' THEN 'outbound'
-      WHEN ${anyOf("event_type", "watch_updates", "engage")} AND target = 'followup_view' THEN 'followup_impression'
-      WHEN event_type = 'engage' AND ${anyOf("target", "followup_open", "followup_source", "personal_open", ...storyActions)} THEN 'watch_updates'
+      WHEN ${anyOf("event_type", "watch_updates", "engage")} AND ${anyOf("target", ...updateViews)} THEN 'followup_impression'
+      WHEN event_type = 'engage' AND ${anyOf("target", ...updateOpens, "followup_source", "personal_open", ...storyActions)} THEN 'watch_updates'
       WHEN event_type = 'brief_share' AND ${anyOf("target", "claude", "cursor", "stdio", "skill", "url")} THEN 'mcp_copy'
       WHEN event_type = 'engage' AND (
         ${anyOf("target", "compound", "dca", "dca_history", "stock_compare", "sync_export", "calendar_ics",
@@ -331,12 +339,7 @@ const activitySql = (dayFilter, extra = "", limit = "", byId = false) => `activi
       WHEN event_type = 'engage' AND ${anyOf("target", "daily_poster", "compare_png", "card")} THEN 'share_preview'
       ELSE event_type
     END AS kind,
-    CASE
-      WHEN ${anyOf("utm_source", "github_readme_demo_zh", "github_readme_demo_en")} THEN 'utm:github_readme'
-      WHEN ${noneOf("utm_source", "", "tools", "tools_compare", "compare_news", "brief")} AND utm_source NOT GLOB 'internal_*'
-        THEN 'utm:' || utm_source
-      WHEN ref_host != '' THEN ref_host
-    END AS source${extra}
+    ${pageSource} AS source${extra}
   FROM site_events${byId ? " NOT INDEXED" : ""} WHERE ${dayFilter} AND is_bot = 0${limit}
 )`;
 // These are independent visitor counts, not funnel stages. Only constant SQL
@@ -395,7 +398,7 @@ const DETAIL_RULES = {
   play_invalid_size_uv: "kind = 'tool_use' AND target = 'dedup_play_invalid_size'",
   personal_open_uv: "kind = 'watch_updates' AND target = 'personal_open'",
   followup_view_uv: "kind = 'followup_impression'",
-  followup_open_uv: "kind = 'watch_updates' AND target = 'followup_open'",
+  followup_open_uv: `kind = 'watch_updates' AND ${anyOf("target", ...updateOpens)}`,
   followup_source_uv: "(kind = 'watch_updates' AND target = 'followup_source') OR (kind = 'article_click' AND target GLOB 'followup_source:*')",
   daily_rss_uv: "kind = 'tool_use' AND target = 'daily_rss'",
   podcast_rss_uv: "kind = 'tool_use' AND target = 'podcast_rss'",
@@ -407,6 +410,11 @@ const DETAIL_RULES = {
   rss_arrival_uv: "kind = 'pv' AND utm_source = 'daily_comparison_rss'",
 };
 const GROWTH_RULES = {
+  tracked_view_uv: "kind = 'followup_impression' AND target = 'followup_tracked_view'",
+  tracked_open_uv: "kind = 'watch_updates' AND target = 'followup_tracked_open'",
+  read_view_uv: "kind = 'followup_impression' AND target = 'followup_read_view'",
+  read_open_uv: "kind = 'watch_updates' AND target = 'followup_read_open'",
+  article_uv: "kind = 'article_click'",
   coverage_view_uv: "kind = 'coverage_impression'",
   coverage_open_uv: `kind = 'tool_use' AND ${anyOf("target", ...coverageOpens, "coverage_open_sheet")}`,
   coverage_open_sheet_uv: "kind = 'tool_use' AND target = 'coverage_open_sheet'",
@@ -443,6 +451,10 @@ const channelSql = activity => `WITH ${activity},
     SELECT visitor, entry_source AS source,
       SUM(kind = 'pv') AS pv,
       MAX(${ACTIVE}) AS acted,
+      MAX(${GROWTH_RULES.article_uv}) AS article,
+      MAX(${GROWTH_RULES.coverage_open_uv}) AS comparison,
+      MAX(${GROWTH_RULES.story_follow_uv}) AS followed,
+      MAX(${GROWTH_RULES.tracked_open_uv}) AS reopened,
       MAX(${UV_RULES.github_uv}) AS github,
       MAX(${UV_RULES.star_uv}) AS star,
       MAX(${UV_RULES.template_uv}) AS template,
@@ -454,6 +466,8 @@ const channelSql = activity => `WITH ${activity},
   SELECT COALESCE(source, '直接访问 / 未知') AS channel, COUNT(*) AS uv,
     SUM(pv) AS pv, SUM(acted) AS action_uv, SUM(github) AS github_uv, SUM(star) AS star_uv,
     SUM(template) AS template_uv, SUM(downloaded) AS download_uv,
+    SUM(article) AS article_uv, SUM(comparison) AS coverage_open_uv,
+    SUM(followed) AS story_follow_uv, SUM(reopened) AS tracked_open_uv,
     SUM(visit_days >= 2) AS repeat_uv
   FROM visitors GROUP BY source ORDER BY uv DESC, pv DESC, channel LIMIT 20`;
 
@@ -549,6 +563,8 @@ const ruleNames = Object.keys(UV_RULES);
 const flag = Object.fromEntries(ruleNames.map((name, i) => [name, 2 ** i]));
 const detailNames = Object.keys(DETAIL_RULES);
 const growthNames = Object.keys(GROWTH_RULES);
+const channelGrowth = ["article_uv", "coverage_open_uv", "story_follow_uv", "tracked_open_uv"]
+  .map(name => [name, 2 ** growthNames.indexOf(name)]);
 const visitDetails = ["play_uv", "play_preview_uv", "play_example_uv", "play_custom_uv", "play_export_uv"].map(name =>
   [name, 2 ** detailNames.indexOf(name)]);
 if ([ruleNames, detailNames, growthNames].some(names => names.length > 31)) throw new Error("Split analytics bit mask before adding metrics");
@@ -622,12 +638,13 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
     // First attributable PV supersedes earlier direct traffic and its actions.
     let reader = first.get(visitor);
     if (pv && (!reader || (arrival && reader.source === null))) {
-      first.set(visitor, reader = { source, pv: 0, days: new Set(), flags: 0, acted: 0 });
+      first.set(visitor, reader = { source, pv: 0, days: new Set(), flags: 0, growth: 0, acted: 0 });
     }
     if (reader) {
       if (pv) reader.days.add(e.day_cst);
       reader.pv += pv;
       reader.flags |= flags;
+      reader.growth |= e.growth_flags;
       reader.acted |= e.acted;
     }
 
@@ -696,6 +713,7 @@ export function aggregateWindow(results, startDay, hourly, dailyTrend) {
     row.uv++;
     row.pv += r.pv;
     row.action_uv += r.acted;
+    for (const [name, mask] of channelGrowth) row[name] = (row[name] || 0) + Number(!!(r.growth & mask));
     row.repeat_uv += Number(r.days.size >= 2);
     for (const k of ["github_uv", "star_uv", "template_uv", "download_uv"]) row[k] += Number(!!(r.flags & flag[k]));
   }
@@ -842,7 +860,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
     sessionsRes,
     placementRes,
     githubRes,
-    retentionRow,
+    cohorts,
     shareRes,
     botRow,
     allTimeRow,
@@ -878,22 +896,28 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
        FROM activity WHERE ${UV_RULES.github_uv}
        GROUP BY target ORDER BY uv DESC, cnt DESC, target LIMIT 24`
     ).bind(startDay).all(),
-    // Only use stable IDs. The privacy hash rotates daily and cannot track D1.
-    // Deduplicate the eligible return days once, instead of rescanning all
-    // page views on a given day for each member of the preceding cohort.
-    // Today's cohort cannot have a completed next day yet.
-    hourly ? null : db.prepare(
+    // Same query budget as global D1. Credit the first landing of day zero,
+    // never a source discovered after the user returned. One row per visitor
+    // per day prevents duplicate reloads and includes the final eligible D+1.
+    hourly || options.buffered ? null : db.prepare(
       `WITH return_days AS (
-         SELECT DISTINCT client_id, day_cst
+         SELECT client_id, day_cst, ${pageSource} AS channel,
+           ROW_NUMBER() OVER (PARTITION BY client_id, day_cst ORDER BY ts, id) AS seq
          FROM site_events
-         WHERE day_cst BETWEEN date(?, '+1 day') AND date(?, '+1 day')
+         WHERE day_cst BETWEEN ? AND date(?, '+1 day')
            AND is_bot = 0 AND event_type = 'pv' AND client_id != ''
+       ), landings AS (
+         SELECT client_id, day_cst, COALESCE(channel,'直接访问 / 未知') AS channel,
+           LEAD(day_cst) OVER (PARTITION BY client_id ORDER BY day_cst) AS next_day
+         FROM return_days WHERE seq = 1
        )
-       SELECT COUNT(*) AS eligible, COUNT(r.client_id) AS retained
-       FROM site_visitors v LEFT JOIN return_days r
-         ON r.client_id = v.client_id AND r.day_cst = date(v.first_day_cst, '+1 day')
-       WHERE v.first_day_cst BETWEEN ? AND ? AND v.client_id != ''`
-    ).bind(startDay, lastCohortDay, startDay, lastCohortDay).first(),
+       SELECT COALESCE(l.channel,'缺少首日记录') AS channel, COUNT(*) AS eligible,
+         COUNT(CASE WHEN l.next_day = date(v.first_day_cst,'+1 day') THEN 1 END) AS retained
+       FROM site_visitors v LEFT JOIN landings l
+         ON l.client_id = v.client_id AND l.day_cst = v.first_day_cst
+       WHERE v.first_day_cst BETWEEN ? AND ? AND v.client_id != ''
+       GROUP BY l.channel ORDER BY eligible DESC, retained DESC, channel`
+    ).bind(startDay, lastCohortDay, startDay, lastCohortDay).all(),
     small?.shares ?? db.prepare(
       `WITH ${activity}
        SELECT utm_source AS source, COUNT(*) AS pv, COUNT(DISTINCT visitor) AS uv
@@ -1028,8 +1052,9 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
   const uv = Number(summaryRow?.uv || 0);
   const pv = Number(summaryRow?.pv || 0);
   const engagedUv = Number(summaryRow?.engaged_uv || 0);
-  const eligible = Number(retentionRow?.eligible || 0);
-  const retained = Number(retentionRow?.retained || 0);
+  const cohortRows = cohorts?.results || [];
+  const eligible = cohortRows.reduce((count, row) => count + row.eligible, 0);
+  const retained = cohortRows.reduce((count, row) => count + row.retained, 0);
   const stars = [], coverage = new Map();
   for (const { coverage: isCoverage, target, seen_uv, eligible_uv, click_uv, seen_click_uv, dismiss_uv } of placementRes.results) {
     if (isCoverage) {
@@ -1098,6 +1123,7 @@ export async function queryStats(db, rangeKey, nowMs = Date.now(), options = {})
     },
     trend,
     first_channels: channelRes?.results || [],
+    cohort_channels: cohortRows.slice(0, 20),
     session_channels: sessionsRes?.results || [],
     coverage_placements: Object.keys(COVERAGE).map(comparison),
     coverage_total: comparison(null),
@@ -1436,12 +1462,20 @@ export async function handleStatsPage(request, env, url) {
     <div class="table-wrap">
       <table class="rates" aria-label="按访客首次外部来源统计后续行动">
         <thead><tr>
-          <th>渠道</th><th>访客</th><th>浏览量</th><th>操作</th><th>配置下载</th><th>GitHub</th><th>点 Star 入口</th><th>打开模板</th><th>跨日再访</th>
+          <th>渠道</th><th>访客</th><th>浏览量</th><th>操作</th><th>点原文</th><th>打开对读</th><th>确认追踪</th><th>打开追踪更新</th><th>配置下载</th><th>GitHub</th><th>点 Star 入口</th><th>打开模板</th><th>跨日再访</th>
         </tr></thead>
         <tbody id="channels"></tbody>
       </table>
     </div>
-    <p class="note">每位有浏览记录的访客，按所选期间首个带来源标记或外部引荐的页面归入一个渠道，只计该次进入及之后的事件。无可识别来源的访客归入直接访问。跨日再访指期间内至少两天打开过页面，操作不含单纯停留。</p>
+    <p class="note">每位有浏览记录的访客，按所选期间首个带来源标记或外部引荐的页面归入一个渠道，只计该次进入及之后的事件。无可识别来源的访客归入直接访问。跨日再访指期间内至少两天打开过页面，操作不含单纯停留。点原文不含 GitHub 跳转。各项按人独立去重，无法据此推断操作顺序。</p>
+    <div id="cohortBreakdown" hidden>
+      <div class="panel-hd"><span class="panel-title">哪些入口的新客第二天回来了？</span><span class="panel-sub">首日落地渠道 · 前 20 项</span></div>
+      <div class="table-wrap"><table class="rates" aria-label="首日落地渠道与次日留存">
+        <thead><tr><th>首次打开来源</th><th>可观察新客</th><th>次日再访</th><th>次日留存率</th></tr></thead>
+        <tbody id="cohortChannels"></tbody>
+      </table></div>
+      <p class="note">只看有稳定匿名标识且次日已结束的新客。按首日第一次浏览分组，当天晚些时候的外部链接或次日来源不改变归属。小样本请同时查看人数。</p>
+    </div>
   </div>
 
   <div class="grid2">
@@ -1742,7 +1776,10 @@ export async function handleStatsPage(request, env, url) {
         '<tr>' + keys.map(k => '<td>' + esc(typeof k === "function" ? k(row) : row[k]) + '</td>').join("") + '</tr>'
       ).join("") || '<tr><td colspan="' + keys.length + '" class="empty">暂无记录</td></tr>';
     }
-    table("channels", d.first_channels, ["channel","uv","pv","action_uv","download_uv","github_uv","star_uv","template_uv","repeat_uv"]);
+    table("channels", d.first_channels, ["channel","uv","pv","action_uv",r => r.article_uv ?? "—",r => r.coverage_open_uv ?? "—",r => r.story_follow_uv ?? "—",r => r.tracked_open_uv ?? "—","download_uv","github_uv","star_uv","template_uv","repeat_uv"]);
+    const cohorts = !d.partial && d.cohort_channels || [];
+    document.getElementById("cohortBreakdown").hidden = !cohorts.length;
+    table("cohortChannels", cohorts, ["channel","eligible","retained",row => pct(row.retained, row.eligible)]);
     table("sessionChannels", d.session_channels, ["channel","visits","uv","lab_uv",r => r.play_uv ?? "—", r => r.play_preview_uv ?? "—", r => r.play_run_uv ?? "—", r => r.play_example_uv ?? "—", r => r.play_custom_uv ?? "—", r => r.play_export_uv ?? "—","star_seen_uv","seen_click_uv","github_uv","template_uv"]);
     table("starPlacements", [d.star_total, ...d.star_placements], [row => row.target ? placements[row.target] || row.target : "所有位置（去重）",
       "seen_uv","click_uv","seen_click_uv",row => pct(row.seen_click_uv, row.seen_uv),"dismiss_uv"]);
@@ -1780,6 +1817,8 @@ export async function handleStatsPage(request, env, url) {
     chips("followupSteps", [
       ["点击追踪入口", s.story_follow_entry_uv], ["追踪事件", s.story_follow_uv], ["取消追踪", s.story_unfollow_uv],
       ["打开个性化卡片", s.personal_open_uv], ["看到跟进", s.followup_view_uv],
+      ["已追踪 · 看到更新", s.tracked_view_uv], ["已追踪 · 打开更新", s.tracked_open_uv],
+      ["普通已读 · 看到更新", s.read_view_uv], ["普通已读 · 打开更新", s.read_open_uv],
       ["打开跟进", s.followup_open_uv], ["点击跟进来源", s.followup_source_uv],
       ["每日对读 RSS 入口", s.daily_rss_uv], ["成功复制每日对读 RSS", s.daily_rss_copy_uv], ["每日对读 RSS 到站", s.rss_arrival_uv],
       ["复制播客 RSS", s.podcast_rss_uv], ["打开 Apple Podcasts", s.apple_podcast_uv]
@@ -2064,7 +2103,7 @@ export async function handleStatsPage(request, env, url) {
         tbody.innerHTML = '<tr><td colspan="6" class="empty">当前统计范围内暂未记录到访客</td></tr>';
       } else {
         tbody.innerHTML = d.recent_feed.map((f) => {
-          const passive = (f.event === "watch_updates" || f.event === "engage") && f.target === "followup_view" ? "看到跟进"
+          const passive = (f.event === "watch_updates" || f.event === "engage") && ${JSON.stringify(updateViews)}.includes(f.target) ? "看到跟进"
             : (f.event === "tool_use" || f.event === "engage") && ${JSON.stringify(coverageViews)}.includes(f.target) ? "看到对读入口"
             : (f.event === "tool_use" || f.event === "engage") && f.target === "dedup_play_preview" ? "看到自动预览" : "";
           const evLabel = passive || EVENT_LABELS[f.event] || f.event;

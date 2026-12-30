@@ -224,6 +224,26 @@ test("an explicit difference outranks a mere citation in equally bilingual pairs
   assert.equal(ctx.frontComparison([linkedPair(),next]).story.id,"difference");
 });
 
+test("lead with the credited contrast and retain the original language toggle", () => {
+  const {ctx,get} = reader();
+  const story = linkedPair();
+  story.comparison_zh.reports[0].detail = "芯片转运";
+  story.comparison_zh.contrast = "甲报的标题提到芯片转运。";
+  story.comparison_en.reports[1].detail = "chip transshipment";
+  story.comparison_en.contrast = "First’s headline mentions chip transshipment.";
+  ctx.D.events = [story];
+  for (const en of [false, true]) {
+    ctx.en = en;
+    ctx.renderWelcome();
+    const view = en ? story.comparison_en : story.comparison_zh;
+    assert.equal(get("welcomeHeadline").textContent, view.contrast);
+    const translated = get("welcomePair").children[1];
+    translated.children[0].children[2].onclick();
+    assert.equal(translated.children[1].textContent, en ? story.title : story.others[0].title);
+    assert.equal(translated.children[1].href, view.reports[1].url);
+  }
+});
+
 test("The home comparison credits both title differences and checks the original languages", () => {
   const {ctx,get} = reader();
   const pair = linkedPair();
@@ -238,4 +258,22 @@ test("The home comparison credits both title differences and checks the original
   assert.match(b.children[2].textContent, /仅此标题提到 iPhone/);
   assert.equal(a.children[2].className, "coverage-detail");
   assert.match(get("welcomeQuestion").textContent, /中英文/);
+});
+
+test("a frozen comparison can open a rotated event only by its unique dated path", () => {
+  const saved = {id:"saved"};
+  const ctx = {findEv: id => id === "saved" ? saved : null};
+  vm.runInNewContext(part("function landingEvent(", "function expiredLinks("), ctx);
+  const now = {id:"current", event_path:"stories/2026-12-30/original/"};
+  const qs = new URLSearchParams("event=old&edition=2026-12-30&story=original&follow=1&lang=en");
+  assert.equal(ctx.landingEvent(qs, [now]), now);
+  assert.equal(ctx.landingEvent(qs, [now, {...now,id:"other"}]), null);
+  assert.equal(ctx.landingEvent(qs, []), null);
+  for (const [key,value] of [["edition","2026-12-29"], ["story","../original"], ["follow","0"]]) {
+    const wrong = new URLSearchParams(qs);
+    wrong.set(key, value);
+    assert.equal(ctx.landingEvent(wrong, [now]), null);
+  }
+  qs.set("event","saved");
+  assert.equal(ctx.landingEvent(qs, [now]), saved);
 });

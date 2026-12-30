@@ -1989,6 +1989,7 @@ const restoreSavedChinese = event => {
     if (Array.isArray(row.bullets_zh)) row.bullets_zh = row.bullets_zh.map(repairSavedText);
     const comparison = row.comparison_zh;
     if (typeof comparison?.common === "string") comparison.common = repairSavedText(comparison.common);
+    if (typeof comparison?.contrast === "string") comparison.contrast = repairSavedText(comparison.contrast);
     if (Array.isArray(comparison?.reports)) {
       for (const report of comparison.reports) {
         if (typeof report?.title === "string") report.title = repairSavedText(report.title);
@@ -2417,7 +2418,8 @@ function comparisonView(story) {
       (isEn() ? englishText(r.title) : chineseText(r.title)))) return null;
   const [first, second] = reports.map(r => r.original);
   const bilingual = !!view.bilingual && hasBothOriginals({...first, others:[second]});
-  return { common:view.common, reports, bilingual };
+  const contrast = reports.some(r => r.detail) && typeof view.contrast === "string" ? view.contrast : "";
+  return { common:view.common, contrast, reports, bilingual };
 }
 function frontComparison(events) {
   // Prefer an actual cross-language pair. Among comparable candidates,
@@ -2520,7 +2522,7 @@ function renderWelcome() {
     ? (cross ? tx("今日对读 · 中英文报道", "Today’s comparison · Chinese and English") : tx("今日对读 · 两家媒体", "Today’s comparison · Two publishers"))
     : !story ? tx("试试信号早报的工具", "Explore Signal Brief") : cross ? tx("中英对读", "English & Chinese") : tx("多源对读", "Compare coverage");
   document.getElementById("welcomeHeadline").textContent = pick
-    ? pick.common || tx("同一事件，两家媒体如何写标题？", "How do the two headlines describe this story?")
+    ? pick.contrast || pick.common || tx("同一事件，两家媒体如何写标题？", "How do the two headlines describe this story?")
     : story ? dispEv(story).title : "";
   const pair = document.getElementById("welcomePair");
   if (pick) renderHeadlines(pair, pick.reports);
@@ -2791,7 +2793,9 @@ function observeSurface(target, selector, event = "tool_use") {
   document.querySelectorAll(selector).forEach(button => observer.observe(button));
 }
 function observeFollowups() {
-  observeSurface("followup_view", "[data-followup]", "watch_updates");
+  for (const kind of ["tracked", "read"]) {
+    observeSurface("followup_" + kind + "_view", '[data-update-kind="' + kind + '"]', "watch_updates");
+  }
 }
 function observeCoverage() {
   observeSurface("coverage_view_welcome", "#welcomeRead");
@@ -2826,19 +2830,26 @@ function renderReturnBrief() {
   if (!changed.length && !items.length) return;
   if (changed.length) {
     const head = document.createElement("strong");
-    head.textContent = tx("追踪与已读事件有新报道 · ", "New coverage of followed and read stories · ") + changed.length;
+    head.textContent = tx("上次阅读后有新报道 · ", "New coverage since you last read · ") + changed.length;
     box.append(head);
     for (const {ev, added} of changed.slice(0,5)) {
       const row = document.createElement("button");
       row.type = "button";
       row.dataset.followup = ev.id;
+      const tracked = storyFollows.has(ev.id);
+      const kind = tracked ? "tracked" : "read";
+      row.dataset.updateKind = kind;
+      const outlets = [...new Set(added.map(r => sourceName(r, true)).filter(Boolean))];
       const note = document.createElement("small");
-      note.textContent = (storyFollows.has(ev.id) ? tx("已追踪 · ", "Following · ") : "") +
-        tx("新增 " + added.length + " 篇", "+" + added.length + " new") + " · " + sourceName(added[0], true);
+      note.textContent = (tracked ? tx("已追踪 · ", "Following · ") : tx("已读 · ", "Previously read · ")) +
+        tx("新增 " + added.length + " 篇", "+" + added.length + " new") + " · " +
+        outlets.slice(0, 2).join(" · ") + (outlets.length > 2 ? " +" + (outlets.length - 2) : "");
       row.append(note, document.createTextNode(" " + reportHeadline(added[0])));
       row.onclick = e => {
-        if (e.isTrusted) recordView("followup_view", row, "watch_updates");
-        sbPulse("watch_updates","followup_open");
+        if (e.isTrusted) {
+          recordView("followup_" + kind + "_view", row, "watch_updates");
+          sbPulse("watch_updates", "followup_" + kind + "_open");
+        }
         openSheet(ev.id, "sources");
       };
       box.append(row);
@@ -5300,6 +5311,18 @@ function storyLink(ev) {
   return url.href;
 }
 
+// A frozen bilingual comparison can outlive the lead article's event ID.
+// Require one exact dated story path. A similar headline is not enough.
+function landingEvent(params, events) {
+  const hit = findEv(params.get("event"));
+  if (hit || params.get("follow") !== "1") return hit;
+  const day = params.get("edition"), slug = params.get("story");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || "") || !/^[a-zA-Z0-9_-]{1,96}$/.test(slug || "")) return null;
+  const path = `stories/${day}/${slug}/`;
+  const matches = events.filter(e => e.event_path === path);
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function expiredLinks(params, hash) {
   const day = params.get("edition"), slug = params.get("story");
   const dated = /^\d{4}-\d{2}-\d{2}$/.test(day || "");
@@ -7176,8 +7199,9 @@ _loadInitialEdition()
         || { symbol: tickerParam, label: ASSET_EN_NAMES[tickerParam] || tickerParam, kind: "custom", decimals: 2 };
       setTimeout(() => openAssetSheet(mHit, true), 250);
     } else if (evParam) {
-      if (findEv(evParam)) {
-        openSheet(evParam, "brief", true);
+      const current = landingEvent(qsBoot, D.events);
+      if (current) {
+        openSheet(current.id, "brief", true);
       } else {
         const requestedDay = qsBoot.get("edition");
         const archived = (D.archive_dates || []).filter(day => day !== D.date && /^\d{4}-\d{2}-\d{2}$/.test(day));
@@ -7191,7 +7215,8 @@ _loadInitialEdition()
             const ar = await fetch(`${DATA_BASE}/data/archive/${dt}.json`);
             if (ar.ok) {
               archiveCache[dt] = ((await ar.json()).events || []).map(restoreSavedChinese);
-              if (findEv(evParam)) { openSheet(evParam, "brief", true); return; }
+              const found = landingEvent(qsBoot, archiveCache[dt]);
+              if (found) { openSheet(found.id, "brief", true); return; }
             }
           } catch {}
         }

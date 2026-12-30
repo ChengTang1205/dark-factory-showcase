@@ -83,8 +83,8 @@ textarea{resize:vertical}
 summary{color:#0f4c81;font-weight:600;padding:8px 0}
 details{margin-top:10px}
 #count{font-weight:650;color:#0f4c81}
-#download{display:block;text-align:center;background:#0f4c81;color:white;font-weight:650;text-decoration:none;padding:10px;border-radius:5px}
-#download[aria-disabled=true]{background:#64748b;cursor:not-allowed}
+#download,#mockDownload{display:block;text-align:center;background:#0f4c81;color:white;font-weight:650;text-decoration:none;padding:10px;border-radius:5px}
+#download[aria-disabled=true],#mockDownload[aria-disabled=true]{background:#64748b;cursor:not-allowed}
 ol{padding-left:22px}
 li{margin:10px 0}
 pre,code{font-size:13px;overflow-wrap:anywhere}
@@ -141,6 +141,11 @@ aside{position:sticky;top:12px;overflow-wrap:anywhere}
 <h2 id="mockHeading"></h2>
 <div id="mockCards"></div>
 <p data-en="Preview using this edition and your source and keyword choices. Custom feeds are fetched at build time. Your changes stay here.">预览取自本期内容，随所选信源和关键词变化。自定义信源会在构建时抓取。修改仅保留在本页。</p>
+<div class="row">
+<a id="mockDownload" download="feeds.json" data-en="Download feeds.json">下载 feeds.json</a>
+<button type="button" id="mockGuide" aria-controls="publishSteps" data-en="View publishing steps →">查看建仓和发布步骤 →</button>
+</div>
+<p data-en="In a public repository, anyone can read your feed URLs and keywords. Check them before committing.">公开仓库中的信源地址和关键词人人可见，请在提交前检查。</p>
 <p><a id="liveExample" href="../" target="_blank" rel="noopener" data-en="Visit the full public edition ↗">查看正式站完整示例 ↗</a></p>
 </dialog>
 </div>
@@ -189,8 +194,8 @@ aside{position:sticky;top:12px;overflow-wrap:anywhere}
 <option value="wecom" data-en="WeCom">企业微信</option>
 <option value="telegram">Telegram</option>
 </select></label>
-<ol>
-<li><a target="_blank" rel="noopener" href="https://github.com/ChengTang1205/signal-brief/generate" data-en="Create a repository from the template">从 GitHub 模板创建仓库</a><span data-en=" and replace ">，用下载的文件替换 </span><code>brief_runner/feeds.json</code><span data-en=".">。</span></li>
+<ol id="publishSteps">
+<li><a id="createRepo" target="_blank" rel="noopener" href="https://github.com/ChengTang1205/signal-brief/generate" data-en="Create a repository from the template">从 GitHub 模板创建仓库</a><span data-en=". Replace ">，用下载的文件替换 </span><code>brief_runner/feeds.json</code><span data-en=" with your download and commit it to the default branch.">，提交到默认分支。</span></li>
 <li><span data-en="Set Settings → Pages → Source to GitHub Actions.">在 Settings → Pages → Source 选择 GitHub Actions。</span></li>
 <li id="secrets"></li>
 <li data-en="Run Actions → Build & Deploy Signal Brief → Run workflow. Check the preview log and your Pages site. Manual runs skip delivery.">在 Actions → Build & Deploy Signal Brief 点击 Run workflow，查看预览日志和 Pages 网站。手动运行只预览推送。</li>
@@ -309,14 +314,12 @@ function update() {
     : (english ? "Select at least one source." : "请至少选择一个信源。");
   el("preview").textContent = json;
   preview(result);
-  const link = el("download");
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-  link.setAttribute("aria-disabled", String(!count));
-  if (count) {
-    downloadUrl = URL.createObjectURL(new Blob([json], {type:"application/json"}));
-    link.href = downloadUrl;
-  } else {
-    link.removeAttribute("href");
+  downloadUrl = count ? URL.createObjectURL(new Blob([json], {type:"application/json"})) : null;
+  for (const link of [el("download"), el("mockDownload")]) {
+    link.setAttribute("aria-disabled", String(!count));
+    if (downloadUrl) link.href = downloadUrl;
+    else link.removeAttribute("href");
   }
   Array.from(el("presets").children).forEach((button, index) => {
     button.disabled = !config.feeds.some(presets[index][3]);
@@ -417,7 +420,12 @@ el("language").onclick = () => { english = !english; translate(); };
 el("find").oninput = renderSources;
 el("all").onclick = () => filterSources("all");
 el("none").onclick = () => filterSources("none");
-el("download").onclick = () => {
+el("mockGuide").onclick = () => {
+  el("mock").close();
+  el("createRepo").focus({preventScroll:true});
+  el("publishSteps").scrollIntoView({block:"center"});
+};
+el("mockDownload").onclick = el("download").onclick = () => {
   if (!selected.size) return;
   window.sbPulse?.("tool_use", "builder_download");
   el("support").hidden = false;

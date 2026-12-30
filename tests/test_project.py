@@ -72,7 +72,7 @@ class ProjectPages(unittest.TestCase):
                             self.assertEqual(a["data-github-target"], "github_" + a["data-star-context"])
                     if slug == "open-source/":
                         self.assertIn("43", source)
-                        for local in ("lab/play/", "guides/actions/", "guides/dedup/", "guides/research/"):
+                        for local in ("lab/play/?mode=own", "guides/actions/", "guides/dedup/", "guides/research/"):
                             self.assertIn(BASE + "/" + prefix + local, [
                                 urljoin(BASE + "/" + path, a["href"]) for a in dom.read("a")])
             for card in ("live-en", "open-source"):

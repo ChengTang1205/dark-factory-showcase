@@ -44,6 +44,15 @@ Each metric deduplicates visitors within the selected period. A single visitor
 may appear in several metrics. Only explicitly matched views and clicks require
 an order. All metrics share the normal detail refresh and database scans.
 
+- `cohort_channels` groups eligible new visitors by the first landing on their
+  first day. Only visitors whose entire next day has elapsed are eligible.
+  The table shows the top 20 channels. Today and buffered reports omit these
+  cohorts because the required history is unavailable. The separate action
+  table uses the first external source in the selected period.
+- `tracked_view_uv` and `tracked_open_uv` measure updates to explicitly followed
+  stories. `read_view_uv` and `read_open_uv` measure updates to previously read
+  stories. Older unsplit events still count in the combined follow-up metrics.
+  Seeing an update alone never counts as an action.
 - `coverage_view_uv` counts visible comparison entrances on the welcome
   panel, news cards and archive. `coverage_open_uv` counts manual opens
   across these three placements and the reader sheet. `coverage_open_sheet_uv`

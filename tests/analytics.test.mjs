@@ -118,6 +118,7 @@ test("first external channel credits subsequent actions and excludes bots and im
   assert.deepEqual(report.first_channels.find(row => row.channel === "utm:story_share"), {
     channel: "utm:story_share", uv: 1, pv: 4, action_uv: 1, github_uv: 1,
     star_uv: 0, template_uv: 0, download_uv: 1, repeat_uv: 1,
+    article_uv: 0, coverage_open_uv: 0, story_follow_uv: 0, tracked_open_uv: 0,
   });
   assert.equal(report.first_channels.length, 4);
   assert.equal(report.first_channels.find(row => row.channel === "source.test").repeat_uv, 0);
@@ -747,6 +748,8 @@ test("quota outage buffers privately and replays across restarts, batches and lo
   for (const range of ["today","7d","14d","30d"]) {
     const d = await dashboard(env, range);
     assert.equal(d.partial, true);
+    assert.deepEqual(d.cohort_channels, []);
+    assert.equal(d.retention.d1_pct, null);
     assert.ok(d.buffered_since_cst);
     assert.equal(d.summary.pv, 14);
     assert.equal(d.summary.uv, 1);
@@ -1129,7 +1132,7 @@ test("previous dashboard snapshots refresh once or remain available during read 
   assert.equal(fresh.summary.readme_demo_uv, 0);
   assert.equal(fresh.summary.coverage_view_uv, 0);
   assert.equal(fresh.coverage_total.seen_open_uv, 0);
-  assert.equal((await storage.get("snapshot:today")).version, 7);
+  assert.equal((await storage.get("snapshot:today")).version, 8);
   restart();
   tick(1);
   await report();
@@ -1327,4 +1330,58 @@ test("README demo arrivals, runs and custom use stay distinct in both report pat
     assert.deepEqual([demo.play_preview_uv, demo.play_run_uv, demo.play_export_uv], [1,1,0]);
     assert.equal(report.session_channels.find(r => r.channel === "utm:social").play_export_uv, 1);
   }
+});
+
+test("landing cohorts stay on day zero, actions use their first tagged entry and ignore passive updates", async t => {
+  const { env, db } = fixture(t);
+  const now = Date.now();
+  const day = n => new Date(now + 28800000 + n * 86400000).toISOString().slice(0,10);
+  const person = db.prepare("INSERT INTO site_visitors(client_id, first_day_cst, last_day_cst, last_ts) VALUES(?,?,?,?)");
+  const insert = db.prepare(`INSERT INTO site_events
+    (ts,day_cst,hour_cst,visitor_hash,client_id,event_type,target,utm_source,is_bot)
+    VALUES(?,?,'12',?,?,?,?,?,?)`);
+  const send = (id, n, type = "pv", target = "", tag = "", bot = 0) =>
+    insert.run(now + n * 86400000, day(n), id + n, id, type, target, tag, bot);
+  for (const id of ["a","b","c"]) person.run(id,day(-2),day(0),now);
+  person.run("new",day(-1),day(0),now);
+  send("a",-2);
+  send("a",-2,"article_click","before.test");
+  send("a",-2,"pv","","x_negation");
+  send("a",-2,"tool_use","coverage_open_sheet");
+  send("a",-2,"engage","story_follow");
+  send("a",-1,"pv","","later");
+  send("a",-1);
+  send("a",-1,"engage","followup_tracked_view");
+  send("a",-1,"watch_updates","followup_tracked_open");
+  send("b",-2,"pv","","x_negation");
+  send("b",-2,"watch_updates","followup_read_view");
+  send("b",-1,"pv","","",1);
+  send("b",0);
+  send("c",-2,"pv","","github_readme_demo_en");
+  send("c",-2,"engage","followup_read_open");
+  send("c",-2,"article_click","example.org");
+  send("c",-2,"article_click","example.org");
+  send("c",-1);
+  send("new",-1,"pv","","too_early");
+  send("new",0);
+  const small = await dashboard(env);
+  assert.deepEqual(small.cohort_channels.map(r=>[r.channel,r.eligible,r.retained]).sort(), [
+    ["utm:github_readme",1,1], ["utm:x_negation",1,0], ["直接访问 / 未知",1,1],
+  ]);
+  assert.equal(small.retention.eligible, 3);
+  assert.equal(small.retention.retained, 2);
+  assert.deepEqual((await dashboard(env,"today")).cohort_channels, []);
+  const campaign = small.first_channels.find(r=>r.channel==="utm:x_negation");
+  assert.deepEqual([campaign.uv,campaign.action_uv,campaign.article_uv,campaign.coverage_open_uv,
+    campaign.story_follow_uv,campaign.tracked_open_uv],[2,1,0,1,1,1]);
+  const s = small.summary;
+  assert.deepEqual([s.followup_view_uv,s.followup_open_uv,s.tracked_view_uv,s.read_view_uv,
+    s.tracked_open_uv,s.read_open_uv],[2,2,1,1,1,1]);
+  assert.equal(small.first_channels.find(r=>r.channel==="utm:github_readme").article_uv,1);
+  for (let i=0;i<1501;i++) send("b",-2,"watch_updates","followup_read_view");
+  const large = await dashboard(env);
+  assert.deepEqual(large.first_channels,small.first_channels);
+  assert.deepEqual(large.cohort_channels,small.cohort_channels);
+  assert.equal(large.summary.actions,small.summary.actions);
+  assert.equal(large.summary.engaged_uv,small.summary.engaged_uv);
 });
