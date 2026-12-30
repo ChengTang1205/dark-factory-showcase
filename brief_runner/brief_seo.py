@@ -2549,55 +2549,35 @@ def write_seo_static_bundle(
     indexnow_key = get_indexnow_key()
     (app_dir / f"{indexnow_key}.txt").write_text(f"{indexnow_key}\n", encoding="utf-8")
 
-    # Generate sitemap.xml & robots.txt
-    url_entries: list[tuple[str, str, str, str]] = [
-        (f"{site_base}/", today_str, "hourly", "1.0"),
-        (f"{site_base}/en/", today_str, "hourly", "0.95"),
-        (f"{site_base}/daily/", today_str, "daily", "0.9"),
-        (f"{site_base}/en/daily/", today_str, "daily", "0.9"),
-        (f"{site_base}/weekly/", today_str, "weekly", "0.9"),
-        (f"{site_base}/weekly/{week_id}.html", today_str, "weekly", "0.85"),
-        (f"{site_base}/asset/", today_str, "hourly", "0.9"),
-        (f"{site_base}/en/asset/", today_str, "hourly", "0.9"),
-        (f"{site_base}/entity/", today_str, "hourly", "0.85"),
-        (f"{site_base}/widgets/", today_str, "hourly", "0.75"),
+    # List the canonical HTML pages only. /weekly/ mirrors the current issue.
+    # A build time is not a reliable last modification date for a page.
+    url_entries = [
+        f"{site_base}/{path}" for path in (
+            "", "en/", "daily/", "en/daily/", f"weekly/{week_id}.html",
+            "asset/", "en/asset/", "entity/", "widgets/",
+        )
     ]
-    # Keep the lab reachable in the first IndexNow batch even after the story archive grows.
-    for url in write_lab(app_dir, site_base) + write_play(app_dir, site_base, payload) + write_quiz(app_dir, site_base):
-        url_entries.append((url, today_str, "monthly", "0.85"))
+    url_entries.extend(write_lab(app_dir, site_base))
+    url_entries.extend(write_play(app_dir, site_base, payload))
+    url_entries.extend(write_quiz(app_dir, site_base))
     project_paths = write_project(app_dir, site_base, int(payload.get("feeds_total") or 120))
     for path in project_paths + write_guides(app_dir, site_base) + write_workflows(app_dir, site_base):
-        url_entries.append((f"{site_base}/{path}", today_str, "monthly", "0.85"))
+        url_entries.append(f"{site_base}/{path}")
     if (app_dir / "en/live/index.html").is_file():
-        url_entries.append((f"{site_base}/en/live/", today_str, "hourly", "0.95"))
-    for path in story_urls:
-        url_entries.append((f"{site_base}/{path}", today_str, "daily", "0.88"))
+        url_entries.append(f"{site_base}/en/live/")
+    url_entries.extend(f"{site_base}/{path}" for path in story_urls)
     write_builder(app_dir, site_base, payload)
-    extra_urls = [f"{site_base}/builder/", *write_tools(app_dir, site_base, payload=payload, match_asset=_match_asset_events)]
-    for url in extra_urls:
-        url_entries.append((url, today_str, "weekly", "0.9"))
-    for bu in blog_urls:
-        url_entries.append((bu, today_str, "monthly", "0.85"))
-    for dt in all_perm_dates:
-        url_entries.append((f"{site_base}/daily/{dt}.html", dt, "daily", "0.85"))
-    for dt in en_existing_dates:
-        url_entries.append((f"{site_base}/en/daily/{dt}.html", dt, "daily", "0.85"))
-    for cat_id in TOPIC_SEO_META:
-        url_entries.append((f"{site_base}/topic/{cat_id}.html", today_str, "hourly", "0.8"))
+    url_entries.append(f"{site_base}/builder/")
+    url_entries.extend(write_tools(app_dir, site_base, payload=payload, match_asset=_match_asset_events))
+    url_entries.extend(blog_urls)
+    url_entries.extend(f"{site_base}/daily/{dt}.html" for dt in all_perm_dates)
+    url_entries.extend(f"{site_base}/en/daily/{dt}.html" for dt in en_existing_dates)
+    url_entries.extend(f"{site_base}/topic/{cat_id}.html" for cat_id in TOPIC_SEO_META)
     for sl in asset_slugs:
-        url_entries.append((f"{site_base}/asset/{sl}.html", today_str, "hourly", "0.8"))
-        url_entries.append((f"{site_base}/en/asset/{sl}.html", today_str, "hourly", "0.8"))
-    for esl in entity_slugs:
-        url_entries.append((f"{site_base}/entity/{esl}.html", today_str, "hourly", "0.8"))
-    url_entries.append((f"{site_base}/rss.xml", today_str, "hourly", "0.6"))
-    url_entries.append((f"{site_base}/rss-featured.xml", today_str, "hourly", "0.65"))
-    url_entries.append((f"{site_base}/podcast.xml", today_str, "daily", "0.6"))
-    url_entries.append((f"{site_base}/llms.txt", today_str, "daily", "0.7"))
-
-    sitemap_body = "\n".join(
-        f"  <url><loc>{_esc(loc)}</loc><lastmod>{_esc(lm)}</lastmod><changefreq>{cf}</changefreq><priority>{pr}</priority></url>"
-        for loc, lm, cf, pr in url_entries
-    )
+        url_entries.extend((f"{site_base}/asset/{sl}.html", f"{site_base}/en/asset/{sl}.html"))
+    url_entries.extend(f"{site_base}/entity/{esl}.html" for esl in entity_slugs)
+    url_entries = list(dict.fromkeys(url_entries))
+    sitemap_body = "\n".join(f"  <url><loc>{_esc(loc)}</loc></url>" for loc in url_entries)
     sitemap_xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
