@@ -1,4 +1,75 @@
 {
+  "stories/2026-12-31/ev_art_ac006f39486a/": {
+    "zh": "美股盘前：美联储会议纪要公布在即，股指窄幅震荡走低",
+    "en": "Stock Market Today: Stocks Edge Lower Ahead of Fed Minutes",
+    "count": 3,
+    "links": [
+      "7863c8957d95edfbfa8996e4",
+      "f81a83ab406b0d1c2a586097",
+      "fc7e9566f9f97468146ce8e3"
+    ],
+    "daily": [
+      {
+        "source": "华尔街见闻",
+        "source_en": "Wallstreetcn",
+        "url": "https://wallstreetcn.com/articles/3789207",
+        "title": "美联储纪要公布在即，美股窄幅震荡，美债企稳，日元拉升，美油五连跌",
+        "title_en": "The Fed's records are on the spot, with narrow shocks in the United States, a steady debt, a rise in the yen, and a drop in oil."
+      },
+      {
+        "source": "WSJ Markets",
+        "source_en": "WSJ Markets",
+        "url": "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-12-30-2026?mod=rss_markets_main",
+        "title": "Stock Market Today: Stocks Edge Lower Ahead of Fed Minutes",
+        "title_zh": "美股盘前：美联储会议纪要公布在即，股指窄幅震荡走低"
+      }
+    ]
+  },
+  "stories/2026-12-31/ev_art_eaa75dc7c42e/": {
+    "zh": "特朗普称美古保持密切接触 安理会几乎一致谴责美军空袭古巴",
+    "en": "Trump says US talking to Cuba 'on daily basis' after strikes",
+    "count": 3,
+    "links": [
+      "3451b9868d5dd89e9d6e9c43",
+      "a3595587b5a24561c94d957a",
+      "a8f9819ca9efffad36497cf3"
+    ]
+  },
+  "stories/2026-12-31/ev_art_b93919f43e76/": {
+    "zh": "使用率过低，Google 将移除 Pixel 手机“相机教练”功能",
+    "en": "Google pulls yet another Pixel AI feature that it hyped at launch",
+    "count": 2,
+    "links": [
+      "883136570bdb24c819a54f48",
+      "d399e2e468dfad0ab1fdca26"
+    ]
+  },
+  "stories/2026-12-31/ev_art_f2aae7e1b71a/": {
+    "zh": "FT：FBI 介入调查谷歌 Gemini 模型代码失窃事件",
+    "en": "FT: FBI investigates theft of Google Gemini model source code",
+    "count": 9,
+    "links": [
+      "26e8e71f01907520e7921265",
+      "2bd52f41fd9b90dc13816b95",
+      "4ea9842d397ba7b9882f42f5",
+      "69819c48d1b042165b3632cc",
+      "7fbe6504d71204546512240f",
+      "84f3d119196996f9e672311e",
+      "851522ac38210a3e524e6050",
+      "ad4bf7aa37ad2541fd9854ac",
+      "f237cd7628d274d37a29229e"
+    ]
+  },
+  "stories/2026-12-31/ev_art_96690cefb056/": {
+    "zh": "纽约州通过稳定币监管最终规则并更新上币指引，新规将于2027年1月18日生效",
+    "en": "New York State passes final stablecoin regulations and updates listing guidelines, with new rules taking effect on January 18, 2027.",
+    "count": 3,
+    "links": [
+      "342d97c79240a1befdf92932",
+      "7c514d579be22c3cb6af60ce",
+      "824f02b336235f5dfec2e211"
+    ]
+  },
   "stories/2026-12-30/ev_art_cd839d5317e5/": {
     "zh": "报道称甲骨文正与博通接洽，拟筹集高达157亿美元资金用于采购OpenAI芯片",
     "en": "Oracle lines up to $15.7 billion from Broadcom for OpenAI chips, report says",
