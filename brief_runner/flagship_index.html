@@ -351,6 +351,34 @@
     background: var(--surface-subtle); cursor: pointer; transition: border-color 0.15s;
   }
   .tape-card:hover { border-color: var(--brand); }
+  .tape-card { min-height:44px; text-align:left; color:var(--ink); }
+  .tape-card .tape-name, .tape-card .tape-price { display:block; }
+  .tape-card .tape-name { max-width:130px; text-overflow:ellipsis; overflow:hidden; }
+  .tape-card.pinned { border-color:color-mix(in srgb, var(--brand) 40%, var(--rule)); background:var(--brand-soft); }
+  .tape-card.pinned .tape-name { color:var(--brand); }
+  @media (min-width:1081px), (max-width:390px) { .tape-card .spark { display:none; } }
+  .mkt-watch { padding:9px 14px 1px; border-bottom:1px solid var(--rule); }
+  .mkt-watch > strong { font-size:12px; color:var(--brand); }
+  .mkt-watch button, .mkt-expand {
+    display:block; width:100%; cursor:pointer; border:0; background:none;
+    text-align:left; color:var(--ink); font:inherit; font-size:13px; font-weight:650;
+    line-height:1.5; padding:8px 0; overflow-wrap:anywhere;
+  }
+  .mkt-watch button:hover, .mkt-expand { color:var(--brand); }
+  .mkt-watch button + button { border-top:1px solid var(--rule); }
+  .mkt-watch small { display:block; color:var(--muted); font-size:11.5px; font-weight:450; margin-bottom:2px; }
+  .mkt-watch small b { color:var(--brand); }
+  .mkt-expand { text-align:center; min-height:40px; font-size:12px; background:var(--surface-subtle); }
+  .mkt-expand:hover { background:var(--brand-soft); }
+  .mkt-expand[aria-expanded="false"] .less, .mkt-expand[aria-expanded="true"] .more { display:none; }
+  @media (min-width:1081px) {
+    .mkt-expand[aria-expanded="false"] + #mktExpanded { display:none; }
+  }
+  @media (max-width:1080px) {
+    .mkt-expand { display:none; }
+    #mktCard .mkt-tabs button, #mktCard .mkt-tool-btn, #mktCard .mkt-my-btn { min-height:44px; white-space:normal; }
+    #mktCard .mkt-search-inp-wrap input { min-height:42px; font-size:16px; }
+  }
   .tape-name { font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
   .tape-price { font-size: 11.5px; color: var(--ink-2); font-weight: 600; }
   .tape-pct { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
@@ -367,12 +395,15 @@
   .front-page { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; }
   #frontPage[hidden], #mustWrap[hidden] { display: none !important; }
   #welcomeGuide { border-top: 3px solid var(--brand); }
-  #welcomeGuide[hidden] + #deskCard { grid-column: 1 / -1; }
+  #priorityUpdate[hidden] + #welcomeGuide[hidden] + #deskCard { grid-column: 1 / -1; }
+  #priorityUpdate:not([hidden]) + #welcomeGuide { display:none; }
   #welcomeGuide .card-hd { padding: 6px 10px 6px 15px; border: 0; }
   #welcomeGuide .card-title { color: var(--brand); }
   #welcomeGuide .card-title::before { display: none; }
   .welcome-body { padding: 0 16px 14px; overflow-wrap: anywhere; }
-  #welcomeHeadline { font-size: 17px; font-weight: 750; line-height: 1.45; margin: 0 0 12px; }
+  #welcomeHeadline { font-size: 20px; font-weight: 750; line-height: 1.4; margin: 0 0 12px; }
+  #welcomeCount { font-size:12px; color:var(--muted); margin-left:auto; }
+  .coverage-title mark, .source-amount { background:light-dark(#ffefd9,#563614); color:light-dark(#823a06,#ffe0ad); font-weight:750; }
   #welcomeHeadline:empty, .coverage-pair:empty { display: none; }
   .coverage-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); margin-bottom: 14px; }
   .coverage-pair article { padding-right: 16px; min-width: 0; }
@@ -423,41 +454,63 @@
     .coverage-pair article + article { margin-top: 10px; border: 0; border-top: 1px solid var(--rule); padding: 10px 0 0; }
     .coverage-title { margin-top: 3px; font-size: 15px; }
     .coverage-original { min-height: 36px; }
-    #welcomeRead { width: 100%; min-height: 42px; font-size: 14px; }
+    #welcomeRead, #welcomeFollow { flex:1 1 auto; min-height:44px; font-size:14px; }
+    #welcomeLab { margin-right:auto; }
     #dismissGuide { min-height: 40px; min-width: 40px; }
     #sheetTabs button { min-height: 42px; }
-    #welcomeHeadline { font-size: 15px; margin-bottom: 8px; }
+    #welcomeHeadline { font-size: 18px; margin-bottom: 8px; }
     .project-note { padding: 8px 6px 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
     .project-note .btn { padding: 0 6px; font-size: 12px; }
   }
 
   /* Axios-Inspired Top 5 Must-Read Progress Strip */
   .must-strip-wrap { max-width: 1360px; margin: 12px auto 0; padding: 0 18px; }
-  .must-strip {
-    background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
-    display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr));
-    overflow: hidden; box-shadow: var(--shadow);
-  }
-  .must-label {
-    padding: 9px 13px; background: var(--surface-subtle); border-right: 1px solid var(--rule);
-    display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 112px;
-  }
-  .must-label strong { font-size: 12px; font-weight: 800; color: var(--ink); letter-spacing: 0.03em; }
-  .must-label span { font-size: 11px; color: var(--brand); font-weight: 700; }
-  .must-item {
-    border: none; border-right: 1px solid var(--rule); background: var(--surface);
-    padding: 9px 11px; text-align: left; cursor: pointer; display: flex; gap: 7px; align-items: flex-start;
-    transition: background 0.12s;
-  }
-  .must-item:last-child { border-right: none; }
-  .must-item:hover { background: var(--surface-subtle); }
-  .must-num { font-size: 11.5px; font-weight: 800; color: var(--brand); flex-shrink: 0; margin-top: 1px; }
-  .must-item.done .must-num { color: var(--up); }
-  .must-item.done .must-t { color: var(--muted); }
-  .must-t {
-    font-size: 12.2px; line-height: 1.4; font-weight: 600; color: var(--ink);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
+  #mustStrip, .read-progress { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  #mustStrip { padding:6px 16px; justify-content:space-between; background:var(--surface);
+    border:1px solid var(--rule); border-radius:6px 6px 0 0; color:var(--brand); font-size:13px; }
+  .read-progress { font-size:12px; color:var(--muted); }
+  #mustWrap:not([hidden]) + #heroBlock { border-radius:0 0 6px 6px; border-top:none; }
+  #dailyPosterBtn { min-height:30px; font-size:12px; color:var(--brand); }
+  #deskCard summary { cursor:pointer; list-style:none; }
+  #deskCard summary::-webkit-details-marker { display:none; }
+  #deskCard summary::after { content:"＋"; margin-left:auto; color:var(--brand); }
+  #deskCard[open] summary::after { content:"−"; }
+  #deskCard summary .card-title { flex-shrink:0; }
+  #deskCard:not([open]) summary { border:0; }
+  #deskPreview { min-width:0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; font-size:12px; color:var(--muted); }
+  #deskCard[open] #deskPreview { display:none; }
+  #mobileDesk:not(:empty) { margin-bottom:12px; }
+  #toggleChatBtn { margin-top:10px; }
+  .front-page { align-items:stretch; }
+  .front-page #deskCard:not([open]) { align-self:start; }
+  #priorityUpdate { border-top:3px solid var(--brand); padding:14px 16px; overflow-wrap:anywhere; }
+  .update-label { font-size:13px; font-weight:700; color:var(--brand); }
+  #priorityUpdate h2 { font-size:19px; line-height:1.45; margin:6px 0 10px; }
+  .update-line { display:block; padding:5px 0 5px 12px; border-left:2px solid var(--brand-soft); font-size:14px; line-height:1.5; }
+  .update-line small { display:block; color:var(--muted); font-size:12px; margin-bottom:2px; }
+  #priorityUpdate .btn { margin-top:10px; min-height:42px; }
+  .sheet-extras { flex-basis:100%; }
+  .sheet-extras summary { cursor:pointer; color:var(--brand); font-weight:600; font-size:13px; padding:6px 0; width:fit-content; }
+  .sheet-extras .btn { margin:4px 3px 4px 0; }
+  .news-origin { display:inline-flex; color:var(--brand); font-size:12px; font-weight:600; align-items:center; min-height:28px; }
+  .news-origin:hover { text-decoration:underline; }
+  .summary-meta { display:flex; gap:4px 10px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+  .summary-meta .related-entry { margin:0; color:var(--brand); }
+  .summary-meta .news-origin { margin-left:auto; }
+  .summary-meta .act-btn { font-size:12px; }
+  .short-title { font-weight:700; line-height:1.47; font-size:16px; margin:0; }
+  .short-title a:hover { color:var(--brand); text-decoration:underline; }
+  .short-title a, .hero-h2, .story-h3, .summary-meta { overflow-wrap:anywhere; }
+  .rank-label { font-size:12px; color:var(--brand); font-weight:700; margin-right:6px; }
+  .rank-label.read { color:var(--muted); }
+  .rank-label.read::before { content:"✓ "; }
+  .wire-source { display:none; }
+  .wire-row .wire-source { color:var(--muted); font-size:12px; margin-top:3px; }
+  .update-switch { margin-bottom:10px; min-height:38px; }
+  .update-switch[aria-pressed=true], #welcomeFollow[aria-pressed=true] { background:var(--brand-soft); color:var(--brand); }
+  .earlier-coverage { margin-top:10px; border-top:1px solid var(--rule); }
+  .earlier-coverage > summary { cursor:pointer; padding:12px 0; color:var(--brand); font-size:13px; font-weight:600; }
+  .source-report[hidden] { display:none; }
 
   /* Main Container */
   .shell {
@@ -549,27 +602,15 @@
   .sub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sub-card {
     padding: 14px 16px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-    display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: background 0.14s;
+    display: flex; flex-direction: column; gap: 8px; transition: background 0.14s;
   }
   .sub-card:nth-child(2n) { border-right: none; }
   .sub-card:nth-last-child(-n+2) { border-bottom: none; }
   .sub-card:hover { background: var(--surface-subtle); }
-  .sub-thumb-wrap {
-    width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden;
-    background: var(--surface-subtle); border: 1px solid var(--rule);
-  }
-  .sub-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease, opacity 0.22s ease; }
-  .sub-card:hover .sub-thumb-wrap img { transform: scale(1.025); }
-  .sub-h3 {
-    margin: 0; font-size: 15.5px; line-height: 1.4; font-weight: 700; color: var(--ink);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .sub-card:hover .sub-h3 { color: var(--brand); }
-  .sub-imp {
-    margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .sub-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); gap: 8px; }
+  .sub-card:has(.sub-thumb-wrap) { display:grid; grid-template-columns:minmax(0,1fr) 82px; gap:8px 12px; }
+  .sub-card .summary-meta { grid-column:1 / -1; }
+  .sub-thumb-wrap { grid-column:2; grid-row:1; align-self:start; cursor:pointer; }
+  .sub-thumb-wrap img { display:block; width:82px; aspect-ratio:4/3; object-fit:cover; border-radius:3px; }
 
   /* Feed Toolbar & Entity Strip */
   .feed-toolbar {
@@ -1267,13 +1308,6 @@
     .sidebar { position: static; max-height: none; overflow: visible; padding: 0; }
     .hero-lead { grid-template-columns: 1fr; }
     .hero-media { min-height: 210px; max-height: 280px; }
-    /* Horizontal Swipeable Must-Read Strip (Keeps Hero Above Fold on Mobile/Tablet!) */
-    .must-strip {
-      display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
-    }
-    .must-strip::-webkit-scrollbar { display: none; }
-    .must-label { flex-shrink: 0; min-width: 112px; padding: 8px 10px; scroll-snap-align: start; position: sticky; left: 0; z-index: 2; }
-    .must-item { flex: 0 0 232px; scroll-snap-align: start; border-bottom: none; padding: 8px 10px; }
   }
 
   @media (max-width: 720px) {
@@ -1301,11 +1335,6 @@
     .yf-nav button, .yf-nav a { padding: 7px 8px; font-size: 12.5px; }
     .tape-inner { padding: 6px 12px; }
     .must-strip-wrap { padding: 0 12px; margin-top: 10px; }
-    .must-strip { display: block; }
-    .must-label { position: static; flex-direction: row; justify-content: space-between; align-items: center; border: none; padding: 8px 14px; }
-    .must-item { width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--rule); gap: 12px; }
-    .must-t { display: block; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
-    .must-num { line-height: 1.6; }
     .desk-p { margin-bottom: 0; font-size: 14px; }
     .shell { padding: 0 12px; margin-top: 10px; }
     .hero-copy { padding: 14px 14px; }
@@ -1338,6 +1367,51 @@
     .hm-leaders { grid-template-columns: 1fr; }
     .hm-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
   }
+  @media (max-width:780px) {
+    #frontPage:has(#priorityUpdate[hidden] + #welcomeGuide[hidden]) { display:none; }
+    .hero-lead { grid-template-columns:minmax(0,1fr); }
+    .sub-thumb-wrap, .hero-lead .hero-media, .hero-copy .semafor-split, .hero-copy .story-foot,
+    .hero-copy .orig-sub, .hero-copy .hero-meta { display:none; }
+    #heroBlock .hero-copy, #heroBlock .sub-card { display:flex; padding:10px 14px 6px; gap:2px; }
+    #heroBlock .hero-h2 { margin:0 0 3px; font-size:17px; line-height:1.4; }
+    #heroBlock .sub-grid { grid-template-columns:minmax(0,1fr); }
+    #heroBlock .sub-card { border-right:0; border-bottom:1px solid var(--rule); }
+    #heroBlock .sub-card:last-child { border-bottom:0 !important; }
+    #heroBlock .short-title { font-size:15px; }
+    #mustStrip { padding:2px 13px; gap:5px; }
+    #priorityUpdate .btn { width:100%; }
+    #welcomeCount { font-size:11px; }
+    #welcomeGuide .card-hd { gap:5px; flex-wrap:wrap; }
+    #welcomeGuide .card-title { font-size:13px; }
+    #welcomeGuide:lang(en) .card-hd { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 4px; }
+    #welcomeGuide:lang(en) #welcomeCount { grid-column:1; margin-left:0; }
+    #welcomeGuide:lang(en) .quiet-close { grid-area:1/2/3/3; }
+    .coverage-brand { gap:2px 8px; }
+    #welcomePair .coverage-original { min-height:36px; }
+    #welcomeGuide .welcome-links { gap:5px 8px; }
+    .summary-meta { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:0 8px; }
+    .summary-meta .news-origin { grid-column:3; }
+    .summary-meta > span { font-size:11.5px; }
+    .summary-meta > button { text-align:left; }
+    .summary-meta:lang(en) { gap:0 6px; }
+    .coverage-brand b + span:has(+ .coverage-original) { display:none; }
+    .summary-meta:lang(en) .related-entry { margin-left:auto; padding-inline:0; }
+    .summary-meta:lang(en) .related-entry span { display:none; }
+    #welcomePair .coverage-title mark { display:inline-block; max-width:100%; }
+    .summary-meta .news-origin, .summary-meta .act-btn { min-height:36px; }
+    .sheet-extras summary { padding:10px 0; }
+    #sheetBody { padding:12px 15px 30px; }
+  }
+  @media (max-width:365px) {
+    #welcomeGuide .card-hd { padding:2px 6px 2px 11px; }
+    #welcomeGuide .welcome-body { padding:0 11px 6px; }
+    #welcomeGuide .coverage-pair { margin-bottom:8px; }
+    .coverage-pair article + article { padding-top:6px; margin-top:6px; }
+    #welcomeHeadline { font-size:17px; margin-bottom:4px; }
+    .summary-meta { gap:0 5px; }
+    #heroBlock .hero-copy, #heroBlock .sub-card { padding:8px 11px 4px; }
+  }
+  @media (max-width:720px) { .wire-source { display:block; } }
 </style>
 </head>
 <body>
@@ -1451,30 +1525,31 @@
 
 <div class="must-strip-wrap" id="expiredStory" role="status" hidden></div>
 <div class="front-page must-strip-wrap" id="frontPage">
+  <aside class="card" id="priorityUpdate" aria-label="我的追踪" hidden></aside>
   <aside class="card" id="welcomeGuide" aria-labelledby="welcomeTitle" hidden>
     <div class="card-hd">
       <h2 class="card-title" id="welcomeTitle"><span id="welcomeQuestion"></span></h2>
+      <small id="welcomeCount"></small>
       <button type="button" class="quiet-close" id="dismissGuide">×</button>
     </div>
     <div class="welcome-body">
-      <p id="welcomeHeadline"></p>
+      <h2 id="welcomeHeadline"></h2>
       <div id="welcomePair" class="coverage-pair"></div>
       <div class="welcome-links">
         <button type="button" id="welcomeRead" class="btn primary" aria-controls="readerSheet" aria-describedby="welcomeHeadline"></button>
+        <button type="button" id="welcomeFollow" class="btn" hidden></button>
         <a id="welcomeLab"></a>
         <a id="welcomeTools"></a>
       </div>
     </div>
   </aside>
     <!-- Editor’s desk -->
-    <section class="card" id="deskCard">
-      <div class="card-hd">
-        <h2 class="card-title">主编 60 秒总览</h2>
-        <button type="button" class="btn" id="toggleChatBtn" style="height:26px;padding:0 9px;font-size:11.5px;">向总编提问</button>
-      </div>
+    <details class="card" id="deskCard" open>
+      <summary class="card-hd"><span class="card-title">主编 60 秒总览</span><span id="deskPreview"></span></summary>
       <div class="desk-body">
         <h3 class="desk-hl" id="deskHl">—</h3>
         <p class="desk-p" id="deskSum"></p>
+        <button type="button" class="btn" id="toggleChatBtn" style="height:30px;padding:0 9px;font-size:12px;">向总编提问</button>
         <div class="chat-box" id="briefChatBox">
           <div class="chips" id="briefChips">
             <button type="button" class="chip" data-bq="请提炼今天这批新闻背后最核心的 3 条主线和联动影响。">三条主线</button>
@@ -1489,23 +1564,19 @@
           <div class="ai-out" id="briefOut"></div>
         </div>
       </div>
-    </section>
-</div>
-
-<!-- Axios-Style Top 5 Must-Read Progress Bar -->
-<div class="must-strip-wrap" id="mustWrap" style="display:none;">
-  <div class="must-strip" id="mustStrip"></div>
+    </details>
 </div>
 
 <div class="shell">
   <!-- LEFT / CENTER MAIN COLUMN -->
   <div>
-    <!-- Yahoo/Bloomberg Visual Anchor: Lead Hero + 2x2 Illustrated Grid -->
     <button id="partialRetry" type="button" class="btn" hidden>目前仅显示部分新闻，点击重新加载</button>
-    <aside id="returnBrief" class="return-brief" hidden></aside>
     <aside id="personalBrief" class="return-brief" hidden></aside>
-    <div id="mobileMarkets"></div>
+    <div id="mustWrap" hidden><div id="mustStrip"></div></div>
     <section class="card hero-block" id="heroBlock" style="display:none;"></section>
+    <div id="mobileDesk"></div>
+    <aside id="returnBrief" class="return-brief" hidden></aside>
+    <div id="mobileMarkets"></div>
 
     <!-- Main Tabbed Stream -->
     <section class="card" id="streamCard">
@@ -1583,10 +1654,7 @@
           <button type="button" class="mkt-refresh-btn" id="mktRefreshBtn" title="刷新实时行情" style="display:none;">刷新</button>
         </div>
       </div>
-      <div class="mkt-tool-strip">
-        <button type="button" class="mkt-tool-btn" id="mktCompareBtn" title="多股归一化收益对比（可分享 /?compare= 链接与导图）">多股收益对比</button>
-        <button type="button" class="mkt-tool-btn" id="mktHeatmapBtn" title="打开 45 资产全市场热力图与涨跌榜">全市场热力图</button>
-      </div>
+      <div class="mkt-watch" id="mktWatchNews" hidden></div>
       <div class="mkt-search-wrap" id="mktSearchWrap">
         <div class="mkt-search-row">
           <div class="mkt-search-inp-wrap">
@@ -1598,6 +1666,15 @@
         <div class="mkt-search-drop" id="mktSearchDrop" role="listbox" aria-label="标的搜索结果"></div>
       </div>
       <div class="mkt-pulse" id="mktPulse" style="display:none;"></div>
+      <button class="mkt-expand" type="button" id="mktExpand" aria-expanded="false" aria-controls="mktExpanded">
+        <span class="more">板块行情、对比与热力图 ↓</span>
+        <span class="less">收起行情详情 ↑</span>
+      </button>
+      <div id="mktExpanded">
+      <div class="mkt-tool-strip">
+        <button type="button" class="mkt-tool-btn" id="mktCompareBtn" title="多股归一化收益对比（可分享 /?compare= 链接与导图）">多股收益对比</button>
+        <button type="button" class="mkt-tool-btn" id="mktHeatmapBtn" title="打开 45 资产全市场热力图与涨跌榜">全市场热力图</button>
+      </div>
       <div class="mkt-tabs" id="mktTabs">
         <button type="button" data-k="index" class="active">全球股指</button>
         <button type="button" data-k="tech">AI科技</button>
@@ -1618,6 +1695,7 @@
       <div class="mkt-hint">
         <span id="mktCountLbl" class="mono">45 标的</span>
         <span>点击标的看走势、技术面与新闻</span>
+      </div>
       </div>
     </details>
 
@@ -2092,7 +2170,7 @@ const sparkSvg = (pct, spark) => {
   const up = Number(pct || 0) >= 0;
   const col = up ? "var(--up)" : "var(--down)";
   if (Array.isArray(spark) && spark.length >= 2) {
-    const nums = spark.map(Number).filter(n => Number.isFinite(n));
+    const nums = spark.filter(v => v != null && v !== "").map(Number).filter(n => Number.isFinite(n));
     if (nums.length >= 2) {
       const min = Math.min(...nums);
       const max = Math.max(...nums);
@@ -2109,8 +2187,7 @@ const sparkSvg = (pct, spark) => {
       return `<svg class="spark" style="width:36px;height:16px;" viewBox="0 0 ${w} ${h}" fill="none"><polygon points="${area}" fill="${col}" fill-opacity="0.10"/><polyline points="${pts}" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${lx}" cy="${ly}" r="1.5" fill="${col}"/></svg>`;
     }
   }
-  const pts = up ? "1,13 7,10 13,11 19,6 26,7 34,2" : "1,2 7,5 13,4 19,9 26,8 34,13";
-  return `<svg class="spark" style="width:36px;height:16px;" viewBox="0 0 36 16" fill="none"><polyline points="${pts}" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return ""; // Don't draw a trend when we have no price series.
 };
 const storyImpact = ev => isEn() ? englishText(ev.impact_en) : chineseText(ev.impact_zh);
 // Legacy angle text could predate a regrouping. Only show the edition
@@ -2313,8 +2390,11 @@ function hasBothOriginals(ev) {
 
 function renderGnBar(ev, compact = false) {
   const sp = getSourceSplit(ev);
-  if (sp.total < 2 || !ev.others?.length) return "";
+  if (!ev.others?.length || !sp.total) return "";
   const action = `type="button" data-open="${esc(ev.id)}" data-open-tab="sources" aria-controls="sheetBody"`;
+  if (sp.total === 1) {
+    return `<button class="gn-compact" ${action}>${tx(`同一媒体更新 · ${ev.others.length+1} 篇`, `One publisher · ${ev.others.length+1} reports`)} →</button>`;
+  }
   const compare = `<span class="gn-link">${sp.isCross ? tx("中英对读", "Compare EN & ZH") : tx("对读标题", "Compare headlines")} →</span>`;
   if (compact) {
     const lbl = isEn()
@@ -2376,7 +2456,7 @@ function findEv(id) {
 }
 
 let followedChannels = [];
-let previousItems = null;
+let previousItems = null, previousEditionTs = 0;
 try {
   const saved = JSON.parse(localStorage.getItem("sb_channels") || "[]");
   followedChannels = saved.filter(key => CATS.some(([id]) => id === key));
@@ -2438,6 +2518,25 @@ function frontComparison(events) {
   }
   return pick;
 }
+// Exact text spans only. A translated amount may have different units from its original.
+function markHeadline(link, title, phrases) {
+  link.textContent = title;
+  if (!Array.isArray(phrases) || !phrases.length) return;
+  const matches = phrases.filter(p => typeof p === "string" && p && title.includes(p))
+    .map(p => ({start:title.indexOf(p), text:p}))
+    .sort((a,b) => a.start - b.start || b.text.length - a.text.length);
+  if (!matches.length) return;
+  link.replaceChildren();
+  let end = 0;
+  for (const {start, text} of matches) {
+    if (start < end) continue;
+    const mark = document.createElement("mark");
+    mark.textContent = text;
+    link.append(title.slice(end, start), mark);
+    end = start + text.length;
+  }
+  link.append(title.slice(end));
+}
 function renderHeadlines(pair, reports) {
   pair.replaceChildren();
   for (const report of reports) {
@@ -2455,15 +2554,17 @@ function renderHeadlines(pair, reports) {
     link.href = report.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = report.title;
+    markHeadline(link, report.title, report.highlights);
     if (report.translated && report.original.title !== report.title) {
       const original = document.createElement("button");
       original.type = "button";
       original.className = "coverage-original";
       const show = useOriginal => {
-        link.textContent = useOriginal ? report.original.title : report.title;
+        markHeadline(link, useOriginal ? report.original.title : report.title,
+          useOriginal ? report.original_highlights : report.highlights);
         link.lang = useOriginal ? (zh ? "zh" : "en") : (isEn() ? "en" : "zh");
-        original.textContent = useOriginal ? tx("看中文译题", "Show translation") : tx("译题 · 看原题", "Translated · See original");
+        original.textContent = useOriginal ? tx("看中文译题", "Show English translation") : tx("译题 · 看英文原题", zh ? "See Chinese original" : "See original");
+        original.setAttribute("aria-pressed", String(useOriginal));
       };
       show(!isEn() && transMode === "orig");
       original.onclick = () => {
@@ -2473,8 +2574,13 @@ function renderHeadlines(pair, reports) {
       };
       line.append(original);
     }
+    if (report.original.published_ts) {
+      const time = document.createElement("span");
+      time.textContent = fmtHHMM(report.original.published_ts);
+      line.append(time);
+    }
     row.append(line,link);
-    if (report.detail) {
+    if (report.detail && !report.highlights?.length) {
       const detail = document.createElement("p");
       detail.className = "coverage-detail";
       detail.textContent = tx("两篇中仅此标题提到 ", "Only this headline mentions ") + report.detail;
@@ -2501,7 +2607,9 @@ const welcomeRead = document.getElementById("welcomeRead");
 const welcomeLab = document.getElementById("welcomeLab");
 const welcomeTools = document.getElementById("welcomeTools");
 const dismissGuide = document.getElementById("dismissGuide");
+let welcomeStory = null;
 function renderWelcome() {
+  welcomeStory = null;
   const firstRender = welcome.hidden;
   // Search results, saved items and custom feeds should start at the
   // requested content. Section summaries stay available on category pages.
@@ -2517,12 +2625,25 @@ function renderWelcome() {
   welcome.hidden = pick ? !!dismissedDay && dismissedDay === D.date : !guideEligible;
   if (welcome.hidden) return;
   const story = pick?.story || coverageExample(D.events);
+  welcomeStory = story;
   const cross = pick ? pick.bilingual : story && getSourceSplit(story).isCross;
   document.getElementById("welcomeQuestion").textContent = pick
-    ? (cross ? tx("今日对读 · 中英文报道", "Today’s comparison · Chinese and English") : tx("今日对读 · 两家媒体", "Today’s comparison · Two publishers"))
+    ? (cross ? tx("今日对读 · 中英文报道", "Today’s pick · EN & ZH") : tx("今日对读 · 两家媒体", "Today’s comparison · Two publishers"))
     : !story ? tx("试试信号早报的工具", "Explore Signal Brief") : cross ? tx("中英对读", "English & Chinese") : tx("多源对读", "Compare coverage");
-  document.getElementById("welcomeHeadline").textContent = pick
-    ? pick.contrast || pick.common || tx("同一事件，两家媒体如何写标题？", "How do the two headlines describe this story?")
+  const figures = pick?.reports.every(r => r.highlights?.length);
+  const money = figures && pick.reports.every(r => r.highlights.some(v => /[$€\u00A3¥元円美金]|USD|HKD|EUR|CNY|JPY|TWD|GBP/i.test(v)));
+  const subject = figures && (story.entities || []).find(name =>
+    pick.reports.every(r => r.title.includes(entityName(name))));
+  const loan = money && pick.reports.every(r => /借款|贷款|borrow|loan/i.test(r.title));
+  const leadIn = subject ? entityName(subject) + " · " : "";
+  document.getElementById("welcomeCount").textContent = pick
+    ? tx(getSourceSplit(story).total + " 家媒体 · " + (story.others.length + 1) + " 篇", getSourceSplit(story).total + " sources · " + (story.others.length + 1) + " reports") : "";
+  document.getElementById("welcomeHeadline").textContent = figures
+    ? leadIn + (loan ? tx("两篇标题怎么写借款额？", "Loan amounts")
+      : money ? tx("两篇标题怎么写金额？", "Amounts in the headlines")
+      : tx("两篇标题怎么写数字？", "Figures in the headlines"))
+    : pick
+    ? (pick.reports.some(r => r.highlights?.length) ? pick.common : pick.contrast) || pick.common || tx("同一事件，两家媒体如何写标题？", "How do the two headlines describe this story?")
     : story ? dispEv(story).title : "";
   const pair = document.getElementById("welcomePair");
   if (pick) renderHeadlines(pair, pick.reports);
@@ -2530,7 +2651,7 @@ function renderWelcome() {
   welcomeRead.hidden = !story;
   if (story) {
     const count = getSourceSplit(story).total;
-    welcomeRead.textContent = pick ? tx("对读 " + count + " 家媒体 · 看时间线", "Compare " + count + " sources · Timeline") : tx("对读 " + count + " 家媒体", "Compare " + count + " sources");
+    welcomeRead.textContent = pick ? tx("查看报道时间线", "All coverage") : tx("对读 " + count + " 家媒体", "Compare " + count + " sources");
     welcomeRead.onclick = e => {
       if (e?.isTrusted) recordView("coverage_view_welcome", welcomeRead);
       sbPulse("tool_use", "welcome_sources");
@@ -2553,6 +2674,7 @@ dismissGuide.onclick = () => {
   welcome.hidden = true;
   dismissedDay = D?.date || "";
   try { localStorage.setItem("sb_compare_hidden_day", dismissedDay); } catch {}
+  if (typeof renderHeroAndFeed === "function") renderHeroAndFeed();
 };
 welcomeLab.onclick = () => sbPulse("tool_use", "welcome_lab");
 welcomeTools.onclick = () => sbPulse("tool_use", "welcome_tools");
@@ -2613,11 +2735,16 @@ function rememberEdition() {
   const key = "sb_last_edition";
   try {
     const previous = JSON.parse(localStorage.getItem(key) || "null");
-    if (previous?.ts >= D.generated_ts) return;
+    if (previous?.ts >= D.generated_ts) {
+      // A reload of the same edition cannot change which reports predate it.
+      if (previous.ts === D.generated_ts) previousEditionTs = Number(previous.before) || 0;
+      return;
+    }
     previousItems = previous?.items || null;
+    previousEditionTs = Number(previous?.ts) || 0;
     if (D._partial) return;
     const items = Object.fromEntries(D.events.map(ev => [ev.id, ev.count || 1]));
-    localStorage.setItem(key, JSON.stringify({ ts: D.generated_ts, items }));
+    localStorage.setItem(key, JSON.stringify({ ts: D.generated_ts, before: previousEditionTs, items }));
   } catch {}
 }
 
@@ -2812,7 +2939,63 @@ window.addEventListener("storage", e => {
   }
 });
 
+function syncWelcomeFollow() {
+  const button = document.getElementById("welcomeFollow");
+  const story = welcomeStory;
+  button.hidden = !story || D._partial === true;
+  if (button.hidden) return;
+  const following = storyFollows.has(story.id);
+  button.textContent = following ? tx("✓ 已追踪", "✓ Following") : tx("＋ 追踪后续", "＋ Follow story");
+  button.setAttribute("aria-pressed", String(following));
+  button.title = following ? tx("取消追踪", "Unfollow") : tx("仅保存在本机", "Save on this device");
+  button.onclick = e => {
+    if (!e.isTrusted) return;
+    const pause = storyFollows.has(story.id);
+    const saved = rememberReports(story, pause, true);
+    if (!pause) markRead(story.id);
+    sbPulse("watch_updates", pause ? "story_unfollow" : "story_follow");
+    toast(!saved ? tx("浏览器无法保存，本次有效", "Saved for this visit only")
+      : pause ? tx("已取消追踪", "No longer following")
+      : tx("已在本机追踪，回访时优先显示新报道", "Following on this device. New coverage will appear first."));
+    renderNav();
+    renderReturnBrief();
+  };
+}
+
+function coverageTime(report) {
+  if (!report.published_ts) return "—";
+  const date = new Date(report.published_ts * 1000);
+  return pad2(date.getMonth()+1) + "/" + pad2(date.getDate()) + " " + fmtHHMM(report.published_ts);
+}
+function earlierReport(r) {
+  return r.published_ts > 0 && r.published_ts < previousEditionTs;
+}
+function priorityCoverage(box, {ev, added}) {
+  box.hidden = false;
+  box.setAttribute("aria-label", tx("我的追踪", "Following"));
+  const title = dispEv(ev).title;
+  const other = added.filter(r => reportHeadline(r) !== title);
+  // Give each source a date. A new arrival may precede the last edition.
+  const earlier = added.filter(earlierReport).length;
+  box.innerHTML = `<div class="update-label">${tx("我的追踪 · 新收录 ", "Following · ")}${added.length}${tx(" 篇", added.length === 1 ? " added report" : " added reports")}</div>
+    <h2>${esc(title)}</h2>
+    ${other.slice(0,2).map(r => `<div class="update-line"><small>${esc(sourceName(r,true))} · ${coverageTime(r)}</small>${esc(reportHeadline(r))}</div>`).join("")}
+    ${earlier ? `<small>${tx(`其中 ${earlier} 篇早于上次查看的 ${coverageTime({published_ts:previousEditionTs})} 版发表`, `${earlier} published before the previous edition you saw`)}</small><br>` : ""}
+    <button class="btn primary" type="button" data-followup="${esc(ev.id)}" data-update-kind="tracked">${tx("只看新增", "See additions")} · ${added.length} →</button>`;
+  const button = box.querySelector("button");
+  button.onclick = e => {
+    if (e.isTrusted) {
+      recordView("followup_tracked_view", button, "watch_updates");
+      sbPulse("watch_updates", "followup_tracked_open");
+    }
+    openSheet(ev.id, "additions");
+  };
+}
 function renderReturnBrief() {
+  syncWelcomeFollow();
+  const priority = document.getElementById("priorityUpdate");
+  priority.hidden = true;
+  priority.replaceChildren();
   const box = document.getElementById("returnBrief");
   const previousOpen = box.querySelector("details[open]") != null;
   box.hidden = true;
@@ -2827,7 +3010,10 @@ function renderReturnBrief() {
   const interests = updates.filter(matchesWatchlist);
   const focused = interests.length || activeCat === "following";
   const items = focused ? interests : updates;
-  if (!changed.length && !items.length) return;
+  if (activeCat === "all" && changed.length && storyFollows.has(changed[0].ev.id)) {
+    priorityCoverage(priority, changed.shift());
+  }
+  if (!changed.length && !items.length) { observeFollowups(); return; }
   if (changed.length) {
     const head = document.createElement("strong");
     head.textContent = tx("上次阅读后有新报道 · ", "New coverage since you last read · ") + changed.length;
@@ -2842,7 +3028,7 @@ function renderReturnBrief() {
       const outlets = [...new Set(added.map(r => sourceName(r, true)).filter(Boolean))];
       const note = document.createElement("small");
       note.textContent = (tracked ? tx("已追踪 · ", "Following · ") : tx("已读 · ", "Previously read · ")) +
-        tx("新增 " + added.length + " 篇", "+" + added.length + " new") + " · " +
+        tx("新收录 " + added.length + " 篇", "+" + added.length + " added") + " · " +
         outlets.slice(0, 2).join(" · ") + (outlets.length > 2 ? " +" + (outlets.length - 2) : "");
       row.append(note, document.createTextNode(" " + reportHeadline(added[0])));
       row.onclick = e => {
@@ -2850,7 +3036,7 @@ function renderReturnBrief() {
           recordView("followup_" + kind + "_view", row, "watch_updates");
           sbPulse("watch_updates", "followup_" + kind + "_open");
         }
-        openSheet(ev.id, "sources");
+        openSheet(ev.id, "additions");
       };
       box.append(row);
     }
@@ -3016,6 +3202,7 @@ function renderPersonalBrief(eligible) {
 
 function saveWatchlist() {
   try { localStorage.setItem("signal_brief_watchlist_v1", JSON.stringify(watchTerms)); } catch {}
+  renderWatchHeadlines();
 }
 
 function addWatchTerm(raw) {
@@ -3153,32 +3340,44 @@ function renderNav() {
   if (nav._syncArrows) nav._syncArrows();
 }
 
-function renderMustRead() {
-  const top5 = (D?.events || []).slice(0, 5);
-  if (top5.length < 5) return;
-  const doneCnt = top5.filter(e => readSet.has(e.id)).length;
-  document.getElementById("mustWrap").style.display = "block";
-  const strip = document.getElementById("mustStrip");
-  strip.innerHTML = `
-    <div class="must-label">
-      <strong>${tx("今日 5 大必读", "Today's Top 5")}</strong>
-      <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
-        <span class="mono">${tx(`进度 ${doneCnt} / 5`, `${doneCnt} / 5 read`)}</span>
-        <button type="button" id="dailyPosterBtn" style="border:1px solid color-mix(in srgb,var(--brand) 38%,var(--rule));background:var(--surface);color:var(--brand);font-size:10.5px;font-weight:700;padding:1px 6px;cursor:pointer;line-height:1.45;" title="${tx('一键生成今日 1080px 报刊风早报长图', 'Create a 1080px daily poster')}">${tx("早报长图", "Daily Poster")}</button>
-      </div>
-    </div>
-    ${top5.map((ev, i) => {
-      const done = readSet.has(ev.id);
-      return `<button type="button" class="must-item ${done ? "done" : ""}" data-must-open="${esc(ev.id)}">
-        <span class="must-num mono">0${i + 1}</span>
-        <span class="must-t">${esc(dispEv(ev).title)}</span>
-      </button>`;
-    }).join("")}
-  `;
-  strip.querySelectorAll("[data-must-open]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.mustOpen, "brief")));
-  const pBtn = document.getElementById("dailyPosterBtn");
-  if (pBtn) pBtn.addEventListener("click", openDailyPoster);
+// One set of stories drives the progress counter, front page and daily poster.
+function dailyHighlights(events) {
+  // Keep the edition intact. Companion reports remain reachable in the stream.
+  const picks = [], linked = new Set();
+  for (const ev of events) {
+    if (linked.has(ev.id)) continue;
+    picks.push(ev);
+    if (picks.length === 5) break;
+    for (const id of ev.cross_language_ids || []) linked.add(id);
+  }
+  return picks.length < 5 ? events.slice(0, 5) : picks;
 }
+function renderMustRead() {
+  const top5 = dailyHighlights(D?.events || []);
+  const wrap = document.getElementById("mustWrap");
+  if (top5.length < 5) { wrap.hidden = true; return; }
+  const doneCnt = top5.filter(e => readSet.has(e.id)).length;
+  const strip = document.getElementById("mustStrip");
+  strip.innerHTML = `<strong>${tx("今日 5 大必读", "Today's Top 5")}</strong>
+    <div class="read-progress"><span class="mono">${tx(`已读 ${doneCnt}/5`, `${doneCnt}/5 read`)}</span>
+    <button type="button" class="btn" id="dailyPosterBtn">${tx("早报长图","Daily poster")}</button></div>`;
+  document.getElementById("dailyPosterBtn").addEventListener("click", openDailyPoster);
+  document.querySelectorAll("[data-rank-id]").forEach(el => {
+    el.classList.toggle("read", readSet.has(el.dataset.rankId));
+  });
+}
+
+const narrowDesk = matchMedia("(max-width:780px)");
+function placeDesk() {
+  const desk = document.getElementById("deskCard");
+  document.getElementById(narrowDesk.matches ? "mobileDesk" : "frontPage").append(desk);
+  desk.open = !narrowDesk.matches;
+}
+placeDesk();
+narrowDesk.addEventListener("change", () => {
+  placeDesk();
+  if (D) renderHeroAndFeed();
+});
 
 const prevMktPrice = {};
 
@@ -3226,23 +3425,92 @@ function linkMarketNews(m) {
   toast(tx(`暂无「${m.label}」专项快讯，已切至${CAT_LABEL[activeCat]}`, `No reports for ${mktName(m)}. Showing ${catName(activeCat)} instead.`));
 }
 
+// Keep the reader's watchlist order, followed by the edition's market overview.
+function marketTapeItems(market, pinned) {
+  const overview = market.some(m => m.tape) ? market.filter(m => m.tape) : market.slice(0, 12);
+  const ordered = new Map();
+  for (const m of [...pinned, ...overview]) {
+    if (m.symbol && !ordered.has(m.symbol)) ordered.set(m.symbol, m);
+  }
+  return [...ordered.values()];
+}
+
+// Require a direct headline/entity match. The asset drawer's sector fallback
+// is useful for browsing, but would mislabel general news as watchlist news.
+function watchHeadlinePicks(events, tickers, terms) {
+  if (!tickers.length) return [];
+  const excluded = terms.filter(t => t.startsWith("!") && t.length > 1)
+    .map(t => t.slice(1).toLowerCase());
+  const ids = new Set(), urls = new Set(), picks = [];
+  for (const ev of events) {
+    if (!ev.id || ids.has(ev.id)) continue;
+    const hay = [ev.title, ev.title_en, ev.title_zh, ev.preferred_en?.title, ...(ev.entities || [])].join(" ").toLowerCase();
+    const match = tickers.find(m => matchesAsset(hay, [m]));
+    if (!match) continue;
+    if (excluded.length) {
+      const text = storySearchText(ev) + " " + [CAT_LABEL[ev.category], CAT_EN[ev.category]].join(" ").toLowerCase();
+      if (excluded.some(t => text.includes(t))) continue;
+    }
+    const url = reportKey(ev);
+    if (url && urls.has(url)) continue;
+    picks.push({ev, symbol:match.symbol});
+    ids.add(ev.id);
+    for (const peer of ev.cross_language_ids || []) ids.add(peer);
+    if (url) urls.add(url);
+    if (picks.length === 2) break;
+  }
+  return picks;
+}
+
+function renderWatchHeadlines() {
+  const panel = document.getElementById("mktWatchNews");
+  const picks = watchHeadlinePicks(D?.events || [], customTickers.map(resolveTickerObj), watchTerms);
+  panel.hidden = !picks.length;
+  panel.replaceChildren();
+  if (!picks.length) return;
+  const title = document.createElement("strong");
+  title.textContent = tx("自选相关报道", "Watchlist news");
+  panel.append(title);
+  for (const {ev, symbol} of picks) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.innerHTML = `<small><b class="mono">${esc(symbol)}</b> · ${esc(sourceName(ev))} · ${fmtRel(ev.published_ts)}</small>${esc(dispEv(ev).title)}`;
+    button.onclick = () => openSheet(ev.id, ev.others?.length ? "sources" : "brief", false, button);
+    panel.append(button);
+  }
+}
+
+function marketQuoteParts(m) {
+  const px = m.price === "" ? "—" : fmtPx(m.price, m.decimals ?? 2);
+  const change = Number(m.pct);
+  if (px === "—" || m.pct == null || m.pct === "" || !Number.isFinite(change))
+    return {px, spark:"", pct:""};
+  const up = change >= 0;
+  const pct = `<span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${change.toFixed(2)}%</span>`;
+  return {px, spark:sparkSvg(change, m.spark), pct};
+}
+
 function renderTapeAndMarket(isLiveTick = false) {
   const mkt = D?.market_ticker || [];
-  if (!mkt.length) return;
+  if (!mkt.length && !customTickers.length) {
+    document.getElementById("mktCard").style.display = "none";
+    return;
+  }
+  document.getElementById("mktCard").style.display = "";
   document.getElementById("tapeStrip").style.display = "block";
   const tape = document.getElementById("tapeInner");
-  const tapeItems = mkt.some(m => m.tape) ? mkt.filter(m => m.tape) : mkt.slice(0, 12);
+  const tapeItems = marketTapeItems(mkt, customTickers.map(resolveTickerObj));
+  if (!isLiveTick) renderWatchHeadlines();
   tape.innerHTML = tapeItems.map(m => {
-    const up = Number(m.pct || 0) >= 0;
-    const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
-    return `<div class="tape-card" data-sym="${esc(m.symbol)}" title="${esc(tx(`点击查看「${m.label}」走势、技术面与相关新闻`, `Open ${mktName(m)} chart, technicals & news`))}">
-      <div><div class="tape-name">${esc(mktName(m))}</div><div class="tape-price mono">${px}</div></div>
-      ${sparkSvg(m.pct, m.spark)}
-      <span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span>
-    </div>`;
+    const pinned = isCustomTicker(m.symbol);
+    const {px, spark, pct} = marketQuoteParts(m);
+    return `<button type="button" class="tape-card${pinned ? " pinned" : ""}" data-sym="${esc(m.symbol)}" title="${esc(tx(`点击查看「${m.label}」走势、技术面与相关新闻`, `Open ${mktName(m)} chart, technicals & news`))}">
+      <span><span class="tape-name">${pinned ? "★ " : ""}${esc(mktName(m))}</span><span class="tape-price mono">${px}</span></span>
+      ${spark}${pct}
+    </button>`;
   }).join("");
   tape.querySelectorAll(".tape-card").forEach(el => el.addEventListener("click", () => {
-    const hit = mkt.find(x => x.symbol === el.dataset.sym);
+    const hit = tapeItems.find(x => x.symbol === el.dataset.sym);
     if (hit) openAssetSheet(hit);
   }));
   if (tape._syncArrows) tape._syncArrows();
@@ -3257,7 +3525,8 @@ function renderTapeAndMarket(isLiveTick = false) {
   const myCntEl = document.getElementById("mktMyCnt");
   if (myCntEl) myCntEl.textContent = String(customTickers.length);
   const myBtn = document.getElementById("mktMyBtn");
-  if (myBtn) myBtn.classList.toggle("active", activeMktTab === "custom");
+  if (myBtn) myBtn.classList.toggle("active", activeMktTab === "custom" &&
+    (narrowRail.matches || marketExpand.getAttribute("aria-expanded") === "true"));
   document.querySelectorAll("#mktTabs button").forEach(x => x.classList.toggle("active", x.dataset.k === activeMktTab));
   const extraCount = customTickers.filter(c => !mkt.some(b => b.symbol === c.symbol)).length;
   document.getElementById("mktCountLbl").textContent = extraCount > 0
@@ -3296,22 +3565,19 @@ function renderTapeAndMarket(isLiveTick = false) {
   if (activeMktTab === "custom") {
     const resolved = customTickers.map(c => resolveTickerObj(c));
     const listHtml = resolved.length ? resolved.map(m => {
-      const hasPx = m.price !== null && m.price !== undefined && Number.isFinite(Number(m.price));
-      const up = Number(m.pct || 0) >= 0;
-      const dec = m.decimals ?? 2;
-      const px = hasPx ? Number(m.price).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) : tx("拉取中", "Loading");
+      const {px, spark, pct} = marketQuoteParts(m);
       let flashCls = "";
-      if (isLiveTick && hasPx && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
+      if (isLiveTick && px !== "—" && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
         flashCls = m.price > prevMktPrice[m.symbol] ? "flash-up" : "flash-dn";
       }
       return `<div class="mkt-row-wrap">
         <button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="${esc(tx(`点击查看「${m.label}」走势、技术面与相关新闻`, `Open ${englishText(mktName(m), m.symbol)} chart, technicals & news`))}">
           <div style="min-width:0;"><span class="mkt-lbl">${esc(isEn() ? englishText(mktName(m), m.symbol) : m.label)}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
           <div class="mkt-right">
-            ${hasPx ? sparkSvg(m.pct, m.spark) : ""}
+            ${spark}
             <div>
               <div class="mkt-px mono">${px}</div>
-              ${hasPx ? `<div style="text-align:right;"><span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span></div>` : ""}
+              <div style="text-align:right;">${pct}</div>
             </div>
           </div>
         </button>
@@ -3337,19 +3603,18 @@ function renderTapeAndMarket(isLiveTick = false) {
   } else {
     const rows = mkt.filter(m => activeMktTab === "cmdty" ? (m.kind === "cmdty" || m.kind === "fx") : m.kind === activeMktTab);
     mktList.innerHTML = rows.length ? rows.map(m => {
-      const up = Number(m.pct || 0) >= 0;
-      const px = Number(m.price).toLocaleString("en-US", { minimumFractionDigits: m.decimals, maximumFractionDigits: m.decimals });
+      const {px, spark, pct} = marketQuoteParts(m);
       let flashCls = "";
-      if (isLiveTick && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
+      if (isLiveTick && px !== "—" && prevMktPrice[m.symbol] !== undefined && prevMktPrice[m.symbol] !== m.price) {
         flashCls = m.price > prevMktPrice[m.symbol] ? "flash-up" : "flash-dn";
       }
       return `<button type="button" class="mkt-row ${flashCls}" data-sym="${esc(m.symbol)}" title="${esc(tx(`点击查看「${m.label}」走势、技术面与相关新闻`, `Open ${mktName(m)} chart, technicals & news`))}">
         <div><span class="mkt-lbl">${esc(mktName(m))}</span><span class="mkt-sym mono">${esc(m.symbol)}</span></div>
         <div class="mkt-right">
-          ${sparkSvg(m.pct, m.spark)}
+          ${spark}
           <div>
             <div class="mkt-px mono">${px}</div>
-            <div style="text-align:right;"><span class="tape-pct mono ${up ? "up" : "dn"}">${up ? "+" : ""}${Number(m.pct).toFixed(2)}%</span></div>
+            <div style="text-align:right;">${pct}</div>
           </div>
         </div>
       </button>`;
@@ -3430,7 +3695,7 @@ function editionDigest(category = "all") {
 }
 
 function renderSidebar() {
-  const top5Read = (D?.events || []).slice(0, 5).filter(e => readSet.has(e.id)).length;
+  const top5Read = dailyHighlights(D?.events || []).filter(e => readSet.has(e.id)).length;
   document.getElementById("readTracker").textContent = tx(`必读 ${top5Read}/5`, `${top5Read}/5 read`);
 
   const rp = D?.risk_pulse;
@@ -3471,6 +3736,7 @@ function renderSidebar() {
 
   const brief = editionDigest(activeCat);
   document.getElementById("deskHl").textContent = brief.headline;
+  document.getElementById("deskPreview").textContent = brief.headline;
   const summary = document.getElementById("deskSum");
   summary.textContent = brief.links.length ? "" : brief.summary;
   for (const item of brief.links) {
@@ -3528,11 +3794,30 @@ function renderSidebar() {
   }
 }
 
+function headlineLink(ev, label) {
+  // Keep a real link for copy / open in another tab. Ordinary clicks stay in the reader.
+  const tab = ev.others?.length ? "sources" : "brief";
+  return `<a href="?event=${encodeURIComponent(ev.id)}&amp;edition=${encodeURIComponent(storyEdition(ev))}" data-open="${esc(ev.id)}" data-open-tab="${tab}">${label}</a>`;
+}
+function originalEntry(ev) {
+  return `<a class="news-origin" href="${esc(activeReport(ev).url)}" target="_blank" rel="noopener noreferrer">${tx("原文 ↗", "Original ↗")}</a>`;
+}
+function headlineMeta(ev) {
+  const count = getSourceSplit(ev).total;
+  const number = count > 1 ? tx(`等 ${count} 家`, `+${count-1}`)
+    : ev.others?.length ? tx("· 同一媒体更新", "· Same publisher") : "";
+  return `<div class="summary-meta"><span>${esc(sourceName(ev,true))} ${number} · ${fmtHHMM(ev.published_ts)}</span>
+    ${crossLanguageEntry(ev)} ${originalEntry(ev)}</div>`;
+}
+function rankLabel(ev, index) {
+  return `<span class="rank-label mono ${readSet.has(ev.id) ? "read" : ""}" data-rank-id="${esc(ev.id)}">0${index}</span>`;
+}
 function bindFeedInteractions(container) {
   if (!container) return;
   container.querySelectorAll("[data-open]").forEach(el => {
     el.addEventListener("click", e => {
       if (e.target.closest("a:not([data-open])") || e.target.closest("[data-ent]") || e.target.closest("[data-save]")) return;
+      if ((e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && e.target.closest("a")) return;
       const gnParent = e.target.closest("[data-open-tab]");
       const tab = (gnParent && gnParent.dataset.openTab) || el.dataset.openTab || "brief";
       const id = (gnParent && gnParent.dataset.open) || el.dataset.open;
@@ -3543,7 +3828,7 @@ function bindFeedInteractions(container) {
           recordView("coverage_view_card", gnParent);
           sbPulse("tool_use", "coverage_open_card");
         }
-        openSheet(id, tab);
+        openSheet(id, tab, false, el);
       }
     });
   });
@@ -3557,27 +3842,39 @@ function bindFeedInteractions(container) {
 }
 
 function renderHeroAndFeed() {
-  renderReturnBrief();
   renderWelcome();
-  const list = getFiltered();
+  renderReturnBrief();
+  const home = !document.getElementById("mustWrap").hidden && sortMode === "signal";
+  const desk = document.getElementById("deskCard");
+  desk.hidden = document.getElementById("frontPage").hidden;
+  let list = getFiltered();
   const { inc } = parseQuery(searchRaw);
   const heroBlock = document.getElementById("heroBlock");
   const showHero = !bilingualOnly && viewMode === "stream" && sortMode === "signal" && !searchRaw.trim() && !activeEntity && activeCat !== "saved" && activeCat !== "following" && list.length >= 5;
 
+  document.getElementById("mustWrap").hidden = !home || !showHero;
+  if (home && showHero) {
+    const picks = dailyHighlights(D.events);
+    const leading = new Set(picks.map(ev => ev.id));
+    list = picks.concat(list.filter(ev => !leading.has(ev.id)));
+  }
   let feedList = list;
   if (showHero) {
     const lead = list[0];
     const subs = list.slice(1, 5);
     feedList = list.slice(5);
+    if (home && document.getElementById("priorityUpdate").hidden && welcomeStory && !welcome.hidden) {
+      feedList = feedList.filter(ev => ev.id !== welcomeStory.id);
+    }
     const ld = dispEv(lead);
     const lSaved = !!savedMap[lead.id];
-    const hasLeadImg = !!lead.image_url;
+    const hasLeadImg = !!lead.image_url && !narrowDesk.matches;
     const coverSrc = hasLeadImg ? heroCoverUrl(lead.image_url) : "";
 
     heroBlock.style.display = "block";
     heroBlock.innerHTML = `
       <article class="hero-lead ${hasLeadImg ? "" : "no-img"}">
-        ${hasLeadImg ? `<div class="hero-media" data-open="${esc(lead.id)}">
+        ${hasLeadImg ? `<div class="hero-media" data-open="${esc(lead.id)}" data-open-tab="${lead.others?.length ? "sources" : "brief"}">
           <img class="editorial-img" data-hero-cover ${coverSrc !== lead.image_url ? `data-hero-original="${esc(lead.image_url)}"` : ""} src="${esc(coverSrc)}" alt="" loading="eager" fetchpriority="high" referrerpolicy="no-referrer" />
           <span class="hero-badge">${tx("头版头条", "Top story")} · ${esc(catName(lead.category))}</span>
           <div class="hero-credit"><span>${tx("实景原图", "Photo")} · ${esc(sourceName(lead, true))}</span><span class="mono">${tx("热度", "Signal")} ${Number(lead.signal_score || 0).toFixed(1)}</span></div>
@@ -3593,10 +3890,9 @@ function renderHeroAndFeed() {
               ${trendBadge(lead)}
               ${sentBadge(lead.sentiment)}
             </div>
-            <h2 class="hero-h2"><a href="${esc(activeReport(lead).url)}" target="_blank" rel="noopener">${esc(ld.title)}</a></h2>
+            <h2 class="hero-h2">${rankLabel(lead,1)}${headlineLink(lead,esc(ld.title))}</h2>
             ${ld.sub ? `<p class="orig-sub">${esc(ld.sub)}</p>` : ""}
-            ${renderGnBar(lead, false)}
-            ${storyAnchor(lead)}
+            ${headlineMeta(lead)}
             ${renderSemaforSplit(lead)}
           </div>
           <div class="story-foot">
@@ -3609,25 +3905,11 @@ function renderHeroAndFeed() {
         </div>
       </article>
       <div class="sub-grid">
-        ${subs.map(ev => {
-          const d = dispEv(ev);
-          return `<article class="sub-card" data-open="${esc(ev.id)}">
-            ${ev.image_url ? `<div class="sub-thumb-wrap"><img class="editorial-img" src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" /></div>` : ""}
-            <div class="hero-meta" style="font-size:11.5px;">
-              <span class="cat-tag">${esc(catName(ev.category))}</span>
-              <span>·</span><span>${esc(sourceName(ev))}</span>
-              ${deepBadge(ev)}
-              ${trendBadge(ev)}
-            </div>
-            <h3 class="sub-h3">${esc(d.title)}</h3>
-            ${renderGnBar(ev, true)}
-            ${storyImpact(ev) ? `<p class="sub-imp">${esc(storyImpact(ev))}</p>` : ""}
-            <div class="sub-foot">
-              <span class="mono">${fmtRel(ev.published_ts)} · ${tx("热度", "Signal")} ${Number(ev.signal_score || 0).toFixed(1)}</span>
-              ${sentBadge(ev.sentiment)}
-            </div>
-          </article>`;
-        }).join("")}
+        ${subs.map((ev,i) => `<article class="sub-card">
+          <h3 class="short-title">${rankLabel(ev,i+2)}${headlineLink(ev,esc(dispEv(ev).title))}</h3>
+          ${ev.image_url && !narrowDesk.matches ? `<div class="sub-thumb-wrap"><img class="editorial-img" src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-open="${esc(ev.id)}" data-open-tab="${ev.others?.length ? "sources" : "brief"}" /></div>` : ""}
+          ${headlineMeta(ev)}
+        </article>`).join("")}
       </div>
     `;
     bindFeedInteractions(heroBlock);
@@ -3647,11 +3929,12 @@ function renderHeroAndFeed() {
     const wire = [...list].sort((a, b) => (b.published_ts || 0) - (a.published_ts || 0)).slice(0, 80);
     body.innerHTML = wire.map(ev => {
       const d = dispEv(ev);
-      return `<div class="wire-row" data-open="${esc(ev.id)}">
+      return `<div class="wire-row" data-open="${esc(ev.id)}" data-open-tab="${ev.others?.length ? "sources" : "brief"}">
         <span class="mono" style="font-size:12px;color:var(--muted);">${fmtHHMM(ev.published_ts)}</span>
         <span class="wire-hide-sm" style="font-size:12px;color:var(--brand);font-weight:700;">${esc(catName(ev.category))}</span>
         <div style="min-width:0;">
-          <div style="font-weight:700;font-size:14.5px;color:var(--ink);">${hl(d.title, inc)}</div>
+          <div style="font-weight:700;font-size:14.5px;color:var(--ink);">${headlineLink(ev,hl(d.title,inc))}</div>
+          <span class="wire-source">${esc(sourceName(ev,true))}</span>
           ${storyImpact(ev) ? `<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">${esc(storyImpact(ev))}</div>` : ""}
         </div>
         <span class="wire-hide-sm mono" style="font-size:11.5px;color:var(--muted);">${esc(sourceName(ev))}</span>
@@ -3667,7 +3950,7 @@ function renderHeroAndFeed() {
           <strong style="color:var(--brand);font-size:13.5px;">${esc(catName(c))}</strong>
           <span class="mono" style="font-size:11px;color:var(--muted);">TOP ${items.length}</span>
         </div>
-        ${items.map(e => `<div class="bento-item"><a href="?event=${encodeURIComponent(e.id)}" data-open="${esc(e.id)}" style="font-weight:600;">${esc(dispEv(e).title)}</a><div class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(sourceName(e))} · ${fmtRel(e.published_ts)}</div></div>`).join("")}
+        ${items.map(e => `<div class="bento-item">${headlineLink(e,esc(dispEv(e).title))}<div class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(sourceName(e))} · ${fmtRel(e.published_ts)}</div></div>`).join("")}
       </div>`;
     }).join("")}</div>`;
   } else {
@@ -3695,21 +3978,23 @@ function renderHeroAndFeed() {
                 <span class="mono" style="font-size:11.5px;">${Number(ev.signal_score || 0).toFixed(1)}</span>
               </div>
             </div>
-            <h3 class="story-h3"><a href="${esc(activeReport(ev).url)}" target="_blank" rel="noopener">${hl(d.title, inc)}</a></h3>
+            <h3 class="story-h3">${headlineLink(ev,hl(d.title,inc))}</h3>
             ${d.sub ? `<div class="orig-sub">${esc(d.sub)}</div>` : ""}
             ${renderGnBar(ev, false)}
-            ${ev.related_ids?.length && !D._partial ? `<button class="act-btn related-entry" type="button" data-open="${esc(ev.id)}" data-open-tab="related">${tx("查看相关进展", "Related developments")} · ${ev.related_ids.length}</button>` : ""}
+            ${crossLanguageEntry(ev)}
+            ${otherRelatedIds(ev).length && !D._partial ? `<button class="act-btn related-entry" type="button" data-open="${esc(ev.id)}" data-open-tab="related">${tx("查看相关进展", "Related developments")} · ${otherRelatedIds(ev).length}</button>` : ""}
             ${semafor || (d.snip && d.snip !== d.title ? `<p class="story-snip">${esc(d.snip.slice(0, 155))}</p>` : "")}
             <div class="story-foot">
               <div class="tags">${(ev.entities || []).slice(0, 4).map(t => `<button type="button" class="tag-pill ${activeEntity === t ? "active" : ""}" data-ent="${esc(t)}">${esc(entityName(t))}</button>`).join("")}</div>
               <div class="row-acts">
+                ${originalEntry(ev)}
                 <button type="button" class="act-btn" data-open="${esc(ev.id)}" data-open-tab="brief">${tx("精读拆解", "Read brief")}</button>
                 <button type="button" class="act-btn" data-open="${esc(ev.id)}" data-open-tab="ask">${tx("AI 追问", "Ask AI")}</button>
                 <button type="button" class="act-btn ${isSaved ? "saved" : ""}" data-save="${esc(ev.id)}">${isSaved ? tx("已收藏", "Saved") : tx("收藏", "Save")}</button>
               </div>
             </div>
           </div>
-          ${allowThumb ? `<img class="story-thumb editorial-img" src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-open="${esc(ev.id)}" />` : ""}
+          ${allowThumb ? `<img class="story-thumb editorial-img" src="${esc(ev.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-open="${esc(ev.id)}" data-open-tab="${ev.others?.length ? "sources" : "brief"}" />` : ""}
         </div>
       </article>`;
     }).join("");
@@ -3837,9 +4122,46 @@ function setSheetTab(tab, click) {
   }
 }
 
+function crossLanguagePeers(ev) {
+  if (!Array.isArray(ev.cross_language_ids) || !D?.events || D._partial || !D.events.includes(ev)) return [];
+  const other = ev.lang === "en" ? "zh" : ev.lang === "zh" ? "en" : null;
+  if (!other) return [];
+  return [...new Set(ev.cross_language_ids)].slice(0, 2)
+    .map(id => D.events.find(row => row.id === id && id !== ev.id))
+    .filter(row => row?.lang === other && !(row.others || []).some(r => r.lang !== other));
+}
+
+function languageLinkLabel(peer) {
+  return peer.lang === "zh" ? tx("相关中文报道", "Related Chinese coverage")
+    : tx("相关英文报道", "Related English coverage");
+}
+
+function crossLanguageEntry(ev) {
+  const [peer] = crossLanguagePeers(ev);
+  if (!peer) return "";
+  return `<button class="act-btn related-entry" type="button" data-open="${esc(peer.id)}" data-open-tab="sources"
+    aria-controls="sheetBody" aria-label="${languageLinkLabel(peer)}" title="${esc(reportHeadline(peer))}">${languageLinkLabel(peer).replace("Related ", "<span>Related </span>")} →</button>`;
+}
+
+function crossLanguageDetails(ev) {
+  const peers = crossLanguagePeers(ev);
+  if (!peers.length) return "";
+  return `<section class="related-coverage language-links">
+    <strong>${languageLinkLabel(peers[0])}</strong>
+    <p class="follow-note">${tx("原题涉及相同主体和话题，报道单独成组，未计入上方篇数。", "The original headlines share a subject and topic. These groups are counted separately.")}</p>
+    ${peers.map(p => `<button type="button" data-related="${esc(p.id)}"><small>${esc(sourceName(p, true))} · ${esc(fmtRel(p.published_ts))}</small>${esc(reportHeadline(p))}</button>`).join("")}
+  </section>`;
+}
+
+function otherRelatedIds(ev) {
+  if (!Array.isArray(ev.related_ids) || !ev.related_ids.length) return [];
+  const linked = new Set(crossLanguagePeers(ev).map(row => row.id));
+  return ev.related_ids.filter(id => !linked.has(id));
+}
+
 function relatedCoverage(ev) {
-  if (!Array.isArray(ev.related_ids) || !ev.related_ids.length || !D?.events) return "";
-  const ids = new Set(ev.related_ids);
+  const ids = new Set(otherRelatedIds(ev));
+  if (!ids.size || !D?.events) return "";
   const peers = D.events.filter(row => row.id !== ev.id && ids.has(row.id))
     .sort((a,b) => b.published_ts - a.published_ts).slice(0,7);
   if (!peers.length) return "";
@@ -3856,9 +4178,14 @@ function reportHeadline(s) {
   return dispEv(s, true).title;
 }
 
-function openSheet(id, initialTab = "brief", landing = false) {
+function openSheet(id, initialTab = "brief", landing = false, trigger = document.activeElement) {
   const ev = findEv(id);
   if (!ev) return;
+  const drawer = document.getElementById("readerSheet");
+  const entering = !drawer.classList.contains("open");
+  if (entering && !landing) {
+    readerOpener = {node:trigger, id, y:window.scrollY};
+  }
   const fresh = new Set(additions(ev).map(reportKey));
   const muted = seenReports.get(id) === null;
   if (!landing) {
@@ -3872,18 +4199,21 @@ function openSheet(id, initialTab = "brief", landing = false) {
   const view = comparisonView(ev);
   const evidence = new Map((view?.reports || []).map(r => [r.url, r]));
   const related = relatedCoverage(ev);
+  const languages = crossLanguageDetails(ev);
   const allSrc = reportsOf(ev).sort((a, b) =>
-    Number(fresh.has(reportKey(b))) - Number(fresh.has(reportKey(a))) || (a.published_ts || 0) - (b.published_ts || 0));
+    Number(fresh.has(reportKey(b))) - Number(fresh.has(reportKey(a))) ||
+    (fresh.has(reportKey(a)) ? -1 : 1) * ((a.published_ts || 0) - (b.published_ts || 0)));
   const bullets = isEn()
     ? (ev.bullets_en || []).map(b => englishText(b)).filter(Boolean)
     : (ev.bullets_zh || []).map(b => chineseText(b)).filter(Boolean);
 
   document.getElementById("sheetMeta").textContent = `${catName(ev.category)} · ${tx("热度", "Signal")} ${Number(ev.signal_score || 0).toFixed(1)}`;
-  document.getElementById("sheetSrcTab").textContent = tx(`多源演进 (${allSrc.length} 篇)`, `Coverage (${allSrc.length})`);
+  const timelineLabel = sp.total > 1 ? "多源演进" : allSrc.length > 1 ? "同一媒体更新" : "原始报道";
+  document.getElementById("sheetSrcTab").textContent = tx(`${timelineLabel} (${allSrc.length} 篇)`, `Coverage (${allSrc.length})`);
 
   const sheetBody = document.getElementById("sheetBody");
   sheetBody.innerHTML = `
-    ${ev.image_url && !followPrompt && initialTab !== "sources" ? `<img class="sheet-cover editorial-img" src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" />` : ""}
+    ${ev.image_url && !followPrompt && initialTab === "brief" ? `<img class="sheet-cover editorial-img" src="${esc(ev.image_url)}" alt="" loading="eager" referrerpolicy="no-referrer" />` : ""}
     <div class="hero-meta" style="margin-bottom:6px;">
       <strong style="color:var(--ink);">${esc(sourceName(ev))}</strong>
       ${isEn() && ev.title_en && activeReport(ev) === ev ? '<span class="mono">· Translated from Chinese</span>' : ""}
@@ -3902,13 +4232,17 @@ function openSheet(id, initialTab = "brief", landing = false) {
       <a class="btn primary" href="${esc(activeReport(ev).url)}" target="_blank" rel="noopener">${tx("阅读原文 ↗", "Read original ↗")}</a>
       ${isEn() && activeReport(ev) !== ev ? `<a class="btn" href="${esc(ev.url)}" target="_blank" rel="noopener">Chinese source ↗</a>` : ""}
       <button type="button" class="btn" id="shSaveBtn">${isSaved ? tx("已收藏", "Saved") : tx("加入收藏", "Save")}</button>
+      <details class="sheet-extras">
+      <summary>${tx("更多分享方式", "Share and export")}</summary>
       <button type="button" class="btn" id="shShareCardBtn">${tx("生成分享图", "Create poster")}</button>
       <button type="button" class="btn" id="shCopyBtn">${tx("复制直达链接", "Copy link")}</button>
       <button type="button" class="btn" id="shObsBtn">${tx("存入 Obsidian", "Save to Obsidian")}</button>
+      </details>
     </div>
 
     <div class="tab-pane" data-pane="brief">
       ${renderGnBar(ev, false)}
+      ${languages}
       ${related}
       ${renderSemaforSplit(ev)}
       ${bullets.length ? `<div style="margin:14px 0;padding:12px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--surface-subtle);">
@@ -3930,17 +4264,19 @@ function openSheet(id, initialTab = "brief", landing = false) {
       </div>
       <p class="follow-note">${tx("按媒体归并同一机构的频道。多篇报道可能转载同一原文，篇数不代表独立核实。", "Channels from known publishers are grouped. Reports can share an original source.")}</p>
       ${view?.common ? `<p class="follow-note">${esc(view.common)} · ${view.reports.map(r => esc(r.source)).join(" / ")}</p>` : ""}
-      ${allSrc.map(s => `<div style="padding:10px 0;border-bottom:1px solid var(--rule);font-size:13.5px;">
+      ${fresh.size ? `<button type="button" class="btn update-switch" id="onlyAdditions"></button>` : ""}
+      ${allSrc.map(s => `<div class="source-report" style="padding:10px 0;border-bottom:1px solid var(--rule);font-size:13.5px;">
         <div style="font-size:11.5px;color:var(--muted);margin-bottom:3px;">
-          <span class="mono" style="margin-right:8px;">${fmtHHMM(s.published_ts)}</span>
+          <span class="mono" style="margin-right:8px;">${coverageTime(s)}</span>
           <strong style="color:var(--ink);">${esc(sourceName(s, true))}</strong>
           ${evidence.get(s.url)?.cites ? esc(tx(" · 引述 ", " · Cites ") + evidence.get(s.url).cites) : ""}
-          ${fresh.has(reportKey(s)) ? '<span class="coverage-new">'+tx("新增报道","New coverage")+'</span>' : ""}
+          ${fresh.has(reportKey(s)) ? '<span class="coverage-new">'+tx("新收录","Newly added")+'</span>' : ""}
         </div>
         <a href="${esc(s.url)}" ${fresh.has(reportKey(s)) ? "data-added-source" : ""} target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">${esc(reportHeadline(s))} ↗</a>
-        ${evidence.get(s.url)?.detail ? `<p class="follow-note">${tx("对读两篇中仅此标题提到 ", "Only this headline in the pair mentions ")}${esc(evidence.get(s.url).detail)}</p>` : ""}
+        ${evidence.get(s.url)?.detail && !evidence.get(s.url).highlights?.length ? `<p class="follow-note">${tx("对读两篇中仅此标题提到 ", "Only this headline in the pair mentions ")}${esc(evidence.get(s.url).detail)}</p>` : ""}
         ${s.title && !reportHeadline(s).includes(s.title) && !s.translation_review ? `<details class="source-original"><summary>${tx("查看原标题", "Show original headline")}</summary>${esc(s.title)}</details>` : ""}
       </div>`).join("")}
+      ${languages}
       ${related}
     </div>
 
@@ -3960,6 +4296,40 @@ function openSheet(id, initialTab = "brief", landing = false) {
     </div>
   `;
 
+  const rows = Array.from(sheetBody.querySelectorAll(".source-report"));
+  rows.forEach((row,i) => {
+    const r = evidence.get(allSrc[i].url);
+    if (!r?.highlights?.length) return;
+    const link = row.querySelector("a");
+    markHeadline(link, link.textContent, r.highlights);
+  });
+  const switcher = document.getElementById("onlyAdditions");
+  if (switcher) {
+    // Tuck older arrivals behind one disclosure only when there are also
+    // newer ones. Show all restores the original order, without cloning rows.
+    const earlier = rows.filter((row, i) => row.querySelector("[data-added-source]") && earlierReport(allSrc[i]));
+    const group = document.createElement("details");
+    group.className = "earlier-coverage";
+    const summary = document.createElement("summary");
+    summary.textContent = tx(`早前发表，本次收录 ${earlier.length} 篇`, `Published earlier · ${earlier.length} added`);
+    group.append(summary);
+    const filter = only => {
+      switcher.setAttribute("aria-pressed", String(only));
+      switcher.textContent = only ? tx(`已筛选新增 ${fresh.size} 篇 · 显示全部`, `${fresh.size} added · Show all`)
+        : tx(`只看新增 ${fresh.size} 篇`, `Show ${fresh.size} additions`);
+      rows.forEach(row => { row.hidden = only && !row.querySelector("[data-added-source]"); });
+      if (only && earlier.length && earlier.length < fresh.size) {
+        rows.at(-1).after(group);
+        group.open = false;
+        group.append(...earlier);
+      } else if (group.isConnected) {
+        switcher.after(...rows);
+        group.remove();
+      }
+    };
+    switcher.onclick = () => filter(switcher.getAttribute("aria-pressed") !== "true");
+    filter(initialTab === "additions");
+  }
   const follow = document.getElementById("shFollowBtn");
   const showFollow = (saved = true) => {
     const active = storyFollows.has(id);
@@ -3995,9 +4365,9 @@ function openSheet(id, initialTab = "brief", landing = false) {
   attachImageGuards(sheetBody);
   projectNote.hidden = true;
   document.getElementById("readerSheet").dataset.multi = sp.total > 1 && allSrc.length > 1 ? "1" : "0";
-  setSheetTab(initialTab === "related" ? "sources" : initialTab);
+  setSheetTab(["related","additions"].includes(initialTab) ? "sources" : initialTab);
   if (initialTab === "related") {
-    const details = sheetBody.querySelector('[data-pane="sources"] .related-coverage');
+    const details = sheetBody.querySelector('[data-pane="sources"] details.related-coverage');
     if (details) {
       details.open = true;
       requestAnimationFrame(() => details.querySelector("summary").focus());
@@ -4053,7 +4423,14 @@ function openSheet(id, initialTab = "brief", landing = false) {
       u.searchParams.set("edition", storyEdition(ev));
     }
     u.searchParams.set("event", id);
-    history.replaceState(null, "", u.pathname + u.search + u.hash);
+    const path = u.pathname + u.search + u.hash;
+    // Direct links have no in-app entry to go back to. Related stories share
+    // the same drawer so one Back always returns to the original list.
+    const push = entering && !landing;
+    const state = push || history.state?.sbReader
+      ? {sbReader:true, id, tab:initialTab} : history.state;
+    if (push) history.pushState(state, "", path);
+    else history.replaceState(state, "", path);
   } catch {}
 
   document.getElementById("assetSheet").classList.remove("open");
@@ -4063,26 +4440,53 @@ function openSheet(id, initialTab = "brief", landing = false) {
   document.getElementById("readerSheet").classList.add("open");
   sheetBody.scrollTop = 0;
   if (followPrompt) follow.focus({preventScroll:true});
+  else document.querySelector("#sheetTabs button.active")?.focus({preventScroll:true});
 }
 
-function closeSheet() {
+let readerOpener = null;
+function dismissReader() {
   if (projectNote.parentElement.id === "readerSheet") projectNote.hidden = true;
   if (aiCtrl) aiCtrl.abort();
   document.getElementById("readerSheet").classList.remove("open");
   if (!document.getElementById("assetSheet").classList.contains("open")) {
     document.getElementById("sheetMask").classList.remove("open");
   }
-  try {
-    const u = new URL(location.href);
-    if (u.searchParams.has("event")) {
-      for (const key of ["event","edition","story","follow"]) u.searchParams.delete(key);
-      if (u.hash.startsWith("#original=")) u.hash = "";
-      history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
-    }
-  } catch {}
   renderReturnBrief();
   observeCoverage();
+  const opener = readerOpener;
+  readerOpener = null;
+  // Saving a story can re-render the list and detach the original button.
+  const fallback = document.getElementById("searchInput");
+  const visible = node => node?.isConnected && node !== document.body && node.getClientRects().length;
+  const previous = visible(opener?.node) ? opener.node :
+    Array.from(document.querySelectorAll("a[data-open],button[data-open]")).find(b => b.dataset.open === opener?.id && visible(b));
+  const target = previous || (visible(fallback) ? fallback : document.getElementById("mobSearchBtn"));
+  target?.focus({preventScroll:true});
+  if (opener) window.scrollTo({top:opener.y, behavior:"instant"});
 }
+
+function closeSheet() {
+  if (!document.getElementById("readerSheet").classList.contains("open")) return;
+  if (history.state?.sbReader && readerOpener) {
+    history.back();
+    return;
+  }
+  const u = new URL(location.href);
+  if (u.searchParams.has("event")) {
+    for (const key of ["event","edition","story","follow"]) u.searchParams.delete(key);
+    if (u.hash.startsWith("#original=")) u.hash = "";
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+  }
+  dismissReader();
+}
+window.addEventListener("popstate", event => {
+  if (event.state?.sbReader && findEv(event.state.id)) {
+    readerOpener = {node:document.activeElement, id:event.state.id, y:window.scrollY};
+    openSheet(event.state.id, event.state.tab, true);
+  } else if (document.getElementById("readerSheet").classList.contains("open")) {
+    dismissReader();
+  }
+});
 
 // ============================================================================
 // ASSET INTELLIGENCE SLIDE-OVER DRAWER (Chart + Technicals + AI + Related News)
@@ -5561,7 +5965,7 @@ function openDailyPoster() {
 
   const W = 1080, pad = 64, innerW = W - pad * 2;
   const dig = editionDigest();
-  const top5 = (D.events || []).slice(0, 5);
+  const top5 = dailyHighlights(D.events || []);
   const keySyms = ["^GSPC", "^IXIC", "^HSI", "000001.SS", "GC=F", "BTC-USD"];
   const mktMap = Object.fromEntries((D.market_ticker || []).map(x => [x.symbol, x]));
   const keyMkt = keySyms.map(s => mktMap[s]).filter(Boolean);
@@ -5964,7 +6368,7 @@ document.addEventListener("keydown", e => {
   } else if (e.key === "Enter" && kbdIdx >= 0) {
     const row = getKbdRows()[kbdIdx];
     const openEl = row && (row.matches("[data-open]") ? row : row.querySelector("[data-open]"));
-    if (openEl && openEl.dataset.open) { e.preventDefault(); openSheet(openEl.dataset.open, "brief"); }
+    if (openEl && openEl.dataset.open) { e.preventDefault(); openSheet(openEl.dataset.open, openEl.dataset.openTab || "brief", false, openEl); }
   } else if ((e.key === "s" || e.key === "S") && kbdIdx >= 0) {
     const row = getKbdRows()[kbdIdx];
     const saveEl = row && row.querySelector("[data-save]");
@@ -5977,10 +6381,18 @@ wireScrollArrows("catNav", "navPrev", "navNext");
 wireScrollArrows("tapeInner", "tapePrev", "tapeNext");
 // One live watchlist, reachable above the stream on narrow screens.
 const marketPanel = document.getElementById("mktCard");
+const marketExpand = document.getElementById("mktExpand");
+marketExpand.addEventListener("click", () => {
+  const expand = marketExpand.getAttribute("aria-expanded") !== "true";
+  marketExpand.setAttribute("aria-expanded", String(expand));
+  document.getElementById("mktMyBtn").classList.toggle("active", expand && activeMktTab === "custom");
+});
 const narrowRail = matchMedia("(max-width: 1080px)");
 function placeMarkets() {
   document.getElementById(narrowRail.matches ? "mobileMarkets" : "rightSidebar").prepend(marketPanel);
   marketPanel.open = !narrowRail.matches;
+  document.getElementById("mktMyBtn").classList.toggle("active", activeMktTab === "custom" &&
+    (narrowRail.matches || marketExpand.getAttribute("aria-expanded") === "true"));
 }
 narrowRail.addEventListener("change", placeMarkets);
 marketPanel.addEventListener("toggle", () => {
@@ -6009,6 +6421,7 @@ document.querySelectorAll("#mktTabs button").forEach(b => b.addEventListener("cl
 }));
 document.getElementById("mktMyBtn").addEventListener("click", () => {
   activeMktTab = "custom";
+  marketExpand.setAttribute("aria-expanded", "true");
   renderTapeAndMarket();
   if (customTickers.length) refreshLiveQuotes(false);
 });
@@ -6077,7 +6490,7 @@ const renderMktSearchDrop = items => {
         <div class="mkt-sr-lbl">${esc(it.label)}</div>
         <div class="mkt-sr-sub mono">${esc(it.symbol)}${it.exchange ? " · " + esc(it.exchange) : ""}${it.type ? " · " + esc(it.type) : ""}</div>
       </div>
-      <button type="button" class="mkt-sr-add ${pinned ? "added" : ""}" data-sr-add="${idx}">${pinned ? "已自选" : "+ 自选"}</button>
+      <button type="button" class="mkt-sr-add ${pinned ? "added" : ""}" data-sr-add="${idx}">${pinned ? tx("已自选", "Added") : tx("+ 自选", "+ Watch")}</button>
     </div>`;
   }).join("");
   mktSearchDrop.classList.add("open");
@@ -6100,7 +6513,7 @@ const renderMktSearchDrop = items => {
     }
     const nowPinned = isCustomTicker(it.symbol);
     btn.classList.toggle("added", nowPinned);
-    btn.textContent = nowPinned ? "已自选" : "+ 自选";
+    btn.textContent = nowPinned ? tx("已自选", "Added") : tx("+ 自选", "+ Watch");
   }));
 };
 const runMktSearch = async rawQ => {
@@ -6791,6 +7204,7 @@ const renderFixedLabels = (() => {
     "添加": "Add", "+ 加入我的关注": "+ Follow", "回溯近 7 天脉络": "Past 7 days", "退出追踪": "Clear filter",
     "正在同步全球 120 个一手信源...": "Loading today’s briefing…",
     "市场行情与工具": "Markets & tools", "金融工具 ↗": "Finance tools ↗",
+    "板块行情、对比与热力图 ↓": "Sectors, comparisons & heatmap ↓", "收起行情详情 ↑": "Collapse market details ↑",
     "全球市场行情": "Global Markets", "刷新实时行情": "Refresh live quotes",
     "多股归一化收益对比（可分享 /?compare= 链接与导图）": "Compare returns and share a chart or link",
     "多股收益对比": "Compare assets", "打开 45 资产全市场热力图与涨跌榜": "Open market heatmap and rankings",

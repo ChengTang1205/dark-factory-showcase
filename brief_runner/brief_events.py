@@ -10,6 +10,7 @@ import textwrap
 import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from email.utils import format_datetime
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
@@ -19,12 +20,14 @@ if __package__:
     from .publisher_stats import publisher_key
     from .brief_og import _FastCanvas
     from .translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, shared_figures
+    from .translation_guard import _MONEY, _RATE, _TRADITIONAL
     from .en_labels import english_source
 else:
     from news_dedup_engine import action_conflict
     from publisher_stats import publisher_key
     from brief_og import _FastCanvas
     from translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, shared_figures
+    from translation_guard import _MONEY, _RATE, _TRADITIONAL
     from en_labels import english_source
 
 
@@ -170,7 +173,16 @@ _TOPICS = (
     ("全年变化", "full-year change", r"全年.{0,6}(?:[涨漲跌增减減降挫]|下滑)|\b(?:annual|full[ -]year) (?:change|gain|decline|drop|fall|rise|growth)\b"),
     ("两款模型", "two models", r"[两兩]款.{0,18}模型|\btwo (?:[\w.-]+ ){0,3}models\b"),
     ("股价变化", "share price moves", r"股[价價].{0,4}[涨漲跌挫升]|\b(?:stocks?|shares|share price) (?:fall|rise|jump|drop|slide|tumble)s?\b"),
-    ("收购", "acquisition", r"收[购購]|\b(?:acqui(?:res?|red|sition)|to buy|takeover)\b"),
+    # "Buy chips" and "acquire a player" do not establish an M&A transaction.
+    # Require an explicit corporate target or deal term in the original title.
+    ("收购", "acquisition",
+     r"收[购購](?:要[约約]|交易|[计計][划劃]|案|[^，。！？、]{0,18}(?:公司|股[权權]|股份|控股[权權])(?!的))"
+     r"|\b(?:takeover (?:bid|offer|deal)|acquisition (?:deal|offer)|"
+     r"(?:acquir(?:es?|ed|ing)|acquisition of|to buy|buys?) (?:(?:a|the|an|its) )?(?:[0-9.]+% )?"
+     r"(?:(?:controlling|majority|minority|tech|software|chip|ai) ){0,2}"
+     r"(?:company|firm|start-?up|stake in|subsidiary|chipmaker|ownership of|"
+     r"(?:(?!(?:from|for|of|in|via|by|through|at|to) )(?-i:[A-Z][\w.-]*) ){1,3}"
+     r"(?:corp(?:oration)?|inc|ltd|llc)))\b(?!['’]s\b)"),
     ("预训练", "pretraining", r"[预預][训訓][练練]|\bpre-?train(?:ing|ed)?\b"),
     ("香港", "Hong Kong", r"香港|\bHong Kong\b"),
     ("暂停提现", "withdrawal suspension", r"(?:暂停|暫停)提[币幣現现]|\b(?:halt|suspend) withdrawals?\b"),
@@ -214,6 +226,57 @@ _BUDGET = re.compile(
     r"|^(?:The )?French Parliament pass(?:es|ed) (20\d\d) (?:national )?budget\b", re.I)
 
 
+# Keep qualifiers attached to their own figure. Equal nominal amounts need
+# not have the same meaning, e.g. "$1m" and "up to $1m".
+_QUALIFIERS = (
+    ("最高", "up to ", r"不超[过過]|最多|最高(?:可[达達])?|高[达達]|上限[为為]?|\b(?:up to|at most|as much as|no more than)"),
+    ("至少", "at least ", r"至少|最低|不低[于於]|\b(?:at least|no less than)"),
+    ("超过", "over ", r"超[过過]?|逾|多[于於]|\b(?:over|more than|exceeding)"),
+    ("不足", "under ", r"不足|低[于於]|不到|少[于於]|\b(?:under|below|less than)"),
+    ("接近", "nearly ", r"接近|近|\b(?:almost|nearly)"),
+    ("约", "about ", r"大?[约約]|[约約][为為]|大概|\b(?:about|around|roughly|approximately)"),
+)
+_PREFIX = re.compile("(?:" + "|".join(f"({rx})" for _, _, rx in _QUALIFIERS) + r")\s*$", re.I)
+_CURRENCY_NAMES = {"USD": "美元", "CNY": "元人民币", "HKD": "港元", "TWD": "新台币",
+                   "EUR": "欧元", "GBP": "英镑", "JPY": "日元"}
+
+
+def _mentions(title: str, en: bool) -> dict[tuple[str, str], str]:
+    """Map qualified canonical figures to exact, unescaped spans of this title."""
+    text = unicodedata.normalize("NFKC", title).lower().translate(_TRADITIONAL)
+    if len(text) != len(title):
+        return {}  # Normalization moved offsets. Avoid highlighting unrelated words.
+    # Some wires abbreviate billion as bln. Keep the source offsets intact.
+    text = re.sub(r"([bm])ln\b", r" \1n", text)
+    valid = set(shared_figures(text, text, en))
+    spans = {}
+    for pattern in (_MONEY, _RATE):
+        for match in pattern.finditer(text):
+            values = shared_figures(match[0], match[0], en)
+            if len(values) != 1 or values[0] not in valid:
+                continue
+            start = match.start()
+            prefix = _PREFIX.search(text, max(0, start - 32), start)
+            qualifier = ""
+            if prefix:
+                start = prefix.start()
+                qualifier = _QUALIFIERS[prefix.lastindex - 1][int(en)]
+            spans.setdefault((values[0], qualifier), title[start:match.end()].strip())
+    return spans
+
+
+def _short_figure(value: str, en: bool) -> str:
+    code, _, amount = value.partition(" ")
+    if code not in _CURRENCY_NAMES:
+        return value
+    number = Decimal(amount.replace(",", ""))
+    scales = ([(12, " trillion"), (9, " billion"), (6, " million")] if en else
+              [(12, "万亿"), (8, "亿"), (4, "万")])
+    power, unit = next(((p, u) for p, u in scales if number >= 10 ** p), (0, ""))
+    digits = format(number.scaleb(-power).normalize(), ",f")
+    return f"{code} {digits}{unit}" if en else f"{digits}{unit}{_CURRENCY_NAMES[code]}"
+
+
 def _common(reports: list[dict], en: bool) -> str:
     """Summarize what the first two original headlines explicitly mention."""
     a, b = (r["title"] for r in reports[:2])
@@ -239,7 +302,9 @@ def _common(reports: list[dict], en: bool) -> str:
         return ""
     if "以太坊" in labels or "Ethereum" in labels:
         labels = [name for name in labels if name != "ETH"]
-    labels.extend(shared_figures(a, b, en)[:2])
+    common = _mentions(a, en).keys() & _mentions(b, en).keys()
+    labels.extend(prefix + (_short_figure(value, en) if prefix else value)
+                  for value, prefix in sorted(common)[:2])
     return ("Both headlines mention " + ", ".join(labels) + "." if en else
             "两篇标题都提到" + "、".join(labels) + "。")
 
@@ -253,8 +318,9 @@ def _headline_details(first: str, second: str, en: bool) -> str:
             terms.append(term)
     # Compare exact money/rate mentions, including units, in original headlines.
     # This says nothing about whether the reports disagree or cover the same metric.
-    both = shared_figures(first, second, en)
-    figures = [value for value in shared_figures(first, first, en) if value not in both]
+    other = _mentions(second, en)
+    figures = [prefix + _short_figure(value, en) for value, prefix in _mentions(first, en)
+               if (value, prefix) not in other]
     return (", " if en else "、").join((figures + terms)[:3])
 
 
@@ -264,9 +330,8 @@ def _contrast(rows: list[dict], en: bool) -> str:
     for row in rows[:2]:
         if detail := row.get("detail"):
             source = row["source"]
-            lines.append(f"{source}’s headline mentions {detail}." if en else
-                         f"{source} 的标题提到{detail}。")
-    return (" " if en else "").join(lines)
+            lines.append(f"{source} · {detail}")
+    return "  /  ".join(lines)
 
 
 def _comparison(reports: list[dict], pair: list[dict], en: bool) -> dict:
@@ -286,6 +351,15 @@ def _comparison(reports: list[dict], pair: list[dict], en: bool) -> dict:
          "detail": _headline_details(r["title"], selected[1-i]["title"], en) if i < 2 else ""}
         for i, r in enumerate(selected[:3])
     ]
+    originals = [_mentions(report["title"], en) for report in selected[:2]]
+    for i, row in enumerate(rows[:2]):
+        # A translated figure is eligible only if the original carried the
+        # same currency, value and qualifier, and the other source did not.
+        displayed = _mentions(row["title"], en)
+        keys = [key for key in originals[i] if key not in originals[1-i]][:3]
+        if keys:
+            row["original_highlights"] = [originals[i][key] for key in keys]
+            row["highlights"] = [displayed[key] for key in keys if key in displayed]
     return {"bilingual": bilingual, "common": _common(selected, en),
             "contrast": _contrast(rows, en), "reports": rows}
 

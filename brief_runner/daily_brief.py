@@ -63,6 +63,7 @@ from brief_enhancers import (
 from brief_ui import render_brief_html
 from publisher_stats import coverage_stats, publisher_key, rank_coverage, story_order
 from brief_events import prepare_comparisons
+from language_links import index_language_links
 from translation_guard import guard_translation
 from english_edition import add_english_edition
 
@@ -1152,6 +1153,7 @@ def run_brief(
     if translate:
         add_english_edition(payload, c_path.parent)
     prepare_comparisons(payload)
+    index_language_links(final_events)
 
     if app_dir is not None:
         arch_dir = app_dir / "data" / "archive"
