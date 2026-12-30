@@ -11,13 +11,11 @@
   "stories/2026-12-31/ev_art_f2aae7e1b71a/": {
     "zh": "谷歌承认云端测试环境被入侵，两款 Gemini 模型代码在圣诞期间被窃",
     "en": "Google admits cloud testing environment breached, source code for two Gemini models stolen over Christmas",
-    "count": 7,
+    "count": 5,
     "links": [
       "4ea9842d397ba7b9882f42f5",
-      "69819c48d1b042165b3632cc",
       "7fbe6504d71204546512240f",
       "84f3d119196996f9e672311e",
-      "851522ac38210a3e524e6050",
       "ad4bf7aa37ad2541fd9854ac",
       "f237cd7628d274d37a29229e"
     ]
