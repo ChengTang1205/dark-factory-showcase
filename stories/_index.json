@@ -4,10 +4,10 @@
     "en": "Trump signs legislation to ban Chinese cars from US market",
     "count": 4,
     "links": [
+      "02542b74eb9bca3e43f19616",
       "1b9c9c21924222eb42b2cc5a",
       "af072f2134e4849a5d519350",
-      "d67f178c42aef0d961f6fedc",
-      "fe39844b1086e109ec8a9eb9"
+      "d67f178c42aef0d961f6fedc"
     ],
     "daily": [
       {
@@ -36,16 +36,6 @@
       "63c6d3323b8602332731b589"
     ]
   },
-  "stories/2027-01-01/ev_art_dc50106680b6/": {
-    "zh": "谷歌Gemini 4 AI模型代码在圣诞节期间遭黑客窃取",
-    "en": "A hacker stole Google’s Gemini 4 AI code on Christmas",
-    "count": 3,
-    "links": [
-      "47e575cfeed9e9117718039c",
-      "609cebb46ac5f0e07c340b14",
-      "8fc32d8966601f43d36d5409"
-    ]
-  },
   "stories/2027-01-01/ev_art_d34b1f1c07e5/": {
     "zh": "比特币加密防线再响警报！美国 NSA 点名 4 类高风险密码技术，NIST 加速淘汰椭圆曲线",
     "en": "Bitcoin's cryptographic defenses sound the alarm again! US NSA flags 4 categories of high-risk cryptographic tech, as NIST accelerates the phase-out of elliptic curves.",
@@ -63,6 +53,16 @@
     "links": [
       "8ab94867c3d813bd43d709fe",
       "d061cefd9a5b39f7c0a95436"
+    ]
+  },
+  "stories/2027-01-01/ev_art_dc50106680b6/": {
+    "zh": "谷歌Gemini 4 AI模型代码在圣诞节期间遭黑客窃取",
+    "en": "A hacker stole Google’s Gemini 4 AI code on Christmas",
+    "count": 3,
+    "links": [
+      "47e575cfeed9e9117718039c",
+      "609cebb46ac5f0e07c340b14",
+      "8fc32d8966601f43d36d5409"
     ]
   },
   "stories/2026-12-31/ev_art_14ca7cf33282/": {
