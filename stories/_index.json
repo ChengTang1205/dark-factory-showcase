@@ -48,14 +48,12 @@
     ]
   },
   "stories/2027-01-01/ev_art_dc50106680b6/": {
-    "zh": "Anthropic同样遭遇网络攻击，手法与谷歌Gemini代码被盗事件类似",
-    "en": "Anthropic Also Faced Cyberattack Similar to One That Led to Google’s Gemini 4 Code Theft",
-    "count": 6,
+    "zh": "谷歌遭网络攻击：黑客窃取两大Gemini AI模型代码",
+    "en": "Google says attacker stole code of Gemini AI models in cyber breach",
+    "count": 4,
     "links": [
       "3e3d268b51fdac5f038ee530",
       "47e575cfeed9e9117718039c",
-      "561b229bfefdece7c63497b5",
-      "5feba6badfdbc429e8a8de1a",
       "609cebb46ac5f0e07c340b14",
       "8fc32d8966601f43d36d5409"
     ]
