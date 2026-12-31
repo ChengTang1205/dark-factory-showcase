@@ -8,17 +8,6 @@
       "883136570bdb24c819a54f48"
     ]
   },
-  "stories/2026-12-31/ev_art_f2aae7e1b71a/": {
-    "zh": "谷歌承认云端测试环境被入侵，两款 Gemini 模型代码在圣诞期间被窃",
-    "en": "Google admits cloud testing environment breached, source code for two Gemini models stolen over Christmas",
-    "count": 4,
-    "links": [
-      "138337f1644f4c9f5da3b21d",
-      "4ea9842d397ba7b9882f42f5",
-      "7fbe6504d71204546512240f",
-      "dbdf6acba01508e9a7785c45"
-    ]
-  },
   "stories/2026-12-31/ev_art_14ca7cf33282/": {
     "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
     "en": "Trump signs legislation to ban Chinese cars from US market",
@@ -44,6 +33,16 @@
       "8fc32d8966601f43d36d5409",
       "8fe1db211cc5dbef8ccfba9c",
       "c31ad91e91a569819124a501"
+    ]
+  },
+  "stories/2026-12-31/ev_art_f2aae7e1b71a/": {
+    "zh": "谷歌承认云端测试环境被入侵，两款 Gemini 模型代码在圣诞期间被窃",
+    "en": "Google admits cloud testing environment breached, source code for two Gemini models stolen over Christmas",
+    "count": 3,
+    "links": [
+      "138337f1644f4c9f5da3b21d",
+      "4ea9842d397ba7b9882f42f5",
+      "dbdf6acba01508e9a7785c45"
     ]
   },
   "stories/2026-12-31/ev_art_afdfd45e42ac/": {
