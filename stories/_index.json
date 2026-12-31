@@ -1,4 +1,75 @@
 {
+  "stories/2027-01-01/ev_art_676c5188f534/": {
+    "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
+    "en": "Trump signs legislation to ban Chinese cars from US market",
+    "count": 5,
+    "links": [
+      "1b9c9c21924222eb42b2cc5a",
+      "797313e41244eb4cc4ad0764",
+      "af072f2134e4849a5d519350",
+      "d67f178c42aef0d961f6fedc",
+      "fe39844b1086e109ec8a9eb9"
+    ],
+    "daily": [
+      {
+        "source": "德国之声中文 DW",
+        "source_en": "DW Chinese",
+        "url": "https://www.dw.com/zh/特朗普签署法案-中国汽车至少15年进不了美国/a-80324777?maca=chi-rss-chi-all-1127-xml-mrss",
+        "title": "特朗普签署法案 中国汽车至少15年进不了美国",
+        "title_en": "Trump signed the bill, and the Chinese car won't enter the United States for at least 15 years."
+      },
+      {
+        "source": "BBC World",
+        "source_en": "BBC World",
+        "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
+        "title": "Trump signs legislation to ban Chinese cars from US market",
+        "title_zh": "特朗普签署立法 禁止中国汽车进入美国市场"
+      }
+    ]
+  },
+  "stories/2027-01-01/ev_art_58f77426fc32/": {
+    "zh": "苹果9500万美元Siri隐私和解案开始发放第二轮赔偿",
+    "en": "Second Payouts Begin From Apple's $95 Million Siri Privacy Settlement",
+    "count": 3,
+    "links": [
+      "0edf5f34d1b2ec3a798ac6dd",
+      "2895746e855373878db225bb",
+      "63c6d3323b8602332731b589"
+    ]
+  },
+  "stories/2027-01-01/ev_art_d34b1f1c07e5/": {
+    "zh": "美国国家安全局(NSA)等发布新联合声明 点名P-256/Ed25519等算法存在安全弱点",
+    "en": "NSA names cryptographic algorithms at risk from AI advances",
+    "count": 3,
+    "links": [
+      "355aa7939b427a21b0c3d3e6",
+      "573985618806f6db0e91f7f0",
+      "cf9309e27d18f5db71def3e3"
+    ]
+  },
+  "stories/2027-01-01/ev_art_dc50106680b6/": {
+    "zh": "Anthropic同样遭遇网络攻击，手法与谷歌Gemini代码被盗事件类似",
+    "en": "Anthropic Also Faced Cyberattack Similar to One That Led to Google’s Gemini 4 Code Theft",
+    "count": 6,
+    "links": [
+      "3e3d268b51fdac5f038ee530",
+      "47e575cfeed9e9117718039c",
+      "561b229bfefdece7c63497b5",
+      "5feba6badfdbc429e8a8de1a",
+      "609cebb46ac5f0e07c340b14",
+      "8fc32d8966601f43d36d5409"
+    ]
+  },
+  "stories/2027-01-01/ev_art_70b2745649e5/": {
+    "zh": "特朗普签署《死亡押注法案》，禁止在预测市场上对战争和暗杀进行下注",
+    "en": "Trump signs DEATH BETS Act, banning prediction market bets on war and assassination",
+    "count": 3,
+    "links": [
+      "0d589935afcafc6d112efecf",
+      "8ab94867c3d813bd43d709fe",
+      "d061cefd9a5b39f7c0a95436"
+    ]
+  },
   "stories/2026-12-31/ev_art_14ca7cf33282/": {
     "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
     "en": "Trump signs legislation to ban Chinese cars from US market",

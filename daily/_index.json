@@ -150,5 +150,13 @@
     "en_headline": "FT: FBI investigates theft of Google Gemini model source code",
     "summary": "今日重点关注：FT：FBI 介入调查谷歌 Gemini 模型代码失窃事件；谷歌披露：圣诞节期间遭遇黑客攻击，尖端AI代码被盗；美股盘前：美联储会议纪要公布在即，股指窄幅震荡走低。",
     "count": 578
+  },
+  "2027-01-01": {
+    "date": "2027-01-01",
+    "generated_at": "2027-01-01 00:01",
+    "headline": "今日全球多主题核心焦点速览",
+    "en_headline": "Anthropic Also Faced Cyberattack Similar to One That Led to Google’s Gemini 4 Code Theft",
+    "summary": "今日重点关注：Anthropic同样遭遇网络攻击，手法与谷歌Gemini代码被盗事件类似；特朗普签署立法 禁止中国汽车进入美国市场；独立开源浏览器 Ladybird 发布 Windows 版本。",
+    "count": 577
   }
 }
