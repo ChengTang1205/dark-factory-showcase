@@ -3341,16 +3341,25 @@ function renderNav() {
 }
 
 // One set of stories drives the progress counter, front page and daily poster.
-function dailyHighlights(events) {
-  // Keep the edition intact. Companion reports remain reachable in the stream.
-  const picks = [], linked = new Set();
-  for (const ev of events) {
-    if (linked.has(ev.id)) continue;
-    picks.push(ev);
-    if (picks.length === 5) break;
-    for (const id of ev.cross_language_ids || []) linked.add(id);
+function dailyHighlights(events, featured = frontComparison(events)?.story) {
+  // Reserve the edition's comparison even if its card is dismissed. The
+  // progress counter and poster must not change when the card closes.
+  const picks = [], selected = new Set(), linked = new Set();
+  if (featured) {
+    selected.add(featured.id);
+    for (const id of featured.cross_language_ids || []) linked.add(id);
   }
-  return picks.length < 5 ? events.slice(0, 5) : picks;
+  for (const ev of events) {
+    // Each story lists at most two suggestions, so links can be one-way.
+    const peers = ev.cross_language_ids || [];
+    if (selected.has(ev.id) || linked.has(ev.id) || peers.some(id => selected.has(id))) continue;
+    picks.push(ev);
+    if (picks.length === 5) return picks;
+    selected.add(ev.id);
+    for (const id of peers) linked.add(id);
+  }
+  // Small editions may need the featured story to reach five distinct picks.
+  return featured ? dailyHighlights(events, null) : events.slice(0, 5);
 }
 function renderMustRead() {
   const top5 = dailyHighlights(D?.events || []);

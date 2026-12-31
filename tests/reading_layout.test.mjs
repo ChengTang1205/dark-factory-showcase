@@ -11,7 +11,7 @@ function section(from, to) {
 }
 
 test("daily highlights prefer independent stories without changing the full edition", () => {
-  const ctx = {};
+  const ctx = {frontComparison: () => null};
   vm.runInNewContext(section("function dailyHighlights(", "function renderMustRead("), ctx);
   const stories = ["a","b","c","d","e","f","g"].map(id => ({id}));
   stories[0].cross_language_ids = ["b","d"];
@@ -20,6 +20,28 @@ test("daily highlights prefer independent stories without changing the full edit
   assert.deepEqual(stories,snapshot);
   assert.deepEqual(ctx.dailyHighlights(stories.slice(0,5)), stories.slice(0,5));
   assert.deepEqual(ctx.dailyHighlights([]), []);
+});
+
+test("a lower-ranked group may link back after the lead's two suggestions filled up", () => {
+  const stories = ["lead","second","otherLanguage","third","fourth","comparison","fifth"].map(id => ({id}));
+  stories[0].cross_language_ids = ["later1", "later2"];
+  stories[2].cross_language_ids = ["lead"];
+  const ctx = {frontComparison: () => ({story:stories[5]})};
+  vm.runInNewContext(section("function dailyHighlights(", "function renderMustRead("), ctx);
+  const snapshot = structuredClone(stories);
+  const ids = events => Array.from(ctx.dailyHighlights(events), e => e.id);
+  assert.deepEqual(ids(stories), ["lead","second","third","fourth","fifth"]);
+  assert.deepEqual(ids(stories.slice(0,6)), ["lead","second","third","fourth","comparison"]);
+  assert.deepEqual(stories, snapshot);
+});
+
+test("the featured comparison and its direct companions leave room for other headlines", () => {
+  const stories = ["feature","a","b","c","d","e","f","g"].map(id => ({id}));
+  stories[0].cross_language_ids = ["a"];
+  stories[2].cross_language_ids = ["feature"];
+  const ctx = {frontComparison: () => ({story:stories[0]})};
+  vm.runInNewContext(section("function dailyHighlights(", "function renderMustRead("), ctx);
+  assert.deepEqual(Array.from(ctx.dailyHighlights(stories), e => e.id), ["c","d","e","f","g"]);
 });
 
 test("mark only exact phrases, prefer the full bound and preserve headline text safely", () => {
