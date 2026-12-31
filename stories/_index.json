@@ -1,12 +1,13 @@
 {
-  "stories/2026-12-31/ev_art_afdfd45e42ac/": {
-    "zh": "DefiLlama：2026年加密货币黑客攻击损失达创纪录的90亿美元，较2025年激增超两倍",
-    "en": "Crypto hack losses hit a record $9 billion in 2026, more than tripling 2025 levels: DefiLlama",
-    "count": 3,
+  "stories/2026-12-31/ev_art_14ca7cf33282/": {
+    "zh": "特朗普签署《死亡押注法案》，禁止在预测市场上对战争和暗杀进行下注",
+    "en": "Trump signs DEATH BETS Act, banning prediction market bets on war and assassination",
+    "count": 4,
     "links": [
-      "0e0641930bff5e395baf7a08",
-      "1886b88679ad44e5779ec317",
-      "6ed749698872321e424e513a"
+      "2ce6649558bdac79658f6382",
+      "8ab94867c3d813bd43d709fe",
+      "d061cefd9a5b39f7c0a95436",
+      "d8e32a01ae81b1ae387da4f9"
     ]
   },
   "stories/2026-12-31/ev_art_b93919f43e76/": {
@@ -16,15 +17,6 @@
     "links": [
       "82ebe339cf824a5708d32d88",
       "883136570bdb24c819a54f48"
-    ]
-  },
-  "stories/2026-12-31/ev_art_ee541f0493f9/": {
-    "zh": "开云集团CEO德梅奥称Gucci顶级客户为“疯子”后致歉",
-    "en": "Kering CEO de Meo apologises after calling Gucci’s top clients ’crazies’",
-    "count": 2,
-    "links": [
-      "90c4d9d4a5ed8617a6d4a5c4",
-      "e2ceb21fea88edc5c2b69166"
     ]
   },
   "stories/2026-12-31/ev_art_bd1d249fe5d3/": {
@@ -53,13 +45,23 @@
       "ad4bf7aa37ad2541fd9854ac"
     ]
   },
-  "stories/2026-12-31/ev_art_14ca7cf33282/": {
-    "zh": "特朗普签署《死亡押注法案》，禁止在预测市场上对战争和暗杀进行下注",
-    "en": "Trump signs DEATH BETS Act, banning prediction market bets on war and assassination",
+  "stories/2026-12-31/ev_art_afdfd45e42ac/": {
+    "zh": "DefiLlama：2026年加密货币黑客攻击损失达创纪录的90亿美元，较2025年激增超两倍",
+    "en": "Crypto hack losses hit a record $9 billion in 2026, more than tripling 2025 levels: DefiLlama",
+    "count": 3,
+    "links": [
+      "0e0641930bff5e395baf7a08",
+      "1886b88679ad44e5779ec317",
+      "6ed749698872321e424e513a"
+    ]
+  },
+  "stories/2026-12-31/ev_art_ee541f0493f9/": {
+    "zh": "开云集团CEO德梅奥称Gucci顶级客户为“疯子”后致歉",
+    "en": "Kering CEO de Meo apologises after calling Gucci’s top clients ’crazies’",
     "count": 2,
     "links": [
-      "8ab94867c3d813bd43d709fe",
-      "d061cefd9a5b39f7c0a95436"
+      "90c4d9d4a5ed8617a6d4a5c4",
+      "e2ceb21fea88edc5c2b69166"
     ]
   },
   "stories/2026-12-31/ev_art_96690cefb056/": {
