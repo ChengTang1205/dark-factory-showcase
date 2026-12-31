@@ -1,13 +1,15 @@
 {
   "stories/2026-12-31/ev_art_14ca7cf33282/": {
-    "zh": "特朗普签署《死亡押注法案》，禁止在预测市场上对战争和暗杀进行下注",
-    "en": "Trump signs DEATH BETS Act, banning prediction market bets on war and assassination",
-    "count": 4,
+    "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
+    "en": "Trump signs legislation to ban Chinese cars from US market",
+    "count": 6,
     "links": [
-      "2ce6649558bdac79658f6382",
       "8ab94867c3d813bd43d709fe",
       "d061cefd9a5b39f7c0a95436",
-      "d8e32a01ae81b1ae387da4f9"
+      "d67f178c42aef0d961f6fedc",
+      "d8e32a01ae81b1ae387da4f9",
+      "ea77dc910f6f6d52ced44060",
+      "fe39844b1086e109ec8a9eb9"
     ]
   },
   "stories/2026-12-31/ev_art_b93919f43e76/": {
@@ -48,10 +50,9 @@
   "stories/2026-12-31/ev_art_afdfd45e42ac/": {
     "zh": "DefiLlama：2026年加密货币黑客攻击损失达创纪录的90亿美元，较2025年激增超两倍",
     "en": "Crypto hack losses hit a record $9 billion in 2026, more than tripling 2025 levels: DefiLlama",
-    "count": 3,
+    "count": 2,
     "links": [
       "0e0641930bff5e395baf7a08",
-      "1886b88679ad44e5779ec317",
       "6ed749698872321e424e513a"
     ]
   },
