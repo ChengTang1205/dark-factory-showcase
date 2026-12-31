@@ -1,17 +1,4 @@
 {
-  "stories/2026-12-31/ev_art_14ca7cf33282/": {
-    "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
-    "en": "Trump signs legislation to ban Chinese cars from US market",
-    "count": 6,
-    "links": [
-      "8ab94867c3d813bd43d709fe",
-      "d061cefd9a5b39f7c0a95436",
-      "d67f178c42aef0d961f6fedc",
-      "d8e32a01ae81b1ae387da4f9",
-      "ea77dc910f6f6d52ced44060",
-      "fe39844b1086e109ec8a9eb9"
-    ]
-  },
   "stories/2026-12-31/ev_art_b93919f43e76/": {
     "zh": "AI 功能不敌现实使用率，Google 宣布 2027 年 1 月底正式移除 Pixel “拍照指导”功能",
     "en": "Google pulls yet another Pixel AI feature that it hyped at launch",
@@ -44,7 +31,19 @@
       "138337f1644f4c9f5da3b21d",
       "4ea9842d397ba7b9882f42f5",
       "7fbe6504d71204546512240f",
-      "ad4bf7aa37ad2541fd9854ac"
+      "dbdf6acba01508e9a7785c45"
+    ]
+  },
+  "stories/2026-12-31/ev_art_14ca7cf33282/": {
+    "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
+    "en": "Trump signs legislation to ban Chinese cars from US market",
+    "count": 5,
+    "links": [
+      "8ab94867c3d813bd43d709fe",
+      "d061cefd9a5b39f7c0a95436",
+      "d67f178c42aef0d961f6fedc",
+      "d8e32a01ae81b1ae387da4f9",
+      "fe39844b1086e109ec8a9eb9"
     ]
   },
   "stories/2026-12-31/ev_art_afdfd45e42ac/": {
