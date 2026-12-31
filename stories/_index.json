@@ -13,16 +13,6 @@
       "fe39844b1086e109ec8a9eb9"
     ]
   },
-  "stories/2026-12-31/ev_art_d34b1f1c07e5/": {
-    "zh": "美国国家安全局(NSA)等发布新联合声明 点名P-256/Ed25519等算法存在安全弱点",
-    "en": "NSA names cryptographic algorithms at risk from AI advances",
-    "count": 3,
-    "links": [
-      "355aa7939b427a21b0c3d3e6",
-      "573985618806f6db0e91f7f0",
-      "cf9309e27d18f5db71def3e3"
-    ]
-  },
   "stories/2026-12-31/ev_art_b93919f43e76/": {
     "zh": "AI 功能不敌现实使用率，Google 宣布 2027 年 1 月底正式移除 Pixel “拍照指导”功能",
     "en": "Google pulls yet another Pixel AI feature that it hyped at launch",
@@ -37,13 +27,23 @@
     "en": "Anthropic Also Faced Cyberattack Similar to One That Led to Google’s Gemini 4 Code Theft",
     "count": 7,
     "links": [
-      "3e3d268b51fdac5f038ee530",
       "47e575cfeed9e9117718039c",
       "561b229bfefdece7c63497b5",
       "5feba6badfdbc429e8a8de1a",
       "609cebb46ac5f0e07c340b14",
       "721e1da85e2be4ddedb03631",
-      "8fc32d8966601f43d36d5409"
+      "8fc32d8966601f43d36d5409",
+      "8fe1db211cc5dbef8ccfba9c"
+    ]
+  },
+  "stories/2026-12-31/ev_art_d34b1f1c07e5/": {
+    "zh": "比特币加密防线再响警报！美国 NSA 点名 4 类高风险密码技术，NIST 加速淘汰椭圆曲线",
+    "en": "Bitcoin's cryptographic defenses sound the alarm again! US NSA flags 4 categories of high-risk cryptographic tech, as NIST accelerates the phase-out of elliptic curves.",
+    "count": 3,
+    "links": [
+      "355aa7939b427a21b0c3d3e6",
+      "573985618806f6db0e91f7f0",
+      "d1430facfc2a443cdcea426d"
     ]
   },
   "stories/2026-12-31/ev_art_afdfd45e42ac/": {
