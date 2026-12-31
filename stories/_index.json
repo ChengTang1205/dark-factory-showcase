@@ -1,4 +1,14 @@
 {
+  "stories/2026-12-31/ev_art_14ca7cf33282/": {
+    "zh": "特朗普签署《死亡押注法案》，禁止在预测市场上对战争和暗杀进行下注",
+    "en": "Trump signs DEATH BETS Act, banning prediction market bets on war and assassination",
+    "count": 3,
+    "links": [
+      "4bbc4a13052679369caf42ce",
+      "8ab94867c3d813bd43d709fe",
+      "d061cefd9a5b39f7c0a95436"
+    ]
+  },
   "stories/2026-12-31/ev_art_b93919f43e76/": {
     "zh": "AI 功能不敌现实使用率，Google 宣布 2027 年 1 月底正式移除 Pixel “拍照指导”功能",
     "en": "Google pulls yet another Pixel AI feature that it hyped at launch",
@@ -26,21 +36,12 @@
   "stories/2026-12-31/ev_art_f2aae7e1b71a/": {
     "zh": "谷歌承认云端测试环境被入侵，两款 Gemini 模型代码在圣诞期间被窃",
     "en": "Google admits cloud testing environment breached, source code for two Gemini models stolen over Christmas",
-    "count": 3,
+    "count": 4,
     "links": [
+      "138337f1644f4c9f5da3b21d",
       "4ea9842d397ba7b9882f42f5",
       "7fbe6504d71204546512240f",
       "ad4bf7aa37ad2541fd9854ac"
-    ]
-  },
-  "stories/2026-12-31/ev_art_14ca7cf33282/": {
-    "zh": "特朗普签署《死亡押注法案》，禁止在预测市场上对战争和暗杀进行下注",
-    "en": "Trump signs DEATH BETS Act, banning prediction market bets on war and assassination",
-    "count": 3,
-    "links": [
-      "4bbc4a13052679369caf42ce",
-      "8ab94867c3d813bd43d709fe",
-      "d061cefd9a5b39f7c0a95436"
     ]
   },
   "stories/2026-12-31/ev_art_96690cefb056/": {
