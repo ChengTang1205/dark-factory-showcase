@@ -1,4 +1,15 @@
 {
+  "stories/2026-12-31/ev_art_14ca7cf33282/": {
+    "zh": "特朗普签署法令：禁止在预测市场上押注战争、死亡、军事行动等事件",
+    "en": "Trump signs law banning war, death bets on US prediction markets: Report",
+    "count": 4,
+    "links": [
+      "0a7d875a12bee4b4bc4ac503",
+      "8ab94867c3d813bd43d709fe",
+      "d061cefd9a5b39f7c0a95436",
+      "d6b3671bddd433a06f2d18ce"
+    ]
+  },
   "stories/2026-12-31/ev_art_b93919f43e76/": {
     "zh": "使用率过低，Google 将移除 Pixel 手机“相机教练”功能",
     "en": "Google pulls yet another Pixel AI feature that it hyped at launch",
@@ -6,6 +17,21 @@
     "links": [
       "883136570bdb24c819a54f48",
       "d399e2e468dfad0ab1fdca26"
+    ]
+  },
+  "stories/2026-12-31/ev_art_bd1d249fe5d3/": {
+    "zh": "谷歌称Gemini模型遭黑客攻击影响重大，但未披露具体原因",
+    "en": "Google says the Gemini hack was material. It hasn’t said why",
+    "count": 8,
+    "links": [
+      "47e575cfeed9e9117718039c",
+      "5feba6badfdbc429e8a8de1a",
+      "609cebb46ac5f0e07c340b14",
+      "61e898a4bad8cab8ca994124",
+      "721e1da85e2be4ddedb03631",
+      "8fc32d8966601f43d36d5409",
+      "8fe1db211cc5dbef8ccfba9c",
+      "c31ad91e91a569819124a501"
     ]
   },
   "stories/2026-12-31/ev_art_f2aae7e1b71a/": {
