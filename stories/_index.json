@@ -1,7 +1,7 @@
 {
   "stories/2027-01-02/ev_art_087b1243ee5c/": {
     "zh": "美国纽约州RAISE AI法案正式生效，AI企业72小时内需上报重大安全事件",
-    "en": "New York’s AI safety law takes effect, requiring developers to report critical incidents within 72 hours",
+    "en": "OpenAI, Anthropic, Google, Meta and other AI companies will be regulated under New York's RAISE Act, which goes into effect Jan. 1",
     "count": 6,
     "links": [
       "47c530e820a20b3b8b28c5b0",
@@ -20,23 +20,12 @@
         "title_en": "New York State's RAISE AI Act officially takes effect, requiring AI companies to report major safety incidents within 72 hours"
       },
       {
-        "source": "Investing.com Macro",
-        "source_en": "Investing.com Macro",
-        "url": "https://www.investing.com/news/stock-market-news/new-yorks-ai-safety-law-takes-effect-requiring-developers-to-report-critical-incidents-within-72-hours-5109675",
-        "title": "New York’s AI safety law takes effect, requiring developers to report critical incidents within 72 hours",
-        "title_zh": "纽约州AI安全法正式生效，要求开发者在72小时内报告重大事故"
+        "source": "CNBC Top News",
+        "source_en": "CNBC Top News",
+        "url": "https://www.cnbc.com/2027/01/01/new-york-raise-act-ai-safety-incident-reporting.html",
+        "title": "OpenAI, Anthropic, Google, Meta and other AI companies will be regulated under New York's RAISE Act, which goes into effect Jan. 1",
+        "title_zh": "OpenAI、Anthropic、谷歌和Meta等AI企业将受纽约州《RAISE法案》监管"
       }
-    ]
-  },
-  "stories/2027-01-02/ev_art_6313fc45a4a3/": {
-    "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
-    "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
-    "count": 4,
-    "links": [
-      "29ca54035ec5d25ca9cbbda0",
-      "30eceeabc2dcdb81a1cd955b",
-      "c2410fae77c0c5e909fa9e5a",
-      "d346f8d97c55b1767f70adc9"
     ]
   },
   "stories/2027-01-02/ev_art_2e863c2d920e/": {
@@ -57,6 +46,16 @@
       "3612cd51143c7ef7d187abd7",
       "69abe61711a398c72c95fd7e",
       "8d9faccd4075ea0f5bf3dc2a"
+    ]
+  },
+  "stories/2027-01-02/ev_art_6313fc45a4a3/": {
+    "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
+    "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
+    "count": 3,
+    "links": [
+      "29ca54035ec5d25ca9cbbda0",
+      "30eceeabc2dcdb81a1cd955b",
+      "d346f8d97c55b1767f70adc9"
     ]
   },
   "stories/2027-01-02/ev_art_82463936de5c/": {
