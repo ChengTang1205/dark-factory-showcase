@@ -1,11 +1,41 @@
 {
-  "stories/2027-01-01/ev_art_1209b2928793/": {
-    "zh": "川普调高加拿大汽车关税：税率升至 35%，零件也适用",
-    "en": "Trump raises Canadian auto tariffs to 35%, applying to parts as well",
-    "count": 2,
+  "stories/2027-01-01/ev_art_676c5188f534/": {
+    "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
+    "en": "Trump signs legislation to ban Chinese cars from US market",
+    "count": 6,
     "links": [
-      "564bf75289440fee5ff53424",
-      "b1146a8548176bb9d2e394c5"
+      "02542b74eb9bca3e43f19616",
+      "4ec2503666e237dd2bd5f6d3",
+      "83652f64d2d41c22a1f445ca",
+      "af072f2134e4849a5d519350",
+      "c17116b66b2975fc62ec1ced",
+      "d67f178c42aef0d961f6fedc"
+    ],
+    "daily": [
+      {
+        "source": "IT之家",
+        "source_en": "IT Home",
+        "url": "https://www.ithome.com/1/050/792.htm",
+        "title": "禁止中国相关机动车进入美国市场，中国机电商会坚决反对美《2026 年网联汽车安全法案》签署成法",
+        "title_en": "The Chinese Chamber of Mechanical and Electric Commerce firmly opposed the signing of the United States Cyber Vehicle Security Act 2026, which prohibits Chinese motor vehicles from entering the United States market."
+      },
+      {
+        "source": "BBC World",
+        "source_en": "BBC World",
+        "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
+        "title": "Trump signs legislation to ban Chinese cars from US market",
+        "title_zh": "特朗普签署立法 禁止中国汽车进入美国市场"
+      }
+    ]
+  },
+  "stories/2027-01-01/ev_art_a64e2495a8f7/": {
+    "zh": "美国国家安全局(NSA)等发布新联合声明 点名P-256/Ed25519等算法存在安全弱点",
+    "en": "NSA names cryptographic algorithms at risk from AI advances",
+    "count": 3,
+    "links": [
+      "355aa7939b427a21b0c3d3e6",
+      "823f51e93e85cbc0492d000f",
+      "cf9309e27d18f5db71def3e3"
     ]
   },
   "stories/2027-01-01/ev_art_835950c9793e/": {
@@ -16,6 +46,15 @@
       "0de4a4ed80714a83fd88fd3e",
       "15372f75db46864ebf1dbe3d",
       "88e0d24070b78724de6954f9"
+    ]
+  },
+  "stories/2027-01-01/ev_art_1209b2928793/": {
+    "zh": "川普调高加拿大汽车关税：税率升至 35%，零件也适用",
+    "en": "Trump raises Canadian auto tariffs to 35%, applying to parts as well",
+    "count": 2,
+    "links": [
+      "564bf75289440fee5ff53424",
+      "b1146a8548176bb9d2e394c5"
     ]
   },
   "stories/2027-01-01/ev_art_d34b1f1c07e5/": {
@@ -52,35 +91,6 @@
     "links": [
       "2059bf16bd0109cb582e1b2b",
       "ba716f0bd7e73a89a9ef90e4"
-    ]
-  },
-  "stories/2027-01-01/ev_art_676c5188f534/": {
-    "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
-    "en": "Trump signs legislation to ban Chinese cars from US market",
-    "count": 6,
-    "links": [
-      "02542b74eb9bca3e43f19616",
-      "1b9c9c21924222eb42b2cc5a",
-      "4ec2503666e237dd2bd5f6d3",
-      "af072f2134e4849a5d519350",
-      "c17116b66b2975fc62ec1ced",
-      "d67f178c42aef0d961f6fedc"
-    ],
-    "daily": [
-      {
-        "source": "德国之声中文 DW",
-        "source_en": "DW Chinese",
-        "url": "https://www.dw.com/zh/特朗普签署法案-中国汽车至少15年进不了美国/a-80324777?maca=chi-rss-chi-all-1127-xml-mrss",
-        "title": "特朗普签署法案 中国汽车至少15年进不了美国",
-        "title_en": "Trump signed the bill, and the Chinese car won't enter the United States for at least 15 years."
-      },
-      {
-        "source": "BBC World",
-        "source_en": "BBC World",
-        "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
-        "title": "Trump signs legislation to ban Chinese cars from US market",
-        "title_zh": "特朗普签署立法 禁止中国汽车进入美国市场"
-      }
     ]
   },
   "stories/2027-01-01/ev_art_58f77426fc32/": {
