@@ -1,23 +1,20 @@
 {
   "stories/2027-01-02/ev_art_087b1243ee5c/": {
-    "zh": "美国纽约州RAISE AI法案正式生效，AI企业72小时内需上报重大安全事件",
-    "en": "OpenAI, Anthropic, Google, Meta and other AI companies will be regulated under New York's RAISE Act, which goes into effect Jan. 1",
-    "count": 6,
+    "zh": "纽约州 RAISE 法案生效，AI 重大事故须三天内通报",
+    "en": "New York RAISE Act Takes Effect, Mandating Major AI Incident Reporting Within Three Days",
+    "count": 3,
     "links": [
-      "47c530e820a20b3b8b28c5b0",
-      "7843951604c5c3daa9c6062c",
       "8e5c763ac80654f039b929b1",
-      "9e418442a522bdb0cdb26c0c",
       "d32c9ca78a3889dab97a4646",
       "f6b3d3626d96bf7ab9464957"
     ],
     "daily": [
       {
-        "source": "PANews 中文",
-        "source_en": "PANews",
-        "url": "https://www.panewslab.com/zh/articles/01a2d174-4a27-752f-8e27-83a917ae93ea",
-        "title": "美国纽约州RAISE AI法案正式生效，AI企业72小时内需上报重大安全事件",
-        "title_en": "New York State's RAISE AI Act officially takes effect, requiring AI companies to report major safety incidents within 72 hours"
+        "source": "动区动趋 BlockTempo",
+        "source_en": "BlockTempo",
+        "url": "https://www.blocktempo.com/new-york-raise-act-requires-frontier-ai-developers-report-incidents/",
+        "title": "纽约州 RAISE 法案生效，AI 重大事故须三天内通报",
+        "title_en": "New York RAISE Act Takes Effect, Mandating Major AI Incident Reporting Within Three Days"
       },
       {
         "source": "CNBC Top News",
@@ -28,24 +25,14 @@
       }
     ]
   },
-  "stories/2027-01-02/ev_art_2e863c2d920e/": {
-    "zh": "特朗普考虑再度对伊动武之际 伊朗将主办地区大国会谈",
-    "en": "Iran to Host Talks With Regional Powers as Trump Weighs Strikes",
-    "count": 3,
-    "links": [
-      "5a4cfc530c4774f031343a0c",
-      "759557194f5026d313be8547",
-      "fb352b0e8733a38cbcbc9f42"
-    ]
-  },
   "stories/2027-01-02/ev_art_7c7911bdd2e1/": {
     "zh": "奇才裁掉吉尔与武克切维奇以完成安东尼·戴维斯交易",
     "en": "Wizards Waive Anthony Gill, Tristan Vukcevic To Complete Anthony Davis Trade",
     "count": 3,
     "links": [
-      "3612cd51143c7ef7d187abd7",
       "69abe61711a398c72c95fd7e",
-      "8d9faccd4075ea0f5bf3dc2a"
+      "8d9faccd4075ea0f5bf3dc2a",
+      "e0f071d51b5d64ec443bae82"
     ]
   },
   "stories/2027-01-02/ev_art_6313fc45a4a3/": {
@@ -66,6 +53,16 @@
       "02542b74eb9bca3e43f19616",
       "af072f2134e4849a5d519350",
       "c17116b66b2975fc62ec1ced"
+    ]
+  },
+  "stories/2027-01-02/ev_art_2e863c2d920e/": {
+    "zh": "特朗普考虑再度对伊动武之际 伊朗将主办地区大国会谈",
+    "en": "Iran to Host Talks With Regional Powers as Trump Weighs Strikes",
+    "count": 3,
+    "links": [
+      "5a4cfc530c4774f031343a0c",
+      "759557194f5026d313be8547",
+      "fb352b0e8733a38cbcbc9f42"
     ]
   },
   "stories/2027-01-01/ev_art_835950c9793e/": {
