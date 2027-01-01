@@ -25,16 +25,6 @@
       }
     ]
   },
-  "stories/2027-01-02/ev_art_7c7911bdd2e1/": {
-    "zh": "奇才裁掉吉尔与武克切维奇以完成安东尼·戴维斯交易",
-    "en": "Wizards Waive Anthony Gill, Tristan Vukcevic To Complete Anthony Davis Trade",
-    "count": 3,
-    "links": [
-      "3612cd51143c7ef7d187abd7",
-      "69abe61711a398c72c95fd7e",
-      "8d9faccd4075ea0f5bf3dc2a"
-    ]
-  },
   "stories/2027-01-02/ev_art_6313fc45a4a3/": {
     "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
     "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
@@ -53,6 +43,15 @@
       "02542b74eb9bca3e43f19616",
       "af072f2134e4849a5d519350",
       "c17116b66b2975fc62ec1ced"
+    ]
+  },
+  "stories/2027-01-02/ev_art_7c7911bdd2e1/": {
+    "zh": "奇才裁掉吉尔与武克切维奇以完成安东尼·戴维斯交易",
+    "en": "Wizards Waive Anthony Gill, Tristan Vukcevic To Complete Anthony Davis Trade",
+    "count": 2,
+    "links": [
+      "69abe61711a398c72c95fd7e",
+      "8d9faccd4075ea0f5bf3dc2a"
     ]
   },
   "stories/2027-01-02/ev_art_2e863c2d920e/": {
