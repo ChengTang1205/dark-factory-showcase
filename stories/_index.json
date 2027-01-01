@@ -1,14 +1,4 @@
 {
-  "stories/2027-01-01/ev_art_1209b2928793/": {
-    "zh": "川普调高加拿大汽车关税：税率升至 35%，零件也适用",
-    "en": "Trump raises tariff on Canadian cars to 35%",
-    "count": 3,
-    "links": [
-      "564bf75289440fee5ff53424",
-      "b1146a8548176bb9d2e394c5",
-      "f4f1aba2c4d727d754c2176d"
-    ]
-  },
   "stories/2027-01-01/ev_art_835950c9793e/": {
     "zh": "贸易战升级，特朗普上调对加拿大美国汽车关税",
     "en": "Trump raises US auto tariffs on Canada in trade war escalation",
@@ -36,6 +26,15 @@
     "links": [
       "4939a13a9caf631796abca84",
       "ae18f49f32b0c7a352a39e6f"
+    ]
+  },
+  "stories/2027-01-01/ev_art_1209b2928793/": {
+    "zh": "川普调高加拿大汽车关税：税率升至 35%，零件也适用",
+    "en": "Trump raises Canadian auto tariffs to 35%, applying to parts as well",
+    "count": 2,
+    "links": [
+      "564bf75289440fee5ff53424",
+      "b1146a8548176bb9d2e394c5"
     ]
   },
   "stories/2027-01-01/ev_art_70b2745649e5/": {
