@@ -10,45 +10,6 @@
       "88e0d24070b78724de6954f9"
     ]
   },
-  "stories/2027-01-01/ev_art_1da52016e0fc/": {
-    "zh": "Anthropic首席技术官就隐私事件致歉：承诺全面审查数据收集与供应商关系",
-    "en": "Anthropic to audit data practices, vendor ties after privacy incidents",
-    "count": 4,
-    "links": [
-      "280a8d94357667bfdf6ff5e6",
-      "ae18f49f32b0c7a352a39e6f",
-      "dce438c891cc176e9074baf7",
-      "e00aa47c40dd6b9966ff739f"
-    ]
-  },
-  "stories/2027-01-01/ev_art_676c5188f534/": {
-    "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
-    "en": "Trump signs legislation to ban Chinese cars from US market",
-    "count": 5,
-    "links": [
-      "02542b74eb9bca3e43f19616",
-      "1b9c9c21924222eb42b2cc5a",
-      "af072f2134e4849a5d519350",
-      "c17116b66b2975fc62ec1ced",
-      "d67f178c42aef0d961f6fedc"
-    ],
-    "daily": [
-      {
-        "source": "德国之声中文 DW",
-        "source_en": "DW Chinese",
-        "url": "https://www.dw.com/zh/特朗普签署法案-中国汽车至少15年进不了美国/a-80324777?maca=chi-rss-chi-all-1127-xml-mrss",
-        "title": "特朗普签署法案 中国汽车至少15年进不了美国",
-        "title_en": "Trump signed the bill, and the Chinese car won't enter the United States for at least 15 years."
-      },
-      {
-        "source": "BBC World",
-        "source_en": "BBC World",
-        "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
-        "title": "Trump signs legislation to ban Chinese cars from US market",
-        "title_zh": "特朗普签署立法 禁止中国汽车进入美国市场"
-      }
-    ]
-  },
   "stories/2027-01-01/ev_art_1209b2928793/": {
     "zh": "白宫：对加拿大汽车及零组件关税将提高至35%",
     "en": "Trump raises tariff on Canadian cars to 35%",
@@ -77,6 +38,16 @@
       "d1430facfc2a443cdcea426d"
     ]
   },
+  "stories/2027-01-01/ev_art_1da52016e0fc/": {
+    "zh": "Anthropic工程主管道歉：承认隐私处理失误，正在审查数据收集做法",
+    "en": "Anthropic Head of Engineering Apologizes: Admits Privacy Missteps, Reviews Data Collection Practices",
+    "count": 3,
+    "links": [
+      "280a8d94357667bfdf6ff5e6",
+      "4939a13a9caf631796abca84",
+      "ae18f49f32b0c7a352a39e6f"
+    ]
+  },
   "stories/2027-01-01/ev_art_70b2745649e5/": {
     "zh": "特朗普签署《死亡押注法案》，禁止在预测市场上对战争和暗杀进行下注",
     "en": "Trump signs DEATH BETS Act, banning prediction market bets on war and assassination",
@@ -84,6 +55,34 @@
     "links": [
       "8ab94867c3d813bd43d709fe",
       "d061cefd9a5b39f7c0a95436"
+    ]
+  },
+  "stories/2027-01-01/ev_art_676c5188f534/": {
+    "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
+    "en": "Trump signs legislation to ban Chinese cars from US market",
+    "count": 5,
+    "links": [
+      "02542b74eb9bca3e43f19616",
+      "1b9c9c21924222eb42b2cc5a",
+      "af072f2134e4849a5d519350",
+      "c17116b66b2975fc62ec1ced",
+      "d67f178c42aef0d961f6fedc"
+    ],
+    "daily": [
+      {
+        "source": "德国之声中文 DW",
+        "source_en": "DW Chinese",
+        "url": "https://www.dw.com/zh/特朗普签署法案-中国汽车至少15年进不了美国/a-80324777?maca=chi-rss-chi-all-1127-xml-mrss",
+        "title": "特朗普签署法案 中国汽车至少15年进不了美国",
+        "title_en": "Trump signed the bill, and the Chinese car won't enter the United States for at least 15 years."
+      },
+      {
+        "source": "BBC World",
+        "source_en": "BBC World",
+        "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
+        "title": "Trump signs legislation to ban Chinese cars from US market",
+        "title_zh": "特朗普签署立法 禁止中国汽车进入美国市场"
+      }
     ]
   },
   "stories/2027-01-01/ev_art_58f77426fc32/": {
