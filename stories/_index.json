@@ -9,16 +9,6 @@
       "88e0d24070b78724de6954f9"
     ]
   },
-  "stories/2027-01-01/ev_art_d34b1f1c07e5/": {
-    "zh": "比特币加密防线再响警报！美国 NSA 点名 4 类高风险密码技术，NIST 加速淘汰椭圆曲线",
-    "en": "Bitcoin's cryptographic defenses sound the alarm again! US NSA flags 4 categories of high-risk cryptographic tech, as NIST accelerates the phase-out of elliptic curves.",
-    "count": 3,
-    "links": [
-      "355aa7939b427a21b0c3d3e6",
-      "573985618806f6db0e91f7f0",
-      "d1430facfc2a443cdcea426d"
-    ]
-  },
   "stories/2027-01-01/ev_art_1da52016e0fc/": {
     "zh": "Anthropic工程主管道歉：承认隐私处理失误，正在审查数据收集做法",
     "en": "Anthropic Head of Engineering Apologizes: Admits Privacy Missteps, Reviews Data Collection Practices",
@@ -35,6 +25,15 @@
     "links": [
       "564bf75289440fee5ff53424",
       "b1146a8548176bb9d2e394c5"
+    ]
+  },
+  "stories/2027-01-01/ev_art_d34b1f1c07e5/": {
+    "zh": "比特币加密防线再响警报！美国 NSA 点名 4 类高风险密码技术，NIST 加速淘汰椭圆曲线",
+    "en": "Bitcoin's encrypted line is back on the alarm! US NSA Call 4 High Risk Password Technology, NIST Accelerated Elliptical Curve",
+    "count": 2,
+    "links": [
+      "573985618806f6db0e91f7f0",
+      "d1430facfc2a443cdcea426d"
     ]
   },
   "stories/2027-01-01/ev_art_70b2745649e5/": {
