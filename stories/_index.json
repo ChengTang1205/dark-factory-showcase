@@ -1,15 +1,4 @@
 {
-  "stories/2027-01-01/ev_art_835950c9793e/": {
-    "zh": "贸易战升级，特朗普上调对加拿大美国汽车关税",
-    "en": "Trump raises US auto tariffs on Canada in trade war escalation",
-    "count": 4,
-    "links": [
-      "0de4a4ed80714a83fd88fd3e",
-      "15372f75db46864ebf1dbe3d",
-      "2d57734a469b6747fc839542",
-      "88e0d24070b78724de6954f9"
-    ]
-  },
   "stories/2027-01-01/ev_art_1209b2928793/": {
     "zh": "白宫：对加拿大汽车及零组件关税将提高至35%",
     "en": "Trump raises tariff on Canadian cars to 35%",
@@ -26,6 +15,16 @@
     "links": [
       "2059bf16bd0109cb582e1b2b",
       "ba716f0bd7e73a89a9ef90e4"
+    ]
+  },
+  "stories/2027-01-01/ev_art_835950c9793e/": {
+    "zh": "贸易战升级，特朗普上调对加拿大美国汽车关税",
+    "en": "Trump raises US auto tariffs on Canada in trade war escalation",
+    "count": 3,
+    "links": [
+      "0de4a4ed80714a83fd88fd3e",
+      "15372f75db46864ebf1dbe3d",
+      "88e0d24070b78724de6954f9"
     ]
   },
   "stories/2027-01-01/ev_art_d34b1f1c07e5/": {
