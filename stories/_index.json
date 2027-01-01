@@ -1,4 +1,17 @@
 {
+  "stories/2027-01-01/ev_art_1209b2928793/": {
+    "zh": "特朗普将加拿大汽车关税提高至35%，赴美扩产可享10%优惠税率",
+    "en": "Trump raises US auto tariffs on Canada in trade war escalation",
+    "count": 6,
+    "links": [
+      "0de4a4ed80714a83fd88fd3e",
+      "15372f75db46864ebf1dbe3d",
+      "22f77d75072f5a61ca809130",
+      "5c76ba69ba5eec2160fff197",
+      "88e0d24070b78724de6954f9",
+      "b1146a8548176bb9d2e394c5"
+    ]
+  },
   "stories/2027-01-01/ev_art_676c5188f534/": {
     "zh": "特朗普签署立法 禁止中国汽车进入美国市场",
     "en": "Trump signs legislation to ban Chinese cars from US market",
@@ -27,13 +40,13 @@
       }
     ]
   },
-  "stories/2027-01-01/ev_art_58f77426fc32/": {
-    "zh": "苹果9500万美元Siri隐私和解案开始发放第二轮赔偿",
-    "en": "Second Payouts Begin From Apple's $95 Million Siri Privacy Settlement",
+  "stories/2027-01-01/ev_art_63a64c03e8a9/": {
+    "zh": "Ubiquiti修复UniFi路由器、网关和防火墙中的关键身份验证绕过漏洞",
+    "en": "Ubiquiti Patches Critical Authentication Bypass Flaw in UniFi Routers, Gateways, and Firewalls",
     "count": 2,
     "links": [
-      "0edf5f34d1b2ec3a798ac6dd",
-      "2895746e855373878db225bb"
+      "2059bf16bd0109cb582e1b2b",
+      "ba716f0bd7e73a89a9ef90e4"
     ]
   },
   "stories/2027-01-01/ev_art_d34b1f1c07e5/": {
@@ -53,6 +66,15 @@
     "links": [
       "8ab94867c3d813bd43d709fe",
       "d061cefd9a5b39f7c0a95436"
+    ]
+  },
+  "stories/2027-01-01/ev_art_58f77426fc32/": {
+    "zh": "苹果9500万美元Siri隐私和解案开始发放第二轮赔偿",
+    "en": "Second Payouts Begin From Apple's $95 Million Siri Privacy Settlement",
+    "count": 2,
+    "links": [
+      "0edf5f34d1b2ec3a798ac6dd",
+      "2895746e855373878db225bb"
     ]
   },
   "stories/2027-01-01/ev_art_dc50106680b6/": {
