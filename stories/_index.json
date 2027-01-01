@@ -25,16 +25,6 @@
       }
     ]
   },
-  "stories/2027-01-02/ev_art_6313fc45a4a3/": {
-    "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
-    "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
-    "count": 3,
-    "links": [
-      "29ca54035ec5d25ca9cbbda0",
-      "30eceeabc2dcdb81a1cd955b",
-      "d346f8d97c55b1767f70adc9"
-    ]
-  },
   "stories/2027-01-02/ev_art_82463936de5c/": {
     "zh": "特朗普签署法案 对中国汽车实施至少15年禁令",
     "en": "Trump signs 15-year ban on Chinese autos",
@@ -43,6 +33,16 @@
       "02542b74eb9bca3e43f19616",
       "af072f2134e4849a5d519350",
       "c17116b66b2975fc62ec1ced"
+    ]
+  },
+  "stories/2027-01-02/ev_art_6313fc45a4a3/": {
+    "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
+    "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
+    "count": 3,
+    "links": [
+      "29ca54035ec5d25ca9cbbda0",
+      "30eceeabc2dcdb81a1cd955b",
+      "d346f8d97c55b1767f70adc9"
     ]
   },
   "stories/2027-01-02/ev_art_7c7911bdd2e1/": {
