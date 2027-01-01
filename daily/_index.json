@@ -158,5 +158,13 @@
     "en_headline": "Anthropic Also Faced Cyberattack Similar to One That Led to Google’s Gemini 4 Code Theft",
     "summary": "今日重点关注：Anthropic同样遭遇网络攻击，手法与谷歌Gemini代码被盗事件类似；特朗普签署立法 禁止中国汽车进入美国市场；独立开源浏览器 Ladybird 发布 Windows 版本。",
     "count": 577
+  },
+  "2027-01-02": {
+    "date": "2027-01-02",
+    "generated_at": "2027-01-02 00:02",
+    "headline": "贸易壁垒与AI大模型重构全球资本和科技版图",
+    "en_headline": "New York’s AI safety law takes effect, requiring developers to report critical incidents within 72 hours",
+    "summary": "今日全球局势呈现深刻结构性调整。地缘政治与关税壁垒全面升级，美国对华及北美汽车供应链施加重磅禁令，但全球主权基金逆势加码亚洲对华投资；大模型领域竞争白热化，Grok 5强势崛起重塑头部格局，具身智能与开源生态加速演进，然而网络安全威胁与数据合规压力亦随之激增。",
+    "count": 575
   }
 }
