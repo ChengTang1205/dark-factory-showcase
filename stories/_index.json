@@ -28,17 +28,6 @@
       }
     ]
   },
-  "stories/2027-01-02/ev_art_82463936de5c/": {
-    "zh": "特朗普签署法案 对中国汽车实施至少15年禁令",
-    "en": "Trump signs 15-year ban on Chinese autos",
-    "count": 4,
-    "links": [
-      "02542b74eb9bca3e43f19616",
-      "4ec2503666e237dd2bd5f6d3",
-      "af072f2134e4849a5d519350",
-      "c17116b66b2975fc62ec1ced"
-    ]
-  },
   "stories/2027-01-02/ev_art_6313fc45a4a3/": {
     "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
     "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
@@ -68,6 +57,16 @@
       "3612cd51143c7ef7d187abd7",
       "69abe61711a398c72c95fd7e",
       "8d9faccd4075ea0f5bf3dc2a"
+    ]
+  },
+  "stories/2027-01-02/ev_art_82463936de5c/": {
+    "zh": "特朗普签署法案 对中国汽车实施至少15年禁令",
+    "en": "Trump signs 15-year ban on Chinese autos",
+    "count": 3,
+    "links": [
+      "02542b74eb9bca3e43f19616",
+      "af072f2134e4849a5d519350",
+      "c17116b66b2975fc62ec1ced"
     ]
   },
   "stories/2027-01-01/ev_art_835950c9793e/": {
