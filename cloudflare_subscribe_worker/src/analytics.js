@@ -310,7 +310,7 @@ const COVERAGE = {
 const coverageViews = Object.values(COVERAGE).map(p => p.view);
 const coverageOpens = Object.values(COVERAGE).map(p => p.open);
 const coveragePlacement = new Map(Object.entries(COVERAGE).flatMap(([key, p]) => [[p.view, key], [p.open, key]]));
-const storyActions = ["story_follow_entry", "story_follow", "story_unfollow"];
+const storyActions = ["story_follow_entry", "story_follow", "story_unfollow", "story_save_failed"];
 const updateViews = ["followup_view", "followup_tracked_view", "followup_read_view"];
 const updateOpens = ["followup_open", "followup_tracked_open", "followup_read_open"];
 const pageSource = `CASE
@@ -409,6 +409,8 @@ const DETAIL_RULES = {
   play_preview_uv: "kind = 'play_preview'",
   rss_arrival_uv: "kind = 'pv' AND utm_source = 'daily_comparison_rss'",
 };
+// Use only the already recorded pathname. Exclude the index, date and RSS pages.
+const STORY_PATH = "path GLOB '*/stories/????-??-??/?*'";
 const GROWTH_RULES = {
   tracked_view_uv: "kind = 'followup_impression' AND target = 'followup_tracked_view'",
   tracked_open_uv: "kind = 'watch_updates' AND target = 'followup_tracked_open'",
@@ -424,6 +426,10 @@ const GROWTH_RULES = {
   daily_rss_copy_uv: "kind = 'tool_use' AND target = 'daily_rss_copy'",
   play_real_uv: "kind = 'tool_use' AND target = 'dedup_play_real'",
   builder_preview_uv: "kind = 'tool_use' AND target = 'builder_preview'",
+  story_page_uv: `kind = 'pv' AND ${STORY_PATH}`,
+  story_article_uv: `kind = 'article_click' AND ${STORY_PATH}`,
+  story_page_follow_uv: `kind = 'watch_updates' AND target = 'story_follow' AND ${STORY_PATH}`,
+  story_save_failed_uv: "kind = 'watch_updates' AND target = 'story_save_failed'",
 };
 const allRules = { ...UV_RULES, ...DETAIL_RULES, ...GROWTH_RULES };
 const uvColumns = Object.entries(allRules)
@@ -1511,13 +1517,13 @@ export async function handleStatsPage(request, env, url) {
         <tbody id="coveragePlacements"></tbody>
       </table>
     </div>
-    <p class="note">打开率以有会话标识的曝光人数为分母，分子只计同次访问中先看到、后主动打开同类入口的人。各行和合计分别去重。详情弹层没有曝光记录，只计入上方的主动打开人数。旧版只记录欢迎卡打开。曝光不计作互动。</p>
+    <p class="note">专题页人数含直接到站和站内跳转，按行为各自去重。仅访问专题页不算主动打开对读。打开率以有会话标识的曝光人数为分母，分子只计同次访问中先看到、后主动打开同类入口的人。各行和合计分别去重。详情弹层没有曝光记录，只计入上方的主动打开人数。旧版只记录欢迎卡打开。曝光不计作互动。</p>
     <h3>邮箱登记</h3>
     <div class="chip-grid" id="subscriptionSteps"></div>
     <p class="note">按浏览器收到的登记结果统计。提交未确认含网络异常。旧版提交未区分新增和更新。登记可进入候补名单，不能据此判断是否已发信或送达。</p>
     <h3>关注与跟进</h3>
     <div class="chip-grid" id="followupSteps"></div>
-    <p class="note">进入追踪页和实际追踪分别统计，取消人数也单列。跟进曝光不计作互动。成功复制 RSS 地址不能证明已订阅。日历与每日对读 RSS 到站只统计带相应来源标记的页面，同日访问也会计入。</p>
+    <p class="note">进入追踪页和实际追踪分别统计，取消人数也单列。新版以本机保存成功计入追踪，保存或取消失败单列。跟进曝光不计作互动。成功复制 RSS 地址不能证明已订阅。日历与每日对读 RSS 到站只统计带相应来源标记的页面，同日访问也会计入。</p>
     <h3>提醒与安装</h3>
     <div class="chip-grid" id="adoption"></div>
     <p class="note">日历下载后还需导入。安装完成依赖浏览器上报。新事件从对应网页上线开始记录，旧快照缺少的字段显示为 —。</p>
@@ -1796,6 +1802,7 @@ export async function handleStatsPage(request, env, url) {
         '<span class="chip">' + esc(label) + ' <strong>' + (Number.isFinite(n) ? n : '—') + '</strong> 人</span>').join("");
     }
     chips("coverageSteps", [
+      ["访问专题页", s.story_page_uv], ["专题页点原文", s.story_article_uv], ["专题页追踪成功", s.story_page_follow_uv],
       ["看到对读入口", s.coverage_view_uv], ["主动打开（含弹层，去重）", s.coverage_open_uv],
       ["详情弹层打开", s.coverage_open_sheet_uv], ["欢迎卡打开", s.compare_open_uv],
       ["对读查看原标题", s.compare_original_uv], ["筛选中英原文", s.bilingual_filter_uv], ["查看相关进展", s.related_open_uv]
@@ -1815,7 +1822,7 @@ export async function handleStatsPage(request, env, url) {
       ["提交未确认", s.subscribe_failed_uv], ["旧版成功提交", s.subscribe_legacy_uv]
     ]);
     chips("followupSteps", [
-      ["点击追踪入口", s.story_follow_entry_uv], ["追踪事件", s.story_follow_uv], ["取消追踪", s.story_unfollow_uv],
+      ["点击追踪入口", s.story_follow_entry_uv], ["追踪事件", s.story_follow_uv], ["保存失败", s.story_save_failed_uv], ["取消追踪", s.story_unfollow_uv],
       ["打开个性化卡片", s.personal_open_uv], ["看到跟进", s.followup_view_uv],
       ["已追踪 · 看到更新", s.tracked_view_uv], ["已追踪 · 打开更新", s.tracked_open_uv],
       ["普通已读 · 看到更新", s.read_view_uv], ["普通已读 · 打开更新", s.read_open_uv],

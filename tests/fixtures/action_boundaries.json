@@ -1,4 +1,10 @@
 [
+  {"name":"different strikes on one prediction market","groups":2,"titles":["Sen. Blumenthal presses Polymarket CEO over suspicious bets ahead of US strikes on Cuba","174 new Polymarket accounts bet 18.6x normal before the Iran strike"]},
+  {"name":"different strike locations","groups":2,"titles":["Polymarket traders report suspicious bets before US strikes on Cuba","Polymarket traders report suspicious bets before US strikes on Iran"]},
+  {"name":"same target across languages","conflict":false,"titles":["Polymarket bets before the Iran strike","伊朗遭打击前的 Polymarket 押注"]},
+  {"name":"different target across languages","conflict":true,"titles":["Polymarket bets before US strikes on Cuba","伊朗遭打击前的 Polymarket 押注"]},
+  {"name":"no target inference from a roundup","conflict":false,"titles":["Polymarket bets before US strikes on Cuba and Iran","Polymarket bets before the Iran strike"]},
+  {"name":"no target inference from a country mention","conflict":false,"titles":["Cuba comments on airstrikes","Polymarket bets before the Iran strike"]},
   {"name":"negated release","groups":2,"titles":["星屿科技本周没有发布新一代激光雷达","星屿科技本周发布新一代激光雷达"]},
   {"name":"negated launch","groups":2,"titles":["FictionalCo did not launch the Q9 sensor in Tokyo","FictionalCo launches the Q9 sensor in Tokyo"]},
   {"name":"canceled launch","groups":2,"titles":["FictionalCo canceled launch of Q9 sensor in Tokyo","FictionalCo launches Q9 sensor in Tokyo"]},

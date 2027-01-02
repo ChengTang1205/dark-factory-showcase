@@ -70,7 +70,6 @@ def write_play(app_dir: Path, site_base: str, payload: dict | None = None) -> li
         stamp = str(payload.get("generated_at") or payload.get("date") or "")
         if not re.fullmatch(r"\d{4}-\d\d-\d\d( \d\d:\d\d)?", stamp):
             stamp = ""
-    sample_data = "".join(f'<template id="data-{key}">{escape(value)}</template>' for key, value in samples.items())
     urls = []
     for en in (False, True):
         def t(zh, english):
@@ -81,7 +80,11 @@ def write_play(app_dir: Path, site_base: str, payload: dict | None = None) -> li
         root = t("../../", "../../../")
         lang = t("zh-CN", "en")
         default = t("markets", "merger")
+        samples["issuer"] = t("星屿科技2026年第三季度营收增长20%\n远海科技2026年第三季度营收增长20%",
+                              "LumenBay reports Q3 2026 revenue up 20%\nOrbitCo reports Q3 2026 revenue up 20%")
+        sample_data = "".join(f'<template id="data-{key}">{escape(value)}</template>' for key, value in samples.items())
         labels = {
+            "issuer": t("换家公司", "Change company"),
             "contrast": t("只差两个字", "Negation · ZH"),
             "quick": t("6 条双语快览", "6-title preview"),
             "markets": t("行情快讯", "Prices · ZH"),

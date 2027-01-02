@@ -139,3 +139,15 @@ test("mobile and desktop both indicate cached data and clear the notice on fresh
   assert.doesNotMatch(online.nodes.brandStatus.textContent,/缓存/);
   assert.match(online.nodes.brandStatus.textContent,/10:55/);
 });
+
+test("the feed breakdown counts successful cache fallbacks separately and never guesses from a partial edition",async()=>{
+  const {ctx}=await reader(ok(edition(1,true)),ok(edition(2)));
+  const counts={feeds_total:3,feeds_ok:2,feed_status:[
+    {ok:true,cached:false},{ok:true,cached:true},{ok:false,cached:false}]};
+  assert.equal(ctx.feedBreakdown(counts),"本轮成功 1 · 沿用缓存 1 · 失败 1");
+  ctx.uiLang="en";
+  assert.equal(ctx.feedBreakdown(counts),"1 fresh · 1 cached · 1 failed");
+  assert.equal(ctx.feedBreakdown({...counts,feeds_total:4}),"");
+  assert.equal(ctx.feedBreakdown({...counts,feeds_ok:3}),"");
+  assert.equal(ctx.feedBreakdown(edition(3,true)),"");
+});

@@ -68,8 +68,14 @@ an order. All metrics share the normal detail refresh and database scans.
   A new external arrival resets matching. The card identifies a placement,
   not an individual story. A missing impression cannot be inferred from
   an open. Impressions add neither actions nor engaged visitors.
-- `story_follow_entry`, `story_follow` and `story_unfollow` distinguish
-  the handoff to the reader, enabling local tracking and disabling it.
+- `story_page_uv`, `story_article_uv` and `story_page_follow_uv` count readers
+  visiting a dated story, opening a source there and following there. These
+  counts include internal and external arrivals. A page view by itself does
+  not count as an active comparison open.
+- `story_follow_entry` measures choosing to follow on a story page. New
+  clients send `story_follow` or `story_unfollow` only after a successful
+  local save. A failed change emits `story_save_failed`. No story title,
+  URL list or lab input is sent with these actions.
   These counts describe actions. They cannot reveal a current subscriber
   total. `daily_rss` measures feed opens, `daily_rss_copy` successful copies
   and `daily_comparison_rss` tagged page arrivals. Individually none confirms

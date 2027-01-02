@@ -395,6 +395,14 @@
   .front-page { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; }
   #frontPage[hidden], #mustWrap[hidden] { display: none !important; }
   #welcomeGuide { border-top: 3px solid var(--brand); }
+  .compare-cue { font-size:13px; line-height:1.5; font-weight:600; color:var(--brand); overflow-wrap:anywhere; }
+  button.compare-cue { background:none; border:none; padding:4px 0; cursor:pointer; text-align:left; min-height:36px; }
+  button.compare-cue:hover, #followedStories a:hover { text-decoration:underline; }
+  #followedStories { margin-bottom:15px; font-size:14px; }
+  #followedStories summary { cursor:pointer; padding:12px 0; color:var(--brand); }
+  #followedStories div { display:flex; gap:4px 14px; flex-wrap:wrap; padding:9px 0; border-bottom:1px solid var(--rule); }
+  #followedStories a { color:var(--brand); flex:1 1 260px; overflow-wrap:anywhere; }
+  #followedStories small { color:var(--muted); }
   #priorityUpdate[hidden] + #welcomeGuide[hidden] + #deskCard { grid-column: 1 / -1; }
   #priorityUpdate:not([hidden]) + #welcomeGuide { display:none; }
   #welcomeGuide .card-hd { padding: 6px 10px 6px 15px; border: 0; }
@@ -1389,6 +1397,13 @@
     .coverage-brand { gap:2px 8px; }
     #welcomePair .coverage-original { min-height:36px; }
     #welcomeGuide .welcome-links { gap:5px 8px; }
+    #welcomeGuide .welcome-body { padding:0 12px 9px; }
+    #welcomeGuide #welcomePair { margin-bottom:6px; }
+    #welcomePair .coverage-title { font-size:15px; margin-top:1px; line-height:1.4; }
+    #welcomePair article + article { padding-top:4px; margin-top:5px; }
+    #welcomePair .coverage-detail { margin-top:4px; padding:2px 6px; }
+    #welcomeHeadline { font-size:16px; margin-bottom:4px; }
+    #welcomeGuide:has(#welcomePair:not(:empty)) #welcomeLab { display:none; }
     .summary-meta { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:0 8px; }
     .summary-meta .news-origin { grid-column:3; }
     .summary-meta > span { font-size:11.5px; }
@@ -1603,6 +1618,7 @@
       </div>
 
       <div class="watch-panel" id="watchPanel">
+        <div id="followedStories" hidden></div>
         <div class="watch-hd">
           <strong style="font-size:13px;color:var(--ink);">我的关注频道（免登录，自动本地保存）</strong>
           <span style="font-size:11.5px;color:var(--muted);">支持关键词与 <code>!屏蔽词</code>（如 <code>!体育</code>）</span>
@@ -2395,6 +2411,7 @@ function renderGnBar(ev, compact = false) {
   if (sp.total === 1) {
     return `<button class="gn-compact" ${action}>${tx(`同一媒体更新 · ${ev.others.length+1} 篇`, `One publisher · ${ev.others.length+1} reports`)} →</button>`;
   }
+  const cue = comparisonView(ev)?.contrast;
   const compare = `<span class="gn-link">${sp.isCross ? tx("中英对读", "Compare EN & ZH") : tx("对读标题", "Compare headlines")} →</span>`;
   if (compact) {
     const lbl = isEn()
@@ -2417,7 +2434,7 @@ function renderGnBar(ev, compact = false) {
       </span>
       ${compare}
     </span>
-    <span class="gn-outlets">${esc(sp.preview)}</span>
+    ${cue ? `<span class="compare-cue">${esc(cue)}</span>` : `<span class="gn-outlets">${esc(sp.preview)}</span>`}
     <span class="gn-track">
       ${sp.enPct ? `<span class="gn-seg-g" style="width:${sp.enPct}%"></span>` : ""}
       ${sp.zhPct ? `<span class="gn-seg-c" style="width:${sp.zhPct}%"></span>` : ""}
@@ -2498,7 +2515,8 @@ function comparisonView(story) {
       (isEn() ? englishText(r.title) : chineseText(r.title)))) return null;
   const [first, second] = reports.map(r => r.original);
   const bilingual = !!view.bilingual && hasBothOriginals({...first, others:[second]});
-  const contrast = reports.some(r => r.detail) && typeof view.contrast === "string" ? view.contrast : "";
+  const cue = typeof view.pair_contrast === "string" ? view.pair_contrast : view.contrast;
+  const contrast = reports.some(r => r.detail) && typeof cue === "string" ? cue : "";
   return { common:view.common, contrast, reports, bilingual };
 }
 function frontComparison(events) {
@@ -2638,12 +2656,12 @@ function renderWelcome() {
   const leadIn = subject ? entityName(subject) + " · " : "";
   document.getElementById("welcomeCount").textContent = pick
     ? tx(getSourceSplit(story).total + " 家媒体 · " + (story.others.length + 1) + " 篇", getSourceSplit(story).total + " sources · " + (story.others.length + 1) + " reports") : "";
-  document.getElementById("welcomeHeadline").textContent = figures
+  document.getElementById("welcomeHeadline").textContent = pick?.contrast && !figures ? pick.contrast : figures
     ? leadIn + (loan ? tx("两篇标题怎么写借款额？", "Loan amounts")
       : money ? tx("两篇标题怎么写金额？", "Amounts in the headlines")
       : tx("两篇标题怎么写数字？", "Figures in the headlines"))
     : pick
-    ? (pick.reports.some(r => r.highlights?.length) ? pick.common : pick.contrast) || pick.common || tx("同一事件，两家媒体如何写标题？", "How do the two headlines describe this story?")
+    ? pick.common || tx("同一事件，两家媒体如何写标题？", "How do the two headlines describe this story?")
     : story ? dispEv(story).title : "";
   const pair = document.getElementById("welcomePair");
   if (pick) renderHeadlines(pair, pick.reports);
@@ -2754,21 +2772,29 @@ function rememberEdition() {
 // public links. Older clients can still read the pause without a schema reset.
 // A third-field true on an active cursor records an explicit follow. Legacy
 // two-field rows keep their read progress without implying reader consent.
-function readHistory(paused = new Map(), follows = new Set()) {
+function readHistory(paused = new Map(), follows = new Set(), bookmarks = new Map()) {
   try {
     const entries = JSON.parse(localStorage.getItem("sb_coverage_v1") || "[]");
     const valid = entries.filter(row => Array.isArray(row) && typeof row[0] === "string" &&
       (row[1] === null || Array.isArray(row[1]))).slice(-160);
-    for (const [id, cursor, links] of valid) {
+    for (const [id, cursor, links, meta] of valid) {
       if (cursor === null && Array.isArray(links)) paused.set(id, links);
-      if (Array.isArray(cursor) && links === true) follows.add(id);
+      if (Array.isArray(cursor) && links === true) {
+        follows.add(id);
+        if (validStoryPath(meta?.path) && typeof meta.title === "string" && Array.isArray(meta.urls))
+          bookmarks.set(id, meta);
+      }
     }
     return new Map(valid);
   } catch { return new Map(); }
 }
+function validStoryPath(path) {
+  return typeof path === "string" && /^stories\/\d{4}-\d{2}-\d{2}\/[\w-]{1,96}\/$/.test(path);
+}
+let storyBookmarks = new Map();
 let pausedReports = new Map();
 let storyFollows = new Set();
-let seenReports = readHistory(pausedReports, storyFollows);
+let seenReports = readHistory(pausedReports, storyFollows, storyBookmarks);
 function saveReadIds() {
   try { localStorage.setItem("daily_brief_read_v1", JSON.stringify([...readSet].slice(-400))); } catch {}
 }
@@ -2795,17 +2821,60 @@ function saveReports() {
     const oldest = [...seenReports.keys()].find(id => !storyFollows.has(id)) ?? seenReports.keys().next().value;
     seenReports.delete(oldest);
     storyFollows.delete(oldest);
+    storyBookmarks.delete(oldest);
     pausedReports.delete(oldest);
   }
   const rows = [...seenReports].map(([id, cursor]) => cursor === null ?
-    [id, null, pausedReports.get(id) || []] : storyFollows.has(id) ? [id, cursor, true] : [id, cursor]);
+    [id, null, pausedReports.get(id) || []] : storyFollows.has(id) ?
+      (storyBookmarks.has(id) ? [id, cursor, true, storyBookmarks.get(id)] : [id, cursor, true]) : [id, cursor]);
   try { localStorage.setItem("sb_coverage_v1", JSON.stringify(rows)); return true; } catch { return false; }
 }
-function reconcileReports(events) {
+// A dated permalink can survive a changed lead or a split. Detach it from
+// the live edition when the original sources point to more than one group.
+function matchBookmarks(events) {
+  if (!storyBookmarks.size) return false;
+  const owners = new Map(), matches = new Map(), claims = new Map();
+  for (const ev of events) {
+    for (const r of reportsOf(ev)) {
+      const url = reportKey(r);
+      if (!owners.has(url)) owners.set(url, []);
+      owners.get(url).push(ev);
+    }
+  }
+  for (const [id, meta] of storyBookmarks) {
+    const hits = new Map();
+    for (const url of new Set(meta.urls)) {
+      for (const ev of owners.get(url) || []) hits.set(ev, (hits.get(ev) || 0) + 1);
+    }
+    if (hits.size !== 1) continue;
+    const [ev, shared] = hits.entries().next().value;
+    if (shared < 2 && ev.event_path !== meta.path) continue;
+    matches.set(id, ev.id);
+    claims.set(ev.id, (claims.get(ev.id) || 0) + 1);
+  }
+  let dirty = false;
+  for (const [id, meta] of [...storyBookmarks]) {
+    const hit = matches.get(id);
+    const safe = hit && claims.get(hit) === 1 && (hit === id ||
+      (!storyFollows.has(hit) && seenReports.get(hit) !== null));
+    const next = safe ? hit : "story:" + meta.path;
+    if (next === id) continue;
+    const links = seenReports.get(id);
+    storyBookmarks.delete(id);
+    seenReports.delete(id);
+    storyFollows.delete(id);
+    storyBookmarks.set(next, meta);
+    seenReports.set(next, links);
+    storyFollows.add(next);
+    dirty = true;
+  }
+  return dirty;
+}
+function reconcileReports(events, persist = true) {
   if (D?._partial) return;
   const active = new Set(events.map(ev => ev.id));
   const prior = new Map();
-  let dirty = false, readChanged = false;
+  let dirty = matchBookmarks(events), readChanged = false;
   for (const [id, cursor] of seenReports) {
     for (const link of cursor || pausedReports.get(id) || []) {
       if (!prior.has(link)) prior.set(link, new Set());
@@ -2827,7 +2896,7 @@ function reconcileReports(events) {
     const ids = new Set();
     for (const link of links) for (const id of prior.get(link) || []) ids.add(id);
     for (const id of ids) {
-      if (active.has(id)) continue;
+      if (active.has(id) || storyBookmarks.has(id)) continue;
       const unique = ids.size === 1 && !seenReports.has(ev.id) && !moves.has(id);
       moves.set(id, unique ? ev : null);
     }
@@ -2848,7 +2917,7 @@ function reconcileReports(events) {
     }
     dirty = true;
   }
-  if (readChanged) saveReadIds();
+  if (readChanged && persist) saveReadIds();
   // Older installs only knew the story ID. Establish a baseline without guessing old links.
   if (!localStorageSafeCoverage() && !seenReports.size && readSet.size) {
     for (const ev of events.filter(ev => readSet.has(ev.id)).slice(0,160)) {
@@ -2856,7 +2925,7 @@ function reconcileReports(events) {
       dirty = true;
     }
   }
-  if (dirty) saveReports();
+  if (dirty && persist) saveReports();
 }
 function localStorageSafeCoverage() {
   try { return localStorage.getItem("sb_coverage_v1") !== null; } catch { return false; }
@@ -2864,15 +2933,26 @@ function localStorageSafeCoverage() {
 function rememberReports(ev, mute = false, explicit = false) {
   const preserve = D?._partial && !mute && Array.isArray(seenReports.get(ev.id));
   if (preserve && !explicit) return;
-  const paused = new Map(), follows = new Set(), current = readHistory(paused, follows);
+  const paused = new Map(), follows = new Set(), bookmarks = new Map();
+  const current = readHistory(paused, follows, bookmarks);
   if (current.size) {
     seenReports = current;
     pausedReports = paused;
     storyFollows = follows;
+    storyBookmarks = bookmarks;
+    if (D?.events && !D._partial) matchBookmarks(D.events);
   }
+  if (explicit && !mute && !storyFollows.has(ev.id) && storyFollows.size >= 160) return null;
   const links = preserve ? seenReports.get(ev.id) : reportsOf(ev).map(reportKey);
-  if (mute) storyFollows.delete(ev.id);
-  else if (explicit) storyFollows.add(ev.id);
+  if (mute) {
+    storyFollows.delete(ev.id);
+    storyBookmarks.delete(ev.id);
+  } else if (explicit) {
+    storyFollows.add(ev.id);
+    if (validStoryPath(ev.event_path) && !storyBookmarks.has(ev.id)) {
+      storyBookmarks.set(ev.id, {path:ev.event_path, urls:links, title:reportHeadline(ev).slice(0,240)});
+    }
+  }
   if (mute) pausedReports.set(ev.id, links);
   else pausedReports.delete(ev.id);
   seenReports.delete(ev.id);
@@ -2933,7 +3013,11 @@ window.addEventListener("storage", e => {
   if (e.key === "sb_coverage_v1") {
     pausedReports = new Map();
     storyFollows = new Set();
-    seenReports = readHistory(pausedReports, storyFollows);
+    storyBookmarks = new Map();
+    seenReports = readHistory(pausedReports, storyFollows, storyBookmarks);
+    // Tabs can show different editions. A storage listener must never write back.
+    if (D?.events && !D._partial) reconcileReports(D.events, false);
+    renderWatchPanel();
     renderNav();
     renderReturnBrief();
   }
@@ -2952,9 +3036,10 @@ function syncWelcomeFollow() {
     if (!e.isTrusted) return;
     const pause = storyFollows.has(story.id);
     const saved = rememberReports(story, pause, true);
-    if (!pause) markRead(story.id);
-    sbPulse("watch_updates", pause ? "story_unfollow" : "story_follow");
-    toast(!saved ? tx("浏览器无法保存，本次有效", "Saved for this visit only")
+    if (!pause && saved !== null) markRead(story.id);
+    sbPulse("watch_updates", !saved ? "story_save_failed" : pause ? "story_unfollow" : "story_follow");
+    toast(saved === null ? tx("已追踪 160 个事件，请先取消一项。", "Following 160 stories. Unfollow one first.")
+      : !saved ? tx("浏览器无法保存，本次有效", "Saved for this visit only")
       : pause ? tx("已取消追踪", "No longer following")
       : tx("已在本机追踪，回访时优先显示新报道", "Following on this device. New coverage will appear first."));
     renderNav();
@@ -3238,11 +3323,40 @@ function syncFollowBtn() {
   btn.textContent = has ? tx("已在我的关注", "Following") : tx("+ 加入我的关注", "+ Follow");
 }
 
+function renderStoryBookmarks() {
+  const box = document.getElementById("followedStories");
+  box.replaceChildren();
+  box.hidden = !storyBookmarks.size;
+  if (box.hidden) return;
+  const heading = document.createElement("strong");
+  heading.textContent = tx("追踪的专题", "Followed stories") + " · " + storyBookmarks.size;
+  box.append(heading);
+  const more = document.createElement("details");
+  const summary = document.createElement("summary");
+  const rest = storyBookmarks.size - 3;
+  summary.textContent = tx("另有 " + rest + " 个专题", "Show " + rest + " more");
+  more.append(summary);
+  let index = 0;
+  for (const [id, meta] of [...storyBookmarks].reverse()) {
+    const row = document.createElement("div"), link = document.createElement("a");
+    const status = document.createElement("small");
+    link.href = DATA_BASE + "/" + (isEn() ? "en/" : "") + meta.path;
+    link.textContent = meta.title;
+    const ev = D?.events?.find(e => e.id === id);
+    const n = ev && !D._partial ? additions(ev).length : 0;
+    status.textContent = n ? tx(n + " 篇新增", n + " new") :
+      tx("暂无可确认的新报道", "No confirmed updates");
+    row.append(link, status);
+    (index++ < 3 ? box : more).append(row);
+  }
+  if (rest > 0) box.append(more);
+}
 function renderWatchPanel() {
   const panel = document.getElementById("watchPanel");
   const show = activeCat === "following";
   panel.classList.toggle("show", show);
   if (!show) return;
+  renderStoryBookmarks();
   const choices = document.getElementById("watchChoices");
   choices.replaceChildren();
   for (const [key] of CATS) {
@@ -3812,11 +3926,13 @@ function originalEntry(ev) {
   return `<a class="news-origin" href="${esc(activeReport(ev).url)}" target="_blank" rel="noopener noreferrer">${tx("原文 ↗", "Original ↗")}</a>`;
 }
 function headlineMeta(ev) {
+  const cue = comparisonView(ev)?.contrast;
   const count = getSourceSplit(ev).total;
   const number = count > 1 ? tx(`等 ${count} 家`, `+${count-1}`)
     : ev.others?.length ? tx("· 同一媒体更新", "· Same publisher") : "";
   return `<div class="summary-meta"><span>${esc(sourceName(ev,true))} ${number} · ${fmtHHMM(ev.published_ts)}</span>
-    ${crossLanguageEntry(ev)} ${originalEntry(ev)}</div>`;
+    ${crossLanguageEntry(ev)} ${originalEntry(ev)}</div>
+    ${cue ? `<button type="button" class="compare-cue" data-open="${esc(ev.id)}" data-open-tab="sources">${esc(cue)} →</button>` : ""}`;
 }
 function rankLabel(ev, index) {
   return `<span class="rank-label mono ${readSet.has(ev.id) ? "read" : ""}" data-rank-id="${esc(ev.id)}">0${index}</span>`;
@@ -4346,7 +4462,9 @@ function openSheet(id, initialTab = "brief", landing = false, trigger = document
     follow.classList.toggle("primary", !active && followPrompt);
     follow.textContent = active ? tx("已追踪 · 取消", "Following · Unfollow")
       : followPrompt ? tx("确认追踪此事件", "Confirm follow") : tx("追踪此事件", "Follow story");
-    document.getElementById("shFollowStatus").textContent = !saved
+    document.getElementById("shFollowStatus").textContent = saved === null
+      ? tx("已追踪 160 个事件，请先取消一项。", "Following 160 stories. Unfollow one first.")
+      : !saved
       ? tx("浏览器无法保存，本次有效。", "Storage unavailable. This visit only.")
       : active ? tx("回到本机首页时，新报道会优先显示。", "New reports will appear first on this device’s home page.")
       : seenReports.get(id) === null ? tx("已停止追踪此事件。", "Updates muted.")
@@ -4357,11 +4475,11 @@ function openSheet(id, initialTab = "brief", landing = false, trigger = document
     if (!e.isTrusted) return;
     const pause = storyFollows.has(id);
     const saved = rememberReports(ev, pause, true);
-    if (!pause) markRead(id);
+    if (!pause && saved !== null) markRead(id);
     showFollow(saved);
-    sbPulse("watch_updates", pause ? "story_unfollow" : "story_follow");
+    sbPulse("watch_updates", !saved ? "story_save_failed" : pause ? "story_unfollow" : "story_follow");
     renderNav();
-    if (activeCat === "following") renderHeroAndFeed();
+    if (activeCat === "following") { renderWatchPanel(); renderHeroAndFeed(); }
   };
   sheetBody.querySelectorAll("[data-related]").forEach(button => button.onclick = () => {
     sbPulse("tool_use", "related_open");
@@ -6121,7 +6239,8 @@ function renderEditionCounts() {
   panel.querySelector("summary").textContent = tx(
     `${s.published_reports} 篇报道 · ${s.unique_events} 个事件 · 查看统计口径`,
     `${s.published_reports} reports · ${s.unique_events} stories · How we count`);
-  panel.querySelector("p").textContent = tx(
+  const breakdown = feedBreakdown(D);
+  panel.querySelector("p").textContent = (breakdown ? breakdown + tx("。", ". ") : "") + tx(
     `本期收取 ${s.raw_fetched} 条，排除 ${s.repeated_urls} 条重复链接、${s.ads_filtered} 条推广等内容和 ${s.stale_filtered} 条过期报道。另有 ${s.unpublished_reports} 篇未入选。刊出的报道中，有 ${s.duplicates_collapsed} 篇合并展示，占 ${s.reduction_pct}%。${s.multi_report_events} 个事件有多篇报道，其中 ${s.multi_source_events} 个有多家媒体报道。同一媒体的已知频道只计一次，多家媒体也可能引用同一来源。`,
     `Of ${s.raw_fetched} feed items, we removed ${s.repeated_urls} repeated links, ${s.ads_filtered} filtered items and ${s.stale_filtered} older reports. Another ${s.unpublished_reports} reports missed the selection cutoff. We grouped ${s.duplicates_collapsed} additional reports (${s.reduction_pct}% of published coverage) under their lead stories. Of ${s.multi_report_events} stories with multiple reports, ${s.multi_source_events} have multiple publishers. Known channels from one publisher count once. Different outlets may cite the same source.`);
 }
@@ -7536,10 +7655,23 @@ function validEdition(data, partial) {
   return true;
 }
 
+function feedBreakdown(data) {
+  const feeds = data?.feed_status;
+  if (!Array.isArray(feeds) || !feeds.length || feeds.length !== data.feeds_total ||
+      feeds.some(r => typeof r?.ok !== "boolean" || (r.ok && typeof r.cached !== "boolean"))) return "";
+  const good = feeds.filter(r => r.ok);
+  if (good.length !== data.feeds_ok) return "";
+  const cached = good.filter(r => r.cached).length;
+  const fresh = good.length - cached, failed = feeds.length - good.length;
+  return tx(`本轮成功 ${fresh} · 沿用缓存 ${cached} · 失败 ${failed}`,
+    `${fresh} fresh · ${cached} cached · ${failed} failed`);
+}
+
 function renderEditionStatus() {
   const time = D.generated_at;
   const cached = D._cachedEdition;
   const status = cached ? tx("缓存 · ", "Cached · ") : "";
+  document.getElementById("brandStatus").title = feedBreakdown(D);
   document.getElementById("brandStatus").textContent =
     `${D.feeds_ok}/${D.feeds_total} ${tx("源", "sources")} · ${status}${time}`;
   // The desktop header is hidden on narrow screens. Also surface the time

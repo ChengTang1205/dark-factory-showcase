@@ -198,3 +198,54 @@ test("Only foreground, unobscured, visible controls contribute one impression pe
   trigger();
   assert.deepEqual(logs, [["tool_use","coverage_view_welcome"],["tool_use","coverage_view_card"]]);
 });
+
+function loadDatedBookmarks(c, rows) {
+  c.localStorage.setItem("sb_coverage_v1",JSON.stringify(rows));
+  vm.runInContext("pausedReports=new Map();storyFollows=new Set();storyBookmarks=new Map();seenReports=readHistory(pausedReports, storyFollows, storyBookmarks)",c);
+}
+
+test("a dated bookmark follows a changed lead, but not a split, stale edition or one unrelated match",()=>{
+  const c=reader(), path="stories/2027-01-01/ev_first/", key="story:"+path;
+  const urls=["a","b"].map(s=>"https://press.test/"+s);
+  loadDatedBookmarks(c, [[key,urls,true,{path,urls,title:"First"}]]);
+  const next=story("new","b?utm_source=x","c","a");
+  c.D._partial=true;
+  c.reconcileReports([next]);
+  assert.ok(c.readHistory().has(key));
+  c.D._partial=false;
+  c.reconcileReports([next]);
+  assert.ok(c.readHistory().has("new"));
+  assert.equal(c.additions(next).length,1);
+  assert.equal(c.additions(next)[0].title,"c");
+  c.reconcileReports([story("new","b","d"),story("split","a","e")]);
+  assert.ok(c.readHistory().has(key));
+  assert.equal(c.followups([next]).length,0);
+  c.reconcileReports([story("one","a","e")]);
+  assert.ok(c.readHistory().has(key));
+  c.reconcileReports([{...story("one","a","e"),event_path:path}]);
+  assert.ok(c.readHistory().has("one"));
+  c.rememberReports(story("one","a","e"),true,true);
+  assert.equal(c.readHistory().get("one"),null);
+  assert.equal(vm.runInContext("storyBookmarks.size",c),0);
+});
+
+test("passive cross-tab remapping never writes back, explicit cancellation uses the new lead",()=>{
+  const c=reader(), path="stories/2027-01-01/ev_x/", next=story("new","b","a");
+  const urls=["a","b"].map(s=>"https://press.test/"+s);
+  loadDatedBookmarks(c,[["old",urls,true,{path,urls,title:"X"}]]);
+  c.D.events=[next];
+  c.reconcileReports(c.D.events,false);
+  assert.equal(vm.runInContext('storyFollows.has("new")',c),true);
+  assert.ok(c.readHistory().has("old"));
+  c.rememberReports(next,true,true);
+  assert.equal(c.readHistory().size,1);
+  assert.equal(c.readHistory().get("new"),null);
+});
+
+test("follow limit keeps all existing saves and rejects unsafe permalink metadata",()=>{
+  const c=reader(),rows=Array.from({length:160},(_,i)=>[String(i),[],true,{path:"../private",title:"No",urls:[]}]);
+  loadDatedBookmarks(c,rows);
+  assert.equal(vm.runInContext("storyBookmarks.size",c),0);
+  assert.equal(c.rememberReports(story("extra","a"),false,true),null);
+  assert.deepEqual(JSON.parse(c.localStorage.getItem("sb_coverage_v1")),rows);
+});

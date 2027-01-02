@@ -27,6 +27,41 @@ _TOPICS = tuple(re.compile(pattern, re.I | re.ASCII) for pattern in (
 _MODEL = re.compile(r"\b(gemini|claude|(?:chat)?gpt)[ -]?(\d+(?:\.\d+)*)\b", re.I | re.ASCII)
 
 
+# A place on its own is ambiguous. For geographic links require one region
+# and one concrete event type in the same original title. Keep these buckets
+# apart from technology subjects, and don't link forecasts to incident reports.
+_NEW_YORK = re.compile(r"\bNew York(?: State)?\b(?! City)|[纽紐][约約]州", re.I | re.ASCII)
+_REGIONS = (_NEW_YORK,) + tuple(re.compile(pattern, re.I | re.ASCII) for pattern in (
+    r"\bKashmir\b|[喀克]什米[尔爾]",
+    r"\bNepal\b|尼泊[尔爾]", r"\bHokkaido\b|北海道", r"\bAlaska\b|阿拉斯加",
+    r"\bIceland\b|冰[岛島]", r"\bTaiwan\b|[台臺][湾灣]",
+))
+_INCIDENTS = tuple(re.compile(pattern, re.I | re.ASCII) for pattern in (
+    r"\bavalanches?\b|雪崩", r"\bearthquakes?\b|地震",
+    r"\bvolcan(?:o|ic) eruptions?\b|火山[喷噴][发發]",
+))
+_AI_LAW = re.compile(
+    r"\bRAISE\s*(?:Act\b|法案)|\bAI safety law\b|AI(?:安全|管控)(?:新法|法案)", re.I | re.ASCII)
+_SPECULATIVE = re.compile(
+    r"[?？]|演[练練]|模[拟擬]|[风風][险險]|[预預][报報]|周年|去年的?|往年|警[告报報]|可能|恐[将將]|"
+    r"\b(?:drills?|forecasts?|warnings?|alerts?|risks?|simulat\w*|anniversary|last year|could|might)\b", re.I | re.ASCII)
+
+
+def _geographic_key(title: str) -> tuple | None:
+    if _SPECULATIVE.search(title) or re.search(r"(?<!\d)(?:19|20)\d\d(?!\d)", title):
+        return None
+    regions = [r for r in _REGIONS if r.search(title)]
+    if len(regions) != 1:
+        return None
+    region = regions[0]
+    actions = [a for a in _INCIDENTS if a.search(title)]
+    if region is _NEW_YORK and _AI_LAW.search(title):
+        actions.append(_AI_LAW)
+    if len(actions) == 1:
+        return "geo", region, actions[0]
+    return None
+
+
 def index_language_links(events: list[dict]) -> None:
     """Attach at most two IDs in the current edition; never widen either group."""
     buckets = defaultdict(dict)
@@ -41,6 +76,11 @@ def index_language_links(events: list[dict]) -> None:
             ts = report.get("published_ts")
             if not isinstance(ts, (int, float)) or not math.isfinite(ts) or ts <= 0:
                 continue
+            place = _geographic_key(title)
+            if place:
+                bucket = buckets[place]
+                bucket[eid] = (lang, max(ts, bucket.get(eid, (lang, 0))[1]))
+                continue
             topics = tuple(i for i, rx in enumerate(_TOPICS) if rx.search(title))
             if len(topics) != 1:
                 continue
@@ -52,9 +92,11 @@ def index_language_links(events: list[dict]) -> None:
             bucket[eid] = (lang, max(ts, bucket.get(eid, (lang, 0))[1]))
 
     peers = defaultdict(dict)
-    for bucket in buckets.values():
+    for key, bucket in buckets.items():
         # A crowded topic is too ambiguous for an inline suggestion.
         if not 2 <= len(bucket) <= 6:
+            continue
+        if key[0] == "geo" and len(bucket) > 2 and key[-1] is not _AI_LAW:
             continue
         for eid, (lang, ts) in bucket.items():
             for target, (other_lang, other_ts) in bucket.items():

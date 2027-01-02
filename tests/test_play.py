@@ -68,7 +68,7 @@ class GroupingPlayground(unittest.TestCase):
                 self.assertIn('id="results" hidden', page)
                 self.assertIn('spellcheck="false"', page)
                 self.assertNotIn("<form", page)
-                self.assertEqual(page.count("data-sample="), 6)
+                self.assertEqual(page.count("data-sample="), 7)
                 for ref in ("lab/play/play.js", "lab/play/play.css", "lab/dedup/signal-brief-dedup.zip",
                             prefix + "open-source/", prefix + "lab/dedup/"):
                     link = ("../../../" if prefix else "../../") + ref

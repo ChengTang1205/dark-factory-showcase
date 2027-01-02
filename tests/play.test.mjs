@@ -66,6 +66,10 @@ function playground(navigator = {}, search = "", options = {}) {
     nodes["data-contrast"] = {content:{textContent:"星屿科技本周没有发布新一代激光雷达\n星屿科技本周发布新一代激光雷达"}};
     samples.push({...element(), dataset:{sample:"contrast"}, "aria-pressed":"false"});
   }
+  if (options.issuer) {
+    nodes["data-issuer"] = {content:{textContent:options.issuer}};
+    samples.push({...element(), dataset:{sample:"issuer"}, "aria-pressed":"false"});
+  }
   if (options.quick) {
     const models = ["6","7","110","240"].flatMap(r => archive["2026-12-09"].ranks[r].titles);
     nodes["data-quick"] = {content:{textContent:[2,6,1,7,4,8].map(n => models[n-1]).join("\n")}};
@@ -84,7 +88,8 @@ function playground(navigator = {}, search = "", options = {}) {
     querySelectorAll: () => samples, createElement: element
   };
   runInNewContext(script, {
-    document, navigator, URLSearchParams, window: { location: { search }, sbPulse: (...args) => events.push(args) },
+    document, navigator, URLSearchParams, window: { location: { search, hash:options.hash, pathname:"/lab/play/" },
+      history:{replaceState(_a, _b, url) { nodes.replaced=url; }}, sbPulse: (...args) => events.push(args) },
     Blob: class { constructor(data) { downloads.push(data[0]); } },
     URL: { createObjectURL() { return "blob:fake"; } }, setTimeout() {}
   });
@@ -328,4 +333,42 @@ test("deferred preview waits for a visible page, preserves drafts and skips aban
     listeners.visibilitychange();
     assert.deepEqual(events, dismissed ? [] : [["tool_use","dedup_play_preview"]]);
   }
+});
+
+test("fictional issuer swap changes groups without counting a custom run", () => {
+  for (const [lang, issuer] of [
+    ["zh-CN","星屿科技2026年第三季度营收增长20%\n远海科技2026年第三季度营收增长20%"],
+    ["en","LumenBay reports Q3 2026 revenue up 20%\nOrbitCo reports Q3 2026 revenue up 20%"]
+  ]) {
+    const {nodes, events} = playground({}, "?sample=issuer", {lang, issuer});
+    assert.equal(nodes["group-lines"].textContent, "[[1],[2]]");
+    nodes["contrast-toggle"].onclick();
+    assert.equal(nodes["group-lines"].textContent, "[[1,2]]");
+    nodes["contrast-toggle"].onclick();
+    assert.equal(nodes.titles.value, issuer);
+    assert.deepEqual(events.map(e => e[1]), ["dedup_play_preview", "dedup_play_run", "dedup_play_run"]);
+  }
+});
+
+test("story headlines stay local and only altered titles count as a custom run", () => {
+  const pair = ["Polymarket bets before US strikes on Cuba", "Polymarket bets before US strikes on Iran"];
+  const hash = "#pair=" + encodeURIComponent(JSON.stringify(pair));
+  const {nodes, events} = playground({}, "?mode=own", {hash});
+  assert.equal(nodes.replaced, "/lab/play/?mode=own");
+  assert.equal(nodes.titles.value, pair.join("\n"));
+  assert.equal(nodes.language.search, "?mode=own");
+  assert.deepEqual(events, []);
+  nodes.run.onclick();
+  assert.match(nodes["pair-why"].textContent, /strike locations/);
+  nodes.titles.value = pair[0] + "\n" + pair[1].replace("Iran","Chile");
+  nodes.titles.oninput();
+  nodes.run.onclick();
+  assert.deepEqual(events, ["dedup_play_run","dedup_play_input","dedup_play_custom"].map(v=>["tool_use",v]));
+  const draft = "Private\nwork";
+  assert.equal(playground({}, "?mode=own", {hash, draft}).nodes.titles.value, draft);
+  for (const value of [null, {}, [1,2], ["","b"], ["a","b","c"], ["a\nb","c"], ["a","b".repeat(201)]]) {
+    const invalid = "#pair=" + encodeURIComponent(JSON.stringify(value));
+    assert.equal(playground({}, "?mode=own", {hash:invalid}).nodes.titles.value, "");
+  }
+  assert.equal(playground({}, "?mode=own", {hash:"#pair=%FF"}).nodes.titles.value, "");
 });

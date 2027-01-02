@@ -149,7 +149,49 @@ def _sentences(text: str):
             yield sentence
 
 
-def translate_local(texts: list[str], root: Path) -> list[str]:
+def _retry_headline(text: str) -> str:
+    """Expand currency scales for the local retry. Do not guess which yuan on Taiwan quotes."""
+    def amount(m):
+        expanded = _expand_quantity(m)
+        unit = {"美元": "USD", "港元": "HKD", "人民币": "CNY", "元": "yuan"}[m[3]]
+        return f" {expanded} {unit} "
+    if not re.search(r"台股|台[湾灣]|新台[币幣]|[港澳]股|日[圆元]", text):
+        text = re.sub(r"(?<![.,0-9])([0-9]{1,12}(?:\.[0-9]+)?)\s*(万亿|亿|万)\s*(美元|港元|人民币|元)(?!宇宙)",
+                      amount, text)
+    return _prepare(text)
+
+
+# A different beam can get the figure right while inventing a company or
+# reversing the action. Only admit a retry if we can account for the entire
+# source and candidate, including the subject, action and currency amount.
+_SIMPLE_ACTION = {
+    "募资": r"raises?|raised", "融资": r"raises?|raised|secures? funding of",
+    "回购": r"buys? back|bought back|repurchases?|repurchased",
+    "投资": r"invests?|invested",
+}
+_SIMPLE_LEAD = re.compile(
+    r"(?P<name>[A-Za-z][A-Za-z0-9.-]{1,25}|[\u4e00-\u9fff]{2,10})?\s*"
+    r"(?P<action>募资|融资|回购|投资)\s*[0-9]{1,12}(?:\.[0-9]+)?\s*(?:万亿|亿|万)\s*(?:美元|港元|人民币|元)[。！!]?"
+)
+
+
+def _retry_pattern(text: str) -> re.Pattern | None:
+    match = _SIMPLE_LEAD.fullmatch(text)
+    if not match:
+        return None
+    name = match["name"] or ""
+    subject = _NAMES.get(name, name)
+    if _CHINESE.search(subject):
+        return None
+    prefix = re.escape(subject) + r"\s+" if subject else ""
+    currency = r"(?:(?:US\$|HK\$|\$|USD|HKD|CNY|RMB)\s*)?"
+    number = r"\d[\d,]*(?:\.\d+)?(?:\s+(?:thousand|million|billion|trillion))?"
+    unit = r"(?:\s+(?:yuan|USD|HKD|CNY|RMB|US dollars|Hong Kong dollars))?"
+    return re.compile(prefix + "(?:" + _SIMPLE_ACTION[match["action"]] + r")\s+" +
+                      currency + number + unit + r"[.!]?", re.I | re.ASCII)
+
+
+def translate_local(texts: list[str], root: Path, *, headlines=frozenset()) -> list[str]:
     import ctranslate2
     import sentencepiece
 
@@ -172,7 +214,24 @@ def translate_local(texts: list[str], root: Path) -> list[str]:
         if "贾跃亭" in part:
             result = result.replace("Jia Yuering", "Jia Yueting")
         translated[i].append(result)
-    return [" ".join(strings).strip() for strings in translated]
+    values = [" ".join(strings).strip() for strings in translated]
+    # Retry only rejected lead headlines. Reuse the loaded CPU model and apply
+    # the same fact checks before caching. A single decoder error stays local.
+    for i, text in enumerate(texts):
+        if text not in headlines or _usable_translation(text, values[i]):
+            continue
+        pattern = _retry_pattern(text)
+        if pattern is None:
+            continue
+        try:
+            tokens = tokenizer.encode(_retry_headline(text), out_type=str)
+            answer = engine.translate_batch([tokens], beam_size=5, max_decoding_length=192)[0]
+            candidate = "".join(answer.hypotheses[0]).replace("▁", " ").strip()
+            if pattern.fullmatch(candidate) and _usable_translation(text, candidate):
+                values[i] = candidate
+        except Exception as exc:
+            print(f"[english] Headline retry unavailable ({type(exc).__name__})")
+    return values
 
 
 def _anchors(text: str) -> set[str]:
@@ -218,7 +277,7 @@ def _usable_translation(original: str, value: str) -> bool:
     return _usable(value) and facts_preserved(original, value)
 
 
-def _translate_cached(texts: list[str], cache_file: Path, translate) -> tuple[dict, int]:
+def _translate_cached(texts: list[str], cache_file: Path, translate, *, failures=None) -> tuple[dict, int]:
     # Refresh only affected cached stories when editorial vocabulary changes.
     def cache_key(text):
         prepared = _prepare(text)
@@ -242,11 +301,15 @@ def _translate_cached(texts: list[str], cache_file: Path, translate) -> tuple[di
         try:
             values = translate(missing)
         except Exception as exc:
+            if failures is not None:
+                failures.update(dict.fromkeys(missing, "model-unavailable"))
             print(f"[english] Local translation unavailable ({type(exc).__name__}). Keeping originals and cache.")
             return output, hits
         for text, value in zip(missing, values):
             if _usable_translation(text, value):
                 output[text] = value
+            elif failures is not None:
+                failures[text] = "fact-or-quality-check" if _usable(value) else "untranslated"
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
             # Keep only this edition plus a bounded tail from previous runs.
@@ -447,11 +510,15 @@ def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
         hits += gem_hits
 
     remaining_texts = [text for _, _, text in tasks if text not in output]
+    failures = {}
     if remaining_texts:
+        headlines = {(ev.get("title") or "").strip() for ev in events
+                     if not ev.get("title_en") and not _confirmed_english(ev)}
         local_out, local_hits = _translate_cached(
             remaining_texts,
             cache_file,
-            translate or (lambda items: translate_local(items, cache_dir / "daily_brief_nmt")),
+            translate or (lambda items: translate_local(items, cache_dir / "daily_brief_nmt", headlines=headlines)),
+            failures=failures,
         )
         output.update(local_out)
         hits += local_hits
@@ -465,7 +532,7 @@ def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
     if gem_key:
         stats["llm_en_fields"] = llm_en_fields
         stats["llm_en_cache_hits"] = llm_en_hits
-    for ev in events:
+    for index, ev in enumerate(events):
         ev.pop("preferred_en", None)
         preferred = _confirmed_english(ev)
         if preferred:
@@ -475,6 +542,8 @@ def add_english_edition(payload: dict, cache_dir: Path, translate=None) -> dict:
             stats["english_reports"] += 1
         if not (preferred or _usable(ev.get("title", "")) or ev.get("title_en")):
             stats["missing_headlines"] += 1
+            reason = failures.get((ev.get("title") or "").strip(), "no-output")
+            stats.setdefault("missing_details", []).append({"index": index, "reason": reason})
     payload["english_edition"] = stats
     print("[english]", stats)
     return stats

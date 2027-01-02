@@ -921,6 +921,7 @@ def translate_events_incremental_deepseek(
 
     # Apply editorial corrections before the digest and before persisting any
     # cached or newly generated translation. Never reuse a reversed comparison.
+    repaired_cache = False
     for ev in events:
         for article in [ev, *ev.get("others", [])]:
             before = article.get("title_zh"), article.get("snippet_zh")
@@ -931,16 +932,20 @@ def translate_events_incremental_deepseek(
             # Non-lead translations were requested with the title-only key.
             snippet = (article.get("snippet") or "") if article is ev else ""
             ck = _cache_key(source, snippet if snippet != source else "")
+            if ck not in cache:
+                continue
+            repaired_cache = True
             if not article.get("title_zh"):
-                cache.pop(ck, None)
-            elif ck in cache:
+                cache.pop(ck)
+            else:
                 cache[ck]["t"] = article["title_zh"]
                 cache[ck]["s"] = article.get("snippet_zh", "")
 
     daily_digest = _deepseek_cn_impacts_and_digest(events, cache, key, base_url, model, provider=provider)
     daily_digest["calendar"] = _enrich_angles_and_calendar(events, cache, key, base_url, model, provider=provider)
-    if key:
+    if key or repaired_cache:
         save_trans_cache(cache_path, cache)
+    if key:
         return cache_hits, llm_translated, f"{provider}-cached", daily_digest
     return cache_hits, 0, ("cache-only" if cache_hits else "none"), daily_digest
 

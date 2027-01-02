@@ -29,6 +29,7 @@ jobs:
       id-token: write
     runs-on: ubuntu-latest
     outputs:
+      rss_sha: ${{ steps.assets.outputs.rss_sha }}
       podcast_sha: ${{ steps.podcast.outputs.sha }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -129,16 +130,10 @@ jobs:
             -o brief-sample.html
 
       - name: Check site assets before deployment
+        id: assets
         run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          data = json.loads(Path("brief_app/data/latest.json").read_text())
-          stats = data["english_edition"]
-          if stats["missing_headlines"] > max(2, len(data["events"]) // 50):
-              raise SystemExit("Too many missing English headlines. Keeping the previous deployment.")
-          PY
-          for file in index.html en/index.html data/latest.json data/latest-top.json pulse.js qrcode.js sitemap.xml stories/index.html en/stories/index.html compare/nvda-vs-amd/index.html tools/index.html tools/dca-calculator/index.html builder/index.html lab/dedup/signal-brief-dedup.zip; do
+          python3 brief_runner/check_publication.py brief_app
+          for file in index.html rss.xml en/index.html data/latest.json data/latest-top.json pulse.js qrcode.js sitemap.xml stories/index.html en/stories/index.html compare/nvda-vs-amd/index.html tools/index.html tools/dca-calculator/index.html builder/index.html lab/dedup/signal-brief-dedup.zip; do
             test -s "brief_app/$file" || { echo "::error::Missing $file"; exit 1; }
           done
 
@@ -220,12 +215,21 @@ jobs:
           fi
 
       - name: Deploy Standalone Chinese PWA App to Cloudflare Pages (if configured)
+        id: cf_pages
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy brief_app --project-name=signal-brief --branch=main --commit-dirty=true
+
+      - name: Check Cloudflare home page and RSS
+        if: steps.cf_pages.outcome == 'success'
+        continue-on-error: true
+        env:
+          PUBLISHED_URL: ${{ steps.cf_pages.outputs.deployment-url || vars.SITE_BASE_URL }}
+          EXPECTED_RSS_SHA: ${{ steps.assets.outputs.rss_sha }}
+        run: python3 brief_runner/check_publication.py
 
       - name: Stage GitHub Pages artifact (showcase + standalone /app/ PWA)
         run: |
@@ -269,6 +273,12 @@ jobs:
             .github/scripts
             brief_runner
           persist-credentials: false
+
+      - name: Check published home page and RSS
+        env:
+          PUBLISHED_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_RSS_SHA: ${{ needs.build.outputs.rss_sha }}
+        run: PUBLISHED_URL="${PUBLISHED_URL%/}/app" python3 brief_runner/check_publication.py
 
       - name: Verify public feed and latest two podcast recordings
         if: needs.build.outputs.podcast_sha != ''

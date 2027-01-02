@@ -339,6 +339,26 @@ class EventPageTests(unittest.TestCase):
             self.build(day="2026-12-17")
             self.assertEqual(file.read_text(), original.replace("?event=old", "?event=rotated"))
 
+    def test_story_saves_inline_and_lab_receives_only_two_public_originals(self):
+        from urllib.parse import unquote
+        event = sample()
+        event["title"] = 'New "map" released & updated'
+        self.build(event)
+        for prefix in ("", "en/"):
+            path = prefix + event["event_path"]
+            page = self.page(path)
+            self.assertEqual(page.count("<script data-story-follow>"), 1)
+            self.assertEqual(page.count("data-next-reading"), 1)
+            self.assertIn('story_save_failed', page)
+            link = re.search(r'href="([^"]+#pair=[^"]+)"', page)[1]
+            url = urlsplit(urljoin(BASE + path, link))
+            self.assertEqual(url.path, "/news/app/" + prefix + "lab/play/")
+            self.assertEqual(url.query, "mode=own")
+            self.assertCountEqual(json.loads(unquote(url.fragment[5:])), [event["title"], "新增线路图"])
+        self.build(day="2026-12-16")
+        self.assertEqual(self.page(path).count("<script data-story-follow>"), 1)
+        self.assertEqual(self.page(path).count("data-next-reading"), 1)
+
     def test_distinct_articles_and_usable_links_are_required(self):
         for fields in ({"url": "javascript:alert(1)"}, {"url": "https://wire.test/post?ref=1&s=2#alt"},
                        {"source": "Wire"}, {"url": "https://p@wire.test/"}, {"url": "//wire.test/post"},

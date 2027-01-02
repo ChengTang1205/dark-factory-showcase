@@ -697,12 +697,35 @@ _EVENT_DATE = re.compile(
 )
 
 
+# Only compare explicitly named strike locations. A common prediction
+# platform or a passing country mention cannot identify the event.
+_STRIKE_PLACES = {
+    "古巴": "cuba", "伊朗": "iran", "伊拉克": "iraq", "叙利亚": "syria", "敘利亞": "syria",
+    "黎巴嫩": "lebanon", "也门": "yemen", "葉門": "yemen", "乌克兰": "ukraine",
+    "烏克蘭": "ukraine", "以色列": "israel",
+}
+_STRIKE_PLACE = re.compile(
+    r"\b(?:" + "|".join(sorted(set(_STRIKE_PLACES.values()))) + r")\b|" + "|".join(_STRIKE_PLACES), re.ASCII
+)
+_STRIKE_EN = r"(?:air[ -]?)?strikes?"
+_STRIKE_ZH = r"(?:空[袭襲]|[轰轟]炸|打[击擊])"
+_STRIKE = re.compile(rf"\b{_STRIKE_EN}\b|{_STRIKE_ZH}", re.ASCII)
+_STRIKE_CONTEXT = re.compile(
+    rf"\b{_STRIKE_EN} (?:on|in|against) §|\bthe § {_STRIKE_EN}\b|"
+    rf"{_STRIKE_ZH}§|(?:[对對]§(?:的|[发發][动動])?|§遭(?:到)?){_STRIKE_ZH}", re.ASCII,
+)
+
+
 def _action_constraints(title: str) -> dict[str, str]:
     text = unicodedata.normalize("NFKC", title[:240]).lower().translate(_FINANCE_FOLD)
     if "?" in text:
         return {}
     lead = _CLAUSE_END.split(text, maxsplit=1)[0]
     result = {}
+    if _STRIKE.search(text):
+        places = {_STRIKE_PLACES.get(p, p) for p in _STRIKE_PLACE.findall(text)}
+        if len(places) == 1 and _STRIKE_CONTEXT.search(_STRIKE_PLACE.sub("§", text)):
+            result["strike_location"] = places.pop()
     for key, pattern in _CLAIM_PATTERNS.items():
         claims = {bool(m["negative"]) for m in pattern.finditer(lead)}
         if len(claims) == 1:

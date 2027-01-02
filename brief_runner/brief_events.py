@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from email.utils import format_datetime
 from pathlib import Path
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 if __package__:
     from .news_dedup_engine import action_conflict
@@ -22,6 +22,7 @@ if __package__:
     from .translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, shared_figures
     from .translation_guard import _MONEY, _RATE, _TRADITIONAL
     from .en_labels import english_source
+    from .headline_evidence import focus, window_comparison
 else:
     from news_dedup_engine import action_conflict
     from publisher_stats import publisher_key
@@ -29,6 +30,7 @@ else:
     from translation_guard import EDITION_ERRATA, correct_edition_html, guard_report, shared_figures
     from translation_guard import _MONEY, _RATE, _TRADITIONAL
     from en_labels import english_source
+    from headline_evidence import focus, window_comparison
 
 
 STORY_INDEX = "stories/_index.json"
@@ -312,6 +314,8 @@ def _common(reports: list[dict], en: bool) -> str:
 def _headline_details(first: str, second: str, en: bool) -> str:
     """Highlight terms in this title, without inferring omissions in the article."""
     terms = [(eng if en else zh) for zh, eng, rx in _TOPIC_RX if rx.search(first) and not rx.search(second)]
+    if (detail := focus(first, en)) and detail != focus(second, en):
+        terms.insert(0, detail)
     for term in ("Xcode", "iPhone", "Claude Opus", "Hashstone", "Waystone", "ET5 Touring"):
         pattern = r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])"
         if re.search(pattern, first, re.I) and not re.search(pattern, second, re.I):
@@ -330,7 +334,7 @@ def _contrast(rows: list[dict], en: bool) -> str:
     for row in rows[:2]:
         if detail := row.get("detail"):
             source = row["source"]
-            lines.append(f"{source} · {detail}")
+            lines.append(f"{source} also mentions {detail}" if en else f"{source} 的标题另提到{detail}")
     return "  /  ".join(lines)
 
 
@@ -360,8 +364,13 @@ def _comparison(reports: list[dict], pair: list[dict], en: bool) -> dict:
         if keys:
             row["original_highlights"] = [originals[i][key] for key in keys]
             row["highlights"] = [displayed[key] for key in keys if key in displayed]
+    # All three sources are attached to the story. Home previews may only show
+    # the first two, so retain a two-headline cue as well.
+    evidence = [{"source": row["source"], "title": r["title"]} for row, r in zip(rows, selected)]
+    paired = window_comparison(evidence[:2], en) or _contrast(rows, en)
     return {"bilingual": bilingual, "common": _common(selected, en),
-            "contrast": _contrast(rows, en), "reports": rows}
+            "contrast": window_comparison(evidence, en) or paired,
+            "pair_contrast": paired, "reports": rows}
 
 
 # Cross-link updates only with a shared named subject AND a specific matching
@@ -570,6 +579,38 @@ _STORY_ACTIONS = """
 """
 
 
+_FOLLOW_CODE = Path(__file__).with_name("story_follow.js").read_text(encoding="utf-8")
+
+
+def _story_tools(page: str, path: str, en: bool, reports: list[dict]) -> str:
+    """Upgrade old static HTML in place without resolving a moving event ID."""
+    if path in _UNRELATED or 'data-archive-note' in page or not _PATH.fullmatch(path):
+        return page
+    if 'id="followStory"' in page:
+        script = '<script data-story-follow>\n' + _FOLLOW_CODE + '</script>'
+        if '<script data-story-follow>' in page:
+            page = re.sub(r'<script data-story-follow>.*?</script>', lambda _: script, page, flags=re.S)
+        else:
+            page = page.replace("</body>", script + "</body>", 1)
+    if 'data-next-reading' in page:
+        return page
+    root = "../" * (path.count("/") + int(en))
+    local = root + ("en/" if en else "")
+    more = "More comparisons" if en else "继续对读"
+    actions = [f'<a href="{local}stories/">{more} →</a>']
+    # Only two public, exact originals may be passed to the browser-only lab.
+    titles = [r.get("title", "") for r in reports[:2] if _url(r.get("url", ""))
+              and f'href="{esc(r["url"])}"' in page]
+    if (len(titles) == 2 and titles[0] != titles[1] and
+            all(isinstance(t, str) and t.strip() and len(t) <= 200 and len(t.splitlines()) == 1
+                and not re.search(r"[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]", t) for t in titles)):
+        encoded = quote(json.dumps(titles, ensure_ascii=False, separators=(",", ":")), safe="")
+        label = "Edit these headlines in the lab" if en else "用这两条原题试试分组"
+        actions.append(f'<a href="{local}lab/play/?mode=own#pair={encoded}">{label} ↗</a>')
+    bar = '<div class="actions" data-next-reading>' + "".join(actions) + "</div>"
+    return page.replace("</ol>", "</ol>" + bar, 1)
+
+
 def _story_actions(page: str, base: str, path: str, en: bool, event_id: str = "") -> str:
     """Enhance restored HTML too. A permanent slug is not necessarily the current event ID."""
     if ('id="followStory"' not in page and path not in _UNRELATED
@@ -680,12 +721,34 @@ def _contrast_note(text: str, en: bool) -> str:
             f'{esc(text)}</p></div>')
 
 
+def _archive_originals(pages: list[str], row: dict, en: bool) -> list[dict]:
+    """Use original cards from both languages, anchored to the retained URL fingerprints."""
+    sources, originals = {}, {}
+    for locale, page in enumerate(pages):
+        cards = re.findall(r'<a href="([^"]+)"[^>]*>\s*<small>([^<]+?) · (原文|原题|译文|Original|Translated)</small>\s*<strong>([^<]+)</strong>', page)
+        for url, name, label, title in cards:
+            key = _fingerprint(html.unescape(url))
+            if key not in row.get("links", []):
+                continue
+            if locale == en:
+                sources[key] = (html.unescape(name), html.unescape(url))
+            if label in ("原文", "Original"):
+                originals[key] = html.unescape(title)
+    return [{"source": name, "title": originals[key], "url": url}
+            for key, (name, url) in sources.items() if key in originals]
+
+
+def _archive_deadline_note(pages: list[str], row: dict, en: bool) -> str:
+    return window_comparison(_archive_originals(pages, row, en), en)
+
+
 def _daily_contrast(pair: list[dict], en: bool) -> str:
     if not all(_title(r, en) for r in pair):
         return ""
-    return _contrast([{"source": _name(pair[i], en),
-                       "detail": _headline_details(pair[i]["title"], pair[not i]["title"], en)}
-                      for i in (en, not en)], en)
+    rows = [{"source": _name(pair[i], en), "title": pair[i]["title"],
+             "detail": _headline_details(pair[i]["title"], pair[not i]["title"], en)}
+            for i in (en, not en)]
+    return window_comparison(rows, en) or _contrast(rows, en)
 
 
 def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
@@ -781,7 +844,8 @@ def _story(base: str, path: str, day: str, event: dict, reports: list[dict],
                  day, tuple(r["url"] for r in reports))
     if len(reports) == 2 and action_conflict(reports[0]["title"], reports[1]["title"]):
         page = _repair_story_html(page, path, en, caution=True)
-    return _story_actions(page, base, path, en, event.get("id", ""))
+    page = _story_actions(page, base, path, en, event.get("id", ""))
+    return _story_tools(page, path, en, highlights)
 
 
 def _perspectives(pair: list[dict], en: bool):
@@ -1028,10 +1092,14 @@ def _repair_archives(root: Path, history: dict, base: str) -> None:
                 if day not in retained:
                     retained[day] = _retained_ids(root, day, history)
                 page = _story_actions(page, base, path, en, retained[day].get(path, ""))
-            if en:
-                page = correct_edition_html(page, day)
+            page = correct_edition_html(page, day)
             page = _repair_story_html(page, path, en, caution=caution)
+            if "data-archive-note" not in page and "data-headline-contrast" not in page:
+                detail = _archive_deadline_note(pages, row, en)
+                if detail:
+                    page = page.replace("</h1>", "</h1>" + _contrast_note(detail, en), 1)
             pair = row.get("daily")
+            page = _story_tools(page, path, en, pair or _archive_originals(pages, row, en))
             if (pair and "data-archive-note" not in page and "data-headline-contrast" not in page
                     and all(f'href="{esc(r["url"])}"' in page and
                             f'<strong>{esc(_title(r, en))}</strong>' in page for r in pair)):
@@ -1040,6 +1108,7 @@ def _repair_archives(root: Path, history: dict, base: str) -> None:
             if page != old:
                 file.write_text(page, encoding="utf-8")
         row["en"] = correct_edition_html(row["en"], day)
+        row["zh"] = correct_edition_html(row["zh"], day)
         # The full pair is available in the manifest even on a cold restore.
         for report in row.get("daily", []):
             guard_report(report)

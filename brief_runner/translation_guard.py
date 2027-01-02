@@ -9,6 +9,20 @@ from decimal import Decimal
 # Corrections are keyed by exact source text. A syndicated update with different
 # wording or a different summary must be evaluated on its own merits.
 _CORRECTED_TITLES = {
+    "Why Adorable Self-Driving Trash Cans Have Been Unleashed In Japan’s Busiest Train Station":
+        "日本最繁忙的火车站为何引入可爱的自动驾驶垃圾桶？",
+    "The Mavericks’ fast break has gone quiet — they’re winning anyway":
+        "独行侠快攻哑火，却依旧在赢球",
+    "Experiment finds first evidence of solar neutrino absorption on argon":
+        "实验首次发现氩吸收太阳中微子的证据",
+    "Density of positive metric entropy in convex billiards":
+        "凸台球系统中正度量熵的稠密性",
+    "Stephen Curry, Steve Kerr share emotional reactions to Warriors’ Draymond Green trade":
+        "斯蒂芬·库里和史蒂夫·科尔谈勇士交易德雷蒙德·格林后的感受",
+    "Wizards Not Expected To Buy Out Draymond Green":
+        "奇才预计不会买断德雷蒙德·格林的合同",
+    "Suns Not Interested In Draymond Green If Bought Out By Wizards":
+        "即使奇才买断德雷蒙德·格林的合同，太阳也无意签下他",
     "Nestlé data breach exposed information of 1 million accounts":
         "雀巢发生数据泄露，100 万个账户的信息曝光",
     "Million pound monster: Cat’s new 2,682 hp mining machine can move mountains":
@@ -148,6 +162,39 @@ def _localize_terms(source: str, translated: str, excerpt: str = "") -> str:
     return translated
 
 
+# Check the original Unicode, as NFKC folds the decoder's ⁇ marker to "??".
+_MISSING_TOKEN = re.compile(r"⁇|�|<unk>|\[unk\]", re.I)
+_NBA_LABELS = {
+    "Warriors": "勇士", "Pelicans": "鹈鹕", "Celtics": "凯尔特人", "Sixers": "76人",
+    "Wizards": "奇才", "Suns": "太阳", "Southwest": "西南赛区", "Draymond Green": "德雷蒙德·格林",
+    "Curry": "库里", "Green": "格林", "Kerr": "科尔", "Davis": "戴维斯",
+    "Butler": "巴特勒", "Moody": "穆迪", "Flagg": "弗拉格", "Klay": "克莱", "Eason": "伊森",
+}
+_NBA_LITERAL = {
+    "Green": "绿色", "Curry": "咖喱", "Moody": "多愁善感", "Butler": "管家",
+    "Wizards": "巫师", "Coward": "胆小", "Flagg": "旗帜",
+}
+_NBA_NOTES = re.compile(r"([A-Za-z ]{2,40}) Notes: ([A-Za-z.'’ -]+(?:, [A-Za-z.'’ -]+){1,14})")
+
+
+def _nba_title(title: str, translated: str, article: dict) -> str:
+    # A constrained list of names can be rendered without inferring a verb
+    # or a team affiliation. Preserve unfamiliar names in the original script.
+    notes = _NBA_NOTES.fullmatch(title)
+    if notes and notes[1] in _NBA_LABELS:
+        names = notes[2].split(", ")
+        if sum(n in _NBA_LABELS for n in names) >= 2:
+            return _NBA_LABELS[notes[1]] + "动态：" + "、".join(_NBA_LABELS.get(n, n) for n in names)
+    # Free prose is ambiguous. Never replace colours, food or occupations
+    # globally. Reject an apparent name loss only in a basketball context.
+    if "NBA" in (article.get("source") or "") or re.search(r"\b(?:NBA|Draymond Green|Steph(?:en)? Curry)\b", title):
+        for name, literal in _NBA_LITERAL.items():
+            if (literal in translated and re.search(rf"\b{name}\b", title)
+                    and name not in translated and _NBA_LABELS.get(name, name) not in translated):
+                return ""
+    return translated
+
+
 def guard_translation(article: dict) -> None:
     title = article.get("title") or ""
     snippet = article.get("snippet") or ""
@@ -155,15 +202,18 @@ def guard_translation(article: dict) -> None:
     if candidate and title in _CORRECTED_TITLES:
         article["title_zh"] = _CORRECTED_TITLES[title]
     elif candidate:
-        translated = _localize_terms(title, candidate, snippet)
-        unsafe = (not translated or _unsafe_comparison(title, translated)
+        translated = _nba_title(title, _localize_terms(title, candidate, snippet), article)
+        # A translation ending mid-clause is an incomplete decoder output.
+        # Limit the check to headlines. Feed excerpts can legitimately cut off.
+        truncated = translated.rstrip().endswith((",", "，")) and not title.rstrip().endswith((",", "，"))
+        unsafe = (not translated or truncated or _MISSING_TOKEN.search(translated) or _unsafe_comparison(title, translated)
                   or _unsafe_earnings_beat(title, translated)
                   or (not re.search(r"[一-鿿]", title) and not facts_preserved(title, translated, excerpt=snippet)))
         article["title_zh"] = "" if unsafe else translated
         if unsafe:
             # Translated fields may be retried by the local fallback. Leave the
             # flag in place across repeat validation until a title passes.
-            if article.get("lang") == "en" or not translated:
+            if article.get("lang") == "en" or not translated or truncated or _MISSING_TOKEN.search(translated):
                 article["translation_review"] = True
             if "snippet_zh" in article:
                 article["snippet_zh"] = ""
@@ -172,6 +222,8 @@ def guard_translation(article: dict) -> None:
         article.pop("translation_review", None)
     if (article.get("title_zh") or article.get("snippet_zh")) and snippet in _CORRECTED_SUMMARIES:
         article["snippet_zh"] = _CORRECTED_SUMMARIES[snippet]
+    elif _MISSING_TOKEN.search(article.get("snippet_zh") or ""):
+        article["snippet_zh"] = ""
     elif snippet and article.get("snippet_zh"):
         translated = _localize_terms(snippet, article["snippet_zh"])
         article["snippet_zh"] = translated if facts_preserved(snippet, translated) else ""
@@ -195,6 +247,58 @@ _STEAM_EN = ("Drunken Goddess Reflux tops 3 million sales on Steam, "
              "developer WHO YOU leaves open the possibility of free updates")
 _GROK_EN = "Grok Build adds virtual Macs for cloud agents and Android emulators on Linux"
 _RATTLE_EN = "Ten times faster than Rust! Anthropic open-sources its compiled language Rattle"
+_EXACT_EN = {
+    "美国军袭伊朗推升油价！纽约原油涨超 8% 报 87.3 美元，布兰特站上 95 美元":
+        "Oil rises after US strikes on Iran, with New York crude up over 8% at $87.3 and Brent above $95",
+    "SOL 突破 60 美元，24 小时跌幅 0.31%":
+        "SOL moves above $60, down 0.31% over 24 hours",
+    "美股三大指数集体下跌，纳指日内跌幅达1.11%":
+        "All three major US stock indexes fall as the Nasdaq drops 1.11% intraday",
+    "四连涨强势收官！美元2026年涨超9%，创2015年来最强年度表现":
+        "Dollar ends on four straight gains, up over 9% in 2026 for its strongest year since 2015",
+    "前十个月台湾对美出口超过中国，美对台逆差突破1980亿美元":
+        "Taiwan’s exports to the US surpass China’s in the first ten months as the US deficit with Taiwan tops $198 billion",
+    "宁夏出台专项资金办法 民企项目最高贴息1500万元":
+        "Ningxia announces interest subsidies of up to 15 million yuan for private-sector projects",
+    "17家券商前10月增资744亿元 历年同期新高":
+        "17 brokerages boost capital by 74.4 billion yuan in the first ten months, a record for the period",
+    "银行持债超116万亿元，低利率下的再投资难题":
+        "Banks hold more than 116 trillion yuan in bonds and face reinvestment challenges as rates stay low",
+    "“十五五”陕西力争省属企业资产总额达4万亿元":
+        "Shaanxi targets 4 trillion yuan in total assets for provincial enterprises under the 15th Five-Year Plan",
+    "3大境外金融中心前10月赚近30亿美元 OBU成撑场主力":
+        "OBUs lead earnings as 3 offshore financial centers make nearly $3 billion in the first 10 months",
+    "固态电池“独角兽”卫蓝新能源完成约 20 亿元 Pre-IPO 轮融资":
+        "Solid-state battery unicorn WeLion raises about 2 billion yuan in pre-IPO funding",
+    "首尔：2026年朝鲜窃取了价值69亿美元的虚拟资产":
+        "Seoul says North Korea stole $6.9 billion in virtual assets in 2026",
+    "莫德纳专利官司胜诉、涨幅冠标普 500 今年飙 751%":
+        "Moderna wins patent case and leads S&P 500 gainers, up 751% this year",
+    "2027汽车国补全解读！最高补2万元，第一次买车也能享受":
+        "First-time buyers also qualify for 2027 national car subsidies of up to 20,000 yuan",
+    "2602 万元罚单落地：“宝付支付”因违规开立支付账户等原因被罚没":
+        "Baofu Payment hit with 26.02 million yuan in fines and forfeitures for improper account opening and other violations",
+    "5 年“充电自燃”14 次：独居男敲诈 9 家网店获利 4.6 万元被判刑":
+        "Man sentenced for extorting 46,000 yuan from 9 online shops by claiming 14 charging fires in 5 years",
+    "今年投资超7亿元！汤臣倍健，悄悄变身AI圈“隐形金主”":
+        "BYHEALTH emerges as a quiet AI backer as its investments top 700 million yuan this year",
+    "23.5亿元落子内蒙古，中国中煤织起煤、路、电、新能源一体化棋局。":
+        "China Coal invests 2.35 billion yuan in Inner Mongolia to integrate coal, transport, power and new energy",
+    "比亚迪 2026 年销量破 460 万夺冠，王传福新年向经销商发近 10 亿元红包":
+        "BYD leads 2026 sales with over 4.6 million vehicles as Wang Chuanfu gives dealers nearly 1 billion yuan in New Year gifts",
+    "湖北一男子将房屋一房多租骗取11.94万元以投资虚拟货币，获刑1年8个月":
+        "Hubei man gets 1 year and 8 months for a 119,400 yuan rental scam to fund crypto investments",
+    "10亿元砸下在华工厂后，三养为什么还卖“临期酱”？":
+        "Why does Samyang still sell sauce nearing expiry after investing 1 billion yuan in a factory in China?",
+    "过去24小时全网合约爆仓1.13亿美元，多空双爆":
+        "Long and short positions liquidated as contract liquidations total $113 million in 24 hours",
+    "Lookonchain 周报：稳定币市值增加 2451 万美元，DEX 现货交易量下降":
+        "Lookonchain weekly reports stablecoin market cap rose by $24.51 million while DEX spot volume fell",
+    "实测微信云备份：128GB iPhone 有救了？ | 附微信瘦身指南":
+        "Can WeChat cloud backup help a 128GB iPhone? Hands-on test and tips to free up space",
+    "快讯／詹皇回归砍“42岁大三元” 七六人4星轰101分赏公鹿13连败":
+        "James returns with a triple-double at 42 as four 76ers stars score 101 to hand Bucks 13th straight loss",
+}
 _REVIEWED_EN = {
     "独立游戏酒鬼女神的酒诡销量突破300万开发者称没有发布付费dlc的计划": _GAME_EN,
     "酒鬼女神的酒诡steam全球销量突破300万开发者whoyou不排除免费更新方向": _STEAM_EN,
@@ -213,6 +317,8 @@ _TRADITIONAL = str.maketrans("歐罰億應將訴開個學設鉅資實驗證萬�
 
 
 def reviewed_english(original: str) -> str | None:
+    if original in _EXACT_EN:
+        return _EXACT_EN[original]
     original = unicodedata.normalize("NFKC", original)
     key = re.sub(r"""[\s，。！!,:：、“”「」『』"'《》]+""", "", original.translate(_TRADITIONAL).lower())
     return _REVIEWED_EN.get(key)
@@ -221,6 +327,40 @@ def reviewed_english(original: str) -> str | None:
 # Old public HTML carries translated strings but no source payload. Only patch
 # exact, reviewed text, and only in issues containing the affected articles.
 EDITION_ERRATA = {
+    "2026-12-27": {
+        "勇士笔记:咖哩，绿，克，达维斯": "勇士动态：库里、格林、科尔、戴维斯",
+    },
+    "2026-12-28": {
+        "为何在日本最繁忙的火车站，":
+            _CORRECTED_TITLES["Why Adorable Self-Driving Trash Cans Have Been Unleashed In Japan’s Busiest Train Station"],
+    },
+    "2026-12-29": {
+        "马华人快速突破已经平静下来，":
+            _CORRECTED_TITLES["The Mavericks’ fast break has gone quiet — they’re winning anyway"],
+    },
+    "2026-12-30": {
+        "德雷蒙德绿色笔记:六人，阴性，⁇，勇士": "德雷蒙德·格林动态：76人、凯尔特人、鹈鹕、勇士",
+        "西南注:旗，klay，胆小，⁇，eason.": "西南赛区动态：弗拉格、克莱、Coward、鹈鹕、伊森",
+        "锥形台球中正方形的正方形 ⁇ 的密度": _CORRECTED_TITLES["Density of positive metric entropy in convex billiards"],
+    },
+    "2026-12-31": {
+        "如果被巫师买断，太阳对 Draymond 绿色不感兴趣":
+            _CORRECTED_TITLES["Suns Not Interested In Draymond Green If Bought Out By Wizards"],
+        "实验发现太阳中微子吸收在 ⁇ 上的第一个证据":
+            _CORRECTED_TITLES["Experiment finds first evidence of solar neutrino absorption on argon"],
+    },
+    "2027-01-01": {
+        "实验发现太阳中微子吸收的第一证据":
+            _CORRECTED_TITLES["Experiment finds first evidence of solar neutrino absorption on argon"],
+    },
+    "2027-01-02": {
+        "史蒂芬·库里，史蒂夫·克尔分享了对战士德雷蒙德绿色贸易的情感反应":
+            _CORRECTED_TITLES["Stephen Curry, Steve Kerr share emotional reactions to Warriors’ Draymond Green trade"],
+        "勇士们的笔记: 绿色，咖喱，克罗尔，达维斯，管家，多愁善感": "勇士动态：格林、库里、科尔、戴维斯、巴特勒、穆迪",
+        "巫师们不会买出 Draymond 绿色": _CORRECTED_TITLES["Wizards Not Expected To Buy Out Draymond Green"],
+        "实验发现太阳中微子吸收在 ⁇ 上的第一个证据":
+            _CORRECTED_TITLES["Experiment finds first evidence of solar neutrino absorption on argon"],
+    },
     "2026-12-21": {
         ('Indie game "Touhou Mystia\'s Izakaya" surpasses 3 million in sales, '
          'developer says no paid DLC planned'): _GAME_EN,
@@ -313,6 +453,10 @@ def _amounts(text: str, excerpt: str = "") -> set:
     result = set()
     for match in _MONEY.finditer(text):
         currency = match["pre"] or match["post"]
+        # In "美元2026年涨超9%", 2026 is a calendar year, not a dollar amount.
+        if (match["pre"] and not match["scale"] and re.fullmatch(r"(?:19|20)[0-9]{2}", match["num"])
+                and text[match.end():].lstrip().startswith("年")):
+            continue
         if currency == "pounds" and _mass_context(text, excerpt):
             continue
         # '元' alone also occurs in Taiwan quotes, and in non-monetary
@@ -365,9 +509,17 @@ def _quarters(text: str) -> set[str]:
 
 def facts_preserved(source: str, translated: str, *, excerpt: str = "") -> bool:
     """Reject explicit conflicts. Avoid guessing the meaning of ambiguous units."""
+    if _MISSING_TOKEN.search(translated):
+        return False
     src, dst = (unicodedata.normalize("NFKC", t).lower().translate(_TRADITIONAL)
                 for t in (source, translated))
     if not dst.strip() or _LOOP.search(dst):
+        return False
+    if "销量" in src and re.search(r"销量(?:突破|破|超过|跃升)", src) and re.search(r"\b(?:lost|slumped|fell|plunged)\b", dst):
+        return False
+    if "朝鲜" in src and "korea" in dst and not re.search(r"\bnorth korea|\bdprk\b", dst):
+        return False
+    if ("微信" in src and "micro-trust" in dst) or ("爆仓" in src and "contract hatch" in dst):
         return False
     if _QUARTER.search(src) and _QUARTER.search(dst) and _quarters(src) != _quarters(dst):
         return False
@@ -407,7 +559,7 @@ def guard_report(report: dict) -> None:
         localized = report.get(field + "_en")
         if raw and localized and not facts_preserved(raw, localized):
             report.pop(field + "_en", None)
-    if re.search(r"[一-鿿]", source):
+    if report.get("lang") != "en" and re.search(r"[一-鿿]", source):
         # A Chinese source with Latin words can have a stale machine rewrite
         # from an earlier edition. Preserve the publisher's native title.
         if report.get("lang") == "zh" and "title_zh" in report:

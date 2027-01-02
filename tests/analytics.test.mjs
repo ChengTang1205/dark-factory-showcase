@@ -1385,3 +1385,28 @@ test("landing cohorts stay on day zero, actions use their first tagged entry and
   assert.equal(large.summary.actions,small.summary.actions);
   assert.equal(large.summary.engaged_uv,small.summary.engaged_uv);
 });
+
+test("a story page view, source click, failed save and completed follow are distinct",async t=>{
+  const {env}=fixture(t);
+  const path="/app/en/stories/2027-01-01/ev_art_abc/";
+  async function send(cid,event,target="",p=path){
+    const r=new Request(endpoint,{method:"POST",headers:{Origin:origin,"User-Agent":"Mozilla/5.0"},
+      body:JSON.stringify({e:event==="watch_updates"?"engage":event,event,t:target,p,cid,sid:"tab"})});
+    assert.equal((await handlePulse(r,env,{},new Set([origin]))).status,204);
+  }
+  await send("reader","pv");await send("reader","pv");
+  await send("reader","watch_updates","story_follow_entry");
+  await send("reader","watch_updates","story_save_failed");
+  await send("directory","pv","","/stories/");
+  await send("home","watch_updates","story_follow","/");
+  const a=(await dashboard(env)).summary;
+  assert.deepEqual([a.story_page_uv,a.story_follow_entry_uv,a.story_save_failed_uv,a.story_page_follow_uv,
+    a.story_follow_uv,a.story_article_uv,a.coverage_open_uv],[1,1,1,0,1,0,0]);
+  await send("reader","watch_updates","story_follow");
+  await send("reader","article_click","source.test");
+  await send("other","pv","","/stories/2027-01-01/ev_y/");
+  for(const range of ["today","7d"]){
+    const s=(await dashboard(env,range)).summary;
+    assert.deepEqual([s.story_page_uv,s.story_follow_uv,s.story_page_follow_uv,s.story_article_uv],[2,2,1,1]);
+  }
+});
