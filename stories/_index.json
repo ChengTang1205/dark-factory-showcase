@@ -9,15 +9,6 @@
       "e584c10e0f7f933390f6fc98"
     ]
   },
-  "stories/2027-01-02/ev_art_c068ce4f2ede/": {
-    "zh": "谷歌 Pixel 11 系列手机调价：最高涨 350 美元，仅两个版本维持原价",
-    "en": "Google raises Pixel 11 prices by up to $350",
-    "count": 2,
-    "links": [
-      "36acc1d6577328877e2890c3",
-      "8393c421b71953136b6ebe45"
-    ]
-  },
   "stories/2027-01-02/ev_art_e1a09b9a7ff8/": {
     "zh": "特朗普称美国已对伊朗发动空袭",
     "en": "Trump says the U.S. has launched airstrikes against Iran",
@@ -43,11 +34,19 @@
   "stories/2027-01-02/ev_art_6313fc45a4a3/": {
     "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
     "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
-    "count": 3,
+    "count": 2,
     "links": [
       "29ca54035ec5d25ca9cbbda0",
-      "30eceeabc2dcdb81a1cd955b",
-      "d346f8d97c55b1767f70adc9"
+      "30eceeabc2dcdb81a1cd955b"
+    ]
+  },
+  "stories/2027-01-02/ev_art_c068ce4f2ede/": {
+    "zh": "谷歌 Pixel 11 系列手机调价：最高涨 350 美元，仅两个版本维持原价",
+    "en": "Google raises Pixel 11 prices by up to $350",
+    "count": 2,
+    "links": [
+      "36acc1d6577328877e2890c3",
+      "8393c421b71953136b6ebe45"
     ]
   },
   "stories/2027-01-02/ev_art_087b1243ee5c/": {
