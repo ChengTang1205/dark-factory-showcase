@@ -9,21 +9,13 @@
       "e584c10e0f7f933390f6fc98"
     ]
   },
-  "stories/2027-01-02/ev_art_a70d816d1ea0/": {
-    "zh": "弗吉尼亚州因人工智能网络攻击激增宣布进入紧急状态",
-    "en": "Virginia declares state of emergency over escalating AI cyberattacks",
-    "count": 2,
-    "links": [
-      "0e98de3cdbe2f13c53086c74",
-      "5fa0e04f46aef0cdaba48c2e"
-    ]
-  },
   "stories/2027-01-02/ev_art_82463936de5c/": {
-    "zh": "特朗普签署法案 对中国汽车实施至少15年禁令",
-    "en": "Trump signs 15-year ban on Chinese autos",
-    "count": 3,
+    "zh": "特朗普签署对华汽车15年禁令，中国誓言采取反制措施",
+    "en": "China vows countermeasures after Trump signs 15-year ban on Chinese cars",
+    "count": 4,
     "links": [
       "02542b74eb9bca3e43f19616",
+      "02c73026b9811652fd1c3f8e",
       "af072f2134e4849a5d519350",
       "c17116b66b2975fc62ec1ced"
     ]
@@ -36,6 +28,15 @@
       "29ca54035ec5d25ca9cbbda0",
       "30eceeabc2dcdb81a1cd955b",
       "d346f8d97c55b1767f70adc9"
+    ]
+  },
+  "stories/2027-01-02/ev_art_a70d816d1ea0/": {
+    "zh": "弗吉尼亚州因人工智能网络攻击激增宣布进入紧急状态",
+    "en": "Virginia declares state of emergency over escalating AI cyberattacks",
+    "count": 2,
+    "links": [
+      "0e98de3cdbe2f13c53086c74",
+      "5fa0e04f46aef0cdaba48c2e"
     ]
   },
   "stories/2027-01-02/ev_art_087b1243ee5c/": {
