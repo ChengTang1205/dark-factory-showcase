@@ -1,30 +1,4 @@
 {
-  "stories/2027-01-02/ev_art_087b1243ee5c/": {
-    "zh": "纽约州 RAISE 法案生效，AI 重大事故须三天内通报",
-    "en": "New York RAISE Act Takes Effect, Mandating Major AI Incident Reporting Within Three Days",
-    "count": 3,
-    "links": [
-      "8e5c763ac80654f039b929b1",
-      "d32c9ca78a3889dab97a4646",
-      "f6b3d3626d96bf7ab9464957"
-    ],
-    "daily": [
-      {
-        "source": "动区动趋 BlockTempo",
-        "source_en": "BlockTempo",
-        "url": "https://www.blocktempo.com/new-york-raise-act-requires-frontier-ai-developers-report-incidents/",
-        "title": "纽约州 RAISE 法案生效，AI 重大事故须三天内通报",
-        "title_en": "New York RAISE Act Takes Effect, Mandating Major AI Incident Reporting Within Three Days"
-      },
-      {
-        "source": "CNBC Top News",
-        "source_en": "CNBC Top News",
-        "url": "https://www.cnbc.com/2027/01/01/new-york-raise-act-ai-safety-incident-reporting.html",
-        "title": "OpenAI, Anthropic, Google, Meta and other AI companies will be regulated under New York's RAISE Act, which goes into effect Jan. 1",
-        "title_zh": "OpenAI、Anthropic、谷歌和Meta等AI企业将受纽约州《RAISE法案》监管"
-      }
-    ]
-  },
   "stories/2027-01-02/ev_art_d5ae99b26a4b/": {
     "zh": "英国正式实施针对未成年人的终身禁烟令",
     "en": "Lifelong smoking ban for under-18s starts in UK",
@@ -54,6 +28,32 @@
       "29ca54035ec5d25ca9cbbda0",
       "30eceeabc2dcdb81a1cd955b",
       "d346f8d97c55b1767f70adc9"
+    ]
+  },
+  "stories/2027-01-02/ev_art_087b1243ee5c/": {
+    "zh": "纽约州 RAISE 法案生效，AI 重大事故须三天内通报",
+    "en": "New York RAISE Act Takes Effect, Mandating Major AI Incident Reporting Within Three Days",
+    "count": 3,
+    "links": [
+      "8e5c763ac80654f039b929b1",
+      "d32c9ca78a3889dab97a4646",
+      "f6b3d3626d96bf7ab9464957"
+    ],
+    "daily": [
+      {
+        "source": "动区动趋 BlockTempo",
+        "source_en": "BlockTempo",
+        "url": "https://www.blocktempo.com/new-york-raise-act-requires-frontier-ai-developers-report-incidents/",
+        "title": "纽约州 RAISE 法案生效，AI 重大事故须三天内通报",
+        "title_en": "New York RAISE Act Takes Effect, Mandating Major AI Incident Reporting Within Three Days"
+      },
+      {
+        "source": "CNBC Top News",
+        "source_en": "CNBC Top News",
+        "url": "https://www.cnbc.com/2027/01/01/new-york-raise-act-ai-safety-incident-reporting.html",
+        "title": "OpenAI, Anthropic, Google, Meta and other AI companies will be regulated under New York's RAISE Act, which goes into effect Jan. 1",
+        "title_zh": "OpenAI、Anthropic、谷歌和Meta等AI企业将受纽约州《RAISE法案》监管"
+      }
     ]
   },
   "stories/2027-01-02/ev_art_a70d816d1ea0/": {
