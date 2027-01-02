@@ -1,4 +1,43 @@
 {
+  "stories/2027-01-02/ev_art_d5ae99b26a4b/": {
+    "zh": "英国正式实施针对未成年人的终身禁烟令",
+    "en": "Lifelong smoking ban for under-18s starts in UK",
+    "count": 3,
+    "links": [
+      "634534ba5ddae990325881bb",
+      "927be2bb58bdc360d29d33de",
+      "e584c10e0f7f933390f6fc98"
+    ]
+  },
+  "stories/2027-01-02/ev_art_a70d816d1ea0/": {
+    "zh": "弗吉尼亚州因人工智能网络攻击激增宣布进入紧急状态",
+    "en": "Virginia declares state of emergency over escalating AI cyberattacks",
+    "count": 2,
+    "links": [
+      "0e98de3cdbe2f13c53086c74",
+      "5fa0e04f46aef0cdaba48c2e"
+    ]
+  },
+  "stories/2027-01-02/ev_art_82463936de5c/": {
+    "zh": "特朗普签署法案 对中国汽车实施至少15年禁令",
+    "en": "Trump signs 15-year ban on Chinese autos",
+    "count": 3,
+    "links": [
+      "02542b74eb9bca3e43f19616",
+      "af072f2134e4849a5d519350",
+      "c17116b66b2975fc62ec1ced"
+    ]
+  },
+  "stories/2027-01-02/ev_art_6313fc45a4a3/": {
+    "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
+    "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
+    "count": 3,
+    "links": [
+      "29ca54035ec5d25ca9cbbda0",
+      "30eceeabc2dcdb81a1cd955b",
+      "d346f8d97c55b1767f70adc9"
+    ]
+  },
   "stories/2027-01-02/ev_art_087b1243ee5c/": {
     "zh": "纽约州 RAISE 法案生效，AI 重大事故须三天内通报",
     "en": "New York RAISE Act Takes Effect, Mandating Major AI Incident Reporting Within Three Days",
@@ -23,26 +62,6 @@
         "title": "OpenAI, Anthropic, Google, Meta and other AI companies will be regulated under New York's RAISE Act, which goes into effect Jan. 1",
         "title_zh": "OpenAI、Anthropic、谷歌和Meta等AI企业将受纽约州《RAISE法案》监管"
       }
-    ]
-  },
-  "stories/2027-01-02/ev_art_82463936de5c/": {
-    "zh": "特朗普签署法案 对中国汽车实施至少15年禁令",
-    "en": "Trump signs 15-year ban on Chinese autos",
-    "count": 3,
-    "links": [
-      "02542b74eb9bca3e43f19616",
-      "af072f2134e4849a5d519350",
-      "c17116b66b2975fc62ec1ced"
-    ]
-  },
-  "stories/2027-01-02/ev_art_6313fc45a4a3/": {
-    "zh": "独立开源浏览器 Ladybird 发布 Windows 版本",
-    "en": "Independent Open-Source Browser Ladybird Releases Windows Version",
-    "count": 3,
-    "links": [
-      "29ca54035ec5d25ca9cbbda0",
-      "30eceeabc2dcdb81a1cd955b",
-      "d346f8d97c55b1767f70adc9"
     ]
   },
   "stories/2027-01-02/ev_art_7c7911bdd2e1/": {
